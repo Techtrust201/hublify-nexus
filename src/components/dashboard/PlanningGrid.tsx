@@ -128,6 +128,7 @@ export function PlanningGrid({
   const peutReserver = useDroit("mod-reservations");
   const peutMissions = useDroit("mod-missions") && auth?.roleId !== "prestataire";
   const peutFinances = useDroit("mod-finances");
+  const voirTarifs = useDroit("voir-finances");
   const droitsDate = {
     reservations: peutReserver,
     missions: peutMissions,
@@ -454,7 +455,7 @@ export function PlanningGrid({
                 {(
                   [
                     ["missions", libelleMissions],
-                    ["tarifs", "Tarifs"],
+                    ...(voirTarifs ? ([["tarifs", "Tarifs"]] as const) : []),
                   ] as const
                 ).map(([id, label]) => (
                   <button
@@ -800,7 +801,7 @@ export function PlanningGrid({
           </div>
         )}
 
-        {onglet === "tarifs" ? (
+        {onglet === "tarifs" && voirTarifs ? (
           vue === "mois" ? (
             <TarifsMois
               jours={joursMois}
@@ -879,7 +880,7 @@ export function PlanningGrid({
           />
         )}
 
-        {onglet === "tarifs" && (
+        {onglet === "tarifs" && voirTarifs && (
           <CartesEnsembles
             ensembles={ensembles}
             regles={regles}

@@ -90,6 +90,7 @@ function VueGenerale() {
 
   const allerOnglet = (v: OngletPlanning) => {
     if (v === "reservations") navigate({ to: "/reservations" });
+    else if (v === "tarifs" && !voirFinances) return;
     else setOnglet(v);
   };
 
