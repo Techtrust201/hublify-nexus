@@ -36,7 +36,6 @@ import {
   paiementViaPlateforme,
 } from "@/data/v1-metier";
 import {
-  affecterMission,
   ajouterNotif,
   annulerReservation,
   changerStatutMission,
@@ -923,13 +922,15 @@ function BarrePaiement({
 
 function ActionsMissionDuSejour({ reservationId }: { reservationId: string }) {
   const session = useSession();
-  const mission = session.missions.find(
+  const missions = session.missions.filter(
     (item) => lireMetaPrestation(item.description).reservationId === reservationId,
   );
+  const [choixId, setChoixId] = useState(missions[0]?.id ?? "");
+  const mission = missions.find((item) => item.id === choixId) ?? missions[0];
   const poser = (patch: { marketplace?: boolean; signifiee?: boolean; envoi?: "envoyee" }) => {
     if (!mission) {
       toastOk("Aucune mission n'est associée à ce séjour.");
-      return;
+      return false;
     }
     const meta = lireMetaPrestation(mission.description);
     modifierMission(mission.id, {
@@ -939,25 +940,57 @@ function ActionsMissionDuSejour({ reservationId }: { reservationId: string }) {
       }),
       ...(patch.signifiee ? { statut: "en_cours" as const } : {}),
     });
+    return true;
   };
+  const assigneeActuel =
+    mission && mission.assigne && mission.assigne !== "Non assigné" ? mission.assigne : "";
   return (
     <>
+      {missions.length > 0 && (
+        <label className="text-xs text-ink-muted">
+          Mission concernée
+          <select
+            aria-label="Mission concernée"
+            value={mission?.id ?? ""}
+            onChange={(e) => setChoixId(e.target.value)}
+            className="mt-1 h-9 rounded-card border border-line bg-white px-2 text-xs text-ink"
+          >
+            {missions.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.titre}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <label className="text-xs text-ink-muted">
         Modifier le prestataire
         <select
           aria-label="Modifier le prestataire"
-          value={mission?.assigne ?? ""}
+          value={assigneeActuel}
           onChange={(e) => {
             if (!mission) {
               toastOk("Aucune mission n'est associée à ce séjour.");
               return;
             }
-            affecterMission(mission.id, e.target.value);
-            toastOk("Prestataire modifié.");
+            const nom = e.target.value;
+            const meta = lireMetaPrestation(mission.description);
+            const connu = session.prestataires.some((p) => p.nom === nom);
+            modifierMission(mission.id, {
+              assigne: nom || "Non assigné",
+              description: ecrireDescription(descriptionVisible(mission.description), {
+                ...meta,
+                porteur: connu || !nom ? "prestataire" : (meta.porteur ?? "prestataire"),
+              }),
+            });
+            toastOk(nom ? `Prestataire modifié pour ${mission.titre}.` : "Prestataire retiré.");
           }}
           className="mt-1 h-9 rounded-card border border-line bg-white px-2 text-xs text-ink"
         >
           <option value="">Choisir</option>
+          {assigneeActuel && !session.prestataires.some((p) => p.nom === assigneeActuel) && (
+            <option value={assigneeActuel}>{assigneeActuel}</option>
+          )}
           {session.prestataires.map((p) => (
             <option key={p.id} value={p.nom}>
               {p.nom}
@@ -972,14 +1005,17 @@ function ActionsMissionDuSejour({ reservationId }: { reservationId: string }) {
             toastOk("Aucune mission n'est associée à ce séjour.");
             return;
           }
-          if (mission.assigne) affecterMission(mission.id, mission.assigne);
-          poser({ signifiee: true, envoi: "envoyee" });
+          if (!mission.assigne || mission.assigne === "Non assigné") {
+            toastErreur("Choisissez un prestataire");
+            return;
+          }
+          if (!poser({ signifiee: true, envoi: "envoyee" })) return;
           ajouterNotif({
             titre: "Mission signifiée au prestataire",
-            detail: mission.titre,
+            detail: `${mission.titre} · ${mission.assigne}`,
             href: `/missions/${mission.id}`,
           });
-          toastOk("Le prestataire est prévenu.");
+          toastOk(`Mission signifiée à ${mission.assigne}`);
         }}
         className="inline-flex h-11 items-center justify-center rounded-card border border-line px-3 text-xs font-medium text-ink-body md:h-[30px]"
       >

@@ -538,14 +538,27 @@ export function DetailsMission({
                 Modifier le prestataire
                 <select
                   aria-label="Modifier le prestataire"
-                  value={live.assigne}
+                  value={!live.assigne || live.assigne === "Non assigné" ? "" : live.assigne}
                   onChange={(e) => {
-                    affecterMission(live.id, e.target.value);
-                    toastOk("Prestataire modifié.");
+                    const nom = e.target.value;
+                    const connu = session.prestataires.some((p) => p.nom === nom);
+                    modifierMission(live.id, {
+                      assigne: nom || "Non assigné",
+                      description: ecrireDescription(descriptionVisible(live.description), {
+                        ...meta,
+                        porteur: connu || !nom ? "prestataire" : (meta.porteur ?? "prestataire"),
+                      }),
+                    });
+                    toastOk(nom ? "Prestataire modifié." : "Prestataire retiré.");
                   }}
                   className="mt-1 h-9 rounded-full border border-line bg-white px-3 text-xs text-ink"
                 >
                   <option value="">Choisir</option>
+                  {live.assigne &&
+                    live.assigne !== "Non assigné" &&
+                    !session.prestataires.some((p) => p.nom === live.assigne) && (
+                      <option value={live.assigne}>{live.assigne}</option>
+                    )}
                   {session.prestataires.map((p) => (
                     <option key={p.id} value={p.nom}>
                       {p.nom}

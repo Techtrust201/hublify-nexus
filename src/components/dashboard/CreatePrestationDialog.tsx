@@ -12,6 +12,7 @@ import type { MissionMo1 } from "@/data/planning-mo1";
 import { formatJourCourt, formatMontant } from "@/data/reservations-mo1";
 import {
   ajouterMission,
+  ajouterNotif,
   enregistrerEncaissement,
   idNouveau,
   modifierMission,
@@ -73,6 +74,7 @@ export function CreatePrestationDialog({
   // serveur refuse (à raison) et l'appel ne ferait que remonter une erreur.
   // Sans liste, le champ « assigné » retombe sur la saisie libre.
   const peutListerEquipe = useDroit("gerer-equipe");
+  const peutEncaisser = useDroit("mod-reservations");
   const edition = Boolean(mission);
   const { data: equipe } = useQuery({
     queryKey: ["equipe-prestation", auth?.orgId],
@@ -244,6 +246,11 @@ export function CreatePrestationDialog({
       choixInchange: choix === choixInitial,
     });
     if (noteInterne.trim()) meta.noteInterne = noteInterne.trim();
+    else delete meta.noteInterne;
+    if (origine === "signifier") {
+      meta.signifiee = true;
+      meta.envoi = "envoyee";
+    }
     const libelle =
       typeLibrePropre || titre.trim() || TYPES_PRESTATION.find((t) => t.id === type)?.label || type;
     const commun = {
@@ -255,8 +262,19 @@ export function CreatePrestationDialog({
       description: ecrireDescription(description.trim() || `${libelle} planifié.`, meta),
       bienId: bien,
     };
+    const statutSignifie = origine === "signifier" ? ("en_cours" as const) : undefined;
     if (edition && mission) {
-      modifierMission(mission.id, commun);
+      modifierMission(mission.id, {
+        ...commun,
+        ...(statutSignifie ? { statut: statutSignifie } : {}),
+      });
+      if (origine === "signifier") {
+        ajouterNotif({
+          titre: "Mission signifiée au prestataire",
+          detail: `${libelle} · ${decode.nom || decode.assigne}`,
+          href: `/missions/${mission.id}`,
+        });
+      }
       toastOk(
         origine === "signifier" && decode.nom
           ? `Mission signifiée à ${decode.nom}`
@@ -271,10 +289,17 @@ export function CreatePrestationDialog({
       ajouterMission({
         id: index === 0 ? baseId : `${baseId}-${index}`,
         date: jourPose,
-        statut: "a_faire",
+        statut: statutSignifie ?? "a_faire",
         ...commun,
       });
     });
+    if (origine === "signifier") {
+      ajouterNotif({
+        titre: "Mission signifiée au prestataire",
+        detail: `${libelle} · ${decode.nom || decode.assigne}`,
+        href: `/missions/${baseId}`,
+      });
+    }
     toastOk(
       origine === "signifier" && decode.nom
         ? `Mission signifiée à ${decode.nom}`
@@ -350,6 +375,10 @@ export function CreatePrestationDialog({
             toastOk("Paiement par le mandataire");
           }}
           onEnregistrerPaiement={() => {
+            if (!peutEncaisser) {
+              toastErreur("Vous n'avez pas le droit d'enregistrer un paiement.");
+              return;
+            }
             if (!resaAffichee) {
               toastOk("Aucun séjour associé : le paiement s'enregistre depuis la réservation.");
               return;
