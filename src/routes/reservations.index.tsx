@@ -78,7 +78,9 @@ function PageReservations() {
         </nav>
         <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h1 className="text-[22px] font-medium leading-7 text-ink">Réservations</h1>
+            <h1 className="text-[clamp(26px,3vw,34px)] font-extrabold leading-tight text-[#151a33]">
+              Réservations
+            </h1>
             <p className="mt-1 text-sm text-ink-muted">
               Gérer toutes vos réservations en un endroit
             </p>

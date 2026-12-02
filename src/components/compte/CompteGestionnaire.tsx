@@ -142,7 +142,9 @@ export function CompteGestionnaire() {
   return (
     <div className="mx-auto max-w-3xl space-y-4">
       <section className="rounded-card border border-line bg-white p-5">
-        <h2 className="text-lg text-ink">Votre profil gestionnaire</h2>
+        <h1 className="text-[clamp(26px,3vw,34px)] font-extrabold leading-tight text-[#151a33]">
+          Votre profil gestionnaire
+        </h1>
         <p className="text-sm text-ink-muted">Gérez vos informations personnelles et préférences</p>
         <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">

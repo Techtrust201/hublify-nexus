@@ -121,3 +121,23 @@ test("la vue générale reprend la maquette et chaque lien répond", async ({ pa
     expect(largeur, chemin).toBeLessThanOrEqual(1);
   }
 });
+
+test("chaque page du back-office n'a qu'un seul titre", async ({ page }) => {
+  test.setTimeout(120_000);
+  await connecter(page);
+  for (const chemin of [
+    "/reservations",
+    "/gestion",
+    "/patrimoines",
+    "/messagerie",
+    "/analyse",
+    "/outils",
+    "/team",
+    "/parrainage",
+    "/outils/debuter",
+    "/profil",
+  ]) {
+    await page.goto(chemin);
+    await expect(page.locator("#contenu-principal h1"), chemin).toHaveCount(1, { timeout: 20_000 });
+  }
+});

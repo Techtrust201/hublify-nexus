@@ -108,11 +108,13 @@ function PageGestion() {
   const activite = useMemo(() => [...session.documents].reverse().slice(0, 8), [session.documents]);
 
   return (
-    <AppShell titre="Gestion" attendDonnees>
+    <AppShell attendDonnees>
       <div className="space-y-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h2 className="font-display text-2xl font-semibold">Gestion</h2>
+            <h1 className="text-[clamp(26px,3vw,34px)] font-extrabold leading-tight text-[#151a33]">
+              Gestion
+            </h1>
             <p className="text-sm text-muted-foreground">
               Tous les documents de vos logements, classés par catégorie
             </p>

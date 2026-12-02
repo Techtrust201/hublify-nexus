@@ -269,14 +269,12 @@ function PageDebuter() {
   };
 
   return (
-    <AppShell
-      attendDonnees
-      titre="Je débute"
-      sousTitre="Fiche, documents reçus, puis les étapes pour ouvrir le compte"
-    >
+    <AppShell attendDonnees>
       <div className="mx-auto max-w-5xl space-y-4">
         <header>
-          <h2 className="text-xl font-medium text-ink">Je débute sur Hublify</h2>
+          <h1 className="text-[clamp(26px,3vw,34px)] font-extrabold leading-tight text-[#151a33]">
+            Je débute sur Hublify
+          </h1>
           <p className="mt-1 max-w-2xl text-sm text-ink-subtle">
             Remplissez les informations de base pour accéder au compte, puis enchaînez les étapes
             explicatives.
