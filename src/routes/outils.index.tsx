@@ -92,13 +92,13 @@ const OUTILS = [
 ];
 
 const ONGLETS = [
-  { titre: "Inventaire", vers: "/inventaire" as const },
-  { titre: "Upsells", vers: "/outils/upsells" as const },
-  { titre: "Livrets", vers: "/outils/livret" as const },
-  { titre: "Visuels", vers: "/outils/visuels" as const },
-  { titre: "Modèles", vers: "/outils/modeles" as const },
-  { titre: "Price Lab", vers: "/outils/price-lab" as const },
-  { titre: "Timeline", vers: "/outils/timeline" as const },
+  { titre: "Inventaire", vers: "/inventaire" as const, droit: "biens" as const },
+  { titre: "Upsells", vers: "/outils/upsells" as const, droit: "param" as const },
+  { titre: "Livrets", vers: "/outils/livret" as const, droit: "docs" as const },
+  { titre: "Visuels", vers: "/outils/visuels" as const, droit: "tous" as const },
+  { titre: "Modèles", vers: "/outils/modeles" as const, droit: "docs" as const },
+  { titre: "Price Lab", vers: "/outils/price-lab" as const, droit: "tous" as const },
+  { titre: "Timeline", vers: "/outils/timeline" as const, droit: "docs" as const },
 ];
 
 function PageOutils() {
@@ -123,10 +123,16 @@ function PageOutils() {
     if (o.vers === "/inventaire") return voirBiens;
     return true;
   });
+  const onglets = ONGLETS.filter((onglet) => {
+    if (onglet.droit === "biens") return voirBiens;
+    if (onglet.droit === "param") return peutParametrer;
+    if (onglet.droit === "docs") return voirDocs;
+    return true;
+  });
   return (
     <AppShell titre="Outils" sousTitre="Tous les outils" attendDonnees>
       <nav className="mb-4 flex flex-wrap gap-2" aria-label="Outils">
-        {ONGLETS.map((onglet) => (
+        {onglets.map((onglet) => (
           <Link
             key={onglet.vers}
             to={onglet.vers}
@@ -142,35 +148,37 @@ function PageOutils() {
           Aucune proposition commerciale pour l'instant.
         </p>
       </section>
-      <section className="mb-6 overflow-x-auto rounded-lg border border-border bg-card shadow-card">
-        <h2 className="px-4 pt-3 text-sm font-medium">Inventaire</h2>
-        {session.inventaire.length === 0 ? (
-          <p className="px-4 py-4 text-sm text-muted-foreground">Aucune donnée pour l'instant</p>
-        ) : (
-          <table className="mt-2 w-full min-w-[32rem] text-left text-[0.78rem]">
-            <thead className="text-muted-foreground">
-              <tr>
-                <th className="px-4 py-2 font-medium">Code</th>
-                <th className="px-4 py-2 font-medium">Désignation</th>
-                <th className="px-4 py-2 font-medium">État</th>
-                <th className="px-4 py-2 font-medium">Qté</th>
-                <th className="px-4 py-2 font-medium">Emplacement</th>
-              </tr>
-            </thead>
-            <tbody>
-              {session.inventaire.map((item) => (
-                <tr key={item.id} className="border-t border-border">
-                  <td className="px-4 py-2">{item.code}</td>
-                  <td className="px-4 py-2">{item.designation}</td>
-                  <td className="px-4 py-2">{item.etat}</td>
-                  <td className="px-4 py-2">{item.qte}</td>
-                  <td className="px-4 py-2">{item.emplacement}</td>
+      {voirBiens ? (
+        <section className="mb-6 overflow-x-auto rounded-lg border border-border bg-card shadow-card">
+          <h2 className="px-4 pt-3 text-sm font-medium">Inventaire</h2>
+          {session.inventaire.length === 0 ? (
+            <p className="px-4 py-4 text-sm text-muted-foreground">Aucune donnée pour l'instant</p>
+          ) : (
+            <table className="mt-2 w-full min-w-[32rem] text-left text-[0.78rem]">
+              <thead className="text-muted-foreground">
+                <tr>
+                  <th className="px-4 py-2 font-medium">Code</th>
+                  <th className="px-4 py-2 font-medium">Désignation</th>
+                  <th className="px-4 py-2 font-medium">État</th>
+                  <th className="px-4 py-2 font-medium">Qté</th>
+                  <th className="px-4 py-2 font-medium">Emplacement</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </section>
+              </thead>
+              <tbody>
+                {session.inventaire.map((item) => (
+                  <tr key={item.id} className="border-t border-border">
+                    <td className="px-4 py-2">{item.code}</td>
+                    <td className="px-4 py-2">{item.designation}</td>
+                    <td className="px-4 py-2">{item.etat}</td>
+                    <td className="px-4 py-2">{item.qte}</td>
+                    <td className="px-4 py-2">{item.emplacement}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </section>
+      ) : null}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {outils.map((o) => (
           <article key={o.titre} className="rounded-card border border-line bg-white p-4">
