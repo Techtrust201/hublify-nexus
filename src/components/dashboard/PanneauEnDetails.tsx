@@ -229,22 +229,15 @@ function PanneauReservation({
           pied={
             <>
               <ActionsMissionDuSejour reservationId={reservation.id} />
-              <button
-                type="button"
-                onClick={() => setRembourse(true)}
-                className={`${boutonPied} bg-secondary`}
-              >
-                Remboursement
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  toastOk("Aucun rapport d'intervention n'est déposé pour cette mission.")
-                }
-                className={`${boutonPied} flex-1 border border-border bg-card`}
-              >
-                Voir rapport d'intervention
-              </button>
+              {peutMod && (
+                <button
+                  type="button"
+                  onClick={() => setRembourse(true)}
+                  className={`${boutonPied} bg-secondary`}
+                >
+                  Remboursement
+                </button>
+              )}
               {peutMod && (
                 <button
                   type="button"
@@ -395,6 +388,15 @@ function PanneauReservation({
                   className="mt-1 h-9 w-full rounded-card border border-line px-3 text-sm outline-none"
                 />
               </label>
+              <label className="block text-xs text-ink-muted">
+                Note
+                <textarea
+                  value={rembNote}
+                  onChange={(e) => setRembNote(e.target.value)}
+                  rows={2}
+                  className="mt-1 w-full rounded-card border border-line px-3 py-2 text-sm outline-none"
+                />
+              </label>
             </div>
             <div className="mt-4 flex justify-end gap-2">
               <button
@@ -416,23 +418,45 @@ function PanneauReservation({
                     toastErreur("Indiquez un montant positif.");
                     return;
                   }
-                  emettreAvoir({
+                  if (!peutMod) return;
+                  const donnees = emettreAvoir({
                     reservation,
                     bien,
                     motif: rembMotif.trim(),
                     montant,
-                    note: rembNote,
+                    note: rembNote.trim(),
                     societe: auth?.orgNom,
                     signataire: auteur,
                   });
+                  setAvoir(donnees);
                   setRembourse(false);
-                  toastOk("Remboursement enregistré.");
+                  setRembMotif("");
+                  setRembMontant("");
+                  setRembNote("");
+                  toastOk(`Avoir ${donnees.numero} généré.`);
                 }}
                 className="h-9 rounded-card bg-ink px-3 text-xs font-medium text-white"
               >
                 Enregistrer
               </button>
             </div>
+          </DialogContent>
+        </Dialog>
+        <Dialog open={Boolean(avoir)} onOpenChange={(o) => !o && setAvoir(null)}>
+          <DialogContent className="max-w-sm">
+            <DialogTitle>Avoir</DialogTitle>
+            <DialogDescription>
+              {avoir ? `Avoir n° ${avoir.numero} pour ${avoir.occupant}.` : ""}
+            </DialogDescription>
+            {avoir && (
+              <button
+                type="button"
+                onClick={() => void telechargerAvoir(avoir)}
+                className="mt-3 h-9 rounded-card bg-ink px-3 text-xs font-medium text-white"
+              >
+                Télécharger
+              </button>
+            )}
           </DialogContent>
         </Dialog>
       </>
