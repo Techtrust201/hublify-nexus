@@ -284,7 +284,6 @@ export function LivretApp({ charge }: { charge: ChargeLivrets }) {
   );
 }
 
-
 function StatutSynchro({
   synchro,
   revision,
@@ -309,7 +308,6 @@ function StatutSynchro({
 function clonerLivret(livret: LivretAccueil): LivretAccueil {
   return { ...livret, pages: livret.pages.map((page) => ({ ...page })) };
 }
-
 
 function creer(famille: "livret" | "fiche"): LivretAccueil {
   const maintenant = new Date();

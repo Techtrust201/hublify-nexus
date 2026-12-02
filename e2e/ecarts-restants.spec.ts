@@ -15,10 +15,11 @@ test("les tarifs dessinent l'événement et la quittance porte ses libellés", a
   test.setTimeout(90_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   await connecter(page);
-  await page.goto("/tarifs");
+  await page.goto("/");
   await expect(page.getByText("Festival de Jazz de Paris").first()).toBeVisible({
     timeout: 20_000,
   });
+  await expect(page.getByText("27 avril – 2 mai 2026").first()).toBeVisible();
 
   await page.goto("/");
   const quittance = page.getByRole("button", { name: /quittance/i }).first();

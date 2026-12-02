@@ -201,11 +201,7 @@ export function VueAnnuelle() {
       </div>
 
       {jourDetail && (
-        <PanneauJour
-          date={jourDetail}
-          logement={logement}
-          onFermer={() => setJourDetail(null)}
-        />
+        <PanneauJour date={jourDetail} logement={logement} onFermer={() => setJourDetail(null)} />
       )}
     </div>
   );
@@ -242,7 +238,10 @@ function PanneauJour({
       : "Jour libre. Activez « Bloquer des dates » pour le fermer d'un clic.";
 
   return (
-    <section aria-label="Détail du jour" className="mt-4 rounded-card border border-line bg-white p-4 text-sm">
+    <section
+      aria-label="Détail du jour"
+      className="mt-4 rounded-card border border-line bg-white p-4 text-sm"
+    >
       <p className="font-medium text-ink">Détail du {date}</p>
       <p className="mt-1 text-xs text-ink-subtle">{detail}</p>
       {missions.length > 0 ? (

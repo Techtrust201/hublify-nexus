@@ -279,9 +279,13 @@ function statutPaiement(r: ReservationMo1): LigneHistorique["statutPaiement"] {
   return "Non validé";
 }
 
+function lignes<T>(valeur: unknown): T[] {
+  return Array.isArray(valeur) ? valeur : [];
+}
+
 function retenuCaution(r: ReservationMo1) {
-  return (r.remboursements ?? [])
-    .filter((x) => /caution|dégât|degat|retenue/i.test(`${x.motif} ${x.note}`))
+  return lignes<{ motif?: string; note?: string; montant: number }>(r.remboursements)
+    .filter((x) => /caution|dégât|degat|retenue/i.test(`${x.motif ?? ""} ${x.note ?? ""}`))
     .reduce((n, x) => n + x.montant, 0);
 }
 

@@ -273,5 +273,7 @@ export function normaliserLivret(brut: unknown): LivretAccueil | null {
 }
 
 function texteOptionnel<K extends string>(cle: K, valeur: unknown): Partial<Record<K, string>> {
-  return typeof valeur === "string" && valeur.length > 0 ? ({ [cle]: valeur } as Record<K, string>) : {};
+  return typeof valeur === "string" && valeur.length > 0
+    ? ({ [cle]: valeur } as Record<K, string>)
+    : {};
 }

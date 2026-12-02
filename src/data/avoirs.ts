@@ -21,7 +21,7 @@ export function emettreAvoir(params: {
   modifierReservation(reservation.id, {
     paye: Math.max(0, reservation.paye - montant),
     remboursements: [
-      ...(reservation.remboursements ?? []),
+      ...(Array.isArray(reservation.remboursements) ? reservation.remboursements : []),
       { id: idNouveau("rb"), date, motif: params.motif, montant, note: params.note },
     ],
   });

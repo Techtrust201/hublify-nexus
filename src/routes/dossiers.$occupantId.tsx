@@ -21,6 +21,7 @@ import {
 } from "@/data/session";
 import { dossierArchiveSeuleLigne, lignesEncaissement } from "@/data/v1-metier";
 import { completerDossiersCanon } from "@/data/etat-canon";
+import { lireFichier } from "@/lib/documents.functions";
 import { telechargerPdf, toastErreur, toastOk } from "@/lib/feedback";
 import { cn } from "@/lib/utils";
 
@@ -108,6 +109,33 @@ function PageDossierLocataire() {
   const convExistante = session.conversations.find(
     (c) => c.nom.toLowerCase() === occupant.nom.toLowerCase(),
   );
+
+  const ouvrirPieceDeposee = (idFichier: string, titre: string) => {
+    void lireFichier({ data: { id: idFichier } }).then((res) => {
+      if (!res.ok) {
+        toastErreur("erreur" in res ? res.erreur : "Pièce introuvable.");
+        return;
+      }
+      ouvrirApercu({
+        id: idFichier,
+        titre,
+        type: "identité",
+        filtre: "Dossiers",
+        logement: occupant.logement,
+        date: "",
+        taille: "",
+        modifiePar: occupant.nom,
+        photos: 0,
+        vue: "residents",
+        occupant: "locataires",
+        fichier: {
+          nom: res.fichier.nom,
+          mime: res.fichier.mime,
+          base64: res.fichier.base64,
+        },
+      });
+    });
+  };
 
   const ouvrirMessage = () => {
     if (convExistante) {
@@ -364,33 +392,65 @@ function PageDossierLocataire() {
                         >
                           {statut}
                         </span>
-                        <button
-                          type="button"
-                          aria-label={`Voir ${p.titre}`}
-                          disabled={!accord}
-                          className="flex size-11 shrink-0 items-center justify-center rounded-card text-ink-body disabled:opacity-40 md:size-8"
-                          onClick={() => {
-                            if (!p.present) {
-                              toastErreur("Pièce manquante — aperçu indisponible.");
-                              return;
+                        {p.rectoId ? (
+                          <button
+                            type="button"
+                            aria-label={`Voir le recto de ${p.titre}`}
+                            disabled={!accord}
+                            className="inline-flex h-11 shrink-0 items-center rounded-card px-2 text-xs text-ink-body disabled:opacity-40"
+                            onClick={() =>
+                              ouvrirPieceDeposee(p.rectoId ?? "", `${p.titre} — recto`)
                             }
-                            ouvrirApercu({
-                              id: p.id,
-                              titre: p.titre,
-                              type: p.type,
-                              filtre: "Dossiers",
-                              logement: occupant.logement,
-                              date: "",
-                              taille: "PDF",
-                              modifiePar: occupant.nom,
-                              photos: 0,
-                              vue: "residents",
-                              occupant: "locataires",
-                            });
-                          }}
-                        >
-                          <Eye className="size-4" />
-                        </button>
+                          >
+                            Recto
+                          </button>
+                        ) : null}
+                        {p.versoId ? (
+                          <button
+                            type="button"
+                            aria-label={`Voir le verso de ${p.titre}`}
+                            disabled={!accord}
+                            className="inline-flex h-11 shrink-0 items-center rounded-card px-2 text-xs text-ink-body disabled:opacity-40"
+                            onClick={() =>
+                              ouvrirPieceDeposee(p.versoId ?? "", `${p.titre} — verso`)
+                            }
+                          >
+                            Verso
+                          </button>
+                        ) : null}
+                        {!p.rectoId && !p.versoId ? (
+                          <button
+                            type="button"
+                            aria-label={`Voir ${p.titre}`}
+                            disabled={!accord}
+                            className="flex size-11 shrink-0 items-center justify-center rounded-card text-ink-body disabled:opacity-40 md:size-8"
+                            onClick={() => {
+                              if (p.fichierId) {
+                                ouvrirPieceDeposee(p.fichierId, p.titre);
+                                return;
+                              }
+                              if (!p.present) {
+                                toastErreur("Pièce manquante — aperçu indisponible.");
+                                return;
+                              }
+                              ouvrirApercu({
+                                id: p.id,
+                                titre: p.titre,
+                                type: p.type,
+                                filtre: "Dossiers",
+                                logement: occupant.logement,
+                                date: "",
+                                taille: "PDF",
+                                modifiePar: occupant.nom,
+                                photos: 0,
+                                vue: "residents",
+                                occupant: "locataires",
+                              });
+                            }}
+                          >
+                            <Eye className="size-4" />
+                          </button>
+                        ) : null}
                       </span>
                     </li>
                   );

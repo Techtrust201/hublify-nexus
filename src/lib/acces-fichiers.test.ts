@@ -80,8 +80,20 @@ describe("decisionDossier", () => {
     expect(decisionDossier({ ...base, ecriture: true })).toBe(true);
   });
 
-  it("refuse le lecteur, le prestataire et le propriétaire même si la ligne existe", () => {
-    for (const roleId of ["lecteur", "prestataire", "proprietaire"] as const) {
+  it("laisse le lecteur consulter une pièce et lui refuse l'écriture", () => {
+    const base = {
+      roleId: "lecteur" as const,
+      droits: ["voir-documents", "voir-biens"],
+      trouve: true,
+      correspond: false,
+    };
+    expect(decisionDossier({ ...base, ecriture: false })).toBe(true);
+    expect(decisionDossier({ ...base, ecriture: true })).toBe(false);
+    expect(decisionDossier({ ...base, droits: ["voir-biens"], ecriture: false })).toBe(false);
+  });
+
+  it("refuse le prestataire et le propriétaire même si la ligne existe", () => {
+    for (const roleId of ["prestataire", "proprietaire"] as const) {
       expect(
         decisionDossier({
           roleId,
@@ -133,7 +145,7 @@ describe("fichierAutorise — deux comptes, deux organisations", () => {
     expect(appels.flatMap((appel) => appel.valeurs)).not.toContain(ORG_B);
   });
 
-  it("refuse le lecteur et le prestataire sur le dossier d'un tiers", async () => {
+  it("laisse Claire lire la pièce d'identité et refuse au lecteur comme au prestataire de la remplacer", async () => {
     const lecteur = acteur({
       roleId: "lecteur",
       droits: ["voir-documents", "voir-biens"],
@@ -152,9 +164,12 @@ describe("fichierAutorise — deux comptes, deux organisations", () => {
     });
     expect(
       (await fichierAutorise(sqlFichiers().tag, lecteur, "dossier", "dos-jean:piece-id", false)).ok,
-    ).toBe(false);
+    ).toBe(true);
     expect(
       (await fichierAutorise(sqlFichiers().tag, lecteur, "dossier", "dos-jean:piece-id", true)).ok,
+    ).toBe(false);
+    expect(
+      (await fichierAutorise(sqlFichiers().tag, presta, "dossier", "dos-jean:piece-id", false)).ok,
     ).toBe(false);
     expect(
       (await fichierAutorise(sqlFichiers().tag, presta, "dossier", "dos-jean:piece-id", true)).ok,

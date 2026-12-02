@@ -94,6 +94,8 @@ export function PlanningGrid({
   selectedResaId = null,
   selectedMissionId = null,
   maquetteAccueil = false,
+  pleinEcran = false,
+  libelleMissions = "Missions",
   filtres = EMPTY_FILTRES,
   onFiltres,
 }: {
@@ -106,6 +108,10 @@ export function PlanningGrid({
   selectedMissionId?: string | null | undefined;
   /** Chrome de la Vue générale (pilules, recherche, créer une mission). */
   maquetteAccueil?: boolean;
+  /** Route /planning : masque le lien vers elle-même. */
+  pleinEcran?: boolean;
+  /** Libellé Staywise du premier onglet. La page Missions garde « Missions ». */
+  libelleMissions?: string;
   filtres?: ReadonlySet<FiltreMaquette>;
   onFiltres?: (next: Set<FiltreMaquette>) => void;
 }) {
@@ -312,7 +318,12 @@ export function PlanningGrid({
     <>
       {maquetteAccueil ? (
         <div className="space-y-3">
-          <BandeauPlanning apparence="pilules" actif={onglet} onChoisir={onOnglet} />
+          <BandeauPlanning
+            apparence="pilules"
+            actif={onglet}
+            onChoisir={onOnglet}
+            libelleMissions={libelleMissions}
+          />
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
             <div className="min-w-0 flex-1">
               <ChampRechercheCalendrier
@@ -325,10 +336,9 @@ export function PlanningGrid({
               <button
                 type="button"
                 onClick={() => setPrestation({ bienId: biens[0]?.id ?? "", date: isoJour(ancre) })}
-                className="inline-flex h-[38px] w-[200px] shrink-0 items-center justify-center gap-2 rounded-gest-primaire bg-gest-primaire font-sans text-sm font-medium leading-5 text-white"
+                className="inline-flex h-9 shrink-0 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground"
               >
-                <Plus className="size-4" />
-                Créer une Mission
+                Nouvelle mission
               </button>
             ) : null}
           </div>
@@ -445,9 +455,9 @@ export function PlanningGrid({
             )}
             {(
               [
-                ["checkin", "CheckIn"],
-                ["checkout", "CheckOut"],
-                ["taches", "Taches"],
+                ["checkin", "Check-in"],
+                ["checkout", "Check-out"],
+                ["taches", "Tâches"],
               ] as const
             ).map(([id, label]) => (
               <button
@@ -467,11 +477,32 @@ export function PlanningGrid({
             ))}
             <button
               type="button"
+              disabled={biens.length === 0}
+              onClick={() => {
+                const bien = biens[0];
+                if (!bien) return;
+                setPeriode({ bienId: bien.id, debut: AUJOURD_HUI_MO1 });
+                setFinPeriode(AUJOURD_HUI_MO1);
+              }}
+              className="inline-flex h-8 items-center rounded-lg bg-primary px-3 text-xs font-medium text-primary-foreground disabled:opacity-50"
+            >
+              Définir période location
+            </button>
+            <button
+              type="button"
               onClick={() => setAncre(new Date())}
               className="inline-flex h-8 items-center rounded-full border border-line bg-white px-3 text-xs text-ink"
             >
               Aujourd'hui
             </button>
+            {!pleinEcran ? (
+              <Link
+                to="/planning"
+                className="ml-auto flex items-center gap-1.5 text-[0.72rem] text-primary hover:underline"
+              >
+                Calendrier Plein écran
+              </Link>
+            ) : null}
             <button
               type="button"
               aria-pressed={affichage === "ouverture"}
@@ -844,7 +875,7 @@ export function PlanningGrid({
         >
           <DialogContent className="max-w-md rounded-card border border-line bg-white p-5">
             <DialogTitle className="text-sm font-medium text-ink">
-              Période d'ouverture type bail
+              Définir période de location
             </DialogTitle>
             <DialogDescription className="text-xs text-ink-muted">
               Depuis le calendrier général : les jours s'alignent sur les deux plannings.
@@ -956,7 +987,7 @@ function evenementsDuBien(evenements: EvenementMo1[], bienNom: string, jour: str
   const court = cible.split(" ").pop() ?? cible;
   return evenements.filter(
     (e) =>
-      evenementCouvreJour(e.id, jour) &&
+      evenementCouvreJour(e.dates, jour) &&
       (e.lieu.toLowerCase().includes(court) || e.lieu.toLowerCase().includes(cible)),
   );
 }

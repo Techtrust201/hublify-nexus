@@ -30,6 +30,10 @@ export function calculerKpi(s: EtatSession, aujourdhui = AUJOURD_HUI_MO1) {
   const plomberie = missionsJour.filter(
     (m) => m.titre.toLowerCase().includes("plomb") || m.assigne.toLowerCase().includes("plomb"),
   ).length;
+  const electricite = missionsJour.filter((m) => {
+    const texte = `${m.titre} ${m.assigne}`.toLowerCase();
+    return texte.includes("électr") || texte.includes("electr");
+  }).length;
   const enCours = s.missions.filter((m) => m.statut === "en_cours").length;
   const reservationsActives = s.reservationsDossier.filter((r) => r.statut !== "Annulé").length;
   return {
@@ -44,6 +48,7 @@ export function calculerKpi(s: EtatSession, aujourdhui = AUJOURD_HUI_MO1) {
     checkInMissions,
     checkOutMissions,
     plomberie,
+    electricite,
     reservationsActives,
   };
 }

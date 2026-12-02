@@ -73,11 +73,11 @@ export const OFFRES: readonly Offre[] = [
       "10 annonces incluses",
       "Accès complet",
       "Onboarding personnalisé",
-      "Price Labs, tarification dynamique",
-      "Outil de création de visuels et d'affiches",
+      "Tarifs saisis dans Hublify",
+      "Photos et fiche de chaque bien",
       "Inventaire consommable",
       "Outil de création de contrat de gestion",
-      "Intégration de votre site sur la place de marché Hublify",
+      "Missions proposées aux prestataires liés",
     ],
     devis: false,
   },
@@ -93,18 +93,18 @@ export const AU_DELA: Offre = {
   pointsLanding: [
     "Accès complet",
     "Onboarding personnalisé",
-    "Price Labs, tarification dynamique",
-    "Outil de création de visuels et d'affiches",
+    "Tarifs saisis dans Hublify",
+    "Photos et fiche de chaque bien",
     "Inventaire consommable",
     "Outil de création de contrat de gestion",
-    "Intégration de votre site sur la place de marché Hublify",
+    "Missions proposées aux prestataires liés",
   ],
   devis: true,
 };
 
 export const INCLUS_TOUTES_OFFRES = [
-  "CRM et channel manager unifiés",
-  "Messagerie interne et OTA unifiée",
+  "Suivi des biens, des séjours et de l'équipe",
+  "Messagerie interne",
   "Calendrier ménage et prestations",
   "Assignation des prestataires",
   "Étude des documents des candidats",
@@ -112,7 +112,7 @@ export const INCLUS_TOUTES_OFFRES = [
   "Suivi des loyers et paiements",
   "Quittances automatiques illimitées",
   "Relances personnalisables",
-  "Documents et signatures centralisés",
+  "Documents centralisés et préparation des baux",
   "Assistance téléphonique",
 ] as const;
 

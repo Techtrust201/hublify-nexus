@@ -35,7 +35,7 @@ export function KpiCards({
   const kpi = useKpiMo1();
   const voirFinances = useDroit("voir-finances");
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="grid gap-3 sm:grid-cols-3">
       {voirFinances && (
         <CarteKpi
           icone={AlertTriangle}
@@ -77,9 +77,11 @@ export function KpiCards({
         unite="en cours"
         detail={
           <>
-            Ménage : <span className="text-ink-body">{kpi.menage}</span>
-            {" · Plomberie : "}
-            <span className="text-ink-body">{kpi.plomberie}</span>
+            Ménage {kpi.menage}
+            {" · Plomberie "}
+            {kpi.plomberie}
+            {" · Électricité "}
+            {kpi.electricite}
           </>
         }
         onClick={onInterventions}
@@ -114,33 +116,33 @@ function CarteKpi({
   onClick?: (() => void) | undefined;
 }) {
   const corps = (
-    <div className="min-h-[116px] rounded-gest-carte border border-gest-bordure bg-gest-carte p-4 font-sans shadow-gest-carte">
+    <div className="rounded-lg border border-border bg-card px-3.5 py-2.5 font-sans shadow-card">
       <div className="flex items-center justify-between gap-2">
         <p
           className={cn(
-            "flex min-w-0 items-center gap-2 font-sans text-sm font-normal leading-5",
-            titreDanger ? "text-gest-alerte" : "text-gest-item",
+            "flex min-w-0 items-center gap-1.5 text-[0.78rem]",
+            titreDanger ? "text-alert" : "text-foreground",
           )}
         >
-          <Icone className="size-4 shrink-0" />
+          <Icone className="size-3.5 shrink-0" />
           <span className="truncate">{titre}</span>
         </p>
         <span
           className={cn(
-            "shrink-0 rounded-full px-2.5 py-0.5 text-xs text-ink-subtle",
-            badgeUrgent ? "bg-chip-urgent" : "border border-line-strong bg-white",
+            "shrink-0 rounded-full px-2 py-0.5 text-[0.62rem]",
+            badgeUrgent
+              ? "bg-urgent text-urgent-foreground"
+              : "border border-border bg-card text-muted-foreground",
           )}
         >
           {badge}
         </span>
       </div>
-      <p className="mt-2">
-        <span className="font-sans text-2xl font-medium leading-8 text-gest-chiffre">
-          {valeur}{" "}
-        </span>
-        <span className="font-sans text-sm font-normal leading-5 text-gest-libelle">{unite}</span>
+      <p className="mt-1">
+        <span className="text-lg font-medium text-foreground">{valeur} </span>
+        <span className="text-[0.72rem] text-muted-foreground">{unite}</span>
       </p>
-      <p className="mt-1 font-sans text-xs font-normal text-gest-libelle">{detail}</p>
+      <p className="mt-0.5 text-[0.66rem] text-muted-foreground">{detail}</p>
     </div>
   );
   const classe =

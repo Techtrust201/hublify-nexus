@@ -10,12 +10,33 @@ describe("calculerKpi", () => {
     const kpi = calculerKpi(etat);
     const synthese = syntheseLoyers(etat.loyers);
     expect(kpi.plomberie).toBeGreaterThanOrEqual(0);
+    expect(kpi.electricite).toBeGreaterThanOrEqual(0);
     expect(kpi.loyersRetard).toBe(synthese.enAttente);
     expect(kpi.impaye).toBe(synthese.impaye);
     expect(kpi.impaye).toBeGreaterThan(0);
     expect(kpi.checkOut).toBe(
       comptesReservations(etat.reservationsDossier, AUJOURD_HUI_MO1).departs,
     );
+  });
+
+  it("compte une intervention électricité datée du jour", () => {
+    const etat = etatCanon();
+    const mission = etat.missions[0];
+    expect(mission).toBeTruthy();
+    const kpi = calculerKpi({
+      ...etat,
+      missions: [
+        {
+          ...mission!,
+          date: AUJOURD_HUI_MO1,
+          statut: "en_cours",
+          titre: "Contrôle électricité",
+          assigne: "Électricien",
+        },
+      ],
+    });
+    expect(kpi.electricite).toBe(1);
+    expect(kpi.missionsJour).toBe(1);
   });
 
   it("ignore les réservations annulées", () => {

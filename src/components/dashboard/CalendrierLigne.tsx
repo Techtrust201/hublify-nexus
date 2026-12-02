@@ -138,16 +138,18 @@ export function BandeauPlanning({
   onChoisir,
   extra,
   apparence = "cartes",
+  libelleMissions = "Missions",
 }: {
   actif: OngletPlanning;
   onChoisir: (v: OngletPlanning) => void;
   extra?: ReactNode;
   apparence?: "cartes" | "pilules";
+  libelleMissions?: string;
 }) {
   const items = [
     {
       id: "missions" as const,
-      label: "Missions",
+      label: libelleMissions,
       hint: "Interventions par bien",
       icone: ClipboardList,
     },

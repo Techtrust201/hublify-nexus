@@ -44,9 +44,7 @@ describe("permissions", () => {
   });
 
   it("plafonne les droits au rôle, même si la base en contient trop", () => {
-    expect(droitsEffectifs("gestionnaire", ["gerer-equipe", "messagerie"])).toEqual([
-      "messagerie",
-    ]);
+    expect(droitsEffectifs("gestionnaire", ["gerer-equipe", "messagerie"])).toEqual(["messagerie"]);
     expect(droitsEffectifs("lecteur", ["mod-finances", "voir-biens"])).toEqual(["voir-biens"]);
   });
 

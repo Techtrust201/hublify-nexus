@@ -177,9 +177,9 @@ describe("filtrerEtatPourRole", () => {
     );
     expect(pierre.edl.map((d) => d.id).sort()).toEqual(["edl-jean", "edl3"]);
     expect(pierre.edl.every((d) => d.logement === "Appartement Colette")).toBe(true);
-    expect(pierre.edl.some((d) => d.logement.includes("Suzette") || d.logement.includes("Lavandrix"))).toBe(
-      false,
-    );
+    expect(
+      pierre.edl.some((d) => d.logement.includes("Suzette") || d.logement.includes("Lavandrix")),
+    ).toBe(false);
   });
 
   it("limite le propriétaire à ses biens, sans la messagerie d'équipe", () => {
@@ -436,23 +436,44 @@ describe("filtrerEtatPourRole", () => {
     ).toBe(true);
   });
 
-
   it("refuse un état des lieux sans occupant ou au mauvais nom, même dans le bon logement", () => {
     const colette = [{ nom: "Appartement Colette" }];
-    expect(edlPourPersonne({ logement: "Appartement Colette", occupant: "Anna Schmidt" }, colette, "Jean Martin")).toBe(
-      false,
-    );
-    expect(edlPourPersonne({ logement: "Appartement Colette", occupant: "Jean Martin" }, colette, "Jean Martin")).toBe(
-      true,
-    );
-    expect(edlPourPersonne({ logement: "Appartement Colette", occupant: "Jean Dupont" }, colette, "Jean Martin")).toBe(
-      false,
-    );
-    expect(edlPourPersonne({ logement: "Appartement Colette", occupant: "" }, colette, "Jean Martin")).toBe(false);
-    expect(edlPourPersonne({ logement: "Appartement Colette", occupant: "Jean Martin" }, colette, "")).toBe(false);
-    expect(edlPourPersonne({ logement: "Suzette", occupant: "Jean Martin" }, colette, "Jean Martin")).toBe(false);
     expect(
-      edlPourPersonne({ logement: "Appartement Colette", occupant: "Jean Martin — sortie" }, colette, "Jean Martin"),
+      edlPourPersonne(
+        { logement: "Appartement Colette", occupant: "Anna Schmidt" },
+        colette,
+        "Jean Martin",
+      ),
+    ).toBe(false);
+    expect(
+      edlPourPersonne(
+        { logement: "Appartement Colette", occupant: "Jean Martin" },
+        colette,
+        "Jean Martin",
+      ),
+    ).toBe(true);
+    expect(
+      edlPourPersonne(
+        { logement: "Appartement Colette", occupant: "Jean Dupont" },
+        colette,
+        "Jean Martin",
+      ),
+    ).toBe(false);
+    expect(
+      edlPourPersonne({ logement: "Appartement Colette", occupant: "" }, colette, "Jean Martin"),
+    ).toBe(false);
+    expect(
+      edlPourPersonne({ logement: "Appartement Colette", occupant: "Jean Martin" }, colette, ""),
+    ).toBe(false);
+    expect(
+      edlPourPersonne({ logement: "Suzette", occupant: "Jean Martin" }, colette, "Jean Martin"),
+    ).toBe(false);
+    expect(
+      edlPourPersonne(
+        { logement: "Appartement Colette", occupant: "Jean Martin — sortie" },
+        colette,
+        "Jean Martin",
+      ),
     ).toBe(true);
   });
 

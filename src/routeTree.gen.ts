@@ -18,12 +18,14 @@ import { Route as ChoixDuProfilRouteImport } from './routes/choix-du-profil'
 import { Route as ConfidentialiteRouteImport } from './routes/confidentialite'
 import { Route as ConnexionRouteImport } from './routes/connexion'
 import { Route as FaqRouteImport } from './routes/faq'
+import { Route as GestionRouteImport } from './routes/gestion'
 import { Route as GuidesRouteImport } from './routes/guides'
 import { Route as InscriptionRouteImport } from './routes/inscription'
 import { Route as ModelesRouteImport } from './routes/modeles'
 import { Route as MotDePasseOublieRouteImport } from './routes/mot-de-passe-oublie'
 import { Route as NouveautesRouteImport } from './routes/nouveautes'
 import { Route as ParrainageRouteImport } from './routes/parrainage'
+import { Route as PlanningRouteImport } from './routes/planning'
 import { Route as ProfilRouteImport } from './routes/profil'
 import { Route as ReinitialiserMotDePasseRouteImport } from './routes/reinitialiser-mot-de-passe'
 import { Route as AnalyseIndexRouteImport } from './routes/analyse.index'
@@ -52,8 +54,10 @@ import { Route as OutilsDebuterRouteImport } from './routes/outils.debuter'
 import { Route as OutilsEtatsDesLieuxRouteImport } from './routes/outils.etats-des-lieux'
 import { Route as OutilsLivretRouteImport } from './routes/outils.livret'
 import { Route as OutilsModelesRouteImport } from './routes/outils.modeles'
+import { Route as OutilsPriceLabRouteImport } from './routes/outils.price-lab'
 import { Route as OutilsTimelineRouteImport } from './routes/outils.timeline'
 import { Route as OutilsUpsellsRouteImport } from './routes/outils.upsells'
+import { Route as OutilsVisuelsRouteImport } from './routes/outils.visuels'
 import { Route as OutilsVueAnnuelleRouteImport } from './routes/outils.vue-annuelle'
 import { Route as ParametrageIndexRouteImport } from './routes/parametrage.index'
 import { Route as PatrimoinesIndexRouteImport } from './routes/patrimoines.index'
@@ -113,6 +117,11 @@ const FaqRoute = FaqRouteImport.update({
   path: '/faq',
   getParentRoute: () => rootRouteImport,
 } as any)
+const GestionRoute = GestionRouteImport.update({
+  id: '/gestion',
+  path: '/gestion',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const GuidesRoute = GuidesRouteImport.update({
   id: '/guides',
   path: '/guides',
@@ -141,6 +150,11 @@ const NouveautesRoute = NouveautesRouteImport.update({
 const ParrainageRoute = ParrainageRouteImport.update({
   id: '/parrainage',
   path: '/parrainage',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PlanningRoute = PlanningRouteImport.update({
+  id: '/planning',
+  path: '/planning',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ProfilRoute = ProfilRouteImport.update({
@@ -283,6 +297,11 @@ const OutilsModelesRoute = OutilsModelesRouteImport.update({
   path: '/outils/modeles',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OutilsPriceLabRoute = OutilsPriceLabRouteImport.update({
+  id: '/outils/price-lab',
+  path: '/outils/price-lab',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const OutilsTimelineRoute = OutilsTimelineRouteImport.update({
   id: '/outils/timeline',
   path: '/outils/timeline',
@@ -291,6 +310,11 @@ const OutilsTimelineRoute = OutilsTimelineRouteImport.update({
 const OutilsUpsellsRoute = OutilsUpsellsRouteImport.update({
   id: '/outils/upsells',
   path: '/outils/upsells',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OutilsVisuelsRoute = OutilsVisuelsRouteImport.update({
+  id: '/outils/visuels',
+  path: '/outils/visuels',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OutilsVueAnnuelleRoute = OutilsVueAnnuelleRouteImport.update({
@@ -370,12 +394,14 @@ export interface FileRoutesByFullPath {
   '/confidentialite': typeof ConfidentialiteRoute
   '/connexion': typeof ConnexionRoute
   '/faq': typeof FaqRoute
+  '/gestion': typeof GestionRoute
   '/guides': typeof GuidesRoute
   '/inscription': typeof InscriptionRoute
   '/modeles': typeof ModelesRoute
   '/mot-de-passe-oublie': typeof MotDePasseOublieRoute
   '/nouveautes': typeof NouveautesRoute
   '/parrainage': typeof ParrainageRoute
+  '/planning': typeof PlanningRoute
   '/profil': typeof ProfilRoute
   '/reinitialiser-mot-de-passe': typeof ReinitialiserMotDePasseRoute
   '/dossiers/$occupantId': typeof DossiersOccupantIdRoute
@@ -396,8 +422,10 @@ export interface FileRoutesByFullPath {
   '/outils/etats-des-lieux': typeof OutilsEtatsDesLieuxRoute
   '/outils/livret': typeof OutilsLivretRoute
   '/outils/modeles': typeof OutilsModelesRoute
+  '/outils/price-lab': typeof OutilsPriceLabRoute
   '/outils/timeline': typeof OutilsTimelineRoute
   '/outils/upsells': typeof OutilsUpsellsRoute
+  '/outils/visuels': typeof OutilsVisuelsRoute
   '/outils/vue-annuelle': typeof OutilsVueAnnuelleRoute
   '/prestataires/$prestataireId': typeof PrestatairesPrestataireIdRoute
   '/prestataires/nouveau': typeof PrestatairesNouveauRoute
@@ -430,12 +458,14 @@ export interface FileRoutesByTo {
   '/confidentialite': typeof ConfidentialiteRoute
   '/connexion': typeof ConnexionRoute
   '/faq': typeof FaqRoute
+  '/gestion': typeof GestionRoute
   '/guides': typeof GuidesRoute
   '/inscription': typeof InscriptionRoute
   '/modeles': typeof ModelesRoute
   '/mot-de-passe-oublie': typeof MotDePasseOublieRoute
   '/nouveautes': typeof NouveautesRoute
   '/parrainage': typeof ParrainageRoute
+  '/planning': typeof PlanningRoute
   '/profil': typeof ProfilRoute
   '/reinitialiser-mot-de-passe': typeof ReinitialiserMotDePasseRoute
   '/dossiers/$occupantId': typeof DossiersOccupantIdRoute
@@ -456,8 +486,10 @@ export interface FileRoutesByTo {
   '/outils/etats-des-lieux': typeof OutilsEtatsDesLieuxRoute
   '/outils/livret': typeof OutilsLivretRoute
   '/outils/modeles': typeof OutilsModelesRoute
+  '/outils/price-lab': typeof OutilsPriceLabRoute
   '/outils/timeline': typeof OutilsTimelineRoute
   '/outils/upsells': typeof OutilsUpsellsRoute
+  '/outils/visuels': typeof OutilsVisuelsRoute
   '/outils/vue-annuelle': typeof OutilsVueAnnuelleRoute
   '/prestataires/$prestataireId': typeof PrestatairesPrestataireIdRoute
   '/prestataires/nouveau': typeof PrestatairesNouveauRoute
@@ -491,12 +523,14 @@ export interface FileRoutesById {
   '/confidentialite': typeof ConfidentialiteRoute
   '/connexion': typeof ConnexionRoute
   '/faq': typeof FaqRoute
+  '/gestion': typeof GestionRoute
   '/guides': typeof GuidesRoute
   '/inscription': typeof InscriptionRoute
   '/modeles': typeof ModelesRoute
   '/mot-de-passe-oublie': typeof MotDePasseOublieRoute
   '/nouveautes': typeof NouveautesRoute
   '/parrainage': typeof ParrainageRoute
+  '/planning': typeof PlanningRoute
   '/profil': typeof ProfilRoute
   '/reinitialiser-mot-de-passe': typeof ReinitialiserMotDePasseRoute
   '/dossiers/$occupantId': typeof DossiersOccupantIdRoute
@@ -517,8 +551,10 @@ export interface FileRoutesById {
   '/outils/etats-des-lieux': typeof OutilsEtatsDesLieuxRoute
   '/outils/livret': typeof OutilsLivretRoute
   '/outils/modeles': typeof OutilsModelesRoute
+  '/outils/price-lab': typeof OutilsPriceLabRoute
   '/outils/timeline': typeof OutilsTimelineRoute
   '/outils/upsells': typeof OutilsUpsellsRoute
+  '/outils/visuels': typeof OutilsVisuelsRoute
   '/outils/vue-annuelle': typeof OutilsVueAnnuelleRoute
   '/prestataires/$prestataireId': typeof PrestatairesPrestataireIdRoute
   '/prestataires/nouveau': typeof PrestatairesNouveauRoute
@@ -553,12 +589,14 @@ export interface FileRouteTypes {
     | '/confidentialite'
     | '/connexion'
     | '/faq'
+    | '/gestion'
     | '/guides'
     | '/inscription'
     | '/modeles'
     | '/mot-de-passe-oublie'
     | '/nouveautes'
     | '/parrainage'
+    | '/planning'
     | '/profil'
     | '/reinitialiser-mot-de-passe'
     | '/dossiers/$occupantId'
@@ -579,8 +617,10 @@ export interface FileRouteTypes {
     | '/outils/etats-des-lieux'
     | '/outils/livret'
     | '/outils/modeles'
+    | '/outils/price-lab'
     | '/outils/timeline'
     | '/outils/upsells'
+    | '/outils/visuels'
     | '/outils/vue-annuelle'
     | '/prestataires/$prestataireId'
     | '/prestataires/nouveau'
@@ -613,12 +653,14 @@ export interface FileRouteTypes {
     | '/confidentialite'
     | '/connexion'
     | '/faq'
+    | '/gestion'
     | '/guides'
     | '/inscription'
     | '/modeles'
     | '/mot-de-passe-oublie'
     | '/nouveautes'
     | '/parrainage'
+    | '/planning'
     | '/profil'
     | '/reinitialiser-mot-de-passe'
     | '/dossiers/$occupantId'
@@ -639,8 +681,10 @@ export interface FileRouteTypes {
     | '/outils/etats-des-lieux'
     | '/outils/livret'
     | '/outils/modeles'
+    | '/outils/price-lab'
     | '/outils/timeline'
     | '/outils/upsells'
+    | '/outils/visuels'
     | '/outils/vue-annuelle'
     | '/prestataires/$prestataireId'
     | '/prestataires/nouveau'
@@ -673,12 +717,14 @@ export interface FileRouteTypes {
     | '/confidentialite'
     | '/connexion'
     | '/faq'
+    | '/gestion'
     | '/guides'
     | '/inscription'
     | '/modeles'
     | '/mot-de-passe-oublie'
     | '/nouveautes'
     | '/parrainage'
+    | '/planning'
     | '/profil'
     | '/reinitialiser-mot-de-passe'
     | '/dossiers/$occupantId'
@@ -699,8 +745,10 @@ export interface FileRouteTypes {
     | '/outils/etats-des-lieux'
     | '/outils/livret'
     | '/outils/modeles'
+    | '/outils/price-lab'
     | '/outils/timeline'
     | '/outils/upsells'
+    | '/outils/visuels'
     | '/outils/vue-annuelle'
     | '/prestataires/$prestataireId'
     | '/prestataires/nouveau'
@@ -734,12 +782,14 @@ export interface RootRouteChildren {
   ConfidentialiteRoute: typeof ConfidentialiteRoute
   ConnexionRoute: typeof ConnexionRoute
   FaqRoute: typeof FaqRoute
+  GestionRoute: typeof GestionRoute
   GuidesRoute: typeof GuidesRoute
   InscriptionRoute: typeof InscriptionRoute
   ModelesRoute: typeof ModelesRoute
   MotDePasseOublieRoute: typeof MotDePasseOublieRoute
   NouveautesRoute: typeof NouveautesRoute
   ParrainageRoute: typeof ParrainageRoute
+  PlanningRoute: typeof PlanningRoute
   ProfilRoute: typeof ProfilRoute
   ReinitialiserMotDePasseRoute: typeof ReinitialiserMotDePasseRoute
   DossiersOccupantIdRoute: typeof DossiersOccupantIdRoute
@@ -760,8 +810,10 @@ export interface RootRouteChildren {
   OutilsEtatsDesLieuxRoute: typeof OutilsEtatsDesLieuxRoute
   OutilsLivretRoute: typeof OutilsLivretRoute
   OutilsModelesRoute: typeof OutilsModelesRoute
+  OutilsPriceLabRoute: typeof OutilsPriceLabRoute
   OutilsTimelineRoute: typeof OutilsTimelineRoute
   OutilsUpsellsRoute: typeof OutilsUpsellsRoute
+  OutilsVisuelsRoute: typeof OutilsVisuelsRoute
   OutilsVueAnnuelleRoute: typeof OutilsVueAnnuelleRoute
   PrestatairesPrestataireIdRoute: typeof PrestatairesPrestataireIdRoute
   PrestatairesNouveauRoute: typeof PrestatairesNouveauRoute
@@ -850,6 +902,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof FaqRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/gestion': {
+      id: '/gestion'
+      path: '/gestion'
+      fullPath: '/gestion'
+      preLoaderRoute: typeof GestionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/guides': {
       id: '/guides'
       path: '/guides'
@@ -890,6 +949,13 @@ declare module '@tanstack/react-router' {
       path: '/parrainage'
       fullPath: '/parrainage'
       preLoaderRoute: typeof ParrainageRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/planning': {
+      id: '/planning'
+      path: '/planning'
+      fullPath: '/planning'
+      preLoaderRoute: typeof PlanningRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/profil': {
@@ -1088,6 +1154,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OutilsModelesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/outils/price-lab': {
+      id: '/outils/price-lab'
+      path: '/outils/price-lab'
+      fullPath: '/outils/price-lab'
+      preLoaderRoute: typeof OutilsPriceLabRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/outils/timeline': {
       id: '/outils/timeline'
       path: '/outils/timeline'
@@ -1100,6 +1173,13 @@ declare module '@tanstack/react-router' {
       path: '/outils/upsells'
       fullPath: '/outils/upsells'
       preLoaderRoute: typeof OutilsUpsellsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/outils/visuels': {
+      id: '/outils/visuels'
+      path: '/outils/visuels'
+      fullPath: '/outils/visuels'
+      preLoaderRoute: typeof OutilsVisuelsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/outils/vue-annuelle': {
@@ -1206,12 +1286,14 @@ const rootRouteChildren: RootRouteChildren = {
   ConfidentialiteRoute: ConfidentialiteRoute,
   ConnexionRoute: ConnexionRoute,
   FaqRoute: FaqRoute,
+  GestionRoute: GestionRoute,
   GuidesRoute: GuidesRoute,
   InscriptionRoute: InscriptionRoute,
   ModelesRoute: ModelesRoute,
   MotDePasseOublieRoute: MotDePasseOublieRoute,
   NouveautesRoute: NouveautesRoute,
   ParrainageRoute: ParrainageRoute,
+  PlanningRoute: PlanningRoute,
   ProfilRoute: ProfilRoute,
   ReinitialiserMotDePasseRoute: ReinitialiserMotDePasseRoute,
   DossiersOccupantIdRoute: DossiersOccupantIdRoute,
@@ -1232,8 +1314,10 @@ const rootRouteChildren: RootRouteChildren = {
   OutilsEtatsDesLieuxRoute: OutilsEtatsDesLieuxRoute,
   OutilsLivretRoute: OutilsLivretRoute,
   OutilsModelesRoute: OutilsModelesRoute,
+  OutilsPriceLabRoute: OutilsPriceLabRoute,
   OutilsTimelineRoute: OutilsTimelineRoute,
   OutilsUpsellsRoute: OutilsUpsellsRoute,
+  OutilsVisuelsRoute: OutilsVisuelsRoute,
   OutilsVueAnnuelleRoute: OutilsVueAnnuelleRoute,
   PrestatairesPrestataireIdRoute: PrestatairesPrestataireIdRoute,
   PrestatairesNouveauRoute: PrestatairesNouveauRoute,

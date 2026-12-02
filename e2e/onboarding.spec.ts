@@ -61,6 +61,8 @@ test("l'invitation n'expose aucun mot de passe et envoie un lien de définition"
     await expect(page.getByRole("dialog")).toBeVisible({ timeout: 2000 });
   }).toPass({ timeout: 30_000 });
   const dialogue = page.getByRole("dialog");
+  await expect(dialogue.getByText(/mot de passe temporaire/i)).toHaveCount(0);
+  await expect(dialogue.getByText(/aucun mot de passe n'est écrit/i)).toBeVisible();
   await dialogue.getByPlaceholder("Prénom").fill("Inès");
   await dialogue.getByPlaceholder("email@exemple.com").fill(email);
   await dialogue.getByRole("button", { name: "Envoyer l'invitation" }).click();

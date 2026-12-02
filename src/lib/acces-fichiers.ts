@@ -61,11 +61,11 @@ export function decisionDossier(params: {
   correspond: boolean;
 }) {
   if (!params.trouve) return false;
-  if (
-    params.roleId === "lecteur" ||
-    params.roleId === "prestataire" ||
-    params.roleId === "proprietaire"
-  ) {
+  // Le lecteur d'équipe consulte les pièces (identité comprise) sans pouvoir les remplacer.
+  if (params.roleId === "lecteur") {
+    return !params.ecriture && aLeDroit(params.droits, "voir-documents");
+  }
+  if (params.roleId === "prestataire" || params.roleId === "proprietaire") {
     return false;
   }
   if (estPersonnel(params.roleId)) {

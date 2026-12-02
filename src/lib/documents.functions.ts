@@ -154,11 +154,10 @@ function autorise(session: SessionFichier, contexte: ContexteFichier, ecriture: 
       : aLeDroit(session.droits, "voir-documents") || aLeDroit(session.droits, "mod-missions");
   }
   if (contexte === "dossier") {
-    if (
-      session.roleId === "lecteur" ||
-      session.roleId === "prestataire" ||
-      session.roleId === "proprietaire"
-    ) {
+    if (session.roleId === "lecteur") {
+      return !ecriture && aLeDroit(session.droits, "voir-documents");
+    }
+    if (session.roleId === "prestataire" || session.roleId === "proprietaire") {
       return false;
     }
     if (session.roleId === "locataire" || session.roleId === "voyageur") return true;

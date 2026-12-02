@@ -1,7 +1,7 @@
 /**
- * Les données semées restent datées de mars 2026 (ancre du seed).
- * L'affichage de la Timeline et des événements détectés les rapproche
- * de la période en cours, sans réécrire la base à chaque jour.
+ * La Timeline et les états des lieux de la fenêtre seed (mi-février → fin mars 2026)
+ * sont encore rapprochés de la période en cours. Les événements du calendrier,
+ * eux, gardent le libellé et les dates enregistrés.
  */
 import { ANCRE_SEED_MO1 } from "@/data/planning-mo1";
 
@@ -23,13 +23,6 @@ const MOIS = [
 /** Fenêtre du corpus de démo « en cours » au moment du seed (mi-février → fin mars 2026). */
 const FENETRE_DEBUT = new Date(2026, 1, 15).getTime();
 const FENETRE_FIN = new Date(2026, 2, 31).getTime();
-
-/** Décalages, en jours, des trois événements semés (`ev1`…`ev3`) par rapport à aujourd'hui. */
-const EVENEMENTS_SEED: Record<string, { debut: number; fin: number | null }> = {
-  ev1: { debut: 0, fin: 6 },
-  ev2: { debut: 2, fin: null },
-  ev3: { debut: -1, fin: 0 },
-};
 
 function debutLocal(date: Date) {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate());
@@ -55,15 +48,7 @@ export function projeterDateDemo(date: Date, maintenant: Date) {
   return copie;
 }
 
-function ajouterJours(base: Date, jours: number) {
-  const copie = debutLocal(base);
-  copie.setDate(copie.getDate() + jours);
-  return copie;
-}
-
-function libelleJour(date: Date) {
-  return `${date.getDate()} ${MOIS[date.getMonth()]} ${date.getFullYear()}`;
-}
+const INDEX_MOIS = new Map(MOIS.map((nom, index) => [nom, index]));
 
 function isoLocal(date: Date) {
   const m = String(date.getMonth() + 1).padStart(2, "0");
@@ -71,33 +56,68 @@ function isoLocal(date: Date) {
   return `${date.getFullYear()}-${m}-${j}`;
 }
 
-/** Intervalle réel d'un événement semé, calé sur aujourd'hui comme son libellé. */
-export function intervalleEvenement(id: string, maintenant = new Date()) {
-  const plan = EVENEMENTS_SEED[id];
-  if (!plan) return null;
-  const debut = ajouterJours(maintenant, plan.debut);
-  const fin = ajouterJours(maintenant, plan.fin ?? plan.debut);
-  return { debut: isoLocal(debut), fin: isoLocal(fin) };
+/** Champ `<input type="date">` : `2026-04-27`, sans décalage UTC. */
+function lireDateIso(texte: string) {
+  const lu = /^(\d{4})-(\d{2})-(\d{2})$/.exec(texte.trim());
+  if (!lu) return null;
+  const an = Number(lu[1]);
+  const mois = Number(lu[2]) - 1;
+  const jour = Number(lu[3]);
+  const date = new Date(an, mois, jour);
+  if (date.getFullYear() !== an || date.getMonth() !== mois || date.getDate() !== jour) return null;
+  return date;
 }
 
-export function evenementCouvreJour(id: string, jour: string, maintenant = new Date()) {
-  const plage = intervalleEvenement(id, maintenant);
+/** « 27 avril 2026 » ou « 3 mai », l'année pouvant venir de l'autre borne. */
+function lireDateFr(texte: string, annee?: number) {
+  const morceau = texte
+    .trim()
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "");
+  const lu = /^(\d{1,2})\s+([a-z]+)(?:\s+(\d{4}))?$/.exec(morceau);
+  if (!lu) return null;
+  const nomMois = MOIS.find((nom) => nom.normalize("NFD").replace(/\p{Diacritic}/gu, "") === lu[2]);
+  const mois = nomMois === undefined ? undefined : INDEX_MOIS.get(nomMois);
+  const an = Number(lu[3] ?? annee);
+  if (mois === undefined || !Number.isInteger(an)) return null;
+  return new Date(an, mois, Number(lu[1]));
+}
+
+function lireBorne(texte: string, annee?: number) {
+  return lireDateIso(texte) ?? lireDateFr(texte, annee);
+}
+
+/** Plage écrite dans `evenements.dates`. Aucun décalage vers aujourd'hui. */
+export function intervalleDepuisLibelle(dates: string) {
+  const texte = dates.trim();
+  const borne = texte.split(/\s+[–—-]\s+|\s+au\s+/i);
+  if (borne.length === 2 && borne[0] && borne[1]) {
+    const fin = lireBorne(borne[1]);
+    const debut = lireBorne(borne[0], fin?.getFullYear());
+    if (debut && fin) return { debut: isoLocal(debut), fin: isoLocal(fin) };
+  }
+  const joursMemeMois = /^(\d{1,2})\s*-\s*(\d{1,2})\s+([a-zàâéèêëîïôùûüç]+)\s+(\d{4})$/i.exec(
+    texte,
+  );
+  if (joursMemeMois) {
+    const debut = lireDateFr(`${joursMemeMois[1]} ${joursMemeMois[3]} ${joursMemeMois[4]}`);
+    const fin = lireDateFr(`${joursMemeMois[2]} ${joursMemeMois[3]} ${joursMemeMois[4]}`);
+    if (debut && fin) return { debut: isoLocal(debut), fin: isoLocal(fin) };
+  }
+  const unique = lireBorne(texte);
+  if (!unique) return null;
+  const iso = isoLocal(unique);
+  return { debut: iso, fin: iso };
+}
+
+export function evenementCouvreJour(dates: string, jour: string) {
+  const plage = intervalleDepuisLibelle(dates);
   if (!plage) return false;
   return jour >= plage.debut && jour <= plage.fin;
 }
 
-/**
- * Libellé affiché d'un événement. Les trois fiches semées suivent la période
- * courante ; un événement saisi par l'utilisateur conserve sa date.
- */
-export function datesEvenementPourAffichage(id: string, dates: string, maintenant: Date) {
-  const plan = EVENEMENTS_SEED[id];
-  if (!plan) return dates;
-  const debut = ajouterJours(maintenant, plan.debut);
-  if (plan.fin == null) return libelleJour(debut);
-  const fin = ajouterJours(maintenant, plan.fin);
-  if (debut.getMonth() === fin.getMonth() && debut.getFullYear() === fin.getFullYear()) {
-    return `${debut.getDate()} – ${fin.getDate()} ${MOIS[fin.getMonth()]} ${fin.getFullYear()}`;
-  }
-  return `${libelleJour(debut)} – ${libelleJour(fin)}`;
+/** Le libellé affiché est celui enregistré, pas une date recollée sur aujourd'hui. */
+export function datesEvenementPourAffichage(_id: string, dates: string, _maintenant?: Date) {
+  return dates;
 }

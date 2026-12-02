@@ -50,8 +50,8 @@ export function lignesEncaissement(r: {
   paiements?: PaiementReservation[] | undefined;
   remboursements?: RemboursementReservation[] | undefined;
 }): LigneEncaissement[] {
-  const paiements = r.paiements ?? [];
-  const remboursements = r.remboursements ?? [];
+  const paiements = Array.isArray(r.paiements) ? r.paiements : [];
+  const remboursements = Array.isArray(r.remboursements) ? r.remboursements : [];
   const justifie =
     paiements.reduce((s, p) => s + p.montant, 0) -
     remboursements.reduce((s, x) => s + x.montant, 0);
