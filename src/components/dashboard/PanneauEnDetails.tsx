@@ -18,7 +18,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useAuth, useDroit } from "@/auth/auth-context";
 import { CreatePrestationDialog } from "@/components/dashboard/CreatePrestationDialog";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
+import { CoquilleDetails } from "@/components/dashboard/CoquilleDetails";
 import { DialoguePrecheckin } from "@/components/reservations/DialoguePrecheckin";
 import type { MissionMo1 } from "@/data/planning-mo1";
 import {
@@ -75,19 +75,19 @@ export function PanneauEnDetails({
   );
   if (!onFermer) return contenu;
   return (
-    <Sheet open onOpenChange={(ouvert) => !ouvert && onFermer()}>
-      <SheetContent
-        side="right"
-        className="w-full overflow-y-auto bg-white sm:max-w-[420px]"
-        style={{ transform: "none", animation: "none", opacity: 1 }}
-      >
-        <SheetTitle>Détails</SheetTitle>
-        <SheetDescription className="sr-only">
-          Détails de la mission ou de la réservation.
-        </SheetDescription>
-        {contenu}
-      </SheetContent>
-    </Sheet>
+    <CoquilleDetails
+      onFermer={onFermer}
+      type={mission ? (mission.type === "Menage" ? "Ménage" : mission.type) : "Séjour"}
+      logement="—"
+      prestataire={
+        mission?.assigne && mission.assigne !== "Non assigné" ? mission.assigne : "Prestataire"
+      }
+      statut={mission?.statut === "terminee" ? "Validé" : "À valider"}
+      onglet="prestataire"
+      onOnglet={() => undefined}
+    >
+      {contenu}
+    </CoquilleDetails>
   );
 }
 
@@ -189,22 +189,24 @@ function PanneauReservation({
 
   return (
     <section className="mt-4 overflow-hidden rounded-card border border-line bg-white">
-      <button
-        type="button"
-        className="flex w-full items-center justify-between border-b border-surface-soft px-4 py-3"
-        onClick={() => setOuvert((o) => !o)}
-      >
-        <span className="flex items-center gap-2 text-sm text-ink">
-          <Home className="size-4 opacity-50" />
-          Détails
-        </span>
-        {ouvert ? (
-          <ChevronUp className="size-4 text-ink-muted" />
-        ) : (
-          <ChevronDown className="size-4 text-ink-muted" />
-        )}
-      </button>
-      {ouvert && (
+      {onFermer ? null : (
+        <button
+          type="button"
+          className="flex w-full items-center justify-between border-b border-surface-soft px-4 py-3"
+          onClick={() => setOuvert((o) => !o)}
+        >
+          <span className="flex items-center gap-2 text-sm text-ink">
+            <Home className="size-4 opacity-50" />
+            Détails
+          </span>
+          {ouvert ? (
+            <ChevronUp className="size-4 text-ink-muted" />
+          ) : (
+            <ChevronDown className="size-4 text-ink-muted" />
+          )}
+        </button>
+      )}
+      {(ouvert || onFermer) && (
         <div className="p-4">
           <header className="flex flex-wrap items-center gap-3 border-b border-surface-soft pb-3">
             <span className="flex size-8 items-center justify-center rounded-full border border-line bg-surface-soft text-xs text-ink-body">

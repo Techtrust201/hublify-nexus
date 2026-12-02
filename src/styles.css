@@ -540,8 +540,48 @@
   --sidebar-primary: oklch(37% 0.2 266);
   --sidebar-accent: oklch(95.5% 0.02 265);
   --sidebar-border: oklch(91% 0.004 265);
+  --success: oklch(58% 0.13 150);
+  --success-soft: oklch(95% 0.04 150);
+  --chart-1: oklch(37% 0.2 266);
+  --chart-2: oklch(83% 0.16 88);
+  --chart-3: oklch(93% 0.03 20);
+  --chart-4: oklch(92% 0.003 265);
+  --shadow-panel: -12px 0 32px -8px oklch(20% 0.02 265 / 0.18);
   background-color: var(--background);
   color: var(--foreground);
+}
+
+.staywise .tile {
+  border-radius: var(--radius-md, 0.375rem);
+  background-color: var(--secondary);
+  padding: 0.375rem 0.625rem;
+}
+
+.staywise .tile-label {
+  color: var(--muted-foreground);
+  font-size: 0.68rem;
+  line-height: 1rem;
+}
+
+.staywise .tile-value {
+  color: var(--foreground);
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.1rem;
+}
+
+/* Libellés d'enregistrement : le contrôle reste, le mot « Type / Titre » non. */
+.staywise [data-saisie] > label,
+.staywise [data-saisie] label.block {
+  font-size: 0;
+  line-height: 0;
+}
+.staywise [data-saisie] select,
+.staywise [data-saisie] input,
+.staywise [data-saisie] textarea {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  height: 2rem;
 }
 
 .bg-banner {

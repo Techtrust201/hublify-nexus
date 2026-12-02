@@ -119,22 +119,24 @@ export function DetailsMission({
 
   return (
     <section className="mt-4 overflow-hidden rounded-2xl border border-line bg-white shadow-sm">
-      <button
-        type="button"
-        className="flex w-full items-center justify-between px-4 py-3"
-        onClick={() => setOuvert((o) => !o)}
-      >
-        <span className="flex items-center gap-2 text-sm text-ink">
-          <ClipboardList className="size-4" />
-          Détails
-        </span>
-        {ouvert ? (
-          <ChevronUp className="size-4 text-ink-muted" />
-        ) : (
-          <ChevronDown className="size-4 text-ink-muted" />
-        )}
-      </button>
-      {ouvert && (
+      {onFermer ? null : (
+        <button
+          type="button"
+          className="flex w-full items-center justify-between px-4 py-3"
+          onClick={() => setOuvert((o) => !o)}
+        >
+          <span className="flex items-center gap-2 text-sm text-ink">
+            <ClipboardList className="size-4" />
+            Détails
+          </span>
+          {ouvert ? (
+            <ChevronUp className="size-4 text-ink-muted" />
+          ) : (
+            <ChevronDown className="size-4 text-ink-muted" />
+          )}
+        </button>
+      )}
+      {(ouvert || onFermer) && (
         <div className="border-t border-surface-soft px-4 pb-4">
           <div className="flex flex-wrap items-center gap-2 py-3">
             <span className="inline-flex h-8 items-center rounded-full bg-surface-soft px-3 text-xs text-ink">
