@@ -572,6 +572,24 @@
   word-break: normal;
 }
 
+/* Dans les 340 px du panneau, les grilles prévues pour l'écran entier
+   (md/lg/xl) passent à deux colonnes. Les rangées Du/Au gardent leur
+   gabarit fixe : elles n'ont pas ces classes. */
+.staywise [role="dialog"] .overflow-y-auto .grid.md\:grid-cols-2,
+.staywise [role="dialog"] .overflow-y-auto .grid.md\:grid-cols-3,
+.staywise [role="dialog"] .overflow-y-auto .grid.sm\:grid-cols-2,
+.staywise [role="dialog"] .overflow-y-auto .grid.lg\:grid-cols-2,
+.staywise [role="dialog"] .overflow-y-auto .grid.lg\:grid-cols-4,
+.staywise [role="dialog"] .overflow-y-auto .grid.lg\:grid-cols-5,
+.staywise [role="dialog"] .overflow-y-auto .grid.xl\:grid-cols-4 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.staywise [role="dialog"] .overflow-y-auto .rounded-2xl p,
+.staywise [role="dialog"] .overflow-y-auto .rounded-xl p {
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
 
 /* Libellés d'enregistrement : le contrôle reste, le mot « Type / Titre » non. */
 .staywise [data-saisie] > label,

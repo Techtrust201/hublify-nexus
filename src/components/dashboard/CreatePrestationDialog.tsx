@@ -50,6 +50,8 @@ const champ =
 const etiquette = "block min-w-0 text-xs text-ink-muted";
 // Champs date et heure : moins de marge interne pour tenir à 320 px.
 const champSerre = champ.replace("px-3", "px-2");
+const champTuile =
+  "mt-1 h-8 w-full min-w-0 max-w-full rounded-md border border-border bg-card px-2 text-[0.75rem] text-ink outline-none";
 
 function euros(centimes: number) {
   return (centimes / 100).toLocaleString("fr-FR", { style: "currency", currency: "EUR" });
@@ -328,14 +330,8 @@ export function CreatePrestationDialog({
     <CoquilleDetails
       onFermer={onFermer}
       type={libelleType}
-      logement={nomLogement}
-      prestataire={decode.nom || "Prestataire"}
-      statut={statutVisible}
-      onglet={onglet}
-      onOnglet={setOnglet}
-    >
-      <div data-saisie="" className="mb-3 grid grid-cols-2 gap-1.5">
-        <label className={etiquette}>
+      typeControle={
+        <label className="text-[0] leading-none">
           Type
           <select
             value={creerType ? "__creer__" : type}
@@ -347,7 +343,8 @@ export function CreatePrestationDialog({
               setCreerType(false);
               setType(e.target.value as MissionMo1["type"]);
             }}
-            className={champ}
+            aria-label="Type"
+            className="h-6 max-w-[7.5rem] rounded-sm border border-muted-foreground/50 bg-secondary px-1 text-[0.68rem] text-foreground"
           >
             {TYPES_PRESTATION.map((t) => (
               <option key={t.id} value={t.id}>
@@ -357,70 +354,124 @@ export function CreatePrestationDialog({
             <option value="__creer__">Créer un type…</option>
           </select>
         </label>
-        {creerType && (
-          <label className={etiquette}>
-            Nouveau type
-            <input
-              value={typeLibre}
-              onChange={(e) => setTypeLibre(e.target.value)}
-              placeholder="Ex. Pressing, lit bébé"
-              className={champ}
-            />
-          </label>
-        )}
-        <label className={etiquette}>
-          Titre
+      }
+      logement={nomLogement}
+      prestataire={decode.nom || "Prestataire"}
+      statut={statutVisible}
+      onglet={onglet}
+      onOnglet={setOnglet}
+      pied={
+        <>
+          <Link
+            to="/messagerie"
+            className="inline-flex h-8 items-center rounded-md border border-border px-2 text-[0.68rem]"
+          >
+            Envoyer un message
+          </Link>
+          <button
+            type="button"
+            onClick={() => setChoix("ouvert")}
+            className="h-8 rounded-md border border-border px-2 text-[0.68rem]"
+          >
+            Proposer sur le Market Place
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              if (!decode.nom && choix !== "proprio") {
+                toastErreur("Choisissez un prestataire");
+                return;
+              }
+              enregistrer("signifier");
+            }}
+            className="h-8 rounded-md border border-border px-2 text-[0.68rem]"
+          >
+            Signifier la mission au prestataire
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              if (!resaAffichee) {
+                toastOk("Aucun séjour associé : les upsells s'ajoutent depuis la réservation.");
+                return;
+              }
+              toastOk("Les upsells de ce séjour se gèrent dans son panneau.");
+            }}
+            className="h-8 rounded-md border border-border px-2 text-[0.68rem]"
+          >
+            Ajouter Upsells
+          </button>
+          <button
+            type="button"
+            onClick={() => toastOk("Aucun rapport d'intervention n'est déposé pour cette mission.")}
+            className="h-8 rounded-md bg-secondary px-2 text-[0.68rem]"
+          >
+            Voir rapport d'intervention
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              if (!resaAffichee) {
+                toastOk("Aucun séjour associé : le remboursement se fait depuis la réservation.");
+                return;
+              }
+              toastOk("Ouvrez le séjour pour enregistrer le remboursement.");
+            }}
+            className="h-8 rounded-md bg-secondary px-2 text-[0.68rem]"
+          >
+            Remboursement
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              if (!edition || !mission) {
+                onFermer();
+                return;
+              }
+              void confirmer({
+                titre: "Supprimer cette prestation ?",
+                description: `${mission.titre} disparaît du calendrier.`,
+                libelleConfirmer: "Supprimer",
+                danger: true,
+              }).then((ok) => {
+                if (!ok) return;
+                retirerMission(mission.id);
+                toastOk("Prestation supprimée.");
+                onFermer();
+              });
+            }}
+            className="h-8 rounded-md bg-secondary px-2 text-[0.68rem]"
+          >
+            Supprimer
+          </button>
+          <button
+            type="button"
+            onClick={onFermer}
+            className="h-8 rounded-md border border-border px-2 text-[0.68rem]"
+          >
+            Annuler
+          </button>
+          <button
+            type="button"
+            onClick={() => enregistrer()}
+            className="h-8 rounded-md bg-ink px-3 text-[0.68rem] font-medium text-white"
+          >
+            Enregistrer
+          </button>
+        </>
+      }
+    >
+      {creerType && (
+        <label className="tile mb-2 block min-w-0 text-left text-[0.68rem] text-muted-foreground">
+          Nouveau type
           <input
-            value={titre}
-            onChange={(e) => setTitre(e.target.value)}
-            placeholder={TYPES_PRESTATION.find((t) => t.id === type)?.label ?? ""}
-            className={champ}
+            value={typeLibre}
+            onChange={(e) => setTypeLibre(e.target.value)}
+            placeholder="Ex. Pressing, lit bébé"
+            className={champTuile}
           />
         </label>
-        {!mission && (
-          <label className={etiquette}>
-            Logement
-            <select
-              value={logement}
-              onChange={(e) => {
-                setLogement(e.target.value);
-                setReservationId("");
-              }}
-              className={champ}
-            >
-              {session.biens.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.nom}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,7rem)] gap-2">
-          <label className={etiquette}>
-            Date
-            <input
-              type="date"
-              value={jour}
-              onChange={(e) => {
-                setJour(e.target.value);
-                if (!jourFin || jourFin < e.target.value) setJourFin(e.target.value);
-              }}
-              className={champ}
-              disabled={edition}
-            />
-          </label>
-          <label className={etiquette}>
-            Heure
-            <input
-              type="time"
-              value={periode ? plageDebut : heure}
-              onChange={(e) => (periode ? setPlageDebut(e.target.value) : setHeure(e.target.value))}
-              className={champSerre}
-            />
-          </label>
-        </div>
-      </div>
+      )}
 
       <ChampsStaywise
         arrivee={resaAffichee ? formatJourCourt(resaAffichee.arrivee) : "—"}
@@ -462,6 +513,68 @@ export function CreatePrestationDialog({
           reste: resaAffichee ? Math.max(0, resaAffichee.montant - resaAffichee.paye) : 0,
           total: resaAffichee ? resaAffichee.montant + upsellsResa : 0,
         }}
+        titre={
+          <div className="tile min-w-0 text-left">
+            <label className="block min-w-0 text-[0.68rem] text-muted-foreground">
+              Titre
+              <input
+                value={titre}
+                onChange={(e) => setTitre(e.target.value)}
+                placeholder={TYPES_PRESTATION.find((t) => t.id === type)?.label ?? ""}
+                className={champTuile}
+              />
+            </label>
+          </div>
+        }
+        logement={
+          !mission ? (
+            <div className="tile min-w-0 text-left">
+              <label className="block min-w-0 text-[0.68rem] text-muted-foreground">
+                Logement
+                <select
+                  value={logement}
+                  onChange={(e) => {
+                    setLogement(e.target.value);
+                    setReservationId("");
+                  }}
+                  className={champTuile}
+                >
+                  {session.biens.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.nom}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          ) : null
+        }
+        date={
+          <label className="block min-w-0 text-left text-[0.68rem] font-normal text-muted-foreground">
+            Date
+            <input
+              type="date"
+              value={jour}
+              onChange={(e) => {
+                setJour(e.target.value);
+                if (!jourFin || jourFin < e.target.value) setJourFin(e.target.value);
+              }}
+              className={champTuile}
+              disabled={edition}
+            />
+          </label>
+        }
+        heure={
+          <label className="block min-w-0 text-left text-[0.68rem] font-normal text-muted-foreground">
+            Heure
+            <input
+              type="time"
+              value={periode ? plageDebut : heure}
+              onChange={(e) => (periode ? setPlageDebut(e.target.value) : setHeure(e.target.value))}
+              className={champTuile}
+            />
+          </label>
+        }
         onEnregistrerPaiement={() => {
           if (!peutEncaisser) {
             toastErreur("Vous n'avez pas le droit d'enregistrer un paiement.");
@@ -694,106 +807,6 @@ export function CreatePrestationDialog({
           </label>
         </div>
       )}
-      <div className="sticky bottom-0 z-10 mt-auto flex flex-wrap gap-1.5 border-t border-border bg-card py-2">
-        <Link
-          to="/messagerie"
-          className="inline-flex h-9 items-center rounded-lg border border-line px-3 text-xs"
-        >
-          Envoyer un message
-        </Link>
-        <button
-          type="button"
-          onClick={() => setChoix("ouvert")}
-          className="h-9 rounded-lg border border-line px-3 text-xs"
-        >
-          Proposer sur le Market Place
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            if (!decode.nom && choix !== "proprio") {
-              toastErreur("Choisissez un prestataire");
-              return;
-            }
-            enregistrer("signifier");
-          }}
-          className="h-9 rounded-lg border border-line px-3 text-xs"
-        >
-          Signifier la mission au prestataire
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            if (!resaAffichee) {
-              toastOk("Aucun séjour associé : les upsells s'ajoutent depuis la réservation.");
-              return;
-            }
-            toastOk("Les upsells de ce séjour se gèrent dans son panneau.");
-          }}
-          className="h-9 rounded-lg border border-line px-3 text-xs"
-        >
-          Ajouter Upsells
-        </button>
-        <button
-          type="button"
-          onClick={() => toastOk("Aucun rapport d'intervention n'est déposé pour cette mission.")}
-          className="h-9 rounded-lg border border-line px-3 text-xs"
-        >
-          Voir rapport d'intervention
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            if (!resaAffichee) {
-              toastOk("Aucun séjour associé : le remboursement se fait depuis la réservation.");
-              return;
-            }
-            toastOk("Ouvrez le séjour pour enregistrer le remboursement.");
-          }}
-          className="h-9 rounded-lg border border-line px-3 text-xs"
-        >
-          Remboursement
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            if (!edition || !mission) {
-              onFermer();
-              return;
-            }
-            void confirmer({
-              titre: "Supprimer cette prestation ?",
-              description: `${mission.titre} disparaît du calendrier.`,
-              libelleConfirmer: "Supprimer",
-              danger: true,
-            }).then((ok) => {
-              if (!ok) return;
-              retirerMission(mission.id);
-              toastOk("Prestation supprimée.");
-              onFermer();
-            });
-          }}
-          className="h-9 rounded-lg border border-line px-3 text-xs"
-        >
-          Supprimer
-        </button>
-      </div>
-      <div className="mt-4 flex justify-end gap-2">
-        <button
-          type="button"
-          onClick={onFermer}
-          className="h-11 rounded-card border border-line px-3 text-xs text-ink-body md:h-9"
-        >
-          Annuler
-        </button>
-        <button
-          type="button"
-          onClick={() => enregistrer()}
-          className="h-11 rounded-card bg-ink px-4 text-xs font-medium text-white md:h-9"
-        >
-          Enregistrer
-        </button>
-      </div>
     </CoquilleDetails>
   );
 }
@@ -829,6 +842,10 @@ function ChampsStaywise({
   onMandataire,
   onEnregistrerPaiement,
   anneau,
+  titre,
+  logement,
+  date,
+  heure,
 }: {
   arrivee: string;
   heureArrivee: string;
@@ -857,29 +874,40 @@ function ChampsStaywise({
     reste: number;
     total: number;
   } | null;
+  titre?: ReactNode;
+  logement?: ReactNode;
+  date?: ReactNode;
+  heure?: ReactNode;
 }) {
   return (
     <div className="space-y-3 text-xs">
       <div className="grid grid-cols-2 gap-1.5">
-        <div className="grid grid-cols-2 gap-1.5">
-          <Tuile label="Arrivée">
-            {arrivee}
-            <p className="text-[0.68rem] font-normal">{heureArrivee}</p>
-          </Tuile>
-          <Tuile label="Départ">
-            {depart}
-            <p className="text-[0.68rem] font-normal">{heureDepart}</p>
-          </Tuile>
-        </div>
+        {titre}
+        {logement}
+        <Tuile label="Arrivée">
+          {arrivee}
+          <p className="text-[0.68rem] font-normal">{heureArrivee}</p>
+        </Tuile>
+        <Tuile label="Départ">
+          {depart}
+          <p className="text-[0.68rem] font-normal">{heureDepart}</p>
+        </Tuile>
         <Tuile label="Réservation associée">{reservation}</Tuile>
-        <Tuile label="Horaire d'ouverture de la prestation">{ouverture}</Tuile>
-        <Tuile label="Horaire proposée">
-          {horaireProposee}
+        <div className="tile min-w-0 overflow-hidden text-left">
+          <p className="tile-label">Horaire d'ouverture de la prestation</p>
+          {date ?? <p className="tile-value break-normal">{ouverture}</p>}
+          {date && ouverture !== "—" ? (
+            <p className="tile-value break-normal">{ouverture}</p>
+          ) : null}
+        </div>
+        <div className="tile min-w-0 overflow-hidden text-left">
+          <p className="tile-label">Horaire proposée</p>
+          {heure ?? <p className="tile-value break-normal">{horaireProposee}</p>}
           <p className="text-[0.5rem] font-normal text-muted-foreground">
             Horaire proposée par le prestataire
           </p>
           <p className="text-[0.68rem] font-normal">{horairePrestataire}</p>
-        </Tuile>
+        </div>
       </div>
       <p className="tile-label">Occupant</p>
       <div className="inline-flex flex-col items-start">

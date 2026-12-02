@@ -2,7 +2,8 @@
 
 import { Link } from "@tanstack/react-router";
 import { ChevronDown, ChevronUp, ClipboardList } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { useAuth, useDroit } from "@/auth/auth-context";
 import { CreatePrestationDialog } from "@/components/dashboard/CreatePrestationDialog";
 import {
@@ -118,7 +119,7 @@ export function DetailsMission({
   };
 
   return (
-    <section className="mt-4 overflow-hidden rounded-2xl border border-line bg-white shadow-sm">
+    <section className={onFermer ? "" : "mt-4 overflow-hidden rounded-2xl border border-line bg-white shadow-sm"}>
       {onFermer ? null : (
         <button
           type="button"
@@ -137,7 +138,7 @@ export function DetailsMission({
         </button>
       )}
       {(ouvert || onFermer) && (
-        <div className="border-t border-surface-soft px-4 pb-4">
+        <div className={onFermer ? "" : "border-t border-surface-soft px-4 pb-4"}>
           <div className="flex flex-wrap items-center gap-2 py-3">
             <span className="inline-flex h-8 items-center rounded-full bg-surface-soft px-3 text-xs text-ink">
               {bienNom}
@@ -164,7 +165,7 @@ export function DetailsMission({
             <span className="inline-flex h-8 items-center rounded-full border border-line px-3 text-xs text-ink-body">
               {resa?.type === "Location saisonnière" || !resa?.type ? "Saisonnière" : resa.type}
             </span>
-            {peutMod && (
+            {peutMod && !onFermer && (
               <button
                 type="button"
                 className="ml-auto inline-flex h-8 items-center rounded-full border border-line px-3 text-xs text-ink-body"
@@ -177,7 +178,6 @@ export function DetailsMission({
                   });
                   if (!ok) return;
                   retirerMission(live.id);
-                  onFermer?.();
                   toastOk("Mission supprimée.");
                 }}
               >
@@ -484,7 +484,7 @@ export function DetailsMission({
           )}
 
           {peutMod && (
-            <div className="sticky bottom-0 z-10 mt-4 flex flex-wrap justify-end gap-1.5 border-t border-border bg-card py-2">
+            <ZoneActions pied={Boolean(onFermer)}>
               <button
                 type="button"
                 className="h-9 rounded-full bg-accent-teal px-4 text-xs font-medium text-white"
@@ -593,7 +593,27 @@ export function DetailsMission({
               >
                 Éditer la mission
               </button>
-            </div>
+              {onFermer && (
+                <button
+                  type="button"
+                  className="h-8 rounded-md bg-secondary px-2 text-[0.68rem]"
+                  onClick={async () => {
+                    const ok = await confirmer({
+                      titre: "Supprimer cette mission ?",
+                      description: `${live.titre} disparaît du calendrier.`,
+                      libelleConfirmer: "Supprimer",
+                      danger: true,
+                    });
+                    if (!ok) return;
+                    retirerMission(live.id);
+                    onFermer();
+                    toastOk("Mission supprimée.");
+                  }}
+                >
+                  Supprimer
+                </button>
+              )}
+            </ZoneActions>
           )}
         </div>
       )}
@@ -606,6 +626,28 @@ export function DetailsMission({
       />
     </section>
   );
+}
+
+function ZoneActions({ pied, children }: { pied: boolean; children: ReactNode }) {
+  const [cible, setCible] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    if (!pied) return;
+    setCible(document.querySelector<HTMLElement>("[data-panneau-pied]"));
+  }, [pied]);
+  const contenu = (
+    <div
+      className={
+        pied
+          ? "flex w-full flex-wrap items-center gap-1.5"
+          : "sticky bottom-0 z-10 mt-4 flex flex-wrap justify-end gap-1.5 border-t border-border bg-card py-2"
+      }
+    >
+      {children}
+    </div>
+  );
+  if (!pied) return contenu;
+  if (!cible) return null;
+  return createPortal(contenu, cible);
 }
 
 function Carte({ label, valeur, extra }: { label: string; valeur: string; extra?: string }) {
