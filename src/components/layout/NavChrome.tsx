@@ -56,7 +56,11 @@ const FORMATIONS: Entree[] = [
 ];
 
 export function estActif(pathname: string, url: string) {
-  return url === "/" ? pathname === "/" : pathname === url || pathname.startsWith(`${url}/`);
+  if (url === "/") return pathname === "/";
+  if (url === "/outils") {
+    return pathname === "/outils" || (pathname.startsWith("/outils/") && pathname !== "/outils/debuter");
+  }
+  return pathname === url || pathname.startsWith(`${url}/`);
 }
 
 const item =

@@ -94,12 +94,6 @@ function VueGenerale() {
 
   return (
     <AppShell attendDonnees>
-      {compteVide && (
-        <p className="mb-4 rounded-card border border-line bg-white px-4 py-3 text-sm text-ink-muted">
-          Cet espace ne contient encore aucun logement, séjour ou loyer. Les indicateurs resteront à
-          zéro tant que vous n'aurez rien enregistré.
-        </p>
-      )}
       <div className="relative z-10 -mt-16">
         <KpiCards
           versImpayes="/analyse"
@@ -107,6 +101,12 @@ function VueGenerale() {
           onInterventions={() => filtrerPlanning("taches")}
         />
       </div>
+      {compteVide && (
+        <p className="relative z-20 mt-4 rounded-card border border-line bg-white px-4 py-3 text-sm text-ink-muted">
+          Cet espace ne contient encore aucun logement, séjour ou loyer. Les indicateurs resteront à
+          zéro tant que vous n'aurez rien enregistré.
+        </p>
+      )}
 
       {voirCalendrier && (
         <div id="planning" className="mt-4">

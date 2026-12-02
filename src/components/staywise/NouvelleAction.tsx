@@ -1,5 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import type { MissionMo1 } from "@/data/planning-mo1";
 
@@ -31,6 +31,7 @@ export function NouvelleAction({
   onMission: (choix: {
     bienId: string;
     date: string;
+    dateFin: string;
     type: MissionMo1["type"];
     titre: string;
   }) => void;
@@ -39,11 +40,19 @@ export function NouvelleAction({
   const [bienId, setBienId] = useState(biens[0]?.id ?? "");
   const [du, setDu] = useState(date);
   const [au, setAu] = useState(date);
-  const logement = bienId || biens[0]?.id || "";
+  const premier = biens[0]?.id ?? "";
+  const logement = bienId || premier;
+
+  useEffect(() => {
+    if (!ouvert) return;
+    setBienId(premier);
+    setDu(date);
+    setAu(date);
+  }, [ouvert, date, premier]);
 
   const mission = (type: MissionMo1["type"], titre = "") => {
     onFermer();
-    onMission({ bienId: logement, date: du || date, type, titre });
+    onMission({ bienId: logement, date: du || date, dateFin: au || du || date, type, titre });
   };
 
   return (
@@ -90,7 +99,13 @@ export function NouvelleAction({
             detail="Séjour courte durée, à partir du 1 déc.."
             onClick={() => {
               onFermer();
-              void navigate({ to: "/reservations/nouveau" });
+              void navigate({
+                to: "/reservations/nouveau",
+                search: {
+                  ...(logement ? { bien: logement } : {}),
+                  ...(du ? { arrivee: du } : {}),
+                },
+              });
             }}
           />
           <Entree

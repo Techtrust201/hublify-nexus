@@ -172,6 +172,7 @@ export function PlanningGrid({
     mission?: MissionMo1;
     type?: MissionMo1["type"];
     titre?: string;
+    dateFin?: string;
   } | null>(null);
   const [nouvelleAction, setNouvelleAction] = useState(false);
   const [actionDate, setActionDate] = useState<{ bienId: string; date: string } | null>(null);
@@ -865,6 +866,7 @@ export function PlanningGrid({
           mission={prestation?.mission}
           typeInitial={prestation?.type}
           titreInitial={prestation?.titre}
+          dateFin={prestation?.dateFin}
         />
         <DialogueActionDate
           ouvert={Boolean(actionDate)}
