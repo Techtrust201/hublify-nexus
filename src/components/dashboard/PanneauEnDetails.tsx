@@ -978,10 +978,14 @@ function ActionsMissionDuSejour({ reservationId }: { reservationId: string }) {
             const connu = session.prestataires.some((p) => p.nom === nom);
             modifierMission(mission.id, {
               assigne: nom || "Non assigné",
-              description: ecrireDescription(descriptionVisible(mission.description), {
-                ...meta,
-                porteur: connu || !nom ? "prestataire" : (meta.porteur ?? "prestataire"),
-              }),
+              ...(connu
+                ? {
+                    description: ecrireDescription(descriptionVisible(mission.description), {
+                      ...meta,
+                      porteur: "prestataire",
+                    }),
+                  }
+                : {}),
             });
             toastOk(nom ? `Prestataire modifié pour ${mission.titre}.` : "Prestataire retiré.");
           }}

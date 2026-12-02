@@ -542,12 +542,18 @@ export function DetailsMission({
                   onChange={(e) => {
                     const nom = e.target.value;
                     const connu = session.prestataires.some((p) => p.nom === nom);
+                    // « Choisir » ne change que le nom affiché. Le porteur
+                    // (propriétaire = sans facturation) reste celui déjà enregistré.
                     modifierMission(live.id, {
                       assigne: nom || "Non assigné",
-                      description: ecrireDescription(descriptionVisible(live.description), {
-                        ...meta,
-                        porteur: connu || !nom ? "prestataire" : (meta.porteur ?? "prestataire"),
-                      }),
+                      ...(connu
+                        ? {
+                            description: ecrireDescription(descriptionVisible(live.description), {
+                              ...meta,
+                              porteur: "prestataire",
+                            }),
+                          }
+                        : {}),
                     });
                     toastOk(nom ? "Prestataire modifié." : "Prestataire retiré.");
                   }}
