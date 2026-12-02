@@ -5,6 +5,7 @@ import { Banniere } from "@/components/staywise/Banniere";
 import { useAuth } from "@/auth/auth-context";
 import { useSession } from "@/data/session";
 import { ajouterDocument } from "@/data/documents-store";
+import { CATEGORIES_AJOUT_GESTION, documentAjoute } from "@/lib/document-ajout";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { toastOk } from "@/lib/feedback";
 import type { DocMo1, VueDocuments } from "@/data/documents-mo1";
@@ -78,6 +79,11 @@ function lignesCategorie(
       titre: `${dossier.type} — ${dossier.occupant || dossier.logement}`,
     }));
   }
+  if (vue === "inventaire-presta") {
+    return documents
+      .filter((doc) => doc.occupant === "prestataires")
+      .map((doc) => ({ id: doc.id, titre: doc.titre }));
+  }
   if (vue === "fiches") {
     return documents
       .filter((doc) => /accès|acces|livret/i.test(doc.titre))
@@ -88,19 +94,12 @@ function lignesCategorie(
     .map((doc) => ({ id: doc.id, titre: doc.titre }));
 }
 
-const CATEGORIES_AJOUT = [
-  { libelle: "Documents logements", vue: "logements" },
-  { libelle: "Occupants logements", vue: "residents" },
-  { libelle: "Prestataires", vue: "inventaire-presta" },
-  { libelle: "Propriétaires", vue: "proprio" },
-] as const;
-
 function PageGestion() {
   const auth = useAuth();
   const session = useSession();
   const [ajout, setAjout] = useState(false);
   const [nomDoc, setNomDoc] = useState("");
-  const [categorie, setCategorie] = useState<(typeof CATEGORIES_AJOUT)[number]["vue"]>("logements");
+  const [categorieId, setCategorieId] = useState<string>("logements");
   const [logementDoc, setLogementDoc] = useState("");
   const [recherche, setRecherche] = useState("");
   const manques = useMemo(
@@ -195,6 +194,18 @@ function PageGestion() {
                   )}
                   <Link
                     to={categorie.vers}
+                    search={
+                      categorie.id === "prestataires"
+                        ? { vue: "residents", onglet: "prestataires" }
+                        : categorie.id === "occupants"
+                          ? { vue: "residents", onglet: "locataires" }
+                          : categorie.vue === "logements" ||
+                              categorie.vue === "proprio" ||
+                              categorie.vue === "fiches" ||
+                              categorie.vue === "etats"
+                            ? { vue: categorie.vue }
+                            : {}
+                    }
                     className="mt-2 inline-flex text-[0.72rem] text-primary hover:underline"
                   >
                     Accéder aux documents
@@ -240,12 +251,12 @@ function PageGestion() {
                 Catégorie
                 <select
                   aria-label="Catégorie"
-                  value={categorie}
-                  onChange={(e) => setCategorie(e.target.value as typeof categorie)}
+                  value={categorieId}
+                  onChange={(e) => setCategorieId(e.target.value)}
                   className="mt-1 h-10 w-full rounded-lg border border-border px-2 text-sm"
                 >
-                  {CATEGORIES_AJOUT.map((c) => (
-                    <option key={c.vue} value={c.vue}>
+                  {CATEGORIES_AJOUT_GESTION.map((c) => (
+                    <option key={c.id} value={c.id}>
                       {c.libelle}
                     </option>
                   ))}
@@ -279,19 +290,16 @@ function PageGestion() {
                 type="button"
                 disabled={!nomDoc.trim() || !logementDoc}
                 onClick={() => {
-                  const doc: DocMo1 = {
-                    id: `doc-${Date.now()}`,
-                    titre: nomDoc.trim(),
-                    type: CATEGORIES_AJOUT.find((c) => c.vue === categorie)?.libelle ?? "Document",
-                    filtre: "Tous",
-                    logement: logementDoc,
-                    date: new Date().toLocaleDateString("fr-FR"),
-                    taille: "—",
-                    modifiePar: [auth?.prenom, auth?.nom].filter(Boolean).join(" "),
-                    photos: 0,
-                    vue: categorie,
-                  };
-                  ajouterDocument(doc);
+                  ajouterDocument(
+                    documentAjoute({
+                      id: `doc-${Date.now()}`,
+                      titre: nomDoc.trim(),
+                      categorieId,
+                      logement: logementDoc,
+                      date: new Date().toLocaleDateString("fr-FR"),
+                      modifiePar: [auth?.prenom, auth?.nom].filter(Boolean).join(" "),
+                    }),
+                  );
                   setNomDoc("");
                   setAjout(false);
                   toastOk("Document ajouté.");
