@@ -104,7 +104,7 @@ export function PanneauEnDetails({
           n'est enregistré.
         </p>
       ) : null}
-      {onglet === "prestataire" ? contenu : null}
+      {contenu}
     </CoquilleDetails>
   );
 }
