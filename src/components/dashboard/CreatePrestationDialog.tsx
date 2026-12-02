@@ -101,6 +101,7 @@ export function CreatePrestationDialog({
     if (!ouvert) return;
     const meta = mission ? lireMetaPrestation(mission.description) : {};
     const avecPlage = Boolean(meta.plageDebut && meta.plageFin);
+    const plageDemandee = !mission && Boolean(date && dateFin && dateFin > date);
     setType(mission?.type ?? typeInitial ?? "Menage");
     setTypeLibre(meta.typeLibre ?? "");
     setCreerType(Boolean(meta.typeLibre));
@@ -111,7 +112,7 @@ export function CreatePrestationDialog({
     setHeure(avecPlage ? (meta.plageDebut ?? "10:00") : mission?.heure?.slice(0, 5) || "10:00");
     setLierResa(Boolean(meta.reservationId));
     setReservationId(meta.reservationId ?? "");
-    setPeriode(avecPlage);
+    setPeriode(avecPlage || plageDemandee);
     setPlageDebut(meta.plageDebut ?? "10:00");
     setPlageFin(meta.plageFin ?? "14:00");
     setPrecise(meta.horairePrecise ?? "");
