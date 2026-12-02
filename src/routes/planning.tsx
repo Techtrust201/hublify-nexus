@@ -1,7 +1,11 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useDroit } from "@/auth/auth-context";
-import { PlanningGrid, type FiltreMaquette } from "@/components/dashboard/PlanningGrid";
+import {
+  PlanningGrid,
+  filtresStaywise,
+  type FiltreMaquette,
+} from "@/components/dashboard/PlanningGrid";
 import { PanneauEnDetails } from "@/components/dashboard/PanneauEnDetails";
 import { AppShell } from "@/components/layout/AppShell";
 import type { MissionMo1, OngletPlanning } from "@/data/planning-mo1";
@@ -15,7 +19,7 @@ function PagePlanning() {
   const voir = useDroit("voir-calendrier");
   const navigate = useNavigate();
   const [onglet, setOnglet] = useState<OngletPlanning>("missions");
-  const [filtres, setFiltres] = useState<Set<FiltreMaquette>>(() => new Set());
+  const [filtres, setFiltres] = useState<Set<FiltreMaquette>>(() => filtresStaywise());
   const [mission, setMission] = useState<MissionMo1 | null>(null);
   const [resaId, setResaId] = useState<string | null>(null);
 

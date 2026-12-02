@@ -49,3 +49,33 @@ test("les panneaux Staywise ouvrent les textes du prototype", async ({ page }) =
   ).toBeVisible();
   await expect(inventaire.getByRole("button", { name: "Créer" })).toBeVisible();
 });
+
+test("le planning reprend les filtres Staywise, y compris en 390 px", async ({ page }) => {
+  test.setTimeout(90_000);
+  await connecter(page);
+  for (const largeur of [1440, 390]) {
+    await page.setViewportSize({ width: largeur, height: largeur === 390 ? 844 : 900 });
+    await page.goto("/");
+    await expect(page).toHaveTitle(/Vue générale/, { timeout: 20_000 });
+    await expect(page.getByRole("checkbox", { name: "Check-in", exact: true })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+    await page.getByRole("checkbox", { name: "Taches", exact: true }).click();
+    await expect(page.getByRole("checkbox", { name: "Taches", exact: true })).toHaveAttribute(
+      "aria-checked",
+      "false",
+    );
+    const mois = page.getByLabel("Mois");
+    await expect(mois.locator("option", { hasText: "Novembre" })).toHaveCount(1);
+    await expect(mois.locator("option", { hasText: "Décembre" })).toHaveCount(1);
+    const canal = page.getByLabel("Canal");
+    await expect(canal.locator("option", { hasText: "Airbnb" })).toHaveCount(1);
+    await expect(canal.locator("option", { hasText: "Site direct" })).toHaveCount(1);
+    await page.getByRole("button", { name: "A–Z" }).click();
+    const debordement = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(debordement).toBeLessThanOrEqual(1);
+  }
+});

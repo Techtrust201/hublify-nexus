@@ -68,6 +68,9 @@ import { cn } from "@/lib/utils";
 
 const JOURS_SEM = ["lun", "mar", "mer", "jeu", "ven", "sam", "dim"];
 const EMPTY_FILTRES = new Set<FiltreMaquette>();
+export function filtresStaywise(): Set<FiltreMaquette> {
+  return new Set(["checkin", "checkout", "taches"]);
+}
 const MOIS_FR = [
   "janvier",
   "février",
@@ -159,6 +162,8 @@ export function PlanningGrid({
   const [ancre, setAncre] = useState(() => new Date(ANCRE_MO1));
   const [affichage, setAffichage] = useState<VueAffichagePlanning>("missions");
   const [rechercheCal, setRechercheCal] = useState("");
+  const [triAZ, setTriAZ] = useState(false);
+  const [canal, setCanal] = useState<"tous" | "airbnb" | "booking" | "expedia" | "direct">("tous");
   const [missionOuverte, setMissionOuverte] = useState<MissionMo1 | null>(null);
   const [prestation, setPrestation] = useState<{
     bienId: string;
@@ -208,11 +213,14 @@ export function PlanningGrid({
 
   const biensFiltres = useMemo(() => {
     const q = rechercheCal.trim().toLowerCase();
-    if (!q) return biens;
-    return biens.filter(
-      (b) => b.nom.toLowerCase().includes(q) || (b.typologie ?? "").toLowerCase().includes(q),
-    );
-  }, [biens, rechercheCal]);
+    const trouves = !q
+      ? biens
+      : biens.filter(
+          (b) => b.nom.toLowerCase().includes(q) || (b.typologie ?? "").toLowerCase().includes(q),
+        );
+    if (!triAZ) return trouves;
+    return [...trouves].sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
+  }, [biens, rechercheCal, triAZ]);
 
   const missionsFiltrees = useMemo(() => {
     if (affichage === "ouverture") return [] as MissionMo1[];
@@ -252,7 +260,17 @@ export function PlanningGrid({
   const montrerMissions = affichage !== "ouverture";
   const montrerOuverture = affichage === "ouverture";
   const selectionActive = Boolean(selectedResaId || selectedMissionId);
-  const sejoursAffiches = montrerResas ? sejoursCal : [];
+  const sejoursAffiches = montrerResas
+    ? sejoursCal.filter((sejour) => {
+        if (canal === "tous") return true;
+        const id = idDossierPourCalendrier(sejour, session.reservationsDossier);
+        const plateforme = session.reservationsDossier.find((d) => d.id === id)?.plateforme ?? "";
+        if (canal === "airbnb") return plateforme === "Airbnb";
+        if (canal === "booking") return plateforme === "Booking.com";
+        if (canal === "direct") return plateforme === "Direct";
+        return /expedia/i.test(plateforme);
+      })
+    : [];
   const datesBloquees = session.datesBloquees;
 
   const choisirMission = (m: MissionMo1) => {
@@ -314,8 +332,6 @@ export function PlanningGrid({
     else next.add(id);
     onFiltres?.(next);
   };
-  const annees = [ancre.getFullYear() - 1, ancre.getFullYear(), ancre.getFullYear() + 1];
-
   return (
     <>
       {maquetteAccueil ? (
@@ -423,7 +439,7 @@ export function PlanningGrid({
             >
               {MOIS_FR.map((nom, i) => (
                 <option key={nom} value={i}>
-                  {nom}
+                  {nom.charAt(0).toUpperCase() + nom.slice(1)}
                 </option>
               ))}
             </select>
@@ -435,7 +451,7 @@ export function PlanningGrid({
               }
               className="h-8 rounded-full border border-line bg-white px-3 text-xs text-ink"
             >
-              {annees.map((annee) => (
+              {[2025, 2026, 2027].map((annee) => (
                 <option key={annee} value={annee}>
                   {annee}
                 </option>
@@ -450,6 +466,28 @@ export function PlanningGrid({
               <ChevronRight className="size-4" />
             </button>
             <span className="ml-1 text-xs text-ink-muted">Filtrer :</span>
+            <button
+              type="button"
+              onClick={() => setTriAZ(true)}
+              className="inline-flex h-8 items-center rounded-full border border-line bg-white px-3 text-xs text-ink"
+            >
+              A–Z
+            </button>
+            <label className="inline-flex h-8 items-center gap-1 rounded-full border border-line bg-white px-2 text-xs text-ink">
+              <span className="sr-only">Canal</span>
+              <select
+                aria-label="Canal"
+                value={canal}
+                onChange={(e) => setCanal(e.target.value as typeof canal)}
+                className="bg-transparent text-xs outline-none"
+              >
+                <option value="tous">{pleinEcran ? "Tous les canaux" : "Tous"}</option>
+                <option value="airbnb">Airbnb</option>
+                <option value="booking">Booking</option>
+                <option value="expedia">Expedia</option>
+                <option value="direct">Site direct</option>
+              </select>
+            </label>
             {filtres.has("taches") && (
               <span role="status" className="text-xs font-medium text-ink">
                 Interventions affichées
@@ -465,10 +503,11 @@ export function PlanningGrid({
               <button
                 key={id}
                 type="button"
-                aria-pressed={filtres.has(id)}
+                role="checkbox"
+                aria-checked={filtres.has(id)}
                 onClick={() => basculerFiltre(id)}
                 className={cn(
-                  "inline-flex h-8 items-center rounded-full border px-3 text-xs",
+                  "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs",
                   filtres.has(id)
                     ? "border-ink bg-surface-soft text-ink"
                     : "border-line bg-white text-ink-body",
