@@ -28,10 +28,13 @@ export function CoquilleDetails({
 }) {
   useEffect(() => {
     const fermer = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onFermer();
+      if (event.key !== "Escape") return;
+      const ouverts = document.querySelectorAll("[role='dialog'],[role='alertdialog']").length;
+      if (ouverts > 1) return;
+      onFermer();
     };
-    window.addEventListener("keydown", fermer);
-    return () => window.removeEventListener("keydown", fermer);
+    window.addEventListener("keydown", fermer, true);
+    return () => window.removeEventListener("keydown", fermer, true);
   }, [onFermer]);
   const onglets = [
     { id: "prestataire" as const, label: prestataire || "Prestataire" },

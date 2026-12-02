@@ -577,11 +577,16 @@
   line-height: 0;
 }
 .staywise [data-saisie] select,
-.staywise [data-saisie] input,
-.staywise [data-saisie] textarea {
+.staywise [data-saisie] input:not([type="checkbox"]):not([type="radio"]) {
   font-size: 0.75rem;
   line-height: 1rem;
   height: 2rem;
+}
+.staywise [data-saisie] textarea {
+  font-size: 0.75rem;
+  line-height: 1.25rem;
+  height: auto;
+  min-height: 4.5rem;
 }
 
 .bg-banner {

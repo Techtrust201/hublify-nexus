@@ -68,25 +68,43 @@ export function PanneauEnDetails({
   mission?: MissionMo1 | null;
   onFermer?: () => void;
 }) {
+  const session = useSession();
+  const [onglet, setOnglet] = useState<"prestataire" | "logement" | "statut">("prestataire");
   const contenu = mission ? (
     <DetailsMission mission={mission} {...(onFermer ? { onFermer } : {})} />
   ) : (
     <PanneauReservation reservationId={reservationId} onFermer={onFermer} />
   );
   if (!onFermer) return contenu;
+  const bienId =
+    mission?.bienId ??
+    session.reservationsDossier.find((r) => r.id === reservationId)?.bienId;
+  const logement = session.biens.find((b) => b.id === bienId)?.nom || "—";
   return (
     <CoquilleDetails
       onFermer={onFermer}
       type={mission ? (mission.type === "Menage" ? "Ménage" : mission.type) : "Séjour"}
-      logement="—"
+      logement={logement}
       prestataire={
         mission?.assigne && mission.assigne !== "Non assigné" ? mission.assigne : "Prestataire"
       }
       statut={mission?.statut === "terminee" ? "Validé" : "À valider"}
-      onglet="prestataire"
-      onOnglet={() => undefined}
+      onglet={onglet}
+      onOnglet={setOnglet}
     >
-      {contenu}
+      {onglet === "logement" ? (
+        <p className="tile mb-3">
+          <span className="tile-label">Nom</span>
+          <span className="tile-value block">{logement}</span>
+        </p>
+      ) : null}
+      {onglet === "statut" ? (
+        <p className="mb-3 text-[0.78rem]">
+          {mission?.statut === "terminee" ? "Validé." : "À valider."} Aucun historique horodaté
+          n'est enregistré.
+        </p>
+      ) : null}
+      {onglet === "prestataire" ? contenu : null}
     </CoquilleDetails>
   );
 }
