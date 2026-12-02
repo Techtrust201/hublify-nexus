@@ -24,7 +24,8 @@ export const Route = createFileRoute("/documents/")({
     const logement = typeof l === "string" && l.trim() ? l : undefined;
     const onglet: OngletResident | undefined =
       o === "locataires" || o === "voyageurs" || o === "prestataires" ? o : undefined;
-    const vue = typeof v === "string" && (VUES_DOC as string[]).includes(v) ? (v as VueDocuments) : undefined;
+    const vue =
+      typeof v === "string" && (VUES_DOC as string[]).includes(v) ? (v as VueDocuments) : undefined;
     return {
       ...(vue ? { vue } : {}),
       ...(logement ? { logement } : {}),

@@ -280,7 +280,7 @@ function Gestion() {
           src="/landing/captures-produit.webp"
           width={1380}
           height={780}
-          alt="Captures du produit : suivi des loyers avec Booking.com, channel manager, classement des documents, encaissements et signature en ligne."
+          alt="Captures du produit : suivi des loyers, classement des documents, encaissements et préparation des baux."
           className="mt-8 w-full rounded-[20px]"
         />
       </div>
@@ -389,8 +389,8 @@ function Profils() {
           Hublify est un écosystème qui rassemble tout le monde au quotidien.
         </p>
         <p className="mt-6 max-w-xl rounded-2xl border border-v1-line bg-white px-4 py-3 text-sm text-v1-ink-body">
-          CRM et channel manager. Calendriers OTA, messageries, tarifs : tous synchronisés au même
-          endroit.
+          Biens, séjours, équipe et messagerie au même endroit. Les calendriers et les tarifs se
+          tiennent dans Hublify. Aucune synchronisation automatique avec Airbnb ou Booking.
         </p>
         <div className="mt-8 grid items-center gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(280px,0.85fr)]">
           <img

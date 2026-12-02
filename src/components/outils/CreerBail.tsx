@@ -500,7 +500,10 @@ export function CreerBail() {
         </Link>
         <span> · Baux</span>
       </p>
-      <section aria-label="Baux enregistrés" className="mb-4 rounded-card border border-line bg-white p-4">
+      <section
+        aria-label="Baux enregistrés"
+        className="mb-4 rounded-card border border-line bg-white p-4"
+      >
         <div role="group" aria-label="Type de bail" className="flex flex-wrap gap-2">
           <button
             type="button"

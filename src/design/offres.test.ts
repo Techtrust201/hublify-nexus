@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  AU_DELA,
+  INCLUS_TOUTES_OFFRES,
+  OFFRES,
   QUESTIONS_FAQ,
   demandeCarte,
   estIdOffre,
@@ -38,6 +41,15 @@ describe("offres V1", () => {
       expect(item.reponse.trim().length).toBeGreaterThan(40);
       expect(item.reponse.toLowerCase()).not.toContain("pas encore publiée");
     }
+  });
+
+  it("ne promet pas de channel manager, d'OTA ni de Price Labs", () => {
+    const textes = [
+      ...INCLUS_TOUTES_OFFRES,
+      ...OFFRES.flatMap((o) => o.pointsLanding),
+      ...AU_DELA.pointsLanding,
+    ].join("\n");
+    expect(textes.toLowerCase()).not.toMatch(/channel manager|ota|price labs|airbnb|booking/);
   });
 
   it("construit un lien de parrainage vers l'inscription", () => {

@@ -73,7 +73,9 @@ export function DialogInviter({
         <DialogHeader className="border-b border-surface-soft px-6 py-4">
           <DialogTitle className="text-base font-normal text-ink">Inviter un membre</DialogTitle>
           <DialogDescription className="text-xs text-ink-subtle">
-            Le compte est créé avec un mot de passe temporaire, transmis par e-mail.
+            Un lien personnel part par e-mail. La personne choisit son mot de passe : aucun mot de
+            passe n'est écrit dans le message. L'accès reste fermé tant qu'un administrateur ne l'a
+            pas validé.
           </DialogDescription>
         </DialogHeader>
 

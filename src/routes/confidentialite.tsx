@@ -21,9 +21,9 @@ function Page() {
           cookie qui n'est pas lisible par le navigateur.
         </p>
         <p>
-          Les pièces, dossiers et messages servent à la gestion du parc du compte qui les a
-          déposés. Chaque accès est limité au profil : gestionnaire, propriétaire, locataire,
-          voyageur, prestataire ou lecture.
+          Les pièces, dossiers et messages servent à la gestion du parc du compte qui les a déposés.
+          Chaque accès est limité au profil : gestionnaire, propriétaire, locataire, voyageur,
+          prestataire ou lecture.
         </p>
         <p>
           Les codes d'accès des logements sont chiffrés. Vous pouvez écrire à l'équipe depuis la

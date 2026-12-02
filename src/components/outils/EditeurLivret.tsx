@@ -21,7 +21,16 @@ import { geocoderAdresseLivret } from "@/lib/plan-osm.functions";
 import { urlIntegrerOsm } from "@/lib/plan-osm";
 import { cn } from "@/lib/utils";
 
-const COULEURS = ["#E5E7EB", "#D1D5DB", "#99A1AF", "#4A5565", "#1E2939", "#99E0B6", "#FFF7DE", "#F87159"];
+const COULEURS = [
+  "#E5E7EB",
+  "#D1D5DB",
+  "#99A1AF",
+  "#4A5565",
+  "#1E2939",
+  "#99E0B6",
+  "#FFF7DE",
+  "#F87159",
+];
 
 export type RolePage = "accueil" | "bienvenue" | "pratique" | "acces" | "texte";
 
@@ -68,7 +77,8 @@ export function EditeurLivret({
   const zone = useRef<HTMLTextAreaElement>(null);
   const role = rolePage(pageActive.nom);
   const biens = session.biens.map((b) => b.nom);
-  const lieux = biens.includes(livret.logement) || !livret.logement ? biens : [livret.logement, ...biens];
+  const lieux =
+    biens.includes(livret.logement) || !livret.logement ? biens : [livret.logement, ...biens];
   const adresseLogement =
     session.biens
       .find((b) => b.nom.toLowerCase() === livret.logement.trim().toLowerCase())
@@ -168,12 +178,16 @@ export function EditeurLivret({
                   aria-current={p.id === pageActive.id ? "page" : undefined}
                   className={cn(
                     "flex w-full items-start justify-between gap-2 rounded-card px-2 py-2 text-left",
-                    p.id === pageActive.id ? "bg-surface text-ink" : "text-ink-body hover:bg-surface",
+                    p.id === pageActive.id
+                      ? "bg-surface text-ink"
+                      : "text-ink-body hover:bg-surface",
                   )}
                 >
                   <span>
                     <span className="block text-sm">{p.nom}</span>
-                    <span className="block text-[11px] text-ink-muted">{detailPage(rolePage(p.nom))}</span>
+                    <span className="block text-[11px] text-ink-muted">
+                      {detailPage(rolePage(p.nom))}
+                    </span>
                   </span>
                   <span
                     className={cn(
@@ -187,14 +201,17 @@ export function EditeurLivret({
             ))}
           </ul>
           <p className="px-1 text-[11px] leading-relaxed text-ink-muted">
-            Vous pouvez personnaliser la page d'accueil du livret. Téléchargez une photo, un logo
-            ou un document si votre livret est déjà créé.
+            Vous pouvez personnaliser la page d'accueil du livret. Téléchargez une photo, un logo ou
+            un document si votre livret est déjà créé.
           </p>
           <div>
             <p className="mb-1 text-sm font-medium text-ink">Assignation lieu</p>
             <ul className="space-y-1">
               {lieux.map((nom) => (
-                <li key={nom} className="flex items-center justify-between gap-2 rounded-card border border-line px-2 py-1.5">
+                <li
+                  key={nom}
+                  className="flex items-center justify-between gap-2 rounded-card border border-line px-2 py-1.5"
+                >
                   <button
                     type="button"
                     onClick={() => majLivret({ logement: nom })}
@@ -237,7 +254,9 @@ export function EditeurLivret({
         </aside>
 
         <section className="rounded-card border border-line bg-white p-4 shadow-[var(--shadow-carte)]">
-          <h3 className="text-center text-sm font-medium text-ink">{titreFormulaire(role, pageActive.nom)}</h3>
+          <h3 className="text-center text-sm font-medium text-ink">
+            {titreFormulaire(role, pageActive.nom)}
+          </h3>
           <p className="mt-1 text-center text-[11px] text-ink-muted">{detailPage(role)}</p>
           {role === "accueil" && (
             <div className="mt-4 space-y-3">
@@ -247,9 +266,24 @@ export function EditeurLivret({
                 disabled={verrouille}
                 onChoisir={(nom) => majLivret({ couvertureNom: nom })}
               />
-              <Champ label="Titre principal" value={pageActive.titre} disabled={verrouille} onChange={(titre) => majPage({ titre })} />
-              <Champ label="Sous titre" value={pageActive.sousTitre} disabled={verrouille} onChange={(sousTitre) => majPage({ sousTitre })} />
-              <Champ label="Votre logo personnalisé" value={livret.logo} disabled={verrouille} onChange={(logo) => majLivret({ logo })} />
+              <Champ
+                label="Titre principal"
+                value={pageActive.titre}
+                disabled={verrouille}
+                onChange={(titre) => majPage({ titre })}
+              />
+              <Champ
+                label="Sous titre"
+                value={pageActive.sousTitre}
+                disabled={verrouille}
+                onChange={(sousTitre) => majPage({ sousTitre })}
+              />
+              <Champ
+                label="Votre logo personnalisé"
+                value={livret.logo}
+                disabled={verrouille}
+                onChange={(logo) => majLivret({ logo })}
+              />
               <div>
                 <p className="text-xs text-ink-muted">Couleur de fond générale</p>
                 <div className="mt-1 flex flex-wrap gap-1.5">
@@ -332,7 +366,12 @@ export function EditeurLivret({
                 <Smartphone className="size-3.5" /> Mobile
               </button>
             </div>
-            <button type="button" aria-label="Télécharger l'aperçu" onClick={telecharger} className="text-ink">
+            <button
+              type="button"
+              aria-label="Télécharger l'aperçu"
+              onClick={telecharger}
+              className="text-ink"
+            >
               <Download className="size-4" />
             </button>
           </div>
