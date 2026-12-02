@@ -48,7 +48,7 @@ test("la vue par défaut de /reservations est le tableau de la maquette", async 
 
   await expect(page.getByText(/Affichage de \d+ réservation/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Précédent" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Suivant" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Suivant", exact: true })).toBeVisible();
 
   await expect(tableau.getByRole("row").nth(1)).toBeVisible();
 });
