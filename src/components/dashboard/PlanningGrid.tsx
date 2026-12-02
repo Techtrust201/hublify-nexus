@@ -987,7 +987,7 @@ function evenementsDuBien(evenements: EvenementMo1[], bienNom: string, jour: str
   const court = cible.split(" ").pop() ?? cible;
   return evenements.filter(
     (e) =>
-      evenementCouvreJour(e.id, jour) &&
+      evenementCouvreJour(e.dates, jour) &&
       (e.lieu.toLowerCase().includes(court) || e.lieu.toLowerCase().includes(cible)),
   );
 }

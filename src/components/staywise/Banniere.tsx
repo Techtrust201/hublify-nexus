@@ -47,11 +47,13 @@ export function Banniere({
       </div>
       <div className="relative flex h-[120px] flex-col px-5 pt-3 sm:px-8">
         {prenom ? (
-          <h1 className="max-w-[16rem] font-display text-[1.7rem] font-medium leading-tight sm:max-w-none sm:text-[2.4rem] sm:leading-none">
+          <h1 className="max-w-[16rem] font-display text-[1.7rem] font-semibold leading-tight text-primary-foreground sm:max-w-none sm:text-[2.4rem] sm:leading-none">
             Bonjour {prenom},
           </h1>
         ) : null}
-        <p className="mt-1 text-sm lg:ml-[18rem]">{dateAffichee()}</p>
+        <p className="mt-1 font-display text-sm text-primary-foreground sm:text-xl lg:ml-[18rem]">
+          {dateAffichee()}
+        </p>
         {enfants}
       </div>
     </section>

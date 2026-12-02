@@ -416,6 +416,15 @@
     color: var(--gest-texte-fort);
   }
 
+  /*
+   * Le bandeau Staywise est bleu foncé (oklch 36 % 0,19 266).
+   * Le titre gestionnaire (#1E2939) perdait sur ce fond : on reprend
+   * --primary-foreground du prototype, oklch(99 % 0 0).
+   */
+  .espace-gestionnaire .bg-banner :is(h1, p) {
+    color: var(--primary-foreground);
+  }
+
   .espace-gestionnaire :is(section, article).rounded-card,
   .espace-gestionnaire .rounded-card.border.bg-white {
     background-color: var(--gest-carte);

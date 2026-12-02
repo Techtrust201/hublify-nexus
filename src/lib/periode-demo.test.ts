@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { EVENEMENTS_MO1 } from "@/data/planning-mo1";
-import { datesEvenementPourAffichage, projeterDateDemo } from "@/lib/periode-demo";
+import {
+  datesEvenementPourAffichage,
+  evenementCouvreJour,
+  projeterDateDemo,
+} from "@/lib/periode-demo";
 
 describe("période de démonstration", () => {
   const maintenant = new Date(2026, 10, 4);
@@ -15,13 +19,13 @@ describe("période de démonstration", () => {
     expect(janvier.getDate()).toBe(15);
   });
 
-  it("affiche les événements semés sur la période courante sans changer le seed", () => {
+  it("affiche les événements sur les dates enregistrées", () => {
     expect(EVENEMENTS_MO1.find((e) => e.id === "ev1")?.dates).toBe("27 avril – 2 mai 2026");
     const festival = datesEvenementPourAffichage("ev1", "27 avril – 2 mai 2026", maintenant);
-    expect(festival).toBe("4 – 10 novembre 2026");
-    expect(festival).not.toContain("avril");
-    const marathon = datesEvenementPourAffichage("ev2", "3 mai 2026", maintenant);
-    expect(marathon).toBe("6 novembre 2026");
+    expect(festival).toBe("27 avril – 2 mai 2026");
+    expect(evenementCouvreJour(festival, "2026-04-28")).toBe(true);
+    expect(evenementCouvreJour(festival, "2026-12-02")).toBe(false);
+    expect(evenementCouvreJour("3 mai 2026", "2026-05-03")).toBe(true);
     const saisi = datesEvenementPourAffichage("ev-utilisateur", "12 juin 2027", maintenant);
     expect(saisi).toBe("12 juin 2027");
   });
