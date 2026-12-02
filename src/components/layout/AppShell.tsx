@@ -13,6 +13,8 @@ import { signalerDeconnexion } from "@/lib/fin-session";
 import { BandeauSync } from "@/components/layout/BandeauSync";
 import { BarreOngletsMobile } from "@/components/layout/BarreOngletsMobile";
 import { NavChrome } from "@/components/layout/NavChrome";
+import { Banniere, EncartAide } from "@/components/staywise/Banniere";
+import { cleAstuce, sansBandeau } from "@/components/staywise/astuces-cadre";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -21,6 +23,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { CorpsEnAttente } from "@/components/layout/CorpsEnAttente";
+import type { NotifMo1 } from "@/data/etat-session";
 import {
   marquerNotifsLues,
   oublierEtatsLocaux,
@@ -88,7 +91,7 @@ export function AppShell({
       </a>
 
       <aside
-        className="sticky top-0 hidden h-dvh w-[180px] shrink-0 flex-col overflow-hidden border-r border-sidebar-border bg-sidebar font-sans lg:flex"
+        className="sticky top-0 hidden h-dvh w-[236px] shrink-0 flex-col overflow-hidden border-r border-[#e3e6ef] bg-white font-sans lg:flex"
         aria-label="Navigation principale"
       >
         <NavChrome pathname={pathname} densite="desktop" />
@@ -178,50 +181,9 @@ export function AppShell({
                   )}
                 </DropdownMenuContent>
               </DropdownMenu>
-              <DropdownMenu
-                modal={false}
-                onOpenChange={(ouvert) => {
-                  if (!ouvert && notifsNonLues > 0) marquerNotifsLues();
-                }}
-              >
-                <DropdownMenuTrigger
-                  className="relative inline-flex size-9 shrink-0 items-center justify-center rounded-full text-ink outline-none hover:bg-white/60"
-                  aria-label="Notifications"
-                >
-                  <Bell className="size-4 shrink-0" />
-                  {notifsNonLues > 0 && (
-                    <span className="absolute right-1 top-1 size-2 rounded-full bg-chip-urgent" />
-                  )}
-                </DropdownMenuTrigger>
-                <DropdownMenuContent
-                  align="end"
-                  className="w-[min(20rem,calc(100vw-1.5rem))] p-0"
-                  onCloseAutoFocus={(e) => e.preventDefault()}
-                >
-                  <p className="border-b border-surface-soft px-3 py-2 text-xs font-medium text-ink">
-                    Notifications
-                  </p>
-                  {session.notifications.length === 0 ? (
-                    <p className="px-3 py-4 text-xs text-ink-subtle">Aucune notification.</p>
-                  ) : (
-                    // La liste de session est triée du plus récent au plus ancien.
-                    session.notifications.slice(0, 8).map((n) => (
-                      <DropdownMenuItem
-                        key={n.id}
-                        asChild
-                        className="cursor-pointer items-start gap-2 py-2"
-                      >
-                        <a href={n.href}>
-                          <span>
-                            <span className="block text-xs text-ink">{n.titre}</span>
-                            <span className="block text-[11px] text-ink-muted">{n.detail}</span>
-                          </span>
-                        </a>
-                      </DropdownMenuItem>
-                    ))
-                  )}
-                </DropdownMenuContent>
-              </DropdownMenu>
+              {sansBandeau(pathname) ? (
+                <Cloche notifications={session.notifications} nonLues={notifsNonLues} />
+              ) : null}
               <DropdownMenu modal={false}>
                 <DropdownMenuTrigger
                   className="inline-flex size-10 shrink-0 items-center justify-center rounded-full outline-none sm:h-auto sm:w-auto sm:min-h-10 sm:flex-col sm:items-start sm:px-1"
@@ -280,7 +242,7 @@ export function AppShell({
             side="left"
             showClose={false}
             id="nav-mobile"
-            className="flex w-[min(220px,85vw)] max-w-[220px] flex-col gap-0 border-sidebar-border bg-sidebar p-0 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] font-sans sm:max-w-[220px]"
+            className="flex w-[min(236px,85vw)] max-w-[236px] flex-col gap-0 border-[#e3e6ef] bg-white p-0 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] font-sans sm:max-w-[236px]"
           >
             <div className="flex items-center justify-between border-b border-surface-soft px-3 py-2">
               <SheetTitle className="text-sm font-medium text-ink">Menu</SheetTitle>
@@ -308,6 +270,23 @@ export function AppShell({
           id="contenu-principal"
           className="espace-gestionnaire min-w-0 flex-1 p-4 pb-[calc(4.75rem+env(safe-area-inset-bottom))] lg:p-6 lg:pb-6"
         >
+          {!sansBandeau(pathname) ? (
+            <div className="mb-4">
+              <Banniere
+                variante={accueil ? "accueil" : "page"}
+                {...(accueil && auth?.prenom ? { prenom: auth.prenom } : {})}
+                initiale={(auth?.prenom?.[0] ?? auth?.nom?.[0] ?? "?").toUpperCase()}
+                cloche={
+                  <Cloche
+                    notifications={session.notifications}
+                    nonLues={notifsNonLues}
+                    surBandeau
+                  />
+                }
+              />
+              {cleAstuce(pathname) ? <EncartAide page={cleAstuce(pathname) as string} /> : null}
+            </div>
+          ) : null}
           {attendDonnees && !chargee ? (
             <CorpsEnAttente />
           ) : attendDonnees && lectureEchouee ? (
@@ -332,5 +311,61 @@ export function AppShell({
         <BarreOngletsMobile pathname={pathname} onMenu={() => setMobileOuvert(true)} />
       </div>
     </div>
+  );
+}
+
+function Cloche({
+  notifications,
+  nonLues,
+  surBandeau = false,
+}: {
+  notifications: NotifMo1[];
+  nonLues: number;
+  surBandeau?: boolean;
+}) {
+  return (
+    <DropdownMenu
+      modal={false}
+      onOpenChange={(ouvert) => {
+        if (!ouvert && nonLues > 0) marquerNotifsLues();
+      }}
+    >
+      <DropdownMenuTrigger
+        className={
+          surBandeau
+            ? "relative inline-flex size-10 items-center justify-center text-white outline-none"
+            : "relative inline-flex size-9 shrink-0 items-center justify-center rounded-full text-ink outline-none hover:bg-white/60"
+        }
+        aria-label="Notifications"
+      >
+        <Bell className={surBandeau ? "size-5" : "size-4"} />
+        {nonLues > 0 && (
+          <span className="absolute right-1 top-1 size-2 rounded-full bg-chip-urgent" />
+        )}
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        align="end"
+        className="w-[min(20rem,calc(100vw-1.5rem))] p-0"
+        onCloseAutoFocus={(e) => e.preventDefault()}
+      >
+        <p className="border-b border-surface-soft px-3 py-2 text-xs font-medium text-ink">
+          Notifications
+        </p>
+        {notifications.length === 0 ? (
+          <p className="px-3 py-4 text-xs text-ink-subtle">Aucune notification.</p>
+        ) : (
+          notifications.slice(0, 8).map((n) => (
+            <DropdownMenuItem key={n.id} asChild className="cursor-pointer items-start gap-2 py-2">
+              <a href={n.href}>
+                <span>
+                  <span className="block text-xs text-ink">{n.titre}</span>
+                  <span className="block text-[11px] text-ink-muted">{n.detail}</span>
+                </span>
+              </a>
+            </DropdownMenuItem>
+          ))
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

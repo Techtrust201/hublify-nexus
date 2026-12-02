@@ -1,7 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { AppShell } from "@/components/layout/AppShell";
-import { Banniere } from "@/components/staywise/Banniere";
 import { useAuth } from "@/auth/auth-context";
 import { useSession } from "@/data/session";
 import { ajouterDocument } from "@/data/documents-store";
@@ -110,8 +109,7 @@ function PageGestion() {
 
   return (
     <AppShell titre="Gestion" attendDonnees>
-      <Banniere initiale={(auth?.prenom?.[0] ?? "?").toUpperCase()} />
-      <div className="relative z-10 -mt-6 space-y-4">
+      <div className="space-y-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <h2 className="font-display text-2xl font-semibold">Gestion</h2>

@@ -4,8 +4,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { LandingPage } from "@/components/marketing/LandingPage";
 import { SitePublic } from "@/components/marque/SitePublic";
-import { useAuth, useDroit } from "@/auth/auth-context";
-import { Banniere } from "@/components/staywise/Banniere";
+import { useDroit } from "@/auth/auth-context";
 import { CreateEventDialog, QuittanceDialog } from "@/components/dashboard/DashboardDialogs";
 import {
   EvenementsSection,
@@ -72,7 +71,6 @@ function VueGenerale() {
     session.reservationsDossier.length === 0 &&
     session.loyers.length === 0 &&
     session.missions.length === 0;
-  const auth = useAuth();
   const voirFinances = useDroit("voir-finances");
   const voirMessages = useDroit("messagerie");
   const voirCalendrier = useDroit("voir-calendrier");
@@ -102,11 +100,7 @@ function VueGenerale() {
           zéro tant que vous n'aurez rien enregistré.
         </p>
       )}
-      <Banniere
-        {...(auth?.prenom ? { prenom: auth.prenom } : {})}
-        initiale={(auth?.prenom?.[0] ?? auth?.nom?.[0] ?? "?").toUpperCase()}
-      />
-      <div className="relative z-10 -mt-8">
+      <div className="relative z-10 -mt-16">
         <KpiCards
           versImpayes="/analyse"
           onCheck={() => filtrerPlanning("checkin")}

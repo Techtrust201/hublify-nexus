@@ -25,7 +25,7 @@ test("la vue générale reprend la maquette et chaque lien répond", async ({ pa
   await expect(page.getByRole("button", { name: /Check-in \/ Check-out/ })).toBeVisible();
   await expect(page.getByRole("button", { name: /Interventions/ })).toBeVisible();
   await expect(page.getByRole("tab", { name: "Planning" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Nouvelle mission" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "+ Nouvelle action" })).toBeVisible();
 
   await page.screenshot({
     path: "test-results/vue-generale-1440.png",
@@ -46,9 +46,9 @@ test("la vue générale reprend la maquette et chaque lien répond", async ({ pa
     ["/formations/utiliser", "Masterclass"],
     ["/assistance", "Contact 24/24h"],
     ["/parrainage", "Parrainage"],
-    ["/outils/debuter", "Prise en main hüblify"],
+    ["/outils/debuter", "Prise en main Hüblify"],
     ["/outils", "Outils"],
-    ["/team", "Team mate"],
+    ["/team", "Gérer l’équipe"],
   ] as const;
 
   for (const [url, nom] of liens) {
@@ -82,7 +82,7 @@ test("la vue générale reprend la maquette et chaque lien répond", async ({ pa
     "true",
   );
 
-  await page.getByRole("button", { name: "Nouvelle mission" }).click();
+  await page.getByRole("button", { name: "+ Nouvelle action" }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.keyboard.press("Escape");
 

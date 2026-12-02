@@ -1,16 +1,10 @@
-/** Date du jour, forme du bandeau Staywise : « Mercredi 2 Décembre 2026 ». */
+/** Date du bandeau : « Mercredi 2 décembre 2026 » (mois en minuscule, comme la maquette). */
 export function dateAffichee(date = new Date()) {
-  const morceaux = new Intl.DateTimeFormat("fr-FR", {
+  const texte = new Intl.DateTimeFormat("fr-FR", {
     weekday: "long",
     day: "numeric",
     month: "long",
     year: "numeric",
-  }).formatToParts(date);
-  return morceaux
-    .map((morceau) =>
-      morceau.type === "weekday" || morceau.type === "month"
-        ? morceau.value.charAt(0).toUpperCase() + morceau.value.slice(1)
-        : morceau.value,
-    )
-    .join("");
+  }).format(date);
+  return texte.charAt(0).toUpperCase() + texte.slice(1);
 }

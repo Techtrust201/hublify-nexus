@@ -51,12 +51,16 @@ export function CreatePrestationDialog({
   bienId,
   date,
   mission,
+  typeInitial,
+  titreInitial,
 }: {
   ouvert: boolean;
   onFermer: () => void;
   bienId?: string | undefined;
   date?: string | undefined;
   mission?: MissionMo1 | null | undefined;
+  typeInitial?: MissionMo1["type"] | undefined;
+  titreInitial?: string | undefined;
 }) {
   const session = useSession();
   const auth = useAuth();
@@ -95,10 +99,10 @@ export function CreatePrestationDialog({
     if (!ouvert) return;
     const meta = mission ? lireMetaPrestation(mission.description) : {};
     const avecPlage = Boolean(meta.plageDebut && meta.plageFin);
-    setType(mission?.type ?? "Menage");
+    setType(mission?.type ?? typeInitial ?? "Menage");
     setTypeLibre(meta.typeLibre ?? "");
     setCreerType(Boolean(meta.typeLibre));
-    setTitre(mission ? descriptionVisible(mission.titre) : "");
+    setTitre(mission ? descriptionVisible(mission.titre) : (titreInitial ?? ""));
     setLogement(mission?.bienId ?? bienId ?? session.biens[0]?.id ?? "");
     setJour(mission?.date ?? date ?? "");
     setJourFin(mission?.date ?? date ?? "");
@@ -115,7 +119,7 @@ export function CreatePrestationDialog({
     setDescription(mission ? descriptionVisible(mission.description) : "");
     setAttribution(meta.attribution ?? "");
     setTarif(meta.tarif != null ? String(meta.tarif) : "");
-  }, [ouvert, mission, bienId, date, session.biens]);
+  }, [ouvert, mission, bienId, date, session.biens, typeInitial, titreInitial]);
 
   const membres = useMemo(
     () =>

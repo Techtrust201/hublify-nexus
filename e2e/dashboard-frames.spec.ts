@@ -23,11 +23,11 @@ test("vue générale et missions 3 jours / mois suivent le dashboard", async ({ 
   await expect(page.getByRole("link", { name: "Se former" })).toBeVisible();
   await expect(page.getByRole("heading", { name: /Bonjour/ })).toBeVisible();
 
-  const creer = page.getByRole("button", { name: "Nouvelle mission" });
+  const creer = page.getByRole("button", { name: "+ Nouvelle action" });
   await expect(creer).toBeVisible();
   const boite = await creer.boundingBox();
   expect(boite).not.toBeNull();
-  expect(Math.round(boite!.height)).toBe(36);
+  expect(Math.round(boite!.height)).toBe(44);
   expect(Math.round(boite!.width)).toBeLessThan(220);
 
   await page.screenshot({
@@ -49,6 +49,6 @@ test("vue générale et missions 3 jours / mois suivent le dashboard", async ({ 
   await expect(page.getByText("lun", { exact: true })).toBeVisible();
   await page.screenshot({ path: "test-results/frame-missions-mois-1577.png", fullPage: false });
   await page.getByRole("button", { name: "3 jours", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Nouvelle mission" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "+ Nouvelle action" })).toBeVisible();
   await page.screenshot({ path: "test-results/frame-missions-3j-1577.png", fullPage: false });
 });
