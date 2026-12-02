@@ -59,7 +59,8 @@ async function ouvrir(page: Page) {
   await expect(page).toHaveTitle(/Vue générale/, { timeout: 30_000 });
   await page.getByRole("button", { name: "Nouvelle mission" }).first().click();
   const dialogue = page.getByRole("dialog");
-  await expect(dialogue.getByRole("heading", { name: "Créer une Mission" })).toBeVisible();
+  await expect(dialogue.getByRole("heading", { name: "Détails" })).toBeVisible();
+  await expect(dialogue.getByText("À valider")).toBeVisible();
   return dialogue;
 }
 

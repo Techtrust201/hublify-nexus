@@ -89,7 +89,7 @@ test("la vue générale reprend la maquette et chaque lien répond", async ({ pa
   const mission = page.locator("#planning .overflow-auto button, #planning [role='grid'] button").filter({ hasText: /Ménage|Prestation/ }).first();
   if (await mission.isVisible().catch(() => false)) {
     await mission.click();
-    await expect(page.getByText("En détails")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Détails" })).toBeVisible();
     await expect(page.getByRole("button", { name: /Prestation/ })).toBeVisible();
   }
 

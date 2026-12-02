@@ -50,6 +50,61 @@ test("les panneaux Staywise ouvrent les textes du prototype", async ({ page }) =
   await expect(inventaire.getByRole("button", { name: "Créer" })).toBeVisible();
 });
 
+test("nouvelle mission ouvre le panneau Détails, y compris en 390 px", async ({ page }) => {
+  test.setTimeout(90_000);
+  await connecter(page);
+  for (const largeur of [1440, 390]) {
+    await page.setViewportSize({ width: largeur, height: largeur === 390 ? 844 : 900 });
+    await page.goto("/");
+    await expect(page).toHaveTitle(/Vue générale/, { timeout: 20_000 });
+    await page.getByRole("button", { name: "Nouvelle mission" }).click();
+    const panneau = page.getByRole("dialog");
+    await expect(panneau.getByRole("heading", { name: "Détails" })).toBeVisible();
+    await expect(panneau.getByText("À valider")).toBeVisible();
+    await expect(panneau.getByRole("button", { name: "Signifier la mission au prestataire" })).toBeVisible();
+    await expect(panneau.getByRole("button", { name: "Proposer sur le Market Place" })).toBeVisible();
+    await expect(panneau.getByRole("link", { name: "Envoyer un message" })).toBeVisible();
+    await expect(panneau.getByText("Modifier le prestataire")).toBeVisible();
+    await expect(panneau.getByLabel("Assigné à").locator("option", { hasText: "Choisir" })).toHaveCount(1);
+    const debordement = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(debordement).toBeLessThanOrEqual(1);
+    await expect(panneau.getByText("Réservation associée")).toBeVisible();
+    await expect(panneau.getByText("Paiement du séjour")).toBeVisible();
+    await expect(panneau.getByText("Note Interne")).toBeVisible();
+    await expect(panneau.getByRole("button", { name: "Remboursement" })).toBeVisible();
+    await expect(panneau.getByRole("button", { name: "Supprimer" })).toBeVisible();
+    await page.keyboard.press("Escape");
+  }
+});
+
+test("une pastille ouvre le panneau Détails, y compris en 390 px", async ({ page }) => {
+  test.setTimeout(90_000);
+  await connecter(page);
+  for (const largeur of [1440, 390]) {
+    await page.setViewportSize({ width: largeur, height: largeur === 390 ? 844 : 900 });
+    await page.goto("/");
+    await expect(page).toHaveTitle(/Vue générale/, { timeout: 20_000 });
+    const pastille = page
+      .locator("#planning button")
+      .filter({ hasText: /Jean Martin|Ménage -|Maintenance -|Check-in -|Check-out -/ })
+      .first();
+    await pastille.scrollIntoViewIfNeeded();
+    await expect(pastille).toBeVisible();
+    await pastille.click();
+    const panneau = page.getByRole("dialog");
+    await expect(panneau.getByRole("heading", { name: "Détails" })).toBeVisible();
+    await expect(panneau.getByText("Envoyer un message")).toBeVisible();
+    await expect(panneau.getByText("Paiement du séjour")).toBeVisible();
+    const debordement = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(debordement).toBeLessThanOrEqual(1);
+    await page.keyboard.press("Escape");
+  }
+});
+
 test("le planning reprend les filtres Staywise, y compris en 390 px", async ({ page }) => {
   test.setTimeout(90_000);
   await connecter(page);

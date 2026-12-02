@@ -4,16 +4,25 @@
 // d'échange ; le serveur (PR 3) en dérive les colonnes et la valide.
 
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useMemo, useState } from "react";
+import { Link } from "@tanstack/react-router";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useAuth, useDroit } from "@/auth/auth-context";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import type { MissionMo1 } from "@/data/planning-mo1";
-import { ajouterMission, idNouveau, modifierMission, useSession } from "@/data/session";
+import { formatJourCourt, formatMontant } from "@/data/reservations-mo1";
+import {
+  ajouterMission,
+  enregistrerEncaissement,
+  idNouveau,
+  modifierMission,
+  retirerMission,
+  useSession,
+} from "@/data/session";
 import { apercuTarifMissionDistant } from "@/data/session-remote";
 import { emojiMission } from "@/data/v1-metier";
 import { BAREME_FRAIS_GESTION_CENTIMES } from "@/lib/analyse-finance";
 import { listerEquipe } from "@/lib/auth.functions";
-import { toastErreur, toastOk } from "@/lib/feedback";
+import { confirmer, toastErreur, toastOk } from "@/lib/feedback";
 import {
   TYPES_PRESTATION,
   descriptionVisible,
@@ -90,6 +99,8 @@ export function CreatePrestationDialog({
   const [description, setDescription] = useState("");
   const [attribution, setAttribution] = useState<AttributionPrestation | "">("");
   const [tarif, setTarif] = useState("");
+  const [noteInterne, setNoteInterne] = useState("");
+  const [paiementSaisi, setPaiementSaisi] = useState("");
 
   useEffect(() => {
     if (!ouvert) return;
@@ -115,6 +126,8 @@ export function CreatePrestationDialog({
     setDescription(mission ? descriptionVisible(mission.description) : "");
     setAttribution(meta.attribution ?? "");
     setTarif(meta.tarif != null ? String(meta.tarif) : "");
+    setNoteInterne(meta.noteInterne ?? "");
+    setPaiementSaisi("");
   }, [ouvert, mission, bienId, date, session.biens]);
 
   const membres = useMemo(
@@ -178,7 +191,7 @@ export function CreatePrestationDialog({
     bareme: BAREME_FRAIS_GESTION_CENTIMES,
   });
 
-  const enregistrer = () => {
+  const enregistrer = (origine?: "signifier") => {
     const bien = logement || bienId;
     const debut = mission?.date ?? jour;
     if (!bien || !debut) {
@@ -230,6 +243,7 @@ export function CreatePrestationDialog({
       ouvert: choix === "ouvert",
       choixInchange: choix === choixInitial,
     });
+    if (noteInterne.trim()) meta.noteInterne = noteInterne.trim();
     const libelle =
       typeLibrePropre || titre.trim() || TYPES_PRESTATION.find((t) => t.id === type)?.label || type;
     const commun = {
@@ -243,7 +257,11 @@ export function CreatePrestationDialog({
     };
     if (edition && mission) {
       modifierMission(mission.id, commun);
-      toastOk("Mission mise à jour.");
+      toastOk(
+        origine === "signifier" && decode.nom
+          ? `Mission signifiée à ${decode.nom}`
+          : "Mission mise à jour.",
+      );
       onFermer();
       return;
     }
@@ -258,17 +276,98 @@ export function CreatePrestationDialog({
       });
     });
     toastOk(
-      jours.length > 1
-        ? `Mission posée sur ${jours.length} jours. Le prestataire choisira son horaire dans la période.`
-        : "Mission ajoutée.",
+      origine === "signifier" && decode.nom
+        ? `Mission signifiée à ${decode.nom}`
+        : jours.length > 1
+          ? `Mission posée sur ${jours.length} jours. Le prestataire choisira son horaire dans la période.`
+          : "Mission ajoutée.",
     );
     onFermer();
   };
 
+  const resaAffichee = reservationId
+    ? session.reservationsDossier.find((r) => r.id === reservationId)
+    : undefined;
+  const upsellsResa = (resaAffichee?.upsellIds ?? []).reduce((somme, id) => {
+    const ligne = session.parametrage.upsells.find((u) => u.id === id);
+    return somme + (ligne?.prix ?? 0);
+  }, 0);
+
   return (
     <Dialog open={ouvert} onOpenChange={(o) => !o && onFermer()}>
-      <DialogContent className="max-h-[90vh] w-[calc(100vw-1rem)] max-w-lg overflow-y-auto overflow-x-hidden p-4 sm:p-6">
-        <DialogTitle>{edition ? "Modifier la mission" : "Créer une Mission"}</DialogTitle>
+      <DialogContent
+        className="left-auto right-0 top-0 h-dvh max-h-dvh w-full max-w-[420px] translate-x-0 translate-y-0 overflow-y-auto overflow-x-hidden rounded-none bg-white p-4 opacity-100 sm:max-w-[420px] sm:rounded-none"
+        style={{ opacity: 1, animation: "none", transform: "none" }}
+      >
+        <DialogTitle>Détails</DialogTitle>
+        <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+          <span className="rounded-full bg-secondary px-2 py-1">
+            {TYPES_PRESTATION.find((t) => t.id === type)?.label ?? type}
+          </span>
+          <span className="rounded-full bg-secondary px-2 py-1">En Cours</span>
+          <span className="rounded-full border border-border px-2 py-1">
+            {session.biens.find((b) => b.id === logement)?.nom || "—"}
+          </span>
+          <span className="rounded-full border border-border px-2 py-1">
+            {edition && mission?.statut === "terminee" ? "Validé" : "À valider"}
+          </span>
+          <span className="text-muted-foreground">Prestataire</span>
+          <span>{decode.nom || "Choisir"}</span>
+        </div>
+        <ChampsStaywise
+          arrivee={resaAffichee ? formatJourCourt(resaAffichee.arrivee) : "—"}
+          heureArrivee={resaAffichee?.heureArrivee || "—"}
+          depart={resaAffichee ? formatJourCourt(resaAffichee.depart) : "—"}
+          heureDepart={resaAffichee?.heureDepart || "—"}
+          reservation={resaAffichee?.occupant || "Aucune"}
+          ouverture={
+            periode
+              ? `du ${formatJourCourt(jour)} - ${plageDebut} au ${formatJourCourt(jourFin || jour)} - ${plageFin}`
+              : "—"
+          }
+          horaireProposee={heure || "—"}
+          horairePrestataire={precise || "—"}
+          occupant={resaAffichee?.occupant || "—"}
+          nom={decode.nom || "—"}
+          telephone={session.prestataires.find((p) => p.nom === decode.nom)?.telephone || "—"}
+          reste={
+            resaAffichee
+              ? `${formatMontant(Math.max(0, resaAffichee.montant - resaAffichee.paye))}/${formatMontant(resaAffichee.montant)}`
+              : "—"
+          }
+          prestation={
+            affiche.centimes == null ? "—" : `${euros(affiche.centimes)}/${euros(affiche.centimes)}`
+          }
+          upsells={
+            resaAffichee ? `${formatMontant(upsellsResa)}/${formatMontant(upsellsResa)}` : "—"
+          }
+          note={noteInterne}
+          onNote={setNoteInterne}
+          paiement={paiementSaisi}
+          onPaiement={setPaiementSaisi}
+          onMandataire={() => {
+            setAttribution("mandataire");
+            toastOk("Paiement par le mandataire");
+          }}
+          onEnregistrerPaiement={() => {
+            if (!resaAffichee) {
+              toastOk("Aucun séjour associé : le paiement s'enregistre depuis la réservation.");
+              return;
+            }
+            const montant = Number(paiementSaisi.replace(",", ".")) || 0;
+            if (montant <= 0) {
+              toastErreur("Indiquez un montant");
+              return;
+            }
+            enregistrerEncaissement(resaAffichee.id, resaAffichee.paye + montant, {
+              methode: "Virement",
+              reference: "Paiement manuel",
+              ajoutePar: auth ? `${auth.prenom} ${auth.nom}` : "Gestionnaire",
+            });
+            setPaiementSaisi("");
+            toastOk("Paiement enregistré.");
+          }}
+        />
         <DialogDescription>
           La mission se pose sur la case du calendrier : logement, jour, horaire et assigné.
         </DialogDescription>
@@ -479,10 +578,11 @@ export function CreatePrestationDialog({
             )}
           </div>
 
+          <p className="text-sm font-medium text-ink">Modifier le prestataire</p>
           <label className={etiquette}>
             Assigné à
             <select value={choix} onChange={(e) => setChoix(e.target.value)} className={champ}>
-              <option value="">Non assigné</option>
+              <option value="">Choisir</option>
               <option value="proprio">Propriétaire (pas de facturation)</option>
               {horsListe && <option value={horsListe}>{decode.nom}</option>}
               {session.prestataires.length > 0 && (
@@ -567,6 +667,90 @@ export function CreatePrestationDialog({
             </div>
           )}
         </div>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <Link
+            to="/messagerie"
+            className="inline-flex h-9 items-center rounded-lg border border-line px-3 text-xs"
+          >
+            Envoyer un message
+          </Link>
+          <button
+            type="button"
+            onClick={() => setChoix("ouvert")}
+            className="h-9 rounded-lg border border-line px-3 text-xs"
+          >
+            Proposer sur le Market Place
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              if (!decode.nom && choix !== "proprio") {
+                toastErreur("Choisissez un prestataire");
+                return;
+              }
+              enregistrer("signifier");
+            }}
+            className="h-9 rounded-lg border border-line px-3 text-xs"
+          >
+            Signifier la mission au prestataire
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              if (!resaAffichee) {
+                toastOk("Aucun séjour associé : les upsells s'ajoutent depuis la réservation.");
+                return;
+              }
+              toastOk("Les upsells de ce séjour se gèrent dans son panneau.");
+            }}
+            className="h-9 rounded-lg border border-line px-3 text-xs"
+          >
+            Ajouter Upsells
+          </button>
+          <button
+            type="button"
+            onClick={() => toastOk("Aucun rapport d'intervention n'est déposé pour cette mission.")}
+            className="h-9 rounded-lg border border-line px-3 text-xs"
+          >
+            Voir rapport d'intervention
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              if (!resaAffichee) {
+                toastOk("Aucun séjour associé : le remboursement se fait depuis la réservation.");
+                return;
+              }
+              toastOk("Ouvrez le séjour pour enregistrer le remboursement.");
+            }}
+            className="h-9 rounded-lg border border-line px-3 text-xs"
+          >
+            Remboursement
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              if (!edition || !mission) {
+                onFermer();
+                return;
+              }
+              void confirmer({
+                titre: "Supprimer cette prestation ?",
+                description: `${mission.titre} disparaît du calendrier.`,
+                libelleConfirmer: "Supprimer",
+                danger: true,
+              }).then((ok) => {
+                if (!ok) return;
+                retirerMission(mission.id);
+                toastOk("Prestation supprimée.");
+                onFermer();
+              });
+            }}
+            className="h-9 rounded-lg border border-line px-3 text-xs"
+          >
+            Supprimer
+          </button>
+        </div>
         <div className="mt-4 flex justify-end gap-2">
           <button
             type="button"
@@ -577,7 +761,7 @@ export function CreatePrestationDialog({
           </button>
           <button
             type="button"
-            onClick={enregistrer}
+            onClick={() => enregistrer()}
             className="h-11 rounded-card bg-ink px-4 text-xs font-medium text-white md:h-9"
           >
             Enregistrer
@@ -585,5 +769,124 @@ export function CreatePrestationDialog({
         </div>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function Tuile({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="rounded-lg border border-border p-2 text-center">
+      <p className="text-[0.68rem] text-muted-foreground">{label}</p>
+      <div className="text-[0.8rem] font-semibold">{children}</div>
+    </div>
+  );
+}
+
+function ChampsStaywise({
+  arrivee,
+  heureArrivee,
+  depart,
+  heureDepart,
+  reservation,
+  ouverture,
+  horaireProposee,
+  horairePrestataire,
+  occupant,
+  nom,
+  telephone,
+  reste,
+  prestation,
+  upsells,
+  note,
+  onNote,
+  paiement,
+  onPaiement,
+  onMandataire,
+  onEnregistrerPaiement,
+}: {
+  arrivee: string;
+  heureArrivee: string;
+  depart: string;
+  heureDepart: string;
+  reservation: string;
+  ouverture: string;
+  horaireProposee: string;
+  horairePrestataire: string;
+  occupant: string;
+  nom: string;
+  telephone: string;
+  reste: string;
+  prestation: string;
+  upsells: string;
+  note: string;
+  onNote: (valeur: string) => void;
+  paiement: string;
+  onPaiement: (valeur: string) => void;
+  onMandataire: () => void;
+  onEnregistrerPaiement: () => void;
+}) {
+  return (
+    <div className="mt-3 space-y-3 text-xs">
+      <div className="grid grid-cols-2 gap-2">
+        <Tuile label="Arrivée">
+          {arrivee}
+          <span className="block font-normal">{heureArrivee}</span>
+        </Tuile>
+        <Tuile label="Départ">
+          {depart}
+          <span className="block font-normal">{heureDepart}</span>
+        </Tuile>
+        <Tuile label="Réservation associée">{reservation}</Tuile>
+        <Tuile label="Horaire d'ouverture de la prestation">{ouverture}</Tuile>
+        <Tuile label="Horaire proposée">{horaireProposee}</Tuile>
+        <Tuile label="Horaire proposée par le prestataire">{horairePrestataire}</Tuile>
+        <Tuile label="Occupant">{occupant}</Tuile>
+        <Tuile label="Nom">{nom}</Tuile>
+      </div>
+      <p className="text-[0.72rem] text-muted-foreground">
+        Téléphone <span className="font-semibold text-foreground">{telephone}</span>
+      </p>
+      <div>
+        <p className="font-medium">Paiement du séjour</p>
+        <p>Reste à payer {reste}</p>
+        <p>Prestation : {prestation} dont arrhes</p>
+        <p>Upsells : {upsells}</p>
+        <button type="button" onClick={onMandataire} className="mt-1 underline">
+          Mandataire
+        </button>
+      </div>
+      <div>
+        <p className="mb-1 text-[0.72rem] text-muted-foreground">
+          Ajouter un paiement manuellement
+        </p>
+        <div className="flex gap-2">
+          <input
+            value={paiement}
+            onChange={(e) => onPaiement(e.target.value)}
+            inputMode="decimal"
+            placeholder="0"
+            aria-label="Montant du paiement"
+            className="h-8 w-24 rounded-md border border-border px-2"
+          />
+          <button
+            type="button"
+            aria-label="Valider le paiement manuel"
+            onClick={onEnregistrerPaiement}
+            className="h-8 rounded-md border border-border px-2"
+          >
+            Enregistrer
+          </button>
+        </div>
+      </div>
+      <label className="block">
+        Note Interne
+        <textarea
+          value={note}
+          onChange={(e) => onNote(e.target.value)}
+          placeholder="Note"
+          rows={3}
+          className="mt-1 w-full resize-none rounded-md border border-border p-2"
+        />
+      </label>
+    </div>
   );
 }

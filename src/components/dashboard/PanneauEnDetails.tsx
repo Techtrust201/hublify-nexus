@@ -18,6 +18,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useAuth, useDroit } from "@/auth/auth-context";
 import { CreatePrestationDialog } from "@/components/dashboard/CreatePrestationDialog";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { DialoguePrecheckin } from "@/components/reservations/DialoguePrecheckin";
 import type { MissionMo1 } from "@/data/planning-mo1";
 import {
@@ -36,15 +37,21 @@ import {
 } from "@/data/v1-metier";
 import {
   affecterMission,
+  ajouterNotif,
   annulerReservation,
   changerStatutMission,
   enregistrerEncaissement,
+  modifierMission,
   modifierReservation,
   retirerMission,
   useSession,
 } from "@/data/session";
 import { confirmer, toastErreur, toastOk } from "@/lib/feedback";
-import { descriptionVisible } from "@/lib/gestionnaire-planning";
+import {
+  descriptionVisible,
+  ecrireDescription,
+  lireMetaPrestation,
+} from "@/lib/gestionnaire-planning";
 import { emettreAvoir } from "@/data/avoirs";
 import {
   telechargerAvoir,
@@ -62,8 +69,27 @@ export function PanneauEnDetails({
   mission?: MissionMo1 | null;
   onFermer?: () => void;
 }) {
-  if (mission) return <DetailsMission mission={mission} {...(onFermer ? { onFermer } : {})} />;
-  return <PanneauReservation reservationId={reservationId} onFermer={onFermer} />;
+  const contenu = mission ? (
+    <DetailsMission mission={mission} {...(onFermer ? { onFermer } : {})} />
+  ) : (
+    <PanneauReservation reservationId={reservationId} onFermer={onFermer} />
+  );
+  if (!onFermer) return contenu;
+  return (
+    <Sheet open onOpenChange={(ouvert) => !ouvert && onFermer()}>
+      <SheetContent
+        side="right"
+        className="w-full overflow-y-auto bg-white sm:max-w-[420px]"
+        style={{ transform: "none", animation: "none", opacity: 1 }}
+      >
+        <SheetTitle>Détails</SheetTitle>
+        <SheetDescription className="sr-only">
+          Détails de la mission ou de la réservation.
+        </SheetDescription>
+        {contenu}
+      </SheetContent>
+    </Sheet>
+  );
 }
 
 function PanneauReservation({
@@ -171,7 +197,7 @@ function PanneauReservation({
       >
         <span className="flex items-center gap-2 text-sm text-ink">
           <Home className="size-4 opacity-50" />
-          En détails
+          Détails
         </span>
         {ouvert ? (
           <ChevronUp className="size-4 text-ink-muted" />
@@ -522,6 +548,12 @@ function PanneauReservation({
                 Fiche d'accès
               </Link>
             )}
+            <Link
+              to="/messagerie"
+              className="inline-flex h-11 items-center justify-center rounded-card border border-line px-3 text-xs font-medium text-ink-body md:h-[30px]"
+            >
+              Envoyer un message
+            </Link>
             {peutMod && (
               <button
                 type="button"
@@ -531,6 +563,7 @@ function PanneauReservation({
                 Remboursement
               </button>
             )}
+            <ActionsMissionDuSejour reservationId={reservation.id} />
             {peutMod && (
               <Link
                 to="/reservations/nouveau"
@@ -885,5 +918,97 @@ function BarrePaiement({
         <span className="italic">{extra}</span>
       </p>
     </div>
+  );
+}
+
+function ActionsMissionDuSejour({ reservationId }: { reservationId: string }) {
+  const session = useSession();
+  const mission = session.missions.find(
+    (item) => lireMetaPrestation(item.description).reservationId === reservationId,
+  );
+  const poser = (patch: { marketplace?: boolean; signifiee?: boolean; envoi?: "envoyee" }) => {
+    if (!mission) {
+      toastOk("Aucune mission n'est associée à ce séjour.");
+      return;
+    }
+    const meta = lireMetaPrestation(mission.description);
+    modifierMission(mission.id, {
+      description: ecrireDescription(descriptionVisible(mission.description), {
+        ...meta,
+        ...patch,
+      }),
+      ...(patch.signifiee ? { statut: "en_cours" as const } : {}),
+    });
+  };
+  return (
+    <>
+      <label className="text-xs text-ink-muted">
+        Modifier le prestataire
+        <select
+          aria-label="Modifier le prestataire"
+          value={mission?.assigne ?? ""}
+          onChange={(e) => {
+            if (!mission) {
+              toastOk("Aucune mission n'est associée à ce séjour.");
+              return;
+            }
+            affecterMission(mission.id, e.target.value);
+            toastOk("Prestataire modifié.");
+          }}
+          className="mt-1 h-9 rounded-card border border-line bg-white px-2 text-xs text-ink"
+        >
+          <option value="">Choisir</option>
+          {session.prestataires.map((p) => (
+            <option key={p.id} value={p.nom}>
+              {p.nom}
+            </option>
+          ))}
+        </select>
+      </label>
+      <button
+        type="button"
+        onClick={() => {
+          if (!mission) {
+            toastOk("Aucune mission n'est associée à ce séjour.");
+            return;
+          }
+          if (mission.assigne) affecterMission(mission.id, mission.assigne);
+          poser({ signifiee: true, envoi: "envoyee" });
+          ajouterNotif({
+            titre: "Mission signifiée au prestataire",
+            detail: mission.titre,
+            href: `/missions/${mission.id}`,
+          });
+          toastOk("Le prestataire est prévenu.");
+        }}
+        className="inline-flex h-11 items-center justify-center rounded-card border border-line px-3 text-xs font-medium text-ink-body md:h-[30px]"
+      >
+        Signifier la mission au prestataire
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          poser({ marketplace: true });
+          if (mission) {
+            ajouterNotif({
+              titre: "Mission proposée sur la marketplace",
+              detail: mission.titre,
+              href: `/missions/${mission.id}`,
+            });
+            toastOk("Mission proposée sur la marketplace.");
+          }
+        }}
+        className="inline-flex h-11 items-center justify-center rounded-card border border-line px-3 text-xs font-medium text-ink-body md:h-[30px]"
+      >
+        Proposer sur le Market Place
+      </button>
+      <button
+        type="button"
+        onClick={() => toastOk("Aucun rapport d'intervention n'est déposé pour cette mission.")}
+        className="inline-flex h-11 items-center justify-center rounded-card border border-line px-3 text-xs font-medium text-ink-body md:h-[30px]"
+      >
+        Voir rapport d'intervention
+      </button>
+    </>
   );
 }

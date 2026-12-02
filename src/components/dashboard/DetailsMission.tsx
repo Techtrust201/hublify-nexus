@@ -24,7 +24,7 @@ import {
   useSession,
 } from "@/data/session";
 import { METHODES_PAIEMENT } from "@/data/v1-metier";
-import { confirmer, toastOk } from "@/lib/feedback";
+import { confirmer, toastErreur, toastOk } from "@/lib/feedback";
 import { jourLocalIso } from "@/lib/jour-local";
 import {
   LIBELLES_ENVOI,
@@ -126,7 +126,7 @@ export function DetailsMission({
       >
         <span className="flex items-center gap-2 text-sm text-ink">
           <ClipboardList className="size-4" />
-          En détails
+          Détails
         </span>
         {ouvert ? (
           <ChevronUp className="size-4 text-ink-muted" />
@@ -500,29 +500,70 @@ export function DetailsMission({
                   );
                 }}
               >
-                {meta.marketplace ? "Déjà sur la marketplace" : "Proposer sur le marketplace"}
+                {meta.marketplace ? "Déjà sur le Market Place" : "Proposer sur le Market Place"}
               </button>
               <button
                 type="button"
                 className="h-9 rounded-full bg-accent-teal px-4 text-xs font-medium text-white"
                 onClick={() => {
+                  if (!live.assigne || live.assigne === "Non assigné") {
+                    toastErreur("Choisissez un prestataire");
+                    return;
+                  }
                   if (presta) affecterMission(live.id, presta.nom);
                   poserMeta({ signifiee: true, envoi: "envoyee" }, "en_cours");
                   ajouterNotif({
                     titre: "Mission signifiée au prestataire",
-                    detail: `${live.titre} · ${live.assigne || "non assigné"}`,
+                    detail: `${live.titre} · ${live.assigne}`,
                     href: `/missions/${live.id}`,
                   });
                   toastOk(
                     meta.signifiee
                       ? "Le prestataire a déjà été prévenu."
-                      : "Le prestataire est prévenu.",
+                      : `Mission signifiée à ${live.assigne}`,
                   );
                 }}
               >
                 {meta.signifiee
                   ? "Prestataire déjà prévenu"
                   : "Signifier la mission au prestataire"}
+              </button>
+              <Link
+                to="/messagerie"
+                className="inline-flex h-9 items-center rounded-full border border-line px-4 text-xs text-ink"
+              >
+                Envoyer un message
+              </Link>
+              <label className="text-xs text-ink-muted">
+                Modifier le prestataire
+                <select
+                  aria-label="Modifier le prestataire"
+                  value={live.assigne}
+                  onChange={(e) => {
+                    affecterMission(live.id, e.target.value);
+                    toastOk("Prestataire modifié.");
+                  }}
+                  className="mt-1 h-9 rounded-full border border-line bg-white px-3 text-xs text-ink"
+                >
+                  <option value="">Choisir</option>
+                  {session.prestataires.map((p) => (
+                    <option key={p.id} value={p.nom}>
+                      {p.nom}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <p className="w-full text-xs text-ink-muted">
+                Paiement du séjour : {formatMontant(paye)} / {formatMontant(du)}
+              </p>
+              <button
+                type="button"
+                onClick={() =>
+                  toastOk("Aucun rapport d'intervention n'est déposé pour cette mission.")
+                }
+                className="h-9 rounded-full border border-line px-4 text-xs text-ink"
+              >
+                Voir rapport d'intervention
               </button>
               <button
                 type="button"
