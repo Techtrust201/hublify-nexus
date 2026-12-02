@@ -1,5 +1,8 @@
 import { ChevronRight } from "lucide-react";
-import { useEffect, type ReactNode } from "react";
+import { createContext, useEffect, useState, type ReactNode } from "react";
+
+/** Pied du panneau qui enveloppe l'arbre, pas le premier du document. */
+export const PiedPanneauContexte = createContext<HTMLElement | null>(null);
 
 /**
  * Panneau latéral Staywise (PlanningPanel, fonction On) : pas d'overlay,
@@ -39,12 +42,14 @@ export function CoquilleDetails({
     window.addEventListener("keydown", fermer, true);
     return () => window.removeEventListener("keydown", fermer, true);
   }, [onFermer]);
+  const [piedEl, setPiedEl] = useState<HTMLElement | null>(null);
   const onglets = [
     { id: "prestataire" as const, label: prestataire || "Prestataire" },
     { id: "logement" as const, label: logement || "—" },
     { id: "statut" as const, label: statut },
   ];
   return (
+    <PiedPanneauContexte.Provider value={piedEl}>
     <div
       role="dialog"
       aria-label="Détails"
@@ -94,12 +99,14 @@ export function CoquilleDetails({
         <div className="flex min-h-full flex-col px-3 pb-2 pt-2">{children}</div>
       </div>
       <div
+        ref={setPiedEl}
         data-panneau-pied=""
         className="flex shrink-0 flex-wrap items-center gap-1.5 border-t border-border bg-card px-3 py-2.5 empty:hidden"
       >
         {pied}
       </div>
     </div>
+    </PiedPanneauContexte.Provider>
   );
 }
 

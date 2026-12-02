@@ -2,10 +2,11 @@
 
 import { Link } from "@tanstack/react-router";
 import { ChevronDown, ChevronUp, ClipboardList } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
+import { useContext, useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useAuth, useDroit } from "@/auth/auth-context";
 import { CreatePrestationDialog } from "@/components/dashboard/CreatePrestationDialog";
+import { PiedPanneauContexte } from "@/components/dashboard/CoquilleDetails";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -629,11 +630,7 @@ export function DetailsMission({
 }
 
 function ZoneActions({ pied, children }: { pied: boolean; children: ReactNode }) {
-  const [cible, setCible] = useState<HTMLElement | null>(null);
-  useEffect(() => {
-    if (!pied) return;
-    setCible(document.querySelector<HTMLElement>("[data-panneau-pied]"));
-  }, [pied]);
+  const cible = useContext(PiedPanneauContexte);
   const contenu = (
     <div
       className={
