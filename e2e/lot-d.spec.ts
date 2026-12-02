@@ -158,7 +158,7 @@ test("tarifs : vues, cellule et ensembles", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Mois" })).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "3 jours" }).click();
 
-  await page.getByRole("button", { name: "Suivant" }).click();
+  await page.getByRole("button", { name: "Suivant", exact: true }).click();
   await page.getByRole("button", { name: "Précédent" }).click();
 
   const cellule = page.getByRole("button", { name: /Suzette le / }).first();

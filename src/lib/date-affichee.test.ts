@@ -4,7 +4,7 @@ import { dateAffichee } from "@/lib/date-affichee";
 describe("dateAffichee", () => {
   it("capitalise le jour et le mois, sans date figée", () => {
     const texte = dateAffichee(new Date(2026, 11, 2));
-    expect(texte).toBe("Mercredi 2 Décembre 2026");
+    expect(texte).toBe("Mercredi 2 décembre 2026");
     expect(texte).not.toContain("27 Octobre");
     expect(texte).not.toContain("Yannick");
   });

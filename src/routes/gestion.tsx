@@ -1,7 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { AppShell } from "@/components/layout/AppShell";
-import { Banniere } from "@/components/staywise/Banniere";
 import { useAuth } from "@/auth/auth-context";
 import { useSession } from "@/data/session";
 import { ajouterDocument } from "@/data/documents-store";
@@ -109,12 +108,13 @@ function PageGestion() {
   const activite = useMemo(() => [...session.documents].reverse().slice(0, 8), [session.documents]);
 
   return (
-    <AppShell titre="Gestion" attendDonnees>
-      <Banniere initiale={(auth?.prenom?.[0] ?? "?").toUpperCase()} />
-      <div className="relative z-10 -mt-6 space-y-4">
+    <AppShell attendDonnees>
+      <div className="space-y-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h2 className="font-display text-2xl font-semibold">Gestion</h2>
+            <h1 className="text-[clamp(26px,3vw,34px)] font-extrabold leading-tight text-[#151a33]">
+              Gestion
+            </h1>
             <p className="text-sm text-muted-foreground">
               Tous les documents de vos logements, classés par catégorie
             </p>

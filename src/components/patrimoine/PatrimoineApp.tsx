@@ -362,7 +362,9 @@ export function PatrimoineApp({
   return (
     <div>
       <div className="mb-8 text-center">
-        <h2 className="text-4xl font-normal text-ink">Lieux</h2>
+        <h1 className="text-[clamp(26px,3vw,34px)] font-extrabold leading-tight text-[#151a33]">
+          Lieux
+        </h1>
         <p className="mx-auto mt-2 max-w-lg text-sm text-ink-subtle">
           Gérez votre patrimoine immobilier : logements, immeubles, lieux d'événements
         </p>

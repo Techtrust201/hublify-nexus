@@ -19,7 +19,9 @@ export function ParrainagePage() {
     <div className="bg-v1-brand-soft px-4 py-10 sm:px-8">
       <div className="mx-auto flex max-w-3xl flex-col items-center text-center">
         <Logo />
-        <h1 className="mt-8 font-display text-2xl font-semibold text-v1-ink">Parrainage boosté</h1>
+        <h1 className="mt-8 text-[clamp(26px,3vw,34px)] font-extrabold leading-tight text-[#151a33]">
+          Parrainage boosté
+        </h1>
         <p className="mt-1 text-lg font-semibold tracking-wide text-v1-ink">
           Recommandez-nous, profitez-en
         </p>

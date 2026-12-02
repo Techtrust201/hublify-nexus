@@ -16,11 +16,7 @@ export const Route = createFileRoute("/patrimoines/")({
 function PagePatrimoines() {
   const { logement } = Route.useSearch();
   return (
-    <AppShell
-      attendDonnees
-      titre="Lieux"
-      sousTitre="Gérez votre patrimoine immobilier : logements, immeubles, lieux d'événements"
-    >
+    <AppShell attendDonnees>
       <PatrimoineApp {...(logement ? { logementCible: logement } : {})} />
     </AppShell>
   );

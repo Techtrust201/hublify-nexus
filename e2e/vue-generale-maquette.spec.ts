@@ -25,7 +25,7 @@ test("la vue générale reprend la maquette et chaque lien répond", async ({ pa
   await expect(page.getByRole("button", { name: /Check-in \/ Check-out/ })).toBeVisible();
   await expect(page.getByRole("button", { name: /Interventions/ })).toBeVisible();
   await expect(page.getByRole("tab", { name: "Planning" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Nouvelle mission" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "+ Nouvelle action" })).toBeVisible();
 
   await page.screenshot({
     path: "test-results/vue-generale-1440.png",
@@ -46,9 +46,9 @@ test("la vue générale reprend la maquette et chaque lien répond", async ({ pa
     ["/formations/utiliser", "Masterclass"],
     ["/assistance", "Contact 24/24h"],
     ["/parrainage", "Parrainage"],
-    ["/outils/debuter", "Prise en main hüblify"],
+    ["/outils/debuter", "Prise en main Hüblify"],
     ["/outils", "Outils"],
-    ["/team", "Team mate"],
+    ["/team", "Gérer l’équipe"],
   ] as const;
 
   for (const [url, nom] of liens) {
@@ -59,7 +59,7 @@ test("la vue générale reprend la maquette et chaque lien répond", async ({ pa
 
   await page.goto("/");
   await expect(async () => {
-    await page.getByRole("button", { name: "Outils" }).click();
+    await page.getByRole("button", { name: "Compte gestionnaire" }).click();
     await expect(page.getByRole("menuitem", { name: "Prestataires" })).toBeVisible({
       timeout: 2_000,
     });
@@ -82,9 +82,15 @@ test("la vue générale reprend la maquette et chaque lien répond", async ({ pa
     "true",
   );
 
-  await page.getByRole("button", { name: "Nouvelle mission" }).click();
-  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.getByRole("button", { name: "+ Nouvelle action" }).click();
+  const dialogue = page.getByRole("dialog", { name: "Nouvelle action" });
+  await expect(dialogue).toBeVisible();
+  await dialogue.getByRole("button", { name: "Fermer", exact: true }).click();
+  await expect(dialogue).toBeHidden();
+  await page.getByRole("button", { name: "+ Nouvelle action" }).click();
+  await expect(dialogue).toBeVisible();
   await page.keyboard.press("Escape");
+  await expect(dialogue).toBeHidden();
 
   const mission = page.locator("#planning .overflow-auto button, #planning [role='grid'] button").filter({ hasText: /Ménage|Prestation/ }).first();
   if (await mission.isVisible().catch(() => false)) {
@@ -113,5 +119,25 @@ test("la vue générale reprend la maquette et chaque lien répond", async ({ pa
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
     expect(largeur, chemin).toBeLessThanOrEqual(1);
+  }
+});
+
+test("chaque page du back-office n'a qu'un seul titre", async ({ page }) => {
+  test.setTimeout(120_000);
+  await connecter(page);
+  for (const chemin of [
+    "/reservations",
+    "/gestion",
+    "/patrimoines",
+    "/messagerie",
+    "/analyse",
+    "/outils",
+    "/team",
+    "/parrainage",
+    "/outils/debuter",
+    "/profil",
+  ]) {
+    await page.goto(chemin);
+    await expect(page.locator("#contenu-principal h1"), chemin).toHaveCount(1, { timeout: 20_000 });
   }
 });

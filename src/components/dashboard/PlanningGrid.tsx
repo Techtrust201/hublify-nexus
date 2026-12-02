@@ -16,6 +16,7 @@ import {
   type BienCalendrierChrome,
 } from "@/components/dashboard/CalendrierLigne";
 import { CreatePrestationDialog } from "@/components/dashboard/CreatePrestationDialog";
+import { NouvelleAction } from "@/components/staywise/NouvelleAction";
 import { DialogueActionDate } from "@/components/dashboard/DialogueActionDate";
 import {
   CreateEventDialog,
@@ -169,7 +170,11 @@ export function PlanningGrid({
     bienId: string;
     date: string;
     mission?: MissionMo1;
+    type?: MissionMo1["type"];
+    titre?: string;
+    dateFin?: string;
   } | null>(null);
+  const [nouvelleAction, setNouvelleAction] = useState(false);
   const [actionDate, setActionDate] = useState<{ bienId: string; date: string } | null>(null);
   const [creerEvent, setCreerEvent] = useState(false);
   const [eventContexte, setEventContexte] = useState<{
@@ -353,10 +358,10 @@ export function PlanningGrid({
             {peutMissions ? (
               <button
                 type="button"
-                onClick={() => setPrestation({ bienId: biens[0]?.id ?? "", date: isoJour(ancre) })}
-                className="inline-flex h-9 shrink-0 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground"
+                onClick={() => setNouvelleAction(true)}
+                className="inline-flex h-11 shrink-0 items-center justify-center rounded-[10px] bg-[#1d2fa0] px-4 text-[15px] font-bold text-white hover:bg-[#2c45d1]"
               >
-                Nouvelle mission
+                + Nouvelle action
               </button>
             ) : null}
           </div>
@@ -846,12 +851,22 @@ export function PlanningGrid({
               }
             : {})}
         />
+        <NouvelleAction
+          ouvert={nouvelleAction}
+          onFermer={() => setNouvelleAction(false)}
+          biens={biens}
+          date={isoJour(ancre)}
+          onMission={(choix) => setPrestation(choix)}
+        />
         <CreatePrestationDialog
           ouvert={Boolean(prestation)}
           onFermer={() => setPrestation(null)}
           bienId={prestation?.bienId}
           date={prestation?.date}
           mission={prestation?.mission}
+          typeInitial={prestation?.type}
+          titreInitial={prestation?.titre}
+          dateFin={prestation?.dateFin}
         />
         <DialogueActionDate
           ouvert={Boolean(actionDate)}

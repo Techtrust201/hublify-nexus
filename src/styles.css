@@ -520,7 +520,8 @@
  * Les variables ne s'appliquent qu'ici : la landing et le portail voyageur restent inchangés.
  */
 .staywise {
-  --background: oklch(96.6% 0.005 85);
+  font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+  --background: #f3f4f8;
   --foreground: oklch(20% 0.02 265);
   --card: oklch(100% 0 0);
   --card-foreground: oklch(20% 0.02 265);

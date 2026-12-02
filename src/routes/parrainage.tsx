@@ -21,7 +21,7 @@ function PageParrainage() {
   const { auth } = Route.useRouteContext();
   if (auth && !estRolePortail(auth.roleId)) {
     return (
-      <AppShell titre="Parrainage">
+      <AppShell>
         <ParrainagePage />
       </AppShell>
     );

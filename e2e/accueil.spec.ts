@@ -25,5 +25,5 @@ test("un administrateur accède à la vue générale", async ({ page }) => {
   await page.getByRole("button", { name: "Se connecter" }).click();
   await expect(page).toHaveTitle(/Vue générale/, { timeout: 15_000 });
   await expect(page.getByRole("link", { name: "Réservations" }).first()).toBeVisible();
-  await expect(page.getByRole("link", { name: "Team mate" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Gérer l’équipe" })).toBeVisible();
 });

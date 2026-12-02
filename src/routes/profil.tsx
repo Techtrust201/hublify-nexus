@@ -21,11 +21,7 @@ function PageProfil() {
     );
   }
   return (
-    <AppShell
-      attendDonnees
-      titre="Compte gestionnaire"
-      sousTitre="Gérez vos informations personnelles et préférences"
-    >
+    <AppShell attendDonnees>
       <CompteGestionnaire />
       <div className="mx-auto mt-4 max-w-3xl">
         <FormulaireMotDePasse />

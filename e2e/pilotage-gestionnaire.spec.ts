@@ -47,7 +47,8 @@ test("le pilotage enregistre prestation, blocage, relance et facture prestataire
   await page.goto("/");
   await expect(page).toHaveTitle(/Vue générale/, { timeout: 20_000 });
 
-  await page.getByRole("button", { name: "Nouvelle mission" }).click();
+  await page.getByRole("button", { name: "+ Nouvelle action" }).click();
+  await page.getByRole("button", { name: "Ménage", exact: true }).click();
   const dialogue = page.getByRole("dialog");
   await expect(dialogue.getByRole("heading", { name: "Créer une Mission" })).toBeVisible();
   await dialogue.getByLabel("Logement").selectOption({ label: "Appartement Colette" });
