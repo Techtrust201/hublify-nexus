@@ -59,7 +59,7 @@ test("la vue générale reprend la maquette et chaque lien répond", async ({ pa
 
   await page.goto("/");
   await expect(async () => {
-    await page.getByRole("button", { name: "Outils" }).click();
+    await page.getByRole("button", { name: "Compte gestionnaire" }).click();
     await expect(page.getByRole("menuitem", { name: "Prestataires" })).toBeVisible({
       timeout: 2_000,
     });
@@ -83,8 +83,14 @@ test("la vue générale reprend la maquette et chaque lien répond", async ({ pa
   );
 
   await page.getByRole("button", { name: "+ Nouvelle action" }).click();
-  await expect(page.getByRole("dialog")).toBeVisible();
+  const dialogue = page.getByRole("dialog", { name: "Nouvelle action" });
+  await expect(dialogue).toBeVisible();
+  await dialogue.getByRole("button", { name: "Fermer", exact: true }).click();
+  await expect(dialogue).toBeHidden();
+  await page.getByRole("button", { name: "+ Nouvelle action" }).click();
+  await expect(dialogue).toBeVisible();
   await page.keyboard.press("Escape");
+  await expect(dialogue).toBeHidden();
 
   const mission = page.locator("#planning .overflow-auto button, #planning [role='grid'] button").filter({ hasText: /Ménage|Prestation/ }).first();
   if (await mission.isVisible().catch(() => false)) {

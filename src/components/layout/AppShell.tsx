@@ -1,7 +1,7 @@
 // SOURCE: Maquette MO1 — sidebar gestionnaire + en-tête (frame Dashboard/Calendar/Missions/3days)
 
 import { Link, useNavigate, useRouter, useRouterState } from "@tanstack/react-router";
-import { Bell, ChevronDown, Menu, X } from "lucide-react";
+import { Bell, Menu, X } from "lucide-react";
 import {
   estPagePlanningHorsAccueil,
   RetourVueGenerale,
@@ -19,6 +19,8 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
@@ -32,7 +34,6 @@ import {
   useSession,
   useSessionChargee,
 } from "@/data/session";
-import { cn } from "@/lib/utils";
 
 export function AppShell({
   titre,
@@ -98,135 +99,6 @@ export function AppShell({
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header
-          className={cn(
-            "sticky top-0 z-sticky px-4 pt-[env(safe-area-inset-top)] lg:px-6",
-            accueil ? "bg-background" : "border-b border-border bg-card/90 backdrop-blur-sm",
-          )}
-        >
-          <div className="flex min-h-[72px] min-w-0 items-center justify-between gap-2 py-3 sm:gap-4">
-            <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-              <button
-                ref={hamburgerRef}
-                type="button"
-                className="flex size-11 shrink-0 items-center justify-center rounded-full border border-line text-ink-body lg:hidden"
-                onClick={() => setMobileOuvert(true)}
-                aria-label={mobileOuvert ? "Fermer la navigation" : "Ouvrir la navigation"}
-                aria-expanded={mobileOuvert}
-                aria-controls="nav-mobile"
-              >
-                <Menu className="size-4" />
-              </button>
-              {accueil ? null : titre ? (
-                <div className="min-w-0">
-                  <h1 className="truncate text-lg font-medium leading-tight text-ink-deep">
-                    {titre}
-                  </h1>
-                  {sousTitre && !(attendDonnees && !chargee) && (
-                    <p className="mt-0.5 truncate text-sm text-ink-muted">{sousTitre}</p>
-                  )}
-                </div>
-              ) : (
-                <div className="hidden h-8 w-16 lg:block" />
-              )}
-              {retourPlanning && <RetourVueGenerale className="shrink-0" />}
-            </div>
-            <div className="flex shrink-0 items-center gap-1 sm:gap-3">
-              {actions ? <div className="flex shrink-0 items-center">{actions}</div> : null}
-              <DropdownMenu modal={false}>
-                <DropdownMenuTrigger className="inline-flex h-9 shrink-0 items-center gap-1 rounded-gest-outils bg-gest-outils px-3 font-sans text-sm sm:px-4 font-medium text-ink outline-none">
-                  Outils
-                  <ChevronDown className="size-3.5 shrink-0 max-sm:hidden" />
-                </DropdownMenuTrigger>
-                <DropdownMenuContent
-                  align="end"
-                  className="w-52"
-                  onCloseAutoFocus={(e) => e.preventDefault()}
-                >
-                  <DropdownMenuItem asChild>
-                    <Link to="/outils">Tous les outils</Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link to="/outils/debuter">Je débute</Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link to="/outils/modeles">Modèles de documents</Link>
-                  </DropdownMenuItem>
-                  {voirDocs && (
-                    <DropdownMenuItem asChild>
-                      <Link to="/outils/baux">Baux</Link>
-                    </DropdownMenuItem>
-                  )}
-                  <DropdownMenuItem asChild>
-                    <Link to="/outils/vue-annuelle">Vue annuelle</Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link to="/inventaire">Inventaire</Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link to="/prestataires">Prestataires</Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link to="/occupants">Occupants</Link>
-                  </DropdownMenuItem>
-                  {voirDocs && (
-                    <DropdownMenuItem asChild>
-                      <Link to="/outils/etats-des-lieux">États des lieux</Link>
-                    </DropdownMenuItem>
-                  )}
-                  {peutParametrer && (
-                    <DropdownMenuItem asChild>
-                      <Link to="/parametrage">Paramétrage</Link>
-                    </DropdownMenuItem>
-                  )}
-                </DropdownMenuContent>
-              </DropdownMenu>
-              {sansBandeau(pathname) ? (
-                <Cloche notifications={session.notifications} nonLues={notifsNonLues} />
-              ) : null}
-              <DropdownMenu modal={false}>
-                <DropdownMenuTrigger
-                  className="inline-flex size-10 shrink-0 items-center justify-center rounded-full outline-none sm:h-auto sm:w-auto sm:min-h-10 sm:flex-col sm:items-start sm:px-1"
-                  aria-label="Compte gestionnaire"
-                >
-                  <span className="hidden text-[11px] leading-none text-ink-muted sm:block">
-                    Compte gestionnaire
-                  </span>
-                  <span className="inline-flex items-center gap-1.5 text-sm text-ink sm:mt-1">
-                    <span className="size-2.5 shrink-0 rounded-full bg-[#b9fbbd]" aria-hidden />
-                    <span className="hidden max-w-[9rem] truncate sm:inline">
-                      {auth ? `${auth.prenom} ${auth.nom}` : "Compte"}
-                    </span>
-                    <ChevronDown className="size-3.5 shrink-0 text-ink-muted" />
-                  </span>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-52">
-                  <DropdownMenuItem asChild>
-                    <Link to="/profil">Profil</Link>
-                  </DropdownMenuItem>
-                  {peutParametrer && (
-                    <DropdownMenuItem asChild>
-                      <Link to="/parametrage">Paramétrage</Link>
-                    </DropdownMenuItem>
-                  )}
-                  <DropdownMenuItem
-                    onSelect={() => {
-                      signalerDeconnexion();
-                      void authClient.signOut().then(async () => {
-                        oublierEtatsLocaux(null);
-                        await router.invalidate();
-                        await navigate({ to: "/connexion" });
-                      });
-                    }}
-                  >
-                    Se déconnecter
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
-          </div>
-        </header>
-
         <BandeauSync />
 
         <Sheet
@@ -270,12 +142,61 @@ export function AppShell({
           id="contenu-principal"
           className="espace-gestionnaire min-w-0 flex-1 p-4 pb-[calc(4.75rem+env(safe-area-inset-bottom))] lg:p-6 lg:pb-6"
         >
-          {!sansBandeau(pathname) ? (
-            <div className="mb-4">
+          <button
+            ref={hamburgerRef}
+            type="button"
+            className="mb-3 flex size-11 shrink-0 items-center justify-center rounded-full border border-line bg-white text-ink-body lg:hidden"
+            onClick={() => setMobileOuvert(true)}
+            aria-label={mobileOuvert ? "Fermer la navigation" : "Ouvrir la navigation"}
+            aria-expanded={mobileOuvert}
+            aria-controls="nav-mobile"
+          >
+            <Menu className="size-4" />
+          </button>
+          {sansBandeau(pathname) ? (
+            <div className="mb-4 flex items-center justify-end gap-2">
+              <Cloche notifications={session.notifications} nonLues={notifsNonLues} />
+              <MenuCompte
+                align="end"
+                initiale={(auth?.prenom?.[0] ?? auth?.nom?.[0] ?? "?").toUpperCase()}
+                nom={auth ? `${auth.prenom} ${auth.nom}` : "Compte"}
+                peutParametrer={peutParametrer}
+                voirDocs={voirDocs}
+                surBandeau={false}
+                onDeconnecter={() => {
+                  signalerDeconnexion();
+                  void authClient.signOut().then(async () => {
+                    oublierEtatsLocaux(null);
+                    await router.invalidate();
+                    await navigate({ to: "/connexion" });
+                  });
+                }}
+              />
+            </div>
+          ) : (
+            <>
               <Banniere
                 variante={accueil ? "accueil" : "page"}
                 {...(accueil && auth?.prenom ? { prenom: auth.prenom } : {})}
-                initiale={(auth?.prenom?.[0] ?? auth?.nom?.[0] ?? "?").toUpperCase()}
+                avatar={
+                  <MenuCompte
+                    align={accueil ? "end" : "start"}
+                    initiale={(auth?.prenom?.[0] ?? auth?.nom?.[0] ?? "?").toUpperCase()}
+                    nom={auth ? `${auth.prenom} ${auth.nom}` : "Compte"}
+                    peutParametrer={peutParametrer}
+                    voirDocs={voirDocs}
+                    surBandeau
+                    taille={accueil ? "accueil" : "page"}
+                    onDeconnecter={() => {
+                      signalerDeconnexion();
+                      void authClient.signOut().then(async () => {
+                        oublierEtatsLocaux(null);
+                        await router.invalidate();
+                        await navigate({ to: "/connexion" });
+                      });
+                    }}
+                  />
+                }
                 cloche={
                   <Cloche
                     notifications={session.notifications}
@@ -285,6 +206,22 @@ export function AppShell({
                 }
               />
               {cleAstuce(pathname) ? <EncartAide page={cleAstuce(pathname) as string} /> : null}
+            </>
+          )}
+          {!accueil && (titre || sousTitre || retourPlanning || actions) ? (
+            <div className="mb-4 mt-5 flex items-end justify-between gap-3">
+              <div className="min-w-0">
+                {retourPlanning ? <RetourVueGenerale className="mb-2" /> : null}
+                {titre ? (
+                  <h1 className="truncate text-[clamp(26px,3vw,34px)] font-extrabold leading-tight text-[#151a33]">
+                    {titre}
+                  </h1>
+                ) : null}
+                {sousTitre && !(attendDonnees && !chargee) ? (
+                  <p className="mt-1 truncate text-sm text-[#646a8a]">{sousTitre}</p>
+                ) : null}
+              </div>
+              {actions ? <div className="flex shrink-0 items-center">{actions}</div> : null}
             </div>
           ) : null}
           {attendDonnees && !chargee ? (
@@ -311,6 +248,92 @@ export function AppShell({
         <BarreOngletsMobile pathname={pathname} onMenu={() => setMobileOuvert(true)} />
       </div>
     </div>
+  );
+}
+
+function MenuCompte({
+  align,
+  initiale,
+  nom,
+  peutParametrer,
+  voirDocs,
+  surBandeau,
+  taille = "page",
+  onDeconnecter,
+}: {
+  align: "start" | "end";
+  initiale: string;
+  nom: string;
+  peutParametrer: boolean;
+  voirDocs: boolean;
+  surBandeau: boolean;
+  taille?: "accueil" | "page";
+  onDeconnecter: () => void;
+}) {
+  return (
+    <DropdownMenu modal={false}>
+      <DropdownMenuTrigger
+        aria-label="Compte gestionnaire"
+        className={
+          surBandeau
+            ? taille === "accueil"
+              ? "grid size-[30px] place-items-center rounded-full bg-white text-[15px] font-extrabold text-[#1d2fa0] outline-none"
+              : "grid size-[34px] place-items-center rounded-full bg-white text-[16px] font-extrabold text-[#1d2fa0] outline-none"
+            : "grid size-[34px] place-items-center rounded-full bg-[#eff1f7] text-[16px] font-extrabold text-[#1d2fa0] outline-none"
+        }
+      >
+        {initiale}
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align={align} className="w-56">
+        <DropdownMenuLabel className="text-xs font-normal text-[#646a8a]">
+          Compte gestionnaire
+          <span className="mt-0.5 block truncate text-sm font-semibold text-[#151a33]">{nom}</span>
+        </DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem asChild>
+          <Link to="/profil">Profil</Link>
+        </DropdownMenuItem>
+        {peutParametrer && (
+          <DropdownMenuItem asChild>
+            <Link to="/parametrage">Paramétrage</Link>
+          </DropdownMenuItem>
+        )}
+        <DropdownMenuItem onSelect={onDeconnecter}>Se déconnecter</DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuLabel className="text-xs font-normal text-[#646a8a]">Outils</DropdownMenuLabel>
+        <DropdownMenuItem asChild>
+          <Link to="/outils">Tous les outils</Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link to="/outils/debuter">Je débute</Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link to="/outils/modeles">Modèles de documents</Link>
+        </DropdownMenuItem>
+        {voirDocs && (
+          <DropdownMenuItem asChild>
+            <Link to="/outils/baux">Baux</Link>
+          </DropdownMenuItem>
+        )}
+        <DropdownMenuItem asChild>
+          <Link to="/outils/vue-annuelle">Vue annuelle</Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link to="/inventaire">Inventaire</Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link to="/prestataires">Prestataires</Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link to="/occupants">Occupants</Link>
+        </DropdownMenuItem>
+        {voirDocs && (
+          <DropdownMenuItem asChild>
+            <Link to="/outils/etats-des-lieux">États des lieux</Link>
+          </DropdownMenuItem>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 

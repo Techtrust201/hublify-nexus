@@ -9,12 +9,12 @@ import { ASTUCES_CADRE } from "@/components/staywise/astuces-cadre";
 export function Banniere({
   variante,
   prenom,
-  initiale,
+  avatar,
   cloche,
 }: {
   variante: "accueil" | "page";
   prenom?: string;
-  initiale: string;
+  avatar: ReactNode;
   cloche?: ReactNode;
 }) {
   const accueil = variante === "accueil";
@@ -23,7 +23,7 @@ export function Banniere({
       className={
         accueil
           ? "relative overflow-hidden rounded-[18px] bg-[#1d2fa0] px-[30px] pb-[92px] pt-6 text-white"
-          : "relative overflow-hidden rounded-[18px] bg-[#1d2fa0] px-[30px] pb-[66px] pt-[26px] text-center text-white"
+          : "relative flex min-h-[88px] items-center justify-center overflow-hidden rounded-[18px] bg-[#1d2fa0] px-[30px] py-5 text-white"
       }
     >
       <svg
@@ -36,20 +36,20 @@ export function Banniere({
         <path d="M300 62 392 26 356 92Z" fill="#f4c430" />
         <path d="M300 62 356 92 346 70Z" fill="#d7a312" />
       </svg>
-      {accueil ? (
-        <span className="absolute right-[18px] top-[19px] z-10 grid size-[30px] place-items-center rounded-full bg-white text-[15px] font-extrabold text-[#1d2fa0]">
-          {initiale}
-        </span>
-      ) : (
-        <span className="absolute left-[26px] top-[22px] z-10 grid size-[34px] place-items-center rounded-full bg-white text-[16px] font-extrabold text-[#1d2fa0]">
-          {initiale}
-        </span>
-      )}
+      <div
+        className={
+          accueil
+            ? "absolute right-[18px] top-[19px] z-10"
+            : "absolute left-[26px] top-1/2 z-10 -translate-y-1/2"
+        }
+      >
+        {avatar}
+      </div>
       <div
         className={
           accueil
             ? "absolute right-[54px] top-[14px] z-10"
-            : "absolute right-[18px] top-[14px] z-10"
+            : "absolute right-[18px] top-1/2 z-10 -translate-y-1/2"
         }
       >
         {cloche}
@@ -64,7 +64,7 @@ export function Banniere({
         className={
           accueil
             ? "relative mt-1.5 text-[22px] font-bold text-white"
-            : "relative text-[28px] font-bold text-white"
+            : "relative px-14 text-center text-[clamp(20px,2.2vw,28px)] font-bold text-white"
         }
       >
         {dateAffichee()}
@@ -82,7 +82,7 @@ export function EncartAide({ page }: { page: string }) {
     <button
       type="button"
       onClick={() => setIndex((i) => (i + 1) % astuces.length)}
-      className="-mt-9 mb-5 flex w-full items-center gap-3.5 rounded-2xl border border-[#e3e6ef] bg-white px-6 py-5 text-left text-sm text-[#646a8a] shadow-[0_8px_24px_rgba(20,30,80,0.06)]"
+      className="mt-5 flex w-full items-center gap-3.5 rounded-2xl border border-[#e3e6ef] bg-white px-6 py-5 text-left text-sm text-[#646a8a] shadow-[0_8px_24px_rgba(20,30,80,0.06)]"
     >
       <svg viewBox="0 0 24 24" className="size-[30px] shrink-0 text-[#2c45d1]" aria-hidden="true">
         <path
