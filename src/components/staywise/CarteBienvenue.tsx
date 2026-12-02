@@ -1,11 +1,12 @@
 import { Link } from "@tanstack/react-router";
 import { Check } from "lucide-react";
 import { useEffect, useState } from "react";
-import { useAuth } from "@/auth/auth-context";
+import { useAuth, useDroit } from "@/auth/auth-context";
 import { useFichesLieu } from "@/data/patrimoine-fiche";
 import { parcoursInitiaux } from "@/data/messagerie-auto";
 import { useReglagesMessagerie } from "@/components/messagerie/useReglagesMessagerie";
 import { useSession, useSessionChargee } from "@/data/session";
+import { listerEquipe } from "@/lib/auth.functions";
 
 const ETAPES = [
   { id: "logement", titre: "Ajouter votre premier logement", action: "Ajouter" },
@@ -69,21 +70,20 @@ function cleMasquage(userId: string) {
 
 function messagesConfigures(
   parcours: { id: string; actif: boolean; types: { id: string; actif: boolean; modele: string }[] }[],
-  situations: Record<string, string>,
-  propositions: Record<string, unknown>,
 ) {
-  if (Object.keys(situations).length > 0 || Object.keys(propositions).length > 0) return true;
   return JSON.stringify(parcours) !== JSON.stringify(parcoursInitiaux());
 }
 
 export function CarteBienvenue({ onDefinirPeriode }: { onDefinirPeriode: () => void }) {
   const auth = useAuth();
+  const peutEquipe = useDroit("gerer-equipe");
   const session = useSession();
   const chargee = useSessionChargee();
   const { fiches } = useFichesLieu();
   const [reglages] = useReglagesMessagerie();
   const userId = auth?.userId ?? "session";
   const [masquee, setMasquee] = useState(false);
+  const [coequipiers, setCoequipiers] = useState(0);
 
   useEffect(() => {
     try {
@@ -93,6 +93,21 @@ export function CarteBienvenue({ onDefinirPeriode }: { onDefinirPeriode: () => v
     }
   }, [userId]);
 
+  useEffect(() => {
+    if (!peutEquipe) return;
+    let actif = true;
+    void listerEquipe()
+      .then((liste) => {
+        if (actif) setCoequipiers(liste.filter((m) => m.id !== userId).length);
+      })
+      .catch(() => {
+        if (actif) setCoequipiers(0);
+      });
+    return () => {
+      actif = false;
+    };
+  }, [peutEquipe, userId]);
+
   if (!chargee || masquee) return null;
 
   const periodeFaite = session.datesBloquees.some(
@@ -100,15 +115,13 @@ export function CarteBienvenue({ onDefinirPeriode }: { onDefinirPeriode: () => v
   );
   const canalFait =
     Object.values(fiches).some((f) => f.ota != null) ||
-    session.reservationsDossier.some((r) =>
-      ["Airbnb", "Booking.com", "Expedia"].includes(r.plateforme),
-    );
+    session.reservationsDossier.some((r) => r.plateforme !== "Direct");
   const faites = {
     logement: session.biens.length > 0,
     periode: periodeFaite,
     canaux: canalFait,
-    messages: messagesConfigures(reglages.parcours, reglages.situations, reglages.propositions),
-    equipe: session.membres.some((m) => m.id !== userId),
+    messages: messagesConfigures(reglages.parcours),
+    equipe: coequipiers > 0,
     reservation: session.reservationsDossier.length > 0,
   };
   const compte = ETAPES.filter((e) => faites[e.id]).length;
