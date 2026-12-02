@@ -18,11 +18,12 @@ import { useEffect, useMemo, useState } from "react";
 import { useAuth, useDroit } from "@/auth/auth-context";
 import { CreatePrestationDialog } from "@/components/dashboard/CreatePrestationDialog";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { CoquilleDetails } from "@/components/dashboard/CoquilleDetails";
+import { AnneauPaiement, CoquilleDetails } from "@/components/dashboard/CoquilleDetails";
 import { DialoguePrecheckin } from "@/components/reservations/DialoguePrecheckin";
 import type { MissionMo1 } from "@/data/planning-mo1";
 import {
   formatDateLongue,
+  formatJourCourt,
   formatJourFr,
   formatMontant,
   nuitsEntre,
@@ -76,9 +77,11 @@ export function PanneauEnDetails({
     <PanneauReservation reservationId={reservationId} onFermer={onFermer} />
   );
   if (!onFermer) return contenu;
+  if (!mission) {
+    return <PanneauReservation reservationId={reservationId} onFermer={onFermer} />;
+  }
   const bienId =
-    mission?.bienId ??
-    session.reservationsDossier.find((r) => r.id === reservationId)?.bienId;
+    mission?.bienId ?? session.reservationsDossier.find((r) => r.id === reservationId)?.bienId;
   const logement = session.biens.find((b) => b.id === bienId)?.nom || "—";
   return (
     <CoquilleDetails
@@ -118,6 +121,7 @@ function PanneauReservation({
 }) {
   const session = useSession();
   const peutMod = useDroit("mod-reservations");
+  const fermerPanneau = onFermer;
   const [ouvert, setOuvert] = useSessionBool("hublify.accordeon.en-details", true);
   const [confirmer, setConfirmer] = useState(false);
   const [ajouterUpsell, setAjouterUpsell] = useState(false);
@@ -129,6 +133,9 @@ function PanneauReservation({
   const [rembMotif, setRembMotif] = useState("");
   const [rembMontant, setRembMontant] = useState("");
   const [rembNote, setRembNote] = useState("");
+  const [ongletSejour, setOngletSejour] = useState<"prestataire" | "logement" | "statut">(
+    "prestataire",
+  );
   const [voirDetail, setVoirDetail] = useState(false);
   const [avoir, setAvoir] = useState<DonneesAvoir | null>(null);
   const auth = useAuth();
@@ -204,6 +211,233 @@ function PanneauReservation({
     });
     setReferencePaiement("");
   };
+
+  const reste = Math.max(0, reservation.montant - reservation.paye);
+  const boutonPied = "h-8 whitespace-normal rounded-md px-2 text-[0.68rem]";
+
+  if (onFermer) {
+    return (
+      <>
+        <CoquilleDetails
+          onFermer={onFermer}
+          type={typeLibelle}
+          logement={bien?.nom || "—"}
+          prestataire="Prestataire"
+          statut="À valider"
+          onglet={ongletSejour}
+          onOnglet={setOngletSejour}
+          pied={
+            <>
+              <ActionsMissionDuSejour reservationId={reservation.id} />
+              <button
+                type="button"
+                onClick={() => setRembourse(true)}
+                className={`${boutonPied} bg-secondary`}
+              >
+                Remboursement
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  toastOk("Aucun rapport d'intervention n'est déposé pour cette mission.")
+                }
+                className={`${boutonPied} flex-1 border border-border bg-card`}
+              >
+                Voir rapport d'intervention
+              </button>
+              {peutMod && (
+                <button
+                  type="button"
+                  onClick={() => setConfirmer(true)}
+                  className={`${boutonPied} bg-secondary`}
+                >
+                  Supprimer
+                </button>
+              )}
+            </>
+          }
+        >
+          <div className="grid grid-cols-2 gap-1.5">
+            <div className="tile min-w-0">
+              <p className="tile-label">Arrivée</p>
+              <p className="tile-value break-normal">{formatJourCourt(reservation.arrivee)}</p>
+              <p className="text-[0.68rem] font-normal">{reservation.heureArrivee || "—"}</p>
+            </div>
+            <div className="tile min-w-0">
+              <p className="tile-label">Départ</p>
+              <p className="tile-value break-normal">{formatJourCourt(reservation.depart)}</p>
+              <p className="text-[0.68rem] font-normal">{reservation.heureDepart || "—"}</p>
+            </div>
+            <div className="tile min-w-0">
+              <p className="tile-label">Réservation associée</p>
+              <p className="tile-value break-normal">{reservation.occupant}</p>
+            </div>
+            <div className="tile min-w-0">
+              <p className="tile-label">Horaire d'ouverture de la prestation</p>
+              <p className="tile-value break-normal">
+                {reservation.heureArrivee || "—"} – {reservation.heureDepart || "—"}
+              </p>
+            </div>
+          </div>
+          <p className="tile-label mb-1 mt-3">Occupant</p>
+          <div className="inline-flex flex-col items-start">
+            <div className="grid w-14 place-items-center rounded-md border border-border bg-card px-2 pb-1.5 pt-1">
+              <span className="text-[0.55rem] font-semibold">—</span>
+            </div>
+            <span className="mt-1 text-[0.62rem] text-muted-foreground">Chambre</span>
+          </div>
+          <div className="mt-2 grid grid-cols-2 gap-1.5">
+            <div className="tile min-w-0">
+              <p className="tile-label">Nom</p>
+              <p className="tile-value break-normal">{reservation.occupant}</p>
+            </div>
+            <div className="tile min-w-0">
+              <p className="tile-label">Téléphone</p>
+              <p className="tile-value break-normal">{reservation.telephone || "—"}</p>
+            </div>
+          </div>
+          <div className="mt-2 flex flex-wrap items-center gap-3">
+            <Link to="/messagerie" className="text-[0.75rem] font-medium text-primary">
+              Envoyer un message
+            </Link>
+            {peutMod && (
+              <Link
+                to="/reservations/nouveau"
+                search={{ id: reservation.id }}
+                className="text-[0.75rem] font-medium text-primary"
+              >
+                Modifier
+              </Link>
+            )}
+          </div>
+          <p className="mb-1.5 mt-4 text-[0.75rem] text-muted-foreground">Paiement du séjour</p>
+          <div className="flex gap-3">
+            <AnneauPaiement
+              paye={reservation.paye}
+              prestation={Math.max(0, reservation.montant - upsellsMontant)}
+              upsells={upsellsMontant}
+              reste={reste}
+              total={reservation.montant}
+            />
+            <div className="min-w-0 flex-1 space-y-0.5 text-[0.74rem]">
+              <p className="break-normal">
+                Payé : {formatMontant(reservation.paye)} / {formatMontant(reservation.montant)}
+              </p>
+              <p className="break-normal">
+                Upsells : {formatMontant(upsellsMontant)}
+                <span className="italic text-muted-foreground">
+                  /{formatMontant(upsellsMontant)}
+                </span>
+              </p>
+              <button
+                type="button"
+                onClick={() => toastOk("Paiement par le mandataire")}
+                className="h-7 rounded-md bg-secondary px-2 text-[0.68rem]"
+              >
+                Mandataire
+              </button>
+            </div>
+          </div>
+          <p className="mb-1.5 mt-4 text-[0.75rem] text-muted-foreground">Note Interne</p>
+          <p className="tile break-normal text-[0.75rem]">{note || "—"}</p>
+        </CoquilleDetails>
+        <Dialog open={confirmer} onOpenChange={(o) => !o && setConfirmer(false)}>
+          <DialogContent className="max-w-sm">
+            <DialogTitle>Supprimer cette réservation ?</DialogTitle>
+            <DialogDescription>
+              {reservation.occupant} disparaît du planning et de la liste. Vous la retrouverez
+              uniquement dans Supprimées.
+            </DialogDescription>
+            <div className="mt-4 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setConfirmer(false)}
+                className="h-9 rounded-card border border-line px-3 text-xs"
+              >
+                Annuler
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  annulerReservation(reservation.id);
+                  setConfirmer(false);
+                  onFermer?.();
+                  toastOk("Réservation supprimée.");
+                }}
+                className="h-9 rounded-card bg-ink px-3 text-xs font-medium text-white"
+              >
+                Supprimer
+              </button>
+            </div>
+          </DialogContent>
+        </Dialog>
+        <Dialog open={rembourse} onOpenChange={(o) => !o && setRembourse(false)}>
+          <DialogContent className="max-w-sm">
+            <DialogTitle>Remboursement</DialogTitle>
+            <DialogDescription>
+              Motif, montant et note. Le montant est déduit de l'encaissé.
+            </DialogDescription>
+            <div className="mt-3 space-y-2">
+              <label className="block text-xs text-ink-muted">
+                Motif *
+                <input
+                  value={rembMotif}
+                  onChange={(e) => setRembMotif(e.target.value)}
+                  className="mt-1 h-9 w-full rounded-card border border-line px-3 text-sm outline-none"
+                />
+              </label>
+              <label className="block text-xs text-ink-muted">
+                Montant *
+                <input
+                  value={rembMontant}
+                  onChange={(e) => setRembMontant(e.target.value)}
+                  inputMode="decimal"
+                  className="mt-1 h-9 w-full rounded-card border border-line px-3 text-sm outline-none"
+                />
+              </label>
+            </div>
+            <div className="mt-4 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setRembourse(false)}
+                className="h-9 rounded-card border border-line px-3 text-xs"
+              >
+                Annuler
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (!rembMotif.trim()) {
+                    toastErreur("Indiquez le motif du remboursement.");
+                    return;
+                  }
+                  const montant = Number(rembMontant.replace(",", ".")) || 0;
+                  if (montant <= 0) {
+                    toastErreur("Indiquez un montant positif.");
+                    return;
+                  }
+                  emettreAvoir({
+                    reservation,
+                    bien,
+                    motif: rembMotif.trim(),
+                    montant,
+                    note: rembNote,
+                    societe: auth?.orgNom,
+                    signataire: auteur,
+                  });
+                  setRembourse(false);
+                  toastOk("Remboursement enregistré.");
+                }}
+                className="h-9 rounded-card bg-ink px-3 text-xs font-medium text-white"
+              >
+                Enregistrer
+              </button>
+            </div>
+          </DialogContent>
+        </Dialog>
+      </>
+    );
+  }
 
   return (
     <section className="mt-4 overflow-hidden rounded-card border border-line bg-white">
@@ -616,7 +850,7 @@ function PanneauReservation({
               onClick={() => {
                 annulerReservation(reservation.id);
                 setConfirmer(false);
-                onFermer?.();
+                fermerPanneau?.();
                 toastOk("Réservation supprimée.");
               }}
               className="h-9 rounded-card bg-accent-teal px-3 text-xs font-medium text-white"
@@ -940,7 +1174,13 @@ function BarrePaiement({
   );
 }
 
-function ActionsMissionDuSejour({ reservationId }: { reservationId: string }) {
+function ActionsMissionDuSejour({
+  reservationId,
+  dansCorps = false,
+}: {
+  reservationId: string;
+  dansCorps?: boolean;
+}) {
   const session = useSession();
   const missions = session.missions.filter(
     (item) => lireMetaPrestation(item.description).reservationId === reservationId,
@@ -1022,53 +1262,57 @@ function ActionsMissionDuSejour({ reservationId }: { reservationId: string }) {
           ))}
         </select>
       </label>
-      <button
-        type="button"
-        onClick={() => {
-          if (!mission) {
-            toastOk("Aucune mission n'est associée à ce séjour.");
-            return;
-          }
-          if (!mission.assigne || mission.assigne === "Non assigné") {
-            toastErreur("Choisissez un prestataire");
-            return;
-          }
-          if (!poser({ signifiee: true, envoi: "envoyee" })) return;
-          ajouterNotif({
-            titre: "Mission signifiée au prestataire",
-            detail: `${mission.titre} · ${mission.assigne}`,
-            href: `/missions/${mission.id}`,
-          });
-          toastOk(`Mission signifiée à ${mission.assigne}`);
-        }}
-        className="inline-flex h-11 items-center justify-center rounded-card border border-line px-3 text-xs font-medium text-ink-body md:h-[30px]"
-      >
-        Signifier la mission au prestataire
-      </button>
-      <button
-        type="button"
-        onClick={() => {
-          poser({ marketplace: true });
-          if (mission) {
-            ajouterNotif({
-              titre: "Mission proposée sur la marketplace",
-              detail: mission.titre,
-              href: `/missions/${mission.id}`,
-            });
-            toastOk("Mission proposée sur la marketplace.");
-          }
-        }}
-        className="inline-flex h-11 items-center justify-center rounded-card border border-line px-3 text-xs font-medium text-ink-body md:h-[30px]"
-      >
-        Proposer sur le Market Place
-      </button>
-      <button
-        type="button"
-        onClick={() => toastOk("Aucun rapport d'intervention n'est déposé pour cette mission.")}
-        className="inline-flex h-11 items-center justify-center rounded-card border border-line px-3 text-xs font-medium text-ink-body md:h-[30px]"
-      >
-        Voir rapport d'intervention
-      </button>
+      {!dansCorps && (
+        <>
+          <button
+            type="button"
+            onClick={() => {
+              if (!mission) {
+                toastOk("Aucune mission n'est associée à ce séjour.");
+                return;
+              }
+              if (!mission.assigne || mission.assigne === "Non assigné") {
+                toastErreur("Choisissez un prestataire");
+                return;
+              }
+              if (!poser({ signifiee: true, envoi: "envoyee" })) return;
+              ajouterNotif({
+                titre: "Mission signifiée au prestataire",
+                detail: `${mission.titre} · ${mission.assigne}`,
+                href: `/missions/${mission.id}`,
+              });
+              toastOk(`Mission signifiée à ${mission.assigne}`);
+            }}
+            className="inline-flex h-11 items-center justify-center rounded-card border border-line px-3 text-xs font-medium text-ink-body md:h-[30px]"
+          >
+            Signifier la mission au prestataire
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              poser({ marketplace: true });
+              if (mission) {
+                ajouterNotif({
+                  titre: "Mission proposée sur la marketplace",
+                  detail: mission.titre,
+                  href: `/missions/${mission.id}`,
+                });
+                toastOk("Mission proposée sur la marketplace.");
+              }
+            }}
+            className="inline-flex h-11 items-center justify-center rounded-card border border-line px-3 text-xs font-medium text-ink-body md:h-[30px]"
+          >
+            Proposer sur le Market Place
+          </button>
+          <button
+            type="button"
+            onClick={() => toastOk("Aucun rapport d'intervention n'est déposé pour cette mission.")}
+            className="inline-flex h-11 items-center justify-center rounded-card border border-line px-3 text-xs font-medium text-ink-body md:h-[30px]"
+          >
+            Voir rapport d'intervention
+          </button>
+        </>
+      )}
     </>
   );
 }

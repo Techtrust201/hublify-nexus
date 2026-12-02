@@ -45,7 +45,7 @@ export function CoquilleDetails({
     <div
       role="dialog"
       aria-label="Détails"
-      className="fixed inset-y-0 right-0 z-40 flex h-dvh w-[min(100%,340px)] flex-col border-l border-border bg-card shadow-[var(--shadow-panel)]"
+      className="fixed inset-y-0 right-0 z-40 flex h-dvh w-full flex-col border-l border-border bg-card shadow-[var(--shadow-panel)] md:w-[340px]"
     >
       <div className="flex items-center gap-3 px-3 pb-2 pt-3">
         <button
@@ -85,9 +85,13 @@ export function CoquilleDetails({
           </button>
         ))}
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-4 pt-2">{children}</div>
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="flex min-h-full flex-col px-3 pb-2 pt-2">{children}</div>
+      </div>
       {pied ? (
-        <div className="flex items-center gap-2 border-t border-border px-3 py-2.5">{pied}</div>
+        <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-t border-border bg-card px-3 py-2.5">
+          {pied}
+        </div>
       ) : null}
     </div>
   );

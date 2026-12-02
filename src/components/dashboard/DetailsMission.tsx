@@ -484,7 +484,7 @@ export function DetailsMission({
           )}
 
           {peutMod && (
-            <div className="mt-4 flex flex-wrap justify-end gap-2">
+            <div className="sticky bottom-0 z-10 mt-4 flex flex-wrap justify-end gap-1.5 border-t border-border bg-card py-2">
               <button
                 type="button"
                 className="h-9 rounded-full bg-accent-teal px-4 text-xs font-medium text-white"

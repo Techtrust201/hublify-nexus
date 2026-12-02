@@ -568,6 +568,13 @@
   font-size: 0.8rem;
   font-weight: 600;
   line-height: 1.1rem;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+/* Dans les 340 px du panneau, les grilles du viewport (lg:5) écrasent le texte. */
+.staywise [role="dialog"] .overflow-y-auto .grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 /* Libellés d'enregistrement : le contrôle reste, le mot « Type / Titre » non. */

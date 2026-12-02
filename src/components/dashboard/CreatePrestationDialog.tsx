@@ -334,77 +334,7 @@ export function CreatePrestationDialog({
       onglet={onglet}
       onOnglet={setOnglet}
     >
-      <ChampsStaywise
-        arrivee={resaAffichee ? formatJourCourt(resaAffichee.arrivee) : "—"}
-        heureArrivee={resaAffichee?.heureArrivee || "—"}
-        depart={resaAffichee ? formatJourCourt(resaAffichee.depart) : "—"}
-        heureDepart={resaAffichee?.heureDepart || "—"}
-        reservation={resaAffichee?.occupant || "Aucune"}
-        ouverture={
-          periode
-            ? `du ${formatJourCourt(jour)} - ${plageDebut} au ${formatJourCourt(jourFin || jour)} - ${plageFin}`
-            : "—"
-        }
-        horaireProposee={heure || "—"}
-        horairePrestataire={precise || "—"}
-        occupant={resaAffichee?.occupant || "—"}
-        nom={decode.nom || "—"}
-        telephone={session.prestataires.find((p) => p.nom === decode.nom)?.telephone || "—"}
-        reste={
-          resaAffichee
-            ? `${formatMontant(Math.max(0, resaAffichee.montant - resaAffichee.paye))}/${formatMontant(resaAffichee.montant)}`
-            : "—"
-        }
-        prestation={
-          affiche.centimes == null ? "—" : `${euros(affiche.centimes)}/${euros(affiche.centimes)}`
-        }
-        upsells={resaAffichee ? `${formatMontant(upsellsResa)}/${formatMontant(upsellsResa)}` : "—"}
-        note={noteInterne}
-        onNote={setNoteInterne}
-        paiement={paiementSaisi}
-        onPaiement={setPaiementSaisi}
-        onMandataire={() => {
-          setAttribution("mandataire");
-          toastOk("Paiement par le mandataire");
-        }}
-        anneau={{
-            paye: resaAffichee?.paye ?? 0,
-            prestation: affiche.centimes == null ? 0 : Math.round(affiche.centimes / 100),
-            upsells: upsellsResa,
-            reste: resaAffichee ? Math.max(0, resaAffichee.montant - resaAffichee.paye) : 0,
-            total: resaAffichee ? resaAffichee.montant + upsellsResa : 0,
-          }}
-          onEnregistrerPaiement={() => {
-          if (!peutEncaisser) {
-            toastErreur("Vous n'avez pas le droit d'enregistrer un paiement.");
-            return;
-          }
-          if (!resaAffichee) {
-            toastOk("Aucun séjour associé : le paiement s'enregistre depuis la réservation.");
-            return;
-          }
-          const montant = Number(paiementSaisi.replace(",", ".")) || 0;
-          if (montant <= 0) {
-            toastErreur("Indiquez un montant");
-            return;
-          }
-          enregistrerEncaissement(resaAffichee.id, resaAffichee.paye + montant, {
-            methode: "Virement",
-            reference: "Paiement manuel",
-            ajoutePar: auth ? `${auth.prenom} ${auth.nom}` : "Gestionnaire",
-          });
-          setPaiementSaisi("");
-          toastOk("Paiement enregistré.");
-        }}
-      />
-      {onglet === "statut" ? <p className="mb-3 text-[0.78rem]">{statutVisible}.</p> : null}
-      {onglet === "logement" ? (
-        <p className="tile mb-3">
-          <span className="tile-label">Nom</span>
-          <span className="tile-value block">{nomLogement}</span>
-        </p>
-      ) : null}
-        <div data-saisie="" className="mt-3 min-w-0 space-y-2">
+      <div data-saisie="" className="mb-3 grid grid-cols-2 gap-1.5">
         <label className={etiquette}>
           Type
           <select
@@ -490,215 +420,281 @@ export function CreatePrestationDialog({
             />
           </label>
         </div>
+      </div>
 
-        <div className="min-w-0 space-y-1">
-          <label className="flex items-center gap-2 text-xs text-ink-muted">
-            <input
-              type="checkbox"
-              checked={lierResa}
-              onChange={(e) => setLierResa(e.target.checked)}
-              className="h-4 w-4"
-            />
-            Associer la mission à la réservation
-          </label>
-          {lierResa && (
-            <label className={etiquette}>
-              <span className="sr-only">Réservation</span>
-              <select
-                aria-label="Réservation"
-                value={reservationId}
-                onChange={(e) => setReservationId(e.target.value)}
-                className={champ}
-              >
-                <option value="">Choisir une réservation</option>
-                {sejourCourant && (
-                  <option value={sejourCourant.id}>{sejourCourant.occupant}</option>
-                )}
-                {sejours.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {r.occupant} · {r.arrivee} → {r.depart}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-        </div>
-
-        <div className="min-w-0 space-y-2">
-          <label className="flex items-center justify-between gap-2 text-xs text-ink-muted">
-            Ouverture d'une période de réalisation
-            <input
-              type="checkbox"
-              role="switch"
-              aria-checked={periode}
-              checked={periode}
-              onChange={(e) => {
-                setPeriode(e.target.checked);
-                if (e.target.checked) setPlageDebut(heure);
-                else setHeure(plageDebut);
-              }}
-              className="h-4 w-4"
-            />
-          </label>
-          {periode && (
-            <>
-              <div className="grid min-w-0 grid-cols-[1.5rem_minmax(0,1fr)_minmax(0,7rem)] items-end gap-2">
-                <span className="pb-3 text-xs text-ink-muted md:pb-2">Du</span>
-                <label className={etiquette}>
-                  <span className="sr-only">Début de la période</span>
-                  <input
-                    type="date"
-                    aria-label="Début de la période"
-                    value={jour}
-                    onChange={(e) => setJour(e.target.value)}
-                    className={champSerre}
-                    disabled={edition}
-                  />
-                </label>
-                <label className={etiquette}>
-                  <span className="sr-only">Heure de début</span>
-                  <input
-                    type="time"
-                    aria-label="Heure de début"
-                    value={plageDebut}
-                    onChange={(e) => setPlageDebut(e.target.value)}
-                    className={champSerre}
-                  />
-                </label>
-              </div>
-              <div className="grid min-w-0 grid-cols-[1.5rem_minmax(0,1fr)_minmax(0,7rem)] items-end gap-2">
-                <span className="pb-3 text-xs text-ink-muted md:pb-2">Au</span>
-                <label className={etiquette}>
-                  <span className="sr-only">Fin de la période</span>
-                  <input
-                    type="date"
-                    aria-label="Fin de la période"
-                    value={jourFin}
-                    onChange={(e) => setJourFin(e.target.value)}
-                    className={champSerre}
-                    disabled={edition}
-                  />
-                </label>
-                <label className={etiquette}>
-                  <span className="sr-only">Heure de fin</span>
-                  <input
-                    type="time"
-                    aria-label="Heure de fin"
-                    value={plageFin}
-                    onChange={(e) => setPlageFin(e.target.value)}
-                    className={champSerre}
-                  />
-                </label>
-              </div>
-              <p className="text-[11px] text-ink-muted">
-                Une mission par jour de la période. Le prestataire choisit son horaire dans ce
-                créneau.
-              </p>
-              {edition && (
-                <label className={etiquette}>
-                  Horaire précis (choisi par le prestataire)
-                  <input
-                    type="time"
-                    value={precise}
-                    onChange={(e) => setPrecise(e.target.value)}
-                    className={champ}
-                  />
-                </label>
-              )}
-            </>
-          )}
-        </div>
-
-        <p className="text-sm font-medium text-ink">Modifier le prestataire</p>
-        <label className={etiquette}>
-          Assigné à
-          <select value={choix} onChange={(e) => setChoix(e.target.value)} className={champ}>
-            <option value="">Choisir</option>
-            <option value="proprio">Propriétaire (pas de facturation)</option>
-            {horsListe && <option value={horsListe}>{decode.nom}</option>}
-            {session.prestataires.length > 0 && (
-              <optgroup label="Prestataires">
-                {session.prestataires.map((p) => (
-                  <option key={p.id} value={`presta:${p.nom}`}>
-                    {p.nom}
-                  </option>
-                ))}
-              </optgroup>
-            )}
-            {membres.length > 0 && (
-              <optgroup label="Membres de l'équipe">
-                {membres.map((nom) => (
-                  <option key={nom} value={`team:${nom}`}>
-                    {nom}
-                  </option>
-                ))}
-              </optgroup>
-            )}
-            <option value="ouvert">Ouvert (marketplace)</option>
-          </select>
-        </label>
-
-        <label className={etiquette}>
-          Description
-          <textarea
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            rows={3}
-            placeholder="Ex. Installer le lit bébé dans la chambre 1"
-            className="mt-1 w-full min-w-0 rounded-card border border-line px-3 py-2 text-sm text-ink outline-none"
+      <ChampsStaywise
+        arrivee={resaAffichee ? formatJourCourt(resaAffichee.arrivee) : "—"}
+        heureArrivee={resaAffichee?.heureArrivee || "—"}
+        depart={resaAffichee ? formatJourCourt(resaAffichee.depart) : "—"}
+        heureDepart={resaAffichee?.heureDepart || "—"}
+        reservation={resaAffichee?.occupant || "Aucune"}
+        ouverture={
+          periode
+            ? `du ${formatJourCourt(jour)} - ${plageDebut} au ${formatJourCourt(jourFin || jour)} - ${plageFin}`
+            : "—"
+        }
+        horaireProposee={heure || "—"}
+        horairePrestataire={precise || "—"}
+        occupant={resaAffichee?.occupant || "—"}
+        nom={decode.nom || "—"}
+        telephone={session.prestataires.find((p) => p.nom === decode.nom)?.telephone || "—"}
+        reste={
+          resaAffichee
+            ? `${formatMontant(Math.max(0, resaAffichee.montant - resaAffichee.paye))}/${formatMontant(resaAffichee.montant)}`
+            : "—"
+        }
+        prestation={
+          affiche.centimes == null ? "—" : `${euros(affiche.centimes)}/${euros(affiche.centimes)}`
+        }
+        upsells={resaAffichee ? `${formatMontant(upsellsResa)}/${formatMontant(upsellsResa)}` : "—"}
+        note={noteInterne}
+        onNote={setNoteInterne}
+        paiement={paiementSaisi}
+        onPaiement={setPaiementSaisi}
+        onMandataire={() => {
+          setAttribution("mandataire");
+          toastOk("Paiement par le mandataire");
+        }}
+        anneau={{
+          paye: resaAffichee?.paye ?? 0,
+          prestation: affiche.centimes == null ? 0 : Math.round(affiche.centimes / 100),
+          upsells: upsellsResa,
+          reste: resaAffichee ? Math.max(0, resaAffichee.montant - resaAffichee.paye) : 0,
+          total: resaAffichee ? resaAffichee.montant + upsellsResa : 0,
+        }}
+        onEnregistrerPaiement={() => {
+          if (!peutEncaisser) {
+            toastErreur("Vous n'avez pas le droit d'enregistrer un paiement.");
+            return;
+          }
+          if (!resaAffichee) {
+            toastOk("Aucun séjour associé : le paiement s'enregistre depuis la réservation.");
+            return;
+          }
+          const montant = Number(paiementSaisi.replace(",", ".")) || 0;
+          if (montant <= 0) {
+            toastErreur("Indiquez un montant");
+            return;
+          }
+          enregistrerEncaissement(resaAffichee.id, resaAffichee.paye + montant, {
+            methode: "Virement",
+            reference: "Paiement manuel",
+            ajoutePar: auth ? `${auth.prenom} ${auth.nom}` : "Gestionnaire",
+          });
+          setPaiementSaisi("");
+          toastOk("Paiement enregistré.");
+        }}
+      />
+      {onglet === "statut" ? <p className="mb-3 text-[0.78rem]">{statutVisible}.</p> : null}
+      {onglet === "logement" ? (
+        <p className="tile mb-3">
+          <span className="tile-label">Nom</span>
+          <span className="tile-value block">{nomLogement}</span>
+        </p>
+      ) : null}
+      <div className="min-w-0 space-y-1">
+        <label className="flex items-center gap-2 text-xs text-ink-muted">
+          <input
+            type="checkbox"
+            checked={lierResa}
+            onChange={(e) => setLierResa(e.target.checked)}
+            className="h-4 w-4"
           />
+          Associer la mission à la réservation
         </label>
-
-        {decode.porteur !== "proprietaire" && (
+        {lierResa && (
           <label className={etiquette}>
-            Prestation attribuée au
+            <span className="sr-only">Réservation</span>
             <select
-              value={attribution}
-              onChange={(e) => setAttribution(e.target.value as AttributionPrestation | "")}
+              aria-label="Réservation"
+              value={reservationId}
+              onChange={(e) => setReservationId(e.target.value)}
               className={champ}
             >
-              <option value="">Choisir</option>
-              <option value="mandataire">Mandataire</option>
-              <option value="proprietaire">Propriétaire</option>
-              <option value="locataire">Locataire</option>
+              <option value="">Choisir une réservation</option>
+              {sejourCourant && <option value={sejourCourant.id}>{sejourCourant.occupant}</option>}
+              {sejours.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.occupant} · {r.arrivee} → {r.depart}
+                </option>
+              ))}
             </select>
           </label>
         )}
-        {decode.porteur !== "proprietaire" &&
-          attribution === "locataire" &&
-          !(lierResa && reservationId) && (
-            <p className="text-[11px] text-red-700">
-              Facturée au locataire : associez la mission à une réservation.
-            </p>
-          )}
+      </div>
 
-        {decode.porteur === "proprietaire" ? (
-          <p className="rounded-card border border-line bg-surface px-3 py-2 text-xs text-ink-body">
-            Le propriétaire réalise la mission : pas de facturation.
-          </p>
-        ) : (
-          <div className="min-w-0 rounded-card border border-line bg-surface px-3 py-2">
-            <p className="text-sm text-ink" data-testid="tarif-facture">
-              Tarif facturé de la prestation :{" "}
-              <strong>{affiche.centimes == null ? "à définir" : euros(affiche.centimes)}</strong>{" "}
-              <span className="text-xs text-ink-muted">
-                ({libelleOrigineTarif(affiche.origine)})
-              </span>
+      <div className="min-w-0 space-y-2">
+        <label className="flex items-center justify-between gap-2 text-xs text-ink-muted">
+          Ouverture d'une période de réalisation
+          <input
+            type="checkbox"
+            role="switch"
+            aria-checked={periode}
+            checked={periode}
+            onChange={(e) => {
+              setPeriode(e.target.checked);
+              if (e.target.checked) setPlageDebut(heure);
+              else setHeure(plageDebut);
+            }}
+            className="h-4 w-4"
+          />
+        </label>
+        {periode && (
+          <>
+            <div className="grid min-w-0 grid-cols-[1.5rem_minmax(0,1fr)_minmax(0,7rem)] items-end gap-2">
+              <span className="pb-3 text-xs text-ink-muted md:pb-2">Du</span>
+              <label className={etiquette}>
+                <span className="sr-only">Début de la période</span>
+                <input
+                  type="date"
+                  aria-label="Début de la période"
+                  value={jour}
+                  onChange={(e) => setJour(e.target.value)}
+                  className={champSerre}
+                  disabled={edition}
+                />
+              </label>
+              <label className={etiquette}>
+                <span className="sr-only">Heure de début</span>
+                <input
+                  type="time"
+                  aria-label="Heure de début"
+                  value={plageDebut}
+                  onChange={(e) => setPlageDebut(e.target.value)}
+                  className={champSerre}
+                />
+              </label>
+            </div>
+            <div className="grid min-w-0 grid-cols-[1.5rem_minmax(0,1fr)_minmax(0,7rem)] items-end gap-2">
+              <span className="pb-3 text-xs text-ink-muted md:pb-2">Au</span>
+              <label className={etiquette}>
+                <span className="sr-only">Fin de la période</span>
+                <input
+                  type="date"
+                  aria-label="Fin de la période"
+                  value={jourFin}
+                  onChange={(e) => setJourFin(e.target.value)}
+                  className={champSerre}
+                  disabled={edition}
+                />
+              </label>
+              <label className={etiquette}>
+                <span className="sr-only">Heure de fin</span>
+                <input
+                  type="time"
+                  aria-label="Heure de fin"
+                  value={plageFin}
+                  onChange={(e) => setPlageFin(e.target.value)}
+                  className={champSerre}
+                />
+              </label>
+            </div>
+            <p className="text-[11px] text-ink-muted">
+              Une mission par jour de la période. Le prestataire choisit son horaire dans ce
+              créneau.
             </p>
-            <label className="mt-2 block text-xs text-ink-muted">
-              Modifier le tarif (€)
-              <input
-                inputMode="decimal"
-                value={tarif}
-                onChange={(e) => setTarif(e.target.value)}
-                placeholder="Laisser vide pour le tarif automatique"
-                className={champ}
-              />
-            </label>
-          </div>
+            {edition && (
+              <label className={etiquette}>
+                Horaire précis (choisi par le prestataire)
+                <input
+                  type="time"
+                  value={precise}
+                  onChange={(e) => setPrecise(e.target.value)}
+                  className={champ}
+                />
+              </label>
+            )}
+          </>
         )}
       </div>
-      <div className="mt-4 flex flex-wrap gap-2">
+
+      <p className="text-sm font-medium text-ink">Modifier le prestataire</p>
+      <label className={etiquette}>
+        Assigné à
+        <select value={choix} onChange={(e) => setChoix(e.target.value)} className={champ}>
+          <option value="">Choisir</option>
+          <option value="proprio">Propriétaire (pas de facturation)</option>
+          {horsListe && <option value={horsListe}>{decode.nom}</option>}
+          {session.prestataires.length > 0 && (
+            <optgroup label="Prestataires">
+              {session.prestataires.map((p) => (
+                <option key={p.id} value={`presta:${p.nom}`}>
+                  {p.nom}
+                </option>
+              ))}
+            </optgroup>
+          )}
+          {membres.length > 0 && (
+            <optgroup label="Membres de l'équipe">
+              {membres.map((nom) => (
+                <option key={nom} value={`team:${nom}`}>
+                  {nom}
+                </option>
+              ))}
+            </optgroup>
+          )}
+          <option value="ouvert">Ouvert (marketplace)</option>
+        </select>
+      </label>
+
+      <label className={etiquette}>
+        Description
+        <textarea
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          rows={3}
+          placeholder="Ex. Installer le lit bébé dans la chambre 1"
+          className="mt-1 w-full min-w-0 rounded-card border border-line px-3 py-2 text-sm text-ink outline-none"
+        />
+      </label>
+
+      {decode.porteur !== "proprietaire" && (
+        <label className={etiquette}>
+          Prestation attribuée au
+          <select
+            value={attribution}
+            onChange={(e) => setAttribution(e.target.value as AttributionPrestation | "")}
+            className={champ}
+          >
+            <option value="">Choisir</option>
+            <option value="mandataire">Mandataire</option>
+            <option value="proprietaire">Propriétaire</option>
+            <option value="locataire">Locataire</option>
+          </select>
+        </label>
+      )}
+      {decode.porteur !== "proprietaire" &&
+        attribution === "locataire" &&
+        !(lierResa && reservationId) && (
+          <p className="text-[11px] text-red-700">
+            Facturée au locataire : associez la mission à une réservation.
+          </p>
+        )}
+
+      {decode.porteur === "proprietaire" ? (
+        <p className="rounded-card border border-line bg-surface px-3 py-2 text-xs text-ink-body">
+          Le propriétaire réalise la mission : pas de facturation.
+        </p>
+      ) : (
+        <div className="min-w-0 rounded-card border border-line bg-surface px-3 py-2">
+          <p className="text-sm text-ink" data-testid="tarif-facture">
+            Tarif facturé de la prestation :{" "}
+            <strong>{affiche.centimes == null ? "à définir" : euros(affiche.centimes)}</strong>{" "}
+            <span className="text-xs text-ink-muted">({libelleOrigineTarif(affiche.origine)})</span>
+          </p>
+          <label className="mt-2 block text-xs text-ink-muted">
+            Modifier le tarif (€)
+            <input
+              inputMode="decimal"
+              value={tarif}
+              onChange={(e) => setTarif(e.target.value)}
+              placeholder="Laisser vide pour le tarif automatique"
+              className={champ}
+            />
+          </label>
+        </div>
+      )}
+      <div className="sticky bottom-0 z-10 mt-auto flex flex-wrap gap-1.5 border-t border-border bg-card py-2">
         <Link
           to="/messagerie"
           className="inline-flex h-9 items-center rounded-lg border border-line px-3 text-xs"
@@ -854,7 +850,13 @@ function ChampsStaywise({
   onPaiement: (valeur: string) => void;
   onMandataire: () => void;
   onEnregistrerPaiement: () => void;
-  anneau: { paye: number; prestation: number; upsells: number; reste: number; total: number } | null;
+  anneau: {
+    paye: number;
+    prestation: number;
+    upsells: number;
+    reste: number;
+    total: number;
+  } | null;
 }) {
   return (
     <div className="space-y-3 text-xs">
