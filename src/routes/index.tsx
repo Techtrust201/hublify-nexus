@@ -13,7 +13,11 @@ import {
   LoyersSection,
   MessagesSection,
 } from "@/components/dashboard/DashboardSections";
-import { PlanningGrid, type FiltreMaquette } from "@/components/dashboard/PlanningGrid";
+import {
+  PlanningGrid,
+  filtresStaywise,
+  type FiltreMaquette,
+} from "@/components/dashboard/PlanningGrid";
 import { PanneauEnDetails } from "@/components/dashboard/PanneauEnDetails";
 import { AppShell } from "@/components/layout/AppShell";
 import {
@@ -77,7 +81,7 @@ function VueGenerale() {
   const [creerEvent, setCreerEvent] = useState(false);
   const [resaId, setResaId] = useState<string | null>(null);
   const [mission, setMission] = useState<MissionMo1 | null>(null);
-  const [filtres, setFiltres] = useState<Set<FiltreMaquette>>(() => new Set());
+  const [filtres, setFiltres] = useState<Set<FiltreMaquette>>(() => filtresStaywise());
 
   const filtrerPlanning = (id: FiltreMaquette) => {
     setFiltres(new Set([id]));

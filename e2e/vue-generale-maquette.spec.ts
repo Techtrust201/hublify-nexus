@@ -77,8 +77,8 @@ test("la vue générale reprend la maquette et chaque lien répond", async ({ pa
   await page.keyboard.press("Escape");
 
   await page.getByRole("button", { name: /Check-in \/ Check-out/ }).click();
-  await expect(page.getByRole("button", { name: "Check-in", exact: true })).toHaveAttribute(
-    "aria-pressed",
+  await expect(page.getByRole("checkbox", { name: "Check-in", exact: true })).toHaveAttribute(
+    "aria-checked",
     "true",
   );
 

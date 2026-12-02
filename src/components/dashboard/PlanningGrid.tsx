@@ -68,6 +68,9 @@ import { cn } from "@/lib/utils";
 
 const JOURS_SEM = ["lun", "mar", "mer", "jeu", "ven", "sam", "dim"];
 const EMPTY_FILTRES = new Set<FiltreMaquette>();
+export function filtresStaywise(): Set<FiltreMaquette> {
+  return new Set(["checkin", "checkout", "taches"]);
+}
 const MOIS_FR = [
   "janvier",
   "février",
@@ -159,6 +162,8 @@ export function PlanningGrid({
   const [ancre, setAncre] = useState(() => new Date(ANCRE_MO1));
   const [affichage, setAffichage] = useState<VueAffichagePlanning>("missions");
   const [rechercheCal, setRechercheCal] = useState("");
+  const [triAZ, setTriAZ] = useState(false);
+  const [canal, setCanal] = useState<"tous" | "airbnb" | "booking" | "expedia" | "direct">("tous");
   const [missionOuverte, setMissionOuverte] = useState<MissionMo1 | null>(null);
   const [prestation, setPrestation] = useState<{
     bienId: string;
@@ -191,6 +196,8 @@ export function PlanningGrid({
   const [filtreBienTarif, setFiltreBienTarif] = useState<string>("tous");
   const [periode, setPeriode] = useState<{ bienId: string; debut: string } | null>(null);
   const [finPeriode, setFinPeriode] = useState("");
+  const [typeLocation, setTypeLocation] = useState<"bail" | "saisonnier">("bail");
+  const [periodesScolaires, setPeriodesScolaires] = useState(false);
 
   const nbJours = vue === "3jours" ? 3 : vue === "5jours" ? 5 : 0;
   const jours = useMemo(
@@ -206,11 +213,14 @@ export function PlanningGrid({
 
   const biensFiltres = useMemo(() => {
     const q = rechercheCal.trim().toLowerCase();
-    if (!q) return biens;
-    return biens.filter(
-      (b) => b.nom.toLowerCase().includes(q) || (b.typologie ?? "").toLowerCase().includes(q),
-    );
-  }, [biens, rechercheCal]);
+    const trouves = !q
+      ? biens
+      : biens.filter(
+          (b) => b.nom.toLowerCase().includes(q) || (b.typologie ?? "").toLowerCase().includes(q),
+        );
+    if (!triAZ) return trouves;
+    return [...trouves].sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
+  }, [biens, rechercheCal, triAZ]);
 
   const missionsFiltrees = useMemo(() => {
     if (affichage === "ouverture") return [] as MissionMo1[];
@@ -250,7 +260,17 @@ export function PlanningGrid({
   const montrerMissions = affichage !== "ouverture";
   const montrerOuverture = affichage === "ouverture";
   const selectionActive = Boolean(selectedResaId || selectedMissionId);
-  const sejoursAffiches = montrerResas ? sejoursCal : [];
+  const sejoursAffiches = montrerResas
+    ? sejoursCal.filter((sejour) => {
+        if (canal === "tous") return true;
+        const id = idDossierPourCalendrier(sejour, session.reservationsDossier);
+        const plateforme = session.reservationsDossier.find((d) => d.id === id)?.plateforme ?? "";
+        if (canal === "airbnb") return plateforme === "Airbnb";
+        if (canal === "booking") return plateforme === "Booking.com";
+        if (canal === "direct") return plateforme === "Direct";
+        return /expedia/i.test(plateforme);
+      })
+    : [];
   const datesBloquees = session.datesBloquees;
 
   const choisirMission = (m: MissionMo1) => {
@@ -312,8 +332,6 @@ export function PlanningGrid({
     else next.add(id);
     onFiltres?.(next);
   };
-  const annees = [ancre.getFullYear() - 1, ancre.getFullYear(), ancre.getFullYear() + 1];
-
   return (
     <>
       {maquetteAccueil ? (
@@ -421,7 +439,7 @@ export function PlanningGrid({
             >
               {MOIS_FR.map((nom, i) => (
                 <option key={nom} value={i}>
-                  {nom}
+                  {nom.charAt(0).toUpperCase() + nom.slice(1)}
                 </option>
               ))}
             </select>
@@ -433,11 +451,13 @@ export function PlanningGrid({
               }
               className="h-8 rounded-full border border-line bg-white px-3 text-xs text-ink"
             >
-              {annees.map((annee) => (
-                <option key={annee} value={annee}>
-                  {annee}
-                </option>
-              ))}
+              {[...new Set([2025, 2026, 2027, ancre.getFullYear()])]
+                .sort((a, b) => a - b)
+                .map((annee) => (
+                  <option key={annee} value={annee}>
+                    {annee}
+                  </option>
+                ))}
             </select>
             <button
               type="button"
@@ -448,6 +468,29 @@ export function PlanningGrid({
               <ChevronRight className="size-4" />
             </button>
             <span className="ml-1 text-xs text-ink-muted">Filtrer :</span>
+            <button
+              type="button"
+              aria-pressed={triAZ}
+              onClick={() => setTriAZ((v) => !v)}
+              className="inline-flex h-8 items-center rounded-full border border-line bg-white px-3 text-xs text-ink"
+            >
+              A–Z
+            </button>
+            <label className="inline-flex h-8 items-center gap-1 rounded-full border border-line bg-white px-2 text-xs text-ink">
+              <span className="sr-only">Canal</span>
+              <select
+                aria-label="Canal"
+                value={canal}
+                onChange={(e) => setCanal(e.target.value as typeof canal)}
+                className="bg-transparent text-xs outline-none"
+              >
+                <option value="tous">{pleinEcran ? "Tous les canaux" : "Tous"}</option>
+                <option value="airbnb">Airbnb</option>
+                <option value="booking">Booking</option>
+                <option value="expedia">Expedia</option>
+                <option value="direct">Site direct</option>
+              </select>
+            </label>
             {filtres.has("taches") && (
               <span role="status" className="text-xs font-medium text-ink">
                 Interventions affichées
@@ -457,16 +500,17 @@ export function PlanningGrid({
               [
                 ["checkin", "Check-in"],
                 ["checkout", "Check-out"],
-                ["taches", "Tâches"],
+                ["taches", "Taches"],
               ] as const
             ).map(([id, label]) => (
               <button
                 key={id}
                 type="button"
-                aria-pressed={filtres.has(id)}
+                role="checkbox"
+                aria-checked={filtres.has(id)}
                 onClick={() => basculerFiltre(id)}
                 className={cn(
-                  "inline-flex h-8 items-center rounded-full border px-3 text-xs",
+                  "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs",
                   filtres.has(id)
                     ? "border-ink bg-surface-soft text-ink"
                     : "border-line bg-white text-ink-body",
@@ -874,15 +918,50 @@ export function PlanningGrid({
           }}
         >
           <DialogContent className="max-w-md rounded-card border border-line bg-white p-5">
-            <DialogTitle className="text-sm font-medium text-ink">
+            <DialogTitle className="font-display text-lg font-semibold text-ink">
               Définir période de location
             </DialogTitle>
-            <DialogDescription className="text-xs text-ink-muted">
-              Depuis le calendrier général : les jours s'alignent sur les deux plannings.
+            <DialogDescription className="text-sm text-ink-muted">
+              Choisissez les périodes pour chaque type de location.
             </DialogDescription>
+            <p className="mt-3 text-xs font-medium text-ink">Type de location</p>
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                aria-pressed={typeLocation === "bail"}
+                onClick={() => setTypeLocation("bail")}
+                className={cn(
+                  "h-9 rounded-lg border px-2 text-xs",
+                  typeLocation === "bail"
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-line bg-white text-ink",
+                )}
+              >
+                Bail (tout type)
+              </button>
+              <button
+                type="button"
+                aria-pressed={typeLocation === "saisonnier"}
+                onClick={() => setTypeLocation("saisonnier")}
+                className={cn(
+                  "h-9 rounded-lg border px-2 text-xs",
+                  typeLocation === "saisonnier"
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-line bg-white text-ink",
+                )}
+              >
+                Saisonnier
+              </button>
+            </div>
+            <p className="mt-2 text-xs text-ink-muted">
+              {typeLocation === "bail"
+                ? "La période est ouverte à la location sur le calendrier Hublify."
+                : "Aucune plateforme n'est connectée. La période saisonnière est enregistrée seulement dans le calendrier Hublify."}
+            </p>
             <label className="mt-3 block text-xs text-ink-muted">
-              Logement
+              Annonces concernées
               <select
+                aria-label="Annonces concernées"
                 value={periode?.bienId ?? ""}
                 onChange={(e) => setPeriode((p) => (p ? { ...p, bienId: e.target.value } : p))}
                 className="mt-1 h-10 w-full rounded-card border border-line px-3 text-sm"
@@ -893,30 +972,51 @@ export function PlanningGrid({
                   </option>
                 ))}
               </select>
+              <span className="mt-1 block">
+                {biens.length === 0 ? "0 sélectionné" : "1 sélectionné"}
+              </span>
             </label>
-            <label className="mt-3 block text-xs text-ink-muted">
-              Début
+            <fieldset className="mt-3 rounded-lg border border-line p-3">
+              <legend className="px-1 text-xs text-ink">Période :</legend>
+              <label className="mt-1 block text-xs text-ink-muted">
+                à partir du :
+                <input
+                  type="date"
+                  aria-label="à partir du"
+                  value={periode?.debut ?? ""}
+                  onChange={(e) => setPeriode((p) => (p ? { ...p, debut: e.target.value } : p))}
+                  className="mt-1 h-10 w-full rounded-card border border-line px-3 text-sm"
+                />
+              </label>
+              <label className="mt-2 block text-xs text-ink-muted">
+                au :
+                <input
+                  type="date"
+                  aria-label="au"
+                  value={finPeriode}
+                  onChange={(e) => setFinPeriode(e.target.value)}
+                  className="mt-1 h-10 w-full rounded-card border border-line px-3 text-sm"
+                />
+              </label>
+            </fieldset>
+            <label className="mt-3 flex items-start gap-2 text-xs text-ink">
               <input
-                type="date"
-                value={periode?.debut ?? ""}
-                onChange={(e) => setPeriode((p) => (p ? { ...p, debut: e.target.value } : p))}
-                className="mt-1 h-10 w-full rounded-card border border-line px-3 text-sm"
+                type="checkbox"
+                checked={periodesScolaires}
+                onChange={(e) => setPeriodesScolaires(e.target.checked)}
+                className="mt-0.5"
               />
+              Editer automatiquement en fonction des périodes scolaires.
             </label>
-            <label className="mt-3 block text-xs text-ink-muted">
-              Fin
-              <input
-                type="date"
-                value={finPeriode}
-                onChange={(e) => setFinPeriode(e.target.value)}
-                className="mt-1 h-10 w-full rounded-card border border-line px-3 text-sm"
-              />
-            </label>
+            <p className="mt-1 text-[0.7rem] text-ink-muted">
+              Aucun calendrier scolaire n'est branché : la case est mémorisée pour cette saisie,
+              sans date inventée.
+            </p>
             <div className="mt-4 flex justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setPeriode(null)}
-                className="h-9 rounded-card border border-line px-3 text-xs"
+                className="h-9 rounded-lg border border-line px-3 text-sm"
               >
                 Annuler
               </button>
@@ -926,9 +1026,13 @@ export function PlanningGrid({
                   if (!periode?.bienId || !periode.debut || !finPeriode) return;
                   const n = poserOuverturesBail(periode.bienId, periode.debut, finPeriode);
                   setPeriode(null);
-                  toastOk(`Période d'ouverture type bail posée (${n} jour${n > 1 ? "s" : ""}).`);
+                  toastOk(
+                    typeLocation === "bail"
+                      ? `Période d'ouverture type bail posée (${n} jour${n > 1 ? "s" : ""}).`
+                      : `Période saisonnière enregistrée dans Hublify (${n} jour${n > 1 ? "s" : ""}).`,
+                  );
                 }}
-                className="h-9 rounded-card bg-ink px-3 text-xs font-medium text-white"
+                className="h-9 rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground"
               >
                 Enregistrer
               </button>

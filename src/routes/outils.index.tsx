@@ -11,9 +11,12 @@ import {
   Sparkles,
   Wrench,
 } from "lucide-react";
+import { useState } from "react";
 import { useDroit } from "@/auth/auth-context";
 import { AppShell } from "@/components/layout/AppShell";
-import { useSession } from "@/data/session";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { useSession, poserCollection } from "@/data/session";
+import { toastOk } from "@/lib/feedback";
 
 export const Route = createFileRoute("/outils/")({
   head: () => ({
@@ -103,6 +106,9 @@ const ONGLETS = [
 
 function PageOutils() {
   const session = useSession();
+  const [ajoutInventaire, setAjoutInventaire] = useState(false);
+  const [nomInventaire, setNomInventaire] = useState("");
+  const [consommable, setConsommable] = useState(true);
   const peutParametrer = useDroit("mod-biens");
   const peutReserver = useDroit("mod-reservations");
   const voirDocs = useDroit("voir-documents");
@@ -130,7 +136,22 @@ function PageOutils() {
     return true;
   });
   return (
-    <AppShell titre="Outils" sousTitre="Tous les outils" attendDonnees>
+    <AppShell
+      titre="Outils – Inventaire des consommables"
+      sousTitre="Tous les inventaires concernant les consommables utilisés dans vos locations"
+      attendDonnees
+    >
+      {voirBiens ? (
+        <div className="mb-3 flex justify-end">
+          <button
+            type="button"
+            onClick={() => setAjoutInventaire(true)}
+            className="h-9 rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground"
+          >
+            + Ajouter un inventaire
+          </button>
+        </div>
+      ) : null}
       <nav className="mb-4 flex flex-wrap gap-2" aria-label="Outils">
         {onglets.map((onglet) => (
           <Link
@@ -196,6 +217,64 @@ function PageOutils() {
           </article>
         ))}
       </div>
+      <Dialog open={ajoutInventaire} onOpenChange={setAjoutInventaire}>
+        <DialogContent className="max-w-md">
+          <DialogTitle>Ajouter un inventaire</DialogTitle>
+          <label className="mt-3 block text-sm">
+            Nom de l'inventaire
+            <input
+              value={nomInventaire}
+              onChange={(e) => setNomInventaire(e.target.value)}
+              placeholder="ex. Inventaire linge de maison"
+              className="mt-1 h-10 w-full rounded-lg border border-border px-3 text-sm"
+            />
+          </label>
+          <label className="mt-3 flex items-start gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={consommable}
+              onChange={(e) => setConsommable(e.target.checked)}
+              className="mt-1"
+            />
+            Articles consommables (calcul du stock selon les réservations)
+          </label>
+          <div className="mt-4 flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setAjoutInventaire(false)}
+              className="h-9 rounded-lg border border-border px-3 text-sm"
+            >
+              Annuler
+            </button>
+            <button
+              type="button"
+              disabled={!nomInventaire.trim()}
+              onClick={() => {
+                poserCollection("inventaire", (liste) => [
+                  {
+                    id: `inv-${Date.now()}`,
+                    code: "",
+                    designation: nomInventaire.trim(),
+                    etat: "",
+                    qte: 0,
+                    emoji: "",
+                    emplacement: "",
+                    serie: "",
+                    onglet: consommable ? "conso" : "1",
+                  },
+                  ...liste,
+                ]);
+                setNomInventaire("");
+                setAjoutInventaire(false);
+                toastOk("Inventaire ajouté.");
+              }}
+              className="h-9 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground disabled:opacity-50"
+            >
+              Créer
+            </button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </AppShell>
   );
 }
