@@ -68,6 +68,14 @@ function cleMasquage(userId: string) {
   return `hublify.bienvenue.masquee.${userId}`;
 }
 
+export function reafficherCarteBienvenue(userId: string) {
+  try {
+    localStorage.removeItem(cleMasquage(userId));
+  } catch {
+    /* navigation privée */
+  }
+}
+
 function messagesConfigures(
   parcours: { id: string; actif: boolean; types: { id: string; actif: boolean; modele: string }[] }[],
 ) {

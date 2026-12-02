@@ -18,6 +18,7 @@ import {
 import { useEffect, useState } from "react";
 import { useAuth } from "@/auth/auth-context";
 import { AppShell } from "@/components/layout/AppShell";
+import { reafficherCarteBienvenue } from "@/components/staywise/CarteBienvenue";
 import {
   Accordion,
   AccordionContent,
@@ -271,6 +272,13 @@ function PageDebuter() {
   return (
     <AppShell attendDonnees>
       <div className="mx-auto max-w-5xl space-y-4">
+        <Link
+          to="/"
+          onClick={() => reafficherCarteBienvenue(auth?.userId ?? "session")}
+          className="inline-flex text-sm font-bold text-[#1d2fa0]"
+        >
+          Afficher la carte Bienvenue
+        </Link>
         <header>
           <h1 className="text-[clamp(26px,3vw,34px)] font-extrabold leading-tight text-[#151a33]">
             Je débute sur Hublify

@@ -178,10 +178,33 @@ test("la vue générale montre la carte Bienvenue et les onglets Planning et Tar
   await expect(carte).toHaveCount(0);
   await page.reload();
   await expect(page.getByRole("heading", { name: "Bienvenue sur Hüblify" })).toHaveCount(0);
+  await page.goto("/outils/debuter");
+  await page.getByRole("link", { name: "Afficher la carte Bienvenue" }).click();
+  await expect(page.getByRole("heading", { name: "Bienvenue sur Hüblify" })).toBeVisible();
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(page.getByRole("tab", { name: "Planning", selected: true })).toBeVisible();
+  const debordements = await page.locator("[data-barre-outils='planning']").evaluate((barre) => {
+    const host = barre.getBoundingClientRect();
+    return [...barre.querySelectorAll("button, a")].flatMap((el) => {
+      const boite = el.getBoundingClientRect();
+      const nom = (el.textContent ?? "").trim() || el.getAttribute("aria-label") || "contrôle";
+      const fautes: string[] = [];
+      if (boite.right > host.right + 1 || boite.left < host.left - 1) fautes.push(`déborde ${nom}`);
+      if (el.scrollWidth > el.clientWidth + 1) fautes.push(`texte coupé ${nom}`);
+      if (boite.height > 36) fautes.push(`plusieurs lignes ${nom}`);
+      return fautes;
+    });
+  });
+  expect(debordements).toEqual([]);
 
   await expect(page.getByRole("tab", { name: "Planning", selected: true })).toBeVisible();
   await page.getByRole("tab", { name: "Tarifs" }).click();
   await expect(page.getByRole("tab", { name: "Tarifs", selected: true })).toBeVisible();
+  const barreTarifs = page.locator("[data-barre-outils='planning']");
+  await expect(barreTarifs.getByRole("checkbox", { name: "Check-in" })).toHaveCount(0);
+  await expect(barreTarifs.getByRole("button", { name: "Événements locaux" })).toHaveCount(0);
+  await expect(barreTarifs.getByRole("button", { name: "Mois", exact: true })).toBeVisible();
   await expect(page.getByRole("tab", { name: "Réservations" })).toHaveCount(0);
   await expect(
     page.getByPlaceholder("Rechercher par prestataire, voyageur ou appartement…"),
