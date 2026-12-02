@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { useDroit } from "@/auth/auth-context";
 import { AppShell } from "@/components/layout/AppShell";
+import { useSession } from "@/data/session";
 
 export const Route = createFileRoute("/outils/")({
   head: () => ({
@@ -90,7 +91,18 @@ const OUTILS = [
   },
 ];
 
+const ONGLETS = [
+  { titre: "Inventaire", vers: "/inventaire" as const },
+  { titre: "Upsells", vers: "/outils/upsells" as const },
+  { titre: "Livrets", vers: "/outils/livret" as const },
+  { titre: "Visuels", vers: "/outils/visuels" as const },
+  { titre: "Modèles", vers: "/outils/modeles" as const },
+  { titre: "Price Lab", vers: "/outils/price-lab" as const },
+  { titre: "Timeline", vers: "/outils/timeline" as const },
+];
+
 function PageOutils() {
+  const session = useSession();
   const peutParametrer = useDroit("mod-biens");
   const peutReserver = useDroit("mod-reservations");
   const voirDocs = useDroit("voir-documents");
@@ -112,7 +124,53 @@ function PageOutils() {
     return true;
   });
   return (
-    <AppShell titre="Outils" sousTitre="Tous les outils">
+    <AppShell titre="Outils" sousTitre="Tous les outils" attendDonnees>
+      <nav className="mb-4 flex flex-wrap gap-2" aria-label="Outils">
+        {ONGLETS.map((onglet) => (
+          <Link
+            key={onglet.vers}
+            to={onglet.vers}
+            className="inline-flex h-8 items-center rounded-full border border-border bg-card px-3 text-xs text-foreground"
+          >
+            {onglet.titre}
+          </Link>
+        ))}
+      </nav>
+      <section className="mb-4 rounded-lg border border-border bg-card px-4 py-3 shadow-card">
+        <h2 className="text-sm font-medium">Propositions commerciales</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Aucune proposition commerciale pour l'instant.
+        </p>
+      </section>
+      <section className="mb-6 overflow-x-auto rounded-lg border border-border bg-card shadow-card">
+        <h2 className="px-4 pt-3 text-sm font-medium">Inventaire</h2>
+        {session.inventaire.length === 0 ? (
+          <p className="px-4 py-4 text-sm text-muted-foreground">Aucune donnée pour l'instant</p>
+        ) : (
+          <table className="mt-2 w-full min-w-[32rem] text-left text-[0.78rem]">
+            <thead className="text-muted-foreground">
+              <tr>
+                <th className="px-4 py-2 font-medium">Code</th>
+                <th className="px-4 py-2 font-medium">Désignation</th>
+                <th className="px-4 py-2 font-medium">État</th>
+                <th className="px-4 py-2 font-medium">Qté</th>
+                <th className="px-4 py-2 font-medium">Emplacement</th>
+              </tr>
+            </thead>
+            <tbody>
+              {session.inventaire.map((item) => (
+                <tr key={item.id} className="border-t border-border">
+                  <td className="px-4 py-2">{item.code}</td>
+                  <td className="px-4 py-2">{item.designation}</td>
+                  <td className="px-4 py-2">{item.etat}</td>
+                  <td className="px-4 py-2">{item.qte}</td>
+                  <td className="px-4 py-2">{item.emplacement}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </section>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {outils.map((o) => (
           <article key={o.titre} className="rounded-card border border-line bg-white p-4">

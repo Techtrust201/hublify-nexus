@@ -18,32 +18,36 @@ test("la vue générale reprend la maquette et chaque lien répond", async ({ pa
   await page.setViewportSize({ width: 1440, height: 900 });
   await connecter(page);
 
-  await expect(page.getByText("Hublify", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("HÜblify").first()).toBeVisible();
   await expect(page.getByRole("link", { name: "Vue générale" })).toBeVisible();
   await expect(page.getByRole("heading", { name: /Bonjour/ })).toBeVisible();
   await expect(page.getByRole("link", { name: /Paiements en retard/ })).toBeVisible();
   await expect(page.getByRole("button", { name: /Check-in \/ Check-out/ })).toBeVisible();
   await expect(page.getByRole("button", { name: /Interventions/ })).toBeVisible();
-  await expect(page.getByRole("tab", { name: "Missions" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Créer une Mission" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Planning" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Nouvelle mission" })).toBeVisible();
 
   await page.screenshot({
     path: "test-results/vue-generale-1440.png",
-    fullPage: true,
+    fullPage: false,
+  });
+  await page.screenshot({
+    path: "/opt/cursor/artifacts/hublify-apres-desktop.png",
+    fullPage: false,
   });
 
   const liens = [
     ["/reservations", "Réservations"],
-    ["/documents", "Documents"],
+    ["/gestion", "Gestion"],
     ["/patrimoines", "Patrimoine"],
     ["/messagerie", "Messagerie"],
     ["/analyse", "Analyse"],
-    ["/formations/se-former", "Se Former"],
-    ["/formations/utiliser", "Utiliser hublify"],
+    ["/formations/se-former", "Se former"],
+    ["/formations/utiliser", "Masterclass"],
     ["/assistance", "Contact 24/24h"],
     ["/parrainage", "Parrainage"],
-    ["/outils/debuter", "Je débute"],
-    ["/outils", "Je découvre"],
+    ["/outils/debuter", "Prise en main hüblify"],
+    ["/outils", "Outils"],
     ["/team", "Team mate"],
   ] as const;
 
@@ -73,13 +77,16 @@ test("la vue générale reprend la maquette et chaque lien répond", async ({ pa
   await page.keyboard.press("Escape");
 
   await page.getByRole("button", { name: /Check-in \/ Check-out/ }).click();
-  await expect(page.getByRole("button", { name: "CheckIn" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Check-in", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
 
-  await page.getByRole("button", { name: "Créer une Mission" }).click();
+  await page.getByRole("button", { name: "Nouvelle mission" }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.keyboard.press("Escape");
 
-  const mission = page.locator("#planning button").filter({ hasText: /Ménage|Check-in|Prestation/ }).first();
+  const mission = page.locator("#planning .overflow-auto button, #planning [role='grid'] button").filter({ hasText: /Ménage|Prestation/ }).first();
   if (await mission.isVisible().catch(() => false)) {
     await mission.click();
     await expect(page.getByText("En détails")).toBeVisible();
@@ -88,9 +95,23 @@ test("la vue générale reprend la maquette et chaque lien répond", async ({ pa
 
   await page.getByRole("button", { name: "Occupants" }).click();
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.screenshot({ path: "test-results/vue-generale-390.png", fullPage: true });
+  await page.screenshot({ path: "test-results/vue-generale-390.png", fullPage: false });
+  await page.screenshot({
+    path: "/opt/cursor/artifacts/hublify-apres-mobile.png",
+    fullPage: false,
+  });
   const debordement = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
   expect(debordement).toBeLessThanOrEqual(1);
+
+  for (const chemin of ["/", "/gestion", "/planning", "/outils"]) {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto(chemin);
+    await expect(page.getByRole("button", { name: "Ouvrir la navigation" })).toBeVisible();
+    const largeur = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(largeur, chemin).toBeLessThanOrEqual(1);
+  }
 });

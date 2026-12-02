@@ -175,6 +175,21 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
+  --color-urgent: var(--urgent);
+  --color-urgent-foreground: var(--urgent-foreground);
+  --color-alert: var(--alert);
+  --color-brand-rust: var(--brand-rust);
+  --color-crane: var(--crane);
+  --color-crane-shade: var(--crane-shade);
+  --color-mountain-1: var(--mountain-1);
+  --color-mountain-2: var(--mountain-2);
+  --color-tile-blue: var(--tile-blue);
+  --color-tile-pink: var(--tile-pink);
+  --color-tile-green: var(--tile-green);
+  --color-promo: var(--promo);
+  --color-card-warm: var(--card-warm);
+  --color-notify: var(--notify);
+  --shadow-card: 0 1px 2px oklch(20% 0.02 265 / 0.06), 0 4px 14px oklch(20% 0.02 265 / 0.06);
 }
 
 :root {
@@ -316,6 +331,21 @@
   --sidebar-accent-foreground: oklch(0.208 0.042 265.755);
   --sidebar-border: oklch(0.929 0.013 255.508);
   --sidebar-ring: oklch(0.704 0.04 256.788);
+  --urgent: oklch(78% 0.1 25);
+  --urgent-foreground: oklch(35% 0.1 25);
+  --alert: oklch(55% 0.19 27);
+  --brand-rust: oklch(50% 0.16 33);
+  --crane: oklch(86% 0.17 92);
+  --crane-shade: oklch(74% 0.16 80);
+  --mountain-1: oklch(55% 0.17 33);
+  --mountain-2: oklch(47% 0.15 30);
+  --tile-blue: oklch(93% 0.03 255);
+  --tile-pink: oklch(94% 0.03 20);
+  --tile-green: oklch(94% 0.025 165);
+  --promo: oklch(91% 0.04 268);
+  --card-warm: oklch(99.3% 0.004 40);
+  --notify: oklch(65% 0.2 40);
+  --gradient-banner: linear-gradient(180deg, oklch(36% 0.19 266), oklch(40% 0.2 266));
 }
 
 .dark {
@@ -474,4 +504,50 @@
 
 .portail .font-display {
   font-family: var(--font-portail);
+}
+
+/*
+ * Espace gestionnaire repris du prototype Staywise (bundles /assets, sans source map).
+ * Les variables ne s'appliquent qu'ici : la landing et le portail voyageur restent inchangés.
+ */
+.staywise {
+  --background: oklch(96.6% 0.005 85);
+  --foreground: oklch(20% 0.02 265);
+  --card: oklch(100% 0 0);
+  --card-foreground: oklch(20% 0.02 265);
+  --primary: oklch(37% 0.2 266);
+  --primary-foreground: oklch(99% 0 0);
+  --secondary: oklch(95.5% 0.003 265);
+  --secondary-foreground: oklch(25% 0.02 265);
+  --muted: oklch(95.5% 0.003 265);
+  --muted-foreground: oklch(56% 0.015 265);
+  --accent: oklch(95.5% 0.02 265);
+  --accent-foreground: oklch(30% 0.12 266);
+  --border: oklch(91% 0.004 265);
+  --input: oklch(89% 0.004 265);
+  --ring: oklch(55% 0.15 266);
+  --sidebar: oklch(100% 0 0);
+  --sidebar-foreground: oklch(20% 0.02 265);
+  --sidebar-primary: oklch(37% 0.2 266);
+  --sidebar-accent: oklch(95.5% 0.02 265);
+  --sidebar-border: oklch(91% 0.004 265);
+  background-color: var(--background);
+  color: var(--foreground);
+}
+
+.bg-banner {
+  background-image: var(--gradient-banner);
+}
+
+.fill-crane {
+  fill: var(--crane);
+}
+.fill-crane-shade {
+  fill: var(--crane-shade);
+}
+.fill-mountain-1 {
+  fill: var(--mountain-1);
+}
+.fill-mountain-2 {
+  fill: var(--mountain-2);
 }

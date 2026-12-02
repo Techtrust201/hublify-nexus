@@ -57,7 +57,7 @@ async function connecter(page: Page) {
 async function ouvrir(page: Page) {
   await page.goto("/");
   await expect(page).toHaveTitle(/Vue générale/, { timeout: 30_000 });
-  await page.getByRole("button", { name: "Créer une Mission" }).first().click();
+  await page.getByRole("button", { name: "Nouvelle mission" }).first().click();
   const dialogue = page.getByRole("dialog");
   await expect(dialogue.getByRole("heading", { name: "Créer une Mission" })).toBeVisible();
   return dialogue;

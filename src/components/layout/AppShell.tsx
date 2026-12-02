@@ -79,7 +79,7 @@ export function AppShell({
   }, [pathname]);
 
   return (
-    <div className="flex min-h-dvh w-full bg-gest-zone font-sans text-gest-item">
+    <div className="staywise flex min-h-dvh w-full overflow-x-hidden bg-background font-sans text-foreground">
       <a
         href="#contenu-principal"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-toast focus:rounded-card focus:bg-ink focus:px-3 focus:py-2 focus:text-sm focus:text-white"
@@ -88,7 +88,7 @@ export function AppShell({
       </a>
 
       <aside
-        className="sticky top-0 hidden h-dvh w-[255px] shrink-0 flex-col overflow-hidden border-r border-gest-bordure bg-gest-sidebar font-sans lg:flex"
+        className="sticky top-0 hidden h-dvh w-[180px] shrink-0 flex-col overflow-hidden border-r border-sidebar-border bg-sidebar font-sans lg:flex"
         aria-label="Navigation principale"
       >
         <NavChrome pathname={pathname} densite="desktop" />
@@ -98,7 +98,7 @@ export function AppShell({
         <header
           className={cn(
             "sticky top-0 z-sticky px-4 pt-[env(safe-area-inset-top)] lg:px-6",
-            accueil ? "bg-gest-zone" : "border-b border-gest-bordure bg-white/90 backdrop-blur-sm",
+            accueil ? "bg-background" : "border-b border-border bg-card/90 backdrop-blur-sm",
           )}
         >
           <div className="flex min-h-[72px] min-w-0 items-center justify-between gap-2 py-3 sm:gap-4">
@@ -114,11 +114,7 @@ export function AppShell({
               >
                 <Menu className="size-4" />
               </button>
-              {accueil && auth ? (
-                <h1 className="min-w-0 truncate font-sans text-[26px] font-medium leading-none text-gest-titre">
-                  Bonjour {auth.prenom}
-                </h1>
-              ) : titre ? (
+              {accueil ? null : titre ? (
                 <div className="min-w-0">
                   <h1 className="truncate text-lg font-medium leading-tight text-ink-deep">
                     {titre}
@@ -284,7 +280,7 @@ export function AppShell({
             side="left"
             showClose={false}
             id="nav-mobile"
-            className="flex w-[min(255px,100%)] max-w-[255px] flex-col gap-0 border-gest-bordure bg-gest-sidebar p-0 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] font-sans sm:max-w-[255px]"
+            className="flex w-[min(220px,85vw)] max-w-[220px] flex-col gap-0 border-sidebar-border bg-sidebar p-0 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] font-sans sm:max-w-[220px]"
           >
             <div className="flex items-center justify-between border-b border-surface-soft px-3 py-2">
               <SheetTitle className="text-sm font-medium text-ink">Menu</SheetTitle>
