@@ -72,8 +72,12 @@ test("la vue générale reprend la maquette et chaque lien répond", async ({ pa
   }).toPass({ timeout: 15_000 });
   await page.keyboard.press("Escape");
 
-  await page.getByRole("button", { name: "Compte gestionnaire" }).click();
-  await expect(page.getByRole("menuitem", { name: "Se déconnecter" })).toBeVisible();
+  await expect(async () => {
+    await page.getByRole("button", { name: "Compte gestionnaire" }).click();
+    await expect(page.getByRole("menuitem", { name: "Se déconnecter" })).toBeVisible({
+      timeout: 2_000,
+    });
+  }).toPass({ timeout: 15_000 });
   await page.keyboard.press("Escape");
 
   await page.getByRole("button", { name: /Check-in \/ Check-out/ }).click();
@@ -140,4 +144,69 @@ test("chaque page du back-office n'a qu'un seul titre", async ({ page }) => {
     await page.goto(chemin);
     await expect(page.locator("#contenu-principal h1"), chemin).toHaveCount(1, { timeout: 20_000 });
   }
+});
+
+test("la vue générale montre la carte Bienvenue et les onglets Planning et Tarifs", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await connecter(page);
+  await page.goto("/");
+  await page.evaluate(() => {
+    for (const cle of Object.keys(localStorage)) {
+      if (cle.startsWith("hublify.bienvenue.masquee.")) localStorage.removeItem(cle);
+    }
+  });
+  await page.reload();
+  await expect(page).toHaveTitle(/Vue générale/, { timeout: 20_000 });
+
+  const carte = page.getByRole("region", { name: "Bienvenue sur Hüblify" });
+  await expect(carte.getByRole("heading", { name: "Bienvenue sur Hüblify" })).toBeVisible();
+  await expect(carte.getByText(/\/6 terminées/)).toBeVisible();
+  for (const titre of [
+    "Ajouter votre premier logement",
+    "Définir la période de location",
+    "Connecter vos canaux de réservation",
+    "Configurer vos messages automatiques",
+    "Inviter un team mate",
+    "Créer votre première réservation",
+  ]) {
+    await expect(carte.getByText(titre)).toBeVisible();
+  }
+
+  await carte.getByRole("button", { name: "Masquer" }).click();
+  await expect(carte).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Bienvenue sur Hüblify" })).toHaveCount(0);
+  await page.goto("/outils/debuter");
+  await page.getByRole("link", { name: "Afficher la carte Bienvenue" }).click();
+  await expect(page.getByRole("heading", { name: "Bienvenue sur Hüblify" })).toBeVisible();
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(page.getByRole("tab", { name: "Planning", selected: true })).toBeVisible();
+  const debordements = await page.locator("[data-barre-outils='planning']").evaluate((barre) => {
+    const host = barre.getBoundingClientRect();
+    return [...barre.querySelectorAll("button, a")].flatMap((el) => {
+      const boite = el.getBoundingClientRect();
+      const nom = (el.textContent ?? "").trim() || el.getAttribute("aria-label") || "contrôle";
+      const fautes: string[] = [];
+      if (boite.right > host.right + 1 || boite.left < host.left - 1) fautes.push(`déborde ${nom}`);
+      if (el.scrollWidth > el.clientWidth + 1) fautes.push(`texte coupé ${nom}`);
+      if (boite.height > 36) fautes.push(`plusieurs lignes ${nom}`);
+      return fautes;
+    });
+  });
+  expect(debordements).toEqual([]);
+
+  await expect(page.getByRole("tab", { name: "Planning", selected: true })).toBeVisible();
+  await page.getByRole("tab", { name: "Tarifs" }).click();
+  await expect(page.getByRole("tab", { name: "Tarifs", selected: true })).toBeVisible();
+  const barreTarifs = page.locator("[data-barre-outils='planning']");
+  await expect(barreTarifs.getByRole("checkbox", { name: "Check-in" })).toHaveCount(0);
+  await expect(barreTarifs.getByRole("button", { name: "Événements locaux" })).toHaveCount(0);
+  await expect(barreTarifs.getByRole("button", { name: "Mois", exact: true })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Réservations" })).toHaveCount(0);
+  await expect(
+    page.getByPlaceholder("Rechercher par prestataire, voyageur ou appartement…"),
+  ).toBeVisible();
 });

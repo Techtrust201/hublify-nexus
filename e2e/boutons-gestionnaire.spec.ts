@@ -142,7 +142,7 @@ test("prestataires : Toutes les catégories réaffiche tout le monde", async ({ 
 test("vue générale : la carte Interventions filtre le planning", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: /Interventions/ }).click();
-  await expect(page.getByRole("checkbox", { name: "Taches", exact: true })).toHaveAttribute(
+  await expect(page.getByRole("checkbox", { name: "Tâches", exact: true })).toHaveAttribute(
     "aria-checked",
     "true",
   );
