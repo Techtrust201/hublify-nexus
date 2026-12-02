@@ -122,6 +122,14 @@ describe("vue tableau des réservations", () => {
     expect(filtrerReservations(LISTE, { ...base, mois: "2026-04" }).map((r) => r.id)).toEqual([
       "b",
     ]);
+    expect(
+      filtrerReservations(LISTE, { ...base, annee: "2026" })
+        .map((r) => r.id)
+        .sort(),
+    ).toEqual(["a", "b", "c"]);
+    expect(
+      filtrerReservations(LISTE, { ...base, statuts: ["Annulé", "En attente"] }).map((r) => r.id),
+    ).toEqual(["c", "d"]);
     expect(comptesReservations(LISTE, AUJ)).toMatchObject({
       en_cours: 1,
       a_venir: 1,

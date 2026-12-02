@@ -1,6 +1,6 @@
 import { useDroit } from "@/auth/auth-context";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ChevronRight, Plus } from "lucide-react";
+import { Search } from "lucide-react";
 import { useState } from "react";
 import { CreateEventDialog, QuittanceDialog } from "@/components/dashboard/DashboardDialogs";
 import { AppShell } from "@/components/layout/AppShell";
@@ -62,58 +62,59 @@ function PageReservations() {
   const [loyerQuittance, setLoyerQuittance] = useState<LoyerMo1 | null>(null);
   const [creerEvent, setCreerEvent] = useState(false);
   const [resaId, setResaId] = useState<string | null>(resa ?? null);
+  const [recherche, setRecherche] = useState("");
 
   if (vue === "liste") {
     return (
       <AppShell attendDonnees>
-        <nav
-          aria-label="Fil d'Ariane"
-          className="mb-3 flex items-center gap-1 text-xs text-ink-muted"
-        >
-          <Link to="/" className="hover:text-ink">
-            Tableau de bord
-          </Link>
-          <ChevronRight className="size-3" aria-hidden />
-          <span className="text-ink-body">Réservations</span>
-        </nav>
         <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
           <div>
             <h1 className="text-[clamp(26px,3vw,34px)] font-extrabold leading-tight text-[#151a33]">
               Réservations
             </h1>
-            <p className="mt-1 text-sm text-ink-muted">
-              Gérer toutes vos réservations en un endroit
+            <p className="mt-1 text-sm text-[#646a8a]">
+              Toutes les réservations de vos logements, classées par catégorie
             </p>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => setVue("planning")}
-              className="inline-flex h-11 items-center rounded-card border border-line px-4 text-sm font-medium text-ink-body md:h-10"
+              className="inline-flex h-10 items-center whitespace-nowrap rounded-[10px] border border-[#e3e6ef] px-3 text-sm text-[#151a33]"
             >
               Planning
             </button>
             <Link
               to="/precheckin"
-              className="inline-flex h-11 items-center rounded-card border border-line px-4 text-sm font-medium text-ink-body md:h-10"
+              className="inline-flex h-10 items-center whitespace-nowrap rounded-[10px] border border-[#e3e6ef] px-3 text-sm text-[#151a33]"
             >
               Pré-checkin
             </Link>
+            <label className="flex h-10 min-w-[240px] items-center gap-2 rounded-[10px] border border-[#e3e6ef] bg-white px-3">
+              <Search className="size-4 shrink-0 text-[#646a8a]" />
+              <input
+                value={recherche}
+                onChange={(e) => setRecherche(e.target.value)}
+                placeholder="Appartement, locataire ou prestataire"
+                aria-label="Appartement, locataire ou prestataire"
+                className="h-full w-full bg-transparent text-sm text-[#151a33] outline-none placeholder:text-[#646a8a]"
+              />
+            </label>
             {peutReserver && (
               <Link
                 to="/reservations/nouveau"
-                className="inline-flex h-11 items-center gap-2 rounded-[14px] bg-ink px-4 text-sm font-medium text-white md:h-10"
+                className="inline-flex h-10 items-center whitespace-nowrap rounded-[10px] bg-[#1d2fa0] px-4 text-sm font-bold text-white hover:bg-[#2c45d1]"
               >
-                <Plus className="size-3.5" />
-                <span className="sm:hidden">Créer</span>
-                <span className="hidden sm:inline">Créer une réservation</span>
+                + Ajouter une réservation
               </Link>
             )}
           </div>
         </div>
-        <div className="overflow-hidden rounded-card border border-line bg-white">
+        <div className="overflow-hidden rounded-2xl border border-[#e3e6ef] bg-white">
           <TableauReservations
             {...(resa ? { focusId: resa } : {})}
+            recherche={recherche}
+            onRecherche={setRecherche}
             onSelectReservation={setResaId}
           />
         </div>

@@ -29,7 +29,11 @@ test("la vue par défaut de /reservations est le tableau de la maquette", async 
   await page.goto("/reservations");
   await expect(page).toHaveURL(/\/reservations\/?$/);
   await expect(page.getByRole("heading", { name: "Réservations" })).toBeVisible();
-  await expect(page.getByText("Gérer toutes vos réservations en un endroit")).toBeVisible();
+  await expect(page.getByText("Toutes les réservations de vos logements, classées par catégorie")).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Fil d'Ariane" })).toHaveCount(0);
+  await expect(page.getByPlaceholder("Appartement, locataire ou prestataire")).toBeVisible();
+  await expect(page.getByRole("link", { name: "+ Ajouter une réservation" })).toBeVisible();
+  await expect(page.getByText(/Réservations présentes en /)).toBeVisible();
 
   const tableau = page.getByRole("table");
   await expect(tableau).toBeVisible();
@@ -37,18 +41,17 @@ test("la vue par défaut de /reservations est le tableau de la maquette", async 
     await expect(tableau.getByRole("columnheader", { name: colonne })).toBeVisible();
   }
 
+  await expect(page.getByRole("button", { name: "Toutes" })).toBeVisible();
   await expect(page.getByRole("button", { name: "En cours" })).toBeVisible();
   await expect(page.getByRole("button", { name: "À venir" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Départs" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Passés" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Tout", exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Confirmé" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "En attente" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Annulé" })).toBeVisible();
+  await expect(page.getByRole("group", { name: "Statuts affichés" }).getByRole("button", { name: "Confirmé" })).toHaveAttribute("aria-pressed", "true");
 
   await expect(page.getByText(/Affichage de \d+ réservation/)).toBeVisible();
-  await expect(page.getByRole("button", { name: "Précédent" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Précédent", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Suivant", exact: true })).toBeVisible();
+  await page.getByRole("combobox", { name: "Mois", exact: true }).selectOption("tous");
 
   await expect(tableau.getByRole("row").nth(1)).toBeVisible();
 });

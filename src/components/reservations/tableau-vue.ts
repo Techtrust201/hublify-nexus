@@ -26,8 +26,12 @@ export type ReservationTableau = {
 export type CriteresTableau = {
   recherche: string;
   statut: FiltreStatutTableau;
+  /** Si présent, remplace le filtre exclusif `statut` : seules ces valeurs restent. */
+  statuts?: readonly StatutReservationMo1[];
   periode: FiltrePeriode;
   mois: string;
+  /** Restreint à l'année quand `mois` vaut « tous ». */
+  annee?: string;
   aujourdHui: string;
   nomBien: (bienId: string) => string;
 };
@@ -66,8 +70,12 @@ export function filtrerReservations<T extends ReservationTableau>(
       const nom = criteres.nomBien(r.bienId).toLowerCase();
       if (!r.occupant.toLowerCase().includes(q) && !nom.includes(q)) return false;
     }
-    if (criteres.statut === "tout" && r.statut === "Annulé") return false;
-    if (criteres.statut !== "tout" && r.statut !== criteres.statut) return false;
+    if (criteres.statuts) {
+      if (!criteres.statuts.includes(r.statut)) return false;
+    } else {
+      if (criteres.statut === "tout" && r.statut === "Annulé") return false;
+      if (criteres.statut !== "tout" && r.statut !== criteres.statut) return false;
+    }
     const auj = criteres.aujourdHui;
     if (criteres.periode === "en_cours" && !(r.arrivee <= auj && r.depart > auj)) return false;
     if (criteres.periode === "a_venir" && !(r.arrivee > auj)) return false;
@@ -76,6 +84,9 @@ export function filtrerReservations<T extends ReservationTableau>(
     if (criteres.mois !== "tous") {
       const fin = finDeMois(criteres.mois);
       if (r.depart < `${criteres.mois}-01` || r.arrivee > fin) return false;
+    } else if (criteres.annee) {
+      if (r.depart < `${criteres.annee}-01-01` || r.arrivee > `${criteres.annee}-12-31`)
+        return false;
     }
     return true;
   });
