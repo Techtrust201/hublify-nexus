@@ -18,7 +18,7 @@ test("les panneaux Staywise ouvrent les textes du prototype", async ({ page }) =
   await page.goto("/");
   await expect(page).toHaveTitle(/Vue générale/, { timeout: 20_000 });
 
-  await page.getByRole("button", { name: "Définir période location" }).click();
+  await page.getByRole("button", { name: "Définir période de location" }).click();
   const periode = page.getByRole("dialog");
   await expect(periode.getByRole("heading", { name: "Définir période de location" })).toBeVisible();
   await expect(periode.getByText("Choisissez les périodes pour chaque type de location.")).toBeVisible();
@@ -61,8 +61,8 @@ test("le planning reprend les filtres Staywise, y compris en 390 px", async ({ p
       "aria-checked",
       "true",
     );
-    await page.getByRole("checkbox", { name: "Taches", exact: true }).click();
-    await expect(page.getByRole("checkbox", { name: "Taches", exact: true })).toHaveAttribute(
+    await page.getByRole("checkbox", { name: "Tâches", exact: true }).click();
+    await expect(page.getByRole("checkbox", { name: "Tâches", exact: true })).toHaveAttribute(
       "aria-checked",
       "false",
     );

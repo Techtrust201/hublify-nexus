@@ -29,6 +29,7 @@ import {
   validerLoyer,
 } from "@/data/session";
 import type { LoyerMo1, MissionMo1, OngletPlanning } from "@/data/planning-mo1";
+import { CarteBienvenue } from "@/components/staywise/CarteBienvenue";
 import { toastErreur, toastOk } from "@/lib/feedback";
 import { telechargerQuittanceLoyer } from "@/lib/exports-docs";
 import { paiementViaPlateforme } from "@/data/v1-metier";
@@ -80,6 +81,7 @@ function VueGenerale() {
   const [resaId, setResaId] = useState<string | null>(null);
   const [mission, setMission] = useState<MissionMo1 | null>(null);
   const [filtres, setFiltres] = useState<Set<FiltreMaquette>>(() => filtresStaywise());
+  const [clePeriode, setClePeriode] = useState(0);
 
   const filtrerPlanning = (id: FiltreMaquette) => {
     setFiltres(new Set([id]));
@@ -88,7 +90,6 @@ function VueGenerale() {
 
   const allerOnglet = (v: OngletPlanning) => {
     if (v === "reservations") navigate({ to: "/reservations" });
-    else if (v === "tarifs") navigate({ to: "/tarifs" });
     else setOnglet(v);
   };
 
@@ -101,6 +102,12 @@ function VueGenerale() {
           onInterventions={() => filtrerPlanning("taches")}
         />
       </div>
+      <CarteBienvenue
+        onDefinirPeriode={() => {
+          setClePeriode((n) => n + 1);
+          document.getElementById("planning")?.scrollIntoView({ behavior: "smooth", block: "start" });
+        }}
+      />
       {compteVide && (
         <p className="relative z-20 mt-4 rounded-card border border-line bg-white px-4 py-3 text-sm text-ink-muted">
           Cet espace ne contient encore aucun logement, séjour ou loyer. Les indicateurs resteront à
@@ -115,6 +122,7 @@ function VueGenerale() {
             libelleMissions="Planning"
             filtres={filtres}
             onFiltres={setFiltres}
+            clePeriode={clePeriode}
             onglet={onglet}
             onOnglet={allerOnglet}
             onReservation={(id) => {

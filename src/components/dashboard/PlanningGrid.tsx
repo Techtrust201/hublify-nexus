@@ -2,7 +2,7 @@
 
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight, Plus, SlidersHorizontal, Tag } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useAuth, useDroit } from "@/auth/auth-context";
 import {
   BandMissionsJour,
@@ -99,6 +99,7 @@ export function PlanningGrid({
   selectedMissionId = null,
   maquetteAccueil = false,
   pleinEcran = false,
+  clePeriode = 0,
   libelleMissions = "Missions",
   filtres = EMPTY_FILTRES,
   onFiltres,
@@ -114,6 +115,8 @@ export function PlanningGrid({
   maquetteAccueil?: boolean;
   /** Route /planning : masque le lien vers elle-même. */
   pleinEcran?: boolean;
+  /** Incrémenté par la carte Bienvenue pour ouvrir « Définir période ». */
+  clePeriode?: number;
   /** Libellé Staywise du premier onglet. La page Missions garde « Missions ». */
   libelleMissions?: string;
   filtres?: ReadonlySet<FiltreMaquette>;
@@ -203,6 +206,18 @@ export function PlanningGrid({
   const [finPeriode, setFinPeriode] = useState("");
   const [typeLocation, setTypeLocation] = useState<"bail" | "saisonnier">("bail");
   const [periodesScolaires, setPeriodesScolaires] = useState(false);
+  const [evenementsLocaux, setEvenementsLocaux] = useState(true);
+  const [vacancesScolaires, setVacancesScolaires] = useState(false);
+  const [joursFeries, setJoursFeries] = useState(false);
+
+  useEffect(() => {
+    if (!clePeriode) return;
+    const bien = biens[0];
+    if (!bien) return;
+    const jour = isoJour(ancre);
+    setPeriode({ bienId: bien.id, debut: jour });
+    setFinPeriode(jour);
+  }, [clePeriode]);
 
   const nbJours = vue === "3jours" ? 3 : vue === "5jours" ? 5 : 0;
   const jours = useMemo(
@@ -218,14 +233,30 @@ export function PlanningGrid({
 
   const biensFiltres = useMemo(() => {
     const q = rechercheCal.trim().toLowerCase();
+    const idsLies = new Set<string>();
+    if (q && maquetteAccueil) {
+      for (const r of session.reservationsDossier) {
+        if (r.occupant.toLowerCase().includes(q)) idsLies.add(r.bienId);
+      }
+      for (const m of missions) {
+        if (
+          m.assigne.toLowerCase().includes(q) || m.titre.toLowerCase().includes(q)
+        ) {
+          idsLies.add(m.bienId);
+        }
+      }
+    }
     const trouves = !q
       ? biens
       : biens.filter(
-          (b) => b.nom.toLowerCase().includes(q) || (b.typologie ?? "").toLowerCase().includes(q),
+          (b) =>
+            b.nom.toLowerCase().includes(q) ||
+            (b.typologie ?? "").toLowerCase().includes(q) ||
+            idsLies.has(b.id),
         );
     if (!triAZ) return trouves;
     return [...trouves].sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
-  }, [biens, rechercheCal, triAZ]);
+  }, [biens, rechercheCal, triAZ, maquetteAccueil, missions, session.reservationsDossier]);
 
   const missionsFiltrees = useMemo(() => {
     if (affichage === "ouverture") return [] as MissionMo1[];
@@ -340,31 +371,23 @@ export function PlanningGrid({
   return (
     <>
       {maquetteAccueil ? (
-        <div className="space-y-3">
-          <BandeauPlanning
-            apparence="pilules"
-            actif={onglet}
-            onChoisir={onOnglet}
-            libelleMissions={libelleMissions}
-          />
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-            <div className="min-w-0 flex-1">
-              <ChampRechercheCalendrier
-                valeur={rechercheCal}
-                onChange={setRechercheCal}
-                placeholder="Rechercher par prestataire ou appartement..."
-              />
-            </div>
-            {peutMissions ? (
-              <button
-                type="button"
-                onClick={() => setNouvelleAction(true)}
-                className="inline-flex h-11 shrink-0 items-center justify-center rounded-[10px] bg-[#1d2fa0] px-4 text-[15px] font-bold text-white hover:bg-[#2c45d1]"
-              >
-                + Nouvelle action
-              </button>
-            ) : null}
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+          <div className="min-w-0 flex-1">
+            <ChampRechercheCalendrier
+              valeur={rechercheCal}
+              onChange={setRechercheCal}
+              placeholder="Rechercher par prestataire, voyageur ou appartement…"
+            />
           </div>
+          {peutMissions ? (
+            <button
+              type="button"
+              onClick={() => setNouvelleAction(true)}
+              className="inline-flex h-11 shrink-0 items-center justify-center rounded-[10px] bg-[#1d2fa0] px-4 text-[15px] font-bold text-white hover:bg-[#2c45d1]"
+            >
+              + Nouvelle action
+            </button>
+          ) : null}
         </div>
       ) : null}
       <div
@@ -425,7 +448,62 @@ export function PlanningGrid({
         )}
 
         {maquetteAccueil ? (
-          <div className="flex flex-wrap items-center gap-2 border-b border-surface-soft px-3 py-2">
+          <>
+            <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[#e3e6ef] px-3 pt-2">
+              <div role="tablist" aria-label="Planning" className="flex items-end gap-5">
+                {(
+                  [
+                    ["missions", libelleMissions],
+                    ["tarifs", "Tarifs"],
+                  ] as const
+                ).map(([id, label]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    role="tab"
+                    aria-selected={onglet === id}
+                    onClick={() => onOnglet(id)}
+                    className={
+                      onglet === id
+                        ? "border-b-2 border-[#1d2fa0] pb-2 text-sm font-bold text-[#1d2fa0]"
+                        : "border-b-2 border-transparent pb-2 text-sm font-medium text-[#646a8a]"
+                    }
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <div className="flex flex-wrap items-center gap-2 pb-2">
+                <Link
+                  to="/outils/vue-annuelle"
+                  className="inline-flex h-8 items-center rounded-[10px] border border-[#e3e6ef] bg-white px-3 text-xs font-semibold text-[#151a33]"
+                >
+                  Bloquer / débloquer
+                </Link>
+                <button
+                  type="button"
+                  disabled={biens.length === 0}
+                  onClick={() => {
+                    const bien = biens[0];
+                    if (!bien) return;
+                    setPeriode({ bienId: bien.id, debut: AUJOURD_HUI_MO1 });
+                    setFinPeriode(AUJOURD_HUI_MO1);
+                  }}
+                  className="inline-flex h-8 items-center rounded-[10px] bg-[#1d2fa0] px-3 text-xs font-bold text-white hover:bg-[#2c45d1] disabled:opacity-50"
+                >
+                  Définir période de location
+                </button>
+                {!pleinEcran ? (
+                  <Link
+                    to="/planning"
+                    className="inline-flex h-8 items-center text-xs font-bold text-[#1d2fa0]"
+                  >
+                    Calendrier plein écran →
+                  </Link>
+                ) : null}
+              </div>
+            </div>
+          <div className="flex flex-nowrap items-center gap-2 overflow-x-auto border-b border-surface-soft px-3 py-2">
             <button
               type="button"
               aria-label="Précédent"
@@ -489,11 +567,11 @@ export function PlanningGrid({
                 onChange={(e) => setCanal(e.target.value as typeof canal)}
                 className="bg-transparent text-xs outline-none"
               >
-                <option value="tous">{pleinEcran ? "Tous les canaux" : "Tous"}</option>
-                <option value="airbnb">Airbnb</option>
-                <option value="booking">Booking</option>
-                <option value="expedia">Expedia</option>
-                <option value="direct">Site direct</option>
+                <option value="tous">Canal · Tous</option>
+                <option value="airbnb">Canal · Airbnb</option>
+                <option value="booking">Canal · Booking</option>
+                <option value="expedia">Canal · Expedia</option>
+                <option value="direct">Canal · Site direct</option>
               </select>
             </label>
             {filtres.has("taches") && (
@@ -505,7 +583,7 @@ export function PlanningGrid({
               [
                 ["checkin", "Check-in"],
                 ["checkout", "Check-out"],
-                ["taches", "Taches"],
+                ["taches", "Tâches"],
               ] as const
             ).map(([id, label]) => (
               <button
@@ -517,26 +595,34 @@ export function PlanningGrid({
                 className={cn(
                   "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs",
                   filtres.has(id)
-                    ? "border-ink bg-surface-soft text-ink"
+                    ? "border-[#1d2fa0] bg-[#1d2fa0] font-bold text-white"
                     : "border-line bg-white text-ink-body",
                 )}
               >
                 {label}
               </button>
             ))}
-            <button
-              type="button"
-              disabled={biens.length === 0}
-              onClick={() => {
-                const bien = biens[0];
-                if (!bien) return;
-                setPeriode({ bienId: bien.id, debut: AUJOURD_HUI_MO1 });
-                setFinPeriode(AUJOURD_HUI_MO1);
-              }}
-              className="inline-flex h-8 items-center rounded-lg bg-primary px-3 text-xs font-medium text-primary-foreground disabled:opacity-50"
-            >
-              Définir période location
-            </button>
+            {(
+              [
+                ["locaux", "Événements locaux", evenementsLocaux, setEvenementsLocaux],
+                ["vacances", "Vacances scolaires", vacancesScolaires, setVacancesScolaires],
+                ["feries", "Jours fériés", joursFeries, setJoursFeries],
+              ] as const
+            ).map(([id, label, actif, basculer]) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={actif}
+                onClick={() => basculer((v) => !v)}
+                className={
+                  actif
+                    ? "inline-flex h-8 items-center rounded-full bg-[#eff1f7] px-3 text-xs font-semibold text-[#1d2fa0]"
+                    : "inline-flex h-8 items-center rounded-full border border-[#e3e6ef] bg-white px-3 text-xs text-[#646a8a]"
+                }
+              >
+                {label}
+              </button>
+            ))}
             <button
               type="button"
               onClick={() => setAncre(new Date())}
@@ -544,14 +630,6 @@ export function PlanningGrid({
             >
               Aujourd'hui
             </button>
-            {!pleinEcran ? (
-              <Link
-                to="/planning"
-                className="ml-auto flex items-center gap-1.5 text-[0.72rem] text-primary hover:underline"
-              >
-                Calendrier Plein écran
-              </Link>
-            ) : null}
             <button
               type="button"
               aria-pressed={affichage === "ouverture"}
@@ -582,6 +660,7 @@ export function PlanningGrid({
               ))}
             </div>
           </div>
+          </>
         ) : (
           <div className="flex flex-wrap items-center gap-3 border-b border-surface-soft bg-surface/50 px-4 py-2">
             <div className="flex items-center gap-1">
@@ -744,7 +823,7 @@ export function PlanningGrid({
               ensembles={ensembles}
               regles={regles}
               sejours={sejoursCal}
-              evenements={session.evenements}
+              evenements={evenementsLocaux ? session.evenements : []}
               edition={peutFinances}
               onCreerRegle={(bienId, date) => {
                 if (!peutFinances) return;
@@ -778,7 +857,7 @@ export function PlanningGrid({
         ) : (
           <JoursMissions
             jours={jours}
-            evenements={session.evenements}
+            evenements={evenementsLocaux ? session.evenements : []}
             biens={biensFiltres}
             missions={missionsFiltrees}
             sejours={sejoursAffiches}
