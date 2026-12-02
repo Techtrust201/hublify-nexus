@@ -90,7 +90,7 @@ function lignesCategorie(
       .map((doc) => ({ id: doc.id, titre: doc.titre }));
   }
   return documents
-    .filter((doc) => doc.vue === vue)
+    .filter((doc) => doc.vue === vue && !(vue === "residents" && doc.occupant === "prestataires"))
     .map((doc) => ({ id: doc.id, titre: doc.titre }));
 }
 

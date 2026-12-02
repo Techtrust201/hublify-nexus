@@ -451,11 +451,13 @@ export function PlanningGrid({
               }
               className="h-8 rounded-full border border-line bg-white px-3 text-xs text-ink"
             >
-              {[2025, 2026, 2027].map((annee) => (
-                <option key={annee} value={annee}>
-                  {annee}
-                </option>
-              ))}
+              {[...new Set([2025, 2026, 2027, ancre.getFullYear()])]
+                .sort((a, b) => a - b)
+                .map((annee) => (
+                  <option key={annee} value={annee}>
+                    {annee}
+                  </option>
+                ))}
             </select>
             <button
               type="button"
@@ -468,7 +470,8 @@ export function PlanningGrid({
             <span className="ml-1 text-xs text-ink-muted">Filtrer :</span>
             <button
               type="button"
-              onClick={() => setTriAZ(true)}
+              aria-pressed={triAZ}
+              onClick={() => setTriAZ((v) => !v)}
               className="inline-flex h-8 items-center rounded-full border border-line bg-white px-3 text-xs text-ink"
             >
               A–Z
