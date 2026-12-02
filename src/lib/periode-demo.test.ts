@@ -26,6 +26,9 @@ describe("période de démonstration", () => {
     expect(evenementCouvreJour(festival, "2026-04-28")).toBe(true);
     expect(evenementCouvreJour(festival, "2026-12-02")).toBe(false);
     expect(evenementCouvreJour("3 mai 2026", "2026-05-03")).toBe(true);
+    expect(evenementCouvreJour("2026-04-27 – 2026-05-02", "2026-04-28")).toBe(true);
+    expect(evenementCouvreJour("2026-04-27", "2026-04-27")).toBe(true);
+    expect(evenementCouvreJour("2026-04-27 – 2026-05-02", "2026-12-02")).toBe(false);
     const saisi = datesEvenementPourAffichage("ev-utilisateur", "12 juin 2027", maintenant);
     expect(saisi).toBe("12 juin 2027");
   });

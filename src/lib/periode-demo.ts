@@ -56,6 +56,18 @@ function isoLocal(date: Date) {
   return `${date.getFullYear()}-${m}-${j}`;
 }
 
+/** Champ `<input type="date">` : `2026-04-27`, sans décalage UTC. */
+function lireDateIso(texte: string) {
+  const lu = /^(\d{4})-(\d{2})-(\d{2})$/.exec(texte.trim());
+  if (!lu) return null;
+  const an = Number(lu[1]);
+  const mois = Number(lu[2]) - 1;
+  const jour = Number(lu[3]);
+  const date = new Date(an, mois, jour);
+  if (date.getFullYear() !== an || date.getMonth() !== mois || date.getDate() !== jour) return null;
+  return date;
+}
+
 /** « 27 avril 2026 » ou « 3 mai », l'année pouvant venir de l'autre borne. */
 function lireDateFr(texte: string, annee?: number) {
   const morceau = texte
@@ -72,13 +84,17 @@ function lireDateFr(texte: string, annee?: number) {
   return new Date(an, mois, Number(lu[1]));
 }
 
+function lireBorne(texte: string, annee?: number) {
+  return lireDateIso(texte) ?? lireDateFr(texte, annee);
+}
+
 /** Plage écrite dans `evenements.dates`. Aucun décalage vers aujourd'hui. */
 export function intervalleDepuisLibelle(dates: string) {
   const texte = dates.trim();
   const borne = texte.split(/\s+[–—-]\s+|\s+au\s+/i);
   if (borne.length === 2 && borne[0] && borne[1]) {
-    const fin = lireDateFr(borne[1]);
-    const debut = lireDateFr(borne[0], fin?.getFullYear());
+    const fin = lireBorne(borne[1]);
+    const debut = lireBorne(borne[0], fin?.getFullYear());
     if (debut && fin) return { debut: isoLocal(debut), fin: isoLocal(fin) };
   }
   const joursMemeMois = /^(\d{1,2})\s*-\s*(\d{1,2})\s+([a-zàâéèêëîïôùûüç]+)\s+(\d{4})$/i.exec(
@@ -89,7 +105,7 @@ export function intervalleDepuisLibelle(dates: string) {
     const fin = lireDateFr(`${joursMemeMois[2]} ${joursMemeMois[3]} ${joursMemeMois[4]}`);
     if (debut && fin) return { debut: isoLocal(debut), fin: isoLocal(fin) };
   }
-  const unique = lireDateFr(texte);
+  const unique = lireBorne(texte);
   if (!unique) return null;
   const iso = isoLocal(unique);
   return { debut: iso, fin: iso };
