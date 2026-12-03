@@ -94,9 +94,9 @@ test("documents : chaque dossier du hub ouvre sa vue", async ({ page }) => {
 
 test("lieux : logements et immeubles sont visibles ensemble", async ({ page }) => {
   await page.goto("/patrimoines");
-  await expect(page.getByRole("heading", { name: "Lieux" }).first()).toBeVisible();
-  await expect(page.getByText("Lieux et logements")).toBeVisible();
-  await expect(page.getByText("Immeubles").first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Patrimoine", level: 1 })).toBeVisible();
+  await expect(page.getByRole("list", { name: "Liste des logements" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Immeubles" })).toBeVisible();
   await page.getByRole("button", { name: "Filtres" }).click();
   await page.getByLabel("Statut").selectOption("libre");
   await expect(page.getByLabel("Statut")).toHaveValue("libre");
@@ -160,5 +160,5 @@ test("pré-check-in, timeline, modèles et upsells répondent au clic", async ({
   await page.goto("/outils/debuter");
   await expect(page.getByRole("heading", { name: /Je débute/ })).toBeVisible();
   await page.getByText("Comment ajouter mon premier logement ?").click();
-  await expect(page.getByText("Ajouter un lieu ou logement")).toBeVisible();
+  await expect(page.getByText("Ouvrez Patrimoine, puis « + Ajouter un logement »")).toBeVisible();
 });

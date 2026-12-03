@@ -209,7 +209,7 @@ test("patrimoine : import CSV d'annonce puis rechargement", async ({ page }) => 
   await page.setViewportSize({ width: 1440, height: 900 });
   await connecter(page, "amelie.dubois@hublify.app");
   await page.goto("/patrimoines");
-  await expect(page.getByRole("heading", { name: "Lieux" }).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Patrimoine", level: 1 })).toBeVisible();
   const csv = `Nom;Type;Occupation;Adresse;Note\n${LIEU};Studio;Meublé;1 rue du Test, Lyon;4.2\n`;
   await page.locator('input[type="file"][accept*="csv"]').setInputFiles({
     name: "annonces.csv",
@@ -219,7 +219,7 @@ test("patrimoine : import CSV d'annonce puis rechargement", async ({ page }) => 
   await expect(page.getByText(/annonce importée/i).first()).toBeVisible();
   await laisserEnregistrer(page);
   await page.reload();
-  await expect(page.locator("p:visible, button:visible", { hasText: LIEU }).first()).toBeVisible({
+  await expect(page.locator("h2:visible", { hasText: LIEU }).first()).toBeVisible({
     timeout: 20_000,
   });
 });

@@ -80,9 +80,9 @@ test("voir les documents d'un lieu filtre sans ouvrir le dialogue", async ({ pag
     }
   });
   await page.goto("/patrimoines");
-  await expect(page.getByRole("heading", { name: "Lieux" }).first()).toBeVisible();
-  const ligne = page.getByRole("row", { name: /Appartement Colette/ });
-  await ligne.getByRole("button", { name: "Voir docs" }).click();
+  await expect(page.getByRole("heading", { name: "Patrimoine", level: 1 })).toBeVisible();
+  const carte = page.getByRole("article", { name: "Appartement Colette" });
+  await carte.getByRole("button", { name: "Voir docs" }).click();
   await expect(page).toHaveURL(/\/documents\?.*logement=Appartement/);
   await expect(page.getByRole("heading", { name: "Documents Logements" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Filtres" })).toHaveCount(0);
