@@ -149,7 +149,7 @@ test("le pilotage enregistre prestation, blocage, relance et facture prestataire
 
   await page.goto("/reservations");
   await expect(page.getByRole("heading", { name: "Réservations" })).toBeVisible();
-  await page.getByRole("button", { name: "Annulé" }).click();
+  await page.getByRole("group", { name: "Statuts affichés" }).getByRole("button", { name: "Annulé" }).click();
   await expect(page.getByText(/Affichage de \d+ réservation/)).toBeVisible();
 
   await page.goto("/tarifs");

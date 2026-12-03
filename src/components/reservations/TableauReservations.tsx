@@ -5,20 +5,22 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import {
   ArrowDown,
   ArrowUp,
-  Calendar,
+  ChevronLeft,
   ChevronRight,
   Clock,
   Download,
   History,
   Home,
+  Hourglass,
   KeyRound,
+  LayoutGrid,
   LogIn,
   LogOut,
-  Search,
+  ShieldCheck,
   Users,
   X,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AUJOURD_HUI_MO1,
   CODE_PLATEFORME,
@@ -39,11 +41,12 @@ import {
 import { methodeParDefaut } from "@/data/v1-metier";
 import {
   comptesReservations,
-  filtrerReservations,
   paginerReservations,
   sejourAvecCle,
   TAILLE_PAGE_RESERVATIONS,
+  STATUTS_COMPTEURS,
   trierReservations,
+  vuesTableau,
   type ColonneTri,
   type FiltrePeriode,
   type SensTri,
@@ -67,22 +70,18 @@ const MOIS_FR = [
   "décembre",
 ];
 
-function libelleMois(mois: string) {
-  const [annee, m] = mois.split("-");
-  const nom = MOIS_FR[Number(m) - 1] ?? mois;
-  return `${nom.charAt(0).toUpperCase()}${nom.slice(1)} ${annee}`;
-}
-
-function moisDisponibles(reservations: { arrivee: string }[]) {
-  return [...new Set(reservations.map((r) => r.arrivee.slice(0, 7)))].sort();
-}
+const STATUTS_TABLEAU: StatutReservationMo1[] = [...STATUTS_COMPTEURS];
 
 export function TableauReservations({
   focusId,
   onSelectReservation,
+  recherche = "",
+  onRecherche,
 }: {
   focusId?: string;
   onSelectReservation?: (id: string | null) => void;
+  recherche?: string;
+  onRecherche?: (valeur: string) => void;
 }) {
   const session = useSession();
   const sync = useStatutSync();
@@ -90,10 +89,12 @@ export function TableauReservations({
   const attendHydrate =
     reservations.length === 0 && sync.etat !== "enregistre" && sync.etat !== "echec";
   const bienParId = (id: string) => session.biens.find((b) => b.id === id);
-  const [recherche, setRecherche] = useState("");
-  const [statut, setStatut] = useState<"tout" | StatutReservationMo1>("tout");
+  const [rechercheInterne, setRechercheInterne] = useState("");
+  const rechercheEffective = onRecherche ? recherche : rechercheInterne;
+  const [statuts, setStatuts] = useState<StatutReservationMo1[]>(STATUTS_TABLEAU);
   const [periode, setPeriode] = useState<FiltrePeriode>("tous");
-  const [mois, setMois] = useState("tous");
+  const [mois, setMois] = useState(AUJOURD_HUI_MO1.slice(5, 7));
+  const [annee, setAnnee] = useState(AUJOURD_HUI_MO1.slice(0, 4));
   const [tri, setTri] = useState<{ colonne: ColonneTri; sens: SensTri } | null>(null);
   const [page, setPage] = useState(1);
   const [detail, setDetail] = useState<ReservationMo1 | null>(null);
@@ -103,13 +104,23 @@ export function TableauReservations({
     [detail, reservations],
   );
 
+  const focusApplique = useRef<string | null>(null);
   useEffect(() => {
-    if (!focusId) return;
-    setRecherche("");
+    if (!focusId) {
+      focusApplique.current = null;
+      return;
+    }
+    if (focusApplique.current === focusId) return;
     const cible = reservations.find((x) => x.id === focusId);
-    setStatut(cible?.statut === "Annulé" ? "Annulé" : "tout");
+    if (!cible) return;
+    focusApplique.current = focusId;
+    setRechercheInterne("");
+    onRecherche?.("");
+    setStatuts(cible.statut === "Annulé" ? ["Annulé"] : STATUTS_TABLEAU);
     setPeriode("tous");
-  }, [focusId]);
+    setMois(cible.arrivee.slice(5, 7));
+    setAnnee(cible.arrivee.slice(0, 4));
+  }, [focusId, onRecherche, reservations]);
 
   useEffect(() => {
     if (!focusId) return;
@@ -121,31 +132,78 @@ export function TableauReservations({
     onSelectReservation?.(r.id);
   }, [focusId, reservations, onSelectReservation]);
 
+  const recherchePrecedente = useRef(rechercheEffective);
+  useEffect(() => {
+    if (recherchePrecedente.current === rechercheEffective) return;
+    recherchePrecedente.current = rechercheEffective;
+    setPage(1);
+  }, [rechercheEffective]);
+
   const ouvrir = (r: ReservationMo1) => {
     setDetail(r);
     onSelectReservation?.(r.id);
   };
 
   const biens = session.biens;
-  const filtrees = useMemo(() => {
+  const { filtrees, pourCompteurs } = useMemo(() => {
     const nomBien = (id: string) => biens.find((b) => b.id === id)?.nom ?? "";
-    return filtrerReservations(reservations, {
-      recherche,
-      statut,
+    const vues = vuesTableau(reservations, {
+      recherche: rechercheEffective,
+      statut: "tout",
+      statuts,
       periode,
-      mois,
+      mois: mois === "tous" ? "tous" : `${annee}-${mois}`,
+      ...(mois === "tous" ? { annee } : {}),
       aujourdHui: AUJOURD_HUI_MO1,
       nomBien,
     });
-  }, [recherche, statut, periode, mois, reservations, biens]);
+    return { filtrees: vues.lignes, pourCompteurs: vues.pourCompteurs };
+  }, [rechercheEffective, statuts, periode, mois, annee, reservations, biens]);
   const triees = useMemo(() => {
     const nomBien = (id: string) => biens.find((b) => b.id === id)?.nom ?? "";
     return trierReservations(filtrees, tri, nomBien);
   }, [filtrees, tri, biens]);
-  const comptes = useMemo(() => comptesReservations(reservations, AUJOURD_HUI_MO1), [reservations]);
+  const comptes = useMemo(
+    () => comptesReservations(pourCompteurs, AUJOURD_HUI_MO1),
+    [pourCompteurs],
+  );
 
   const { page: pageCourante, pages, visibles } = paginerReservations(triees, page);
 
+  const basculerStatut = (valeur: StatutReservationMo1) => {
+    setStatuts((liste) =>
+      liste.includes(valeur) ? liste.filter((s) => s !== valeur) : [...liste, valeur],
+    );
+    setPage(1);
+  };
+  const decalerMois = (sens: -1 | 1) => {
+    setPage(1);
+    if (mois === "tous") {
+      setAnnee(String(Number(annee) + sens));
+      return;
+    }
+    let numero = Number(mois) + sens;
+    let an = Number(annee);
+    if (numero < 1) {
+      numero = 12;
+      an -= 1;
+    }
+    if (numero > 12) {
+      numero = 1;
+      an += 1;
+    }
+    setMois(String(numero).padStart(2, "0"));
+    setAnnee(String(an));
+  };
+  const revenirAujourdhui = () => {
+    setMois(AUJOURD_HUI_MO1.slice(5, 7));
+    setAnnee(AUJOURD_HUI_MO1.slice(0, 4));
+    setPage(1);
+  };
+  const legende =
+    mois === "tous"
+      ? `Réservations présentes en ${annee}`
+      : `Réservations présentes en ${MOIS_FR[Number(mois) - 1]} ${annee}`;
   const basculerTri = (colonne: ColonneTri) => {
     setTri((actuel) => {
       if (actuel?.colonne !== colonne) return { colonne, sens: "asc" };
@@ -166,189 +224,225 @@ export function TableauReservations({
 
   return (
     <div className="flex min-h-0 flex-col gap-0 md:min-h-[640px] md:flex-row">
-      <aside className="hidden w-[190px] shrink-0 border-r border-surface-soft pr-2 md:block">
-        <p className="px-2 pt-4 text-[11px] font-medium uppercase tracking-[0.3px] text-ink-muted">
-          Filtres
-        </p>
-        <div className="mt-2 space-y-1">
+      <aside className="hidden w-[210px] shrink-0 border-r border-[#e3e6ef] px-2 md:block">
+        <p className="px-2 pt-4 text-[11px] font-bold tracking-wide text-[#646a8a]">FILTRES</p>
+        <div className="mt-2 space-y-0.5">
+          <FiltreLigne
+            icone={LayoutGrid}
+            label="Toutes"
+            compte={pourCompteurs.length}
+            actif={periode === "tous"}
+            onClick={() => setPeriode("tous")}
+          />
           <FiltreLigne
             icone={Clock}
             label="En cours"
             compte={comptes.en_cours}
             actif={periode === "en_cours"}
-            onClick={() => setPeriode((p) => (p === "en_cours" ? "tous" : "en_cours"))}
+            onClick={() => setPeriode("en_cours")}
           />
           <FiltreLigne
             icone={LogIn}
             label="À venir"
             compte={comptes.a_venir}
             actif={periode === "a_venir"}
-            onClick={() => setPeriode((p) => (p === "a_venir" ? "tous" : "a_venir"))}
+            onClick={() => setPeriode("a_venir")}
           />
           <FiltreLigne
             icone={LogOut}
             label="Départs"
             compte={comptes.departs}
             actif={periode === "departs"}
-            onClick={() => setPeriode((p) => (p === "departs" ? "tous" : "departs"))}
+            onClick={() => setPeriode("departs")}
           />
           <FiltreLigne
             icone={History}
             label="Passés"
             compte={comptes.passes}
             actif={periode === "passes"}
-            onClick={() => setPeriode((p) => (p === "passes" ? "tous" : "passes"))}
+            onClick={() => setPeriode("passes")}
           />
         </div>
-        <div className="mx-2 my-4 h-px bg-surface-soft" />
-        <p className="px-2 text-[11px] font-medium uppercase tracking-[0.3px] text-ink-muted">
-          Statuts
-        </p>
-        <ul className="mt-2 space-y-1 px-3 text-xs">
-          <li className="flex justify-between text-ink-body">
-            Confirmé <span className="text-ink-muted">{comptes.confirme}</span>
-          </li>
-          <li className="flex justify-between text-ink-body">
-            En attente <span className="text-ink-muted">{comptes.attente}</span>
-          </li>
-          <li className="flex justify-between text-ink-body">
-            Annulé <span className="text-ink-muted">{comptes.annule}</span>
-          </li>
-        </ul>
+        <div className="mx-2 my-3 h-px bg-[#e3e6ef]" />
+        <p className="px-2 text-[11px] font-bold tracking-wide text-[#646a8a]">STATUTS</p>
+        <div className="mt-2 space-y-0.5">
+          <FiltreLigne
+            icone={ShieldCheck}
+            label="Confirmé"
+            compte={comptes.confirme}
+            actif={statuts.includes("Confirmé")}
+            onClick={() => basculerStatut("Confirmé")}
+          />
+          <FiltreLigne
+            icone={Hourglass}
+            label="En attente"
+            compte={comptes.attente}
+            actif={statuts.includes("En attente")}
+            onClick={() => basculerStatut("En attente")}
+          />
+          <FiltreLigne
+            icone={X}
+            label="Annulé"
+            compte={comptes.annule}
+            actif={statuts.includes("Annulé")}
+            onClick={() => basculerStatut("Annulé")}
+          />
+        </div>
       </aside>
 
       <div className="@container min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-3 px-5 py-3">
-          <label className="relative flex h-11 min-w-[220px] flex-1 items-center gap-2 rounded-card border border-line bg-white px-3 md:h-[34px]">
-            <Search className="size-3.5 text-ink-muted" />
-            <input
-              value={recherche}
-              onChange={(e) => {
-                setRecherche(e.target.value);
-                setPage(1);
-              }}
-              placeholder="Rechercher par occupant ou logement…"
-              className="h-full w-full bg-transparent text-base text-ink outline-none placeholder:text-ink-muted md:text-xs"
-            />
-          </label>
-          <div role="group" aria-label="Tri" className="flex gap-1">
-            <button
-              type="button"
-              aria-pressed={tri?.colonne === "propriete"}
-              onClick={() => basculerTri("propriete")}
-              className="inline-flex h-11 items-center rounded-card border border-line px-3 text-xs text-ink md:h-[34px]"
-            >
-              Propriété
-            </button>
-            <button
-              type="button"
-              aria-pressed={tri?.colonne === "arrivee"}
-              onClick={() => basculerTri("arrivee")}
-              className="inline-flex h-11 items-center rounded-card border border-line px-3 text-xs text-ink md:h-[34px]"
-            >
-              Arrivée
-            </button>
-          </div>
-          <div className="grid w-full grid-cols-2 gap-1 rounded-full border border-line p-1 md:flex md:w-auto md:gap-0">
-            {(
-              [
-                ["tout", "Tout"],
-                ["Confirmé", "Confirmé"],
-                ["En attente", "En attente"],
-                ["Annulé", "Annulé"],
-              ] as const
-            ).map(([id, label]) => (
+        <div className="flex flex-wrap items-center gap-2 px-4 py-3">
+          <button
+            type="button"
+            aria-label="Mois précédent"
+            onClick={() => decalerMois(-1)}
+            className="flex size-8 items-center justify-center rounded-full text-[#151a33] hover:bg-[#eff1f7]"
+          >
+            <ChevronLeft className="size-4" />
+          </button>
+          <button
+            type="button"
+            onClick={revenirAujourdhui}
+            className="inline-flex h-8 items-center whitespace-nowrap rounded-full border border-[#e3e6ef] px-3 text-xs font-semibold text-[#151a33]"
+          >
+            Aujourd'hui
+          </button>
+          <button
+            type="button"
+            aria-label="Mois suivant"
+            onClick={() => decalerMois(1)}
+            className="flex size-8 items-center justify-center rounded-full text-[#151a33] hover:bg-[#eff1f7]"
+          >
+            <ChevronRight className="size-4" />
+          </button>
+          <select
+            aria-label="Mois"
+            value={mois}
+            onChange={(e) => {
+              setMois(e.target.value);
+              setPage(1);
+            }}
+            className="h-8 rounded-full border border-[#e3e6ef] bg-white px-3 text-xs text-[#151a33]"
+          >
+            <option value="tous">Tous les mois</option>
+            {MOIS_FR.map((nom, index) => (
+              <option key={nom} value={String(index + 1).padStart(2, "0")}>
+                {nom.charAt(0).toUpperCase() + nom.slice(1)}
+              </option>
+            ))}
+          </select>
+          <select
+            aria-label="Année"
+            value={annee}
+            onChange={(e) => {
+              setAnnee(e.target.value);
+              setPage(1);
+            }}
+            className="h-8 rounded-full border border-[#e3e6ef] bg-white px-3 text-xs text-[#151a33]"
+          >
+            {[
+              ...new Set([
+                ...reservations.map((r) => Number(r.arrivee.slice(0, 4))),
+                Number(AUJOURD_HUI_MO1.slice(0, 4)) - 1,
+                Number(AUJOURD_HUI_MO1.slice(0, 4)),
+                Number(AUJOURD_HUI_MO1.slice(0, 4)) + 1,
+                Number(annee),
+              ]),
+            ]
+              .filter((valeur) => Number.isFinite(valeur))
+              .sort((a, b) => a - b)
+              .map((valeur) => (
+                <option key={valeur} value={String(valeur)}>
+                  {valeur}
+                </option>
+              ))}
+          </select>
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Statuts affichés">
+            {STATUTS_TABLEAU.map((valeur) => (
               <button
-                key={id}
+                key={valeur}
                 type="button"
-                onClick={() => {
-                  setStatut(id);
-                  setPage(1);
-                }}
-                aria-pressed={statut === id}
+                aria-pressed={statuts.includes(valeur)}
+                onClick={() => basculerStatut(valeur)}
                 className={cn(
-                  "h-11 min-h-11 rounded-full px-3 text-sm font-medium md:h-7 md:min-h-7 md:text-xs",
-                  statut === id ? "bg-ink text-white" : "text-ink-body",
+                  "inline-flex h-8 items-center whitespace-nowrap rounded-full px-3 text-xs font-bold",
+                  statuts.includes(valeur)
+                    ? "bg-[#1d2fa0] text-white"
+                    : "border border-[#e3e6ef] bg-white text-[#646a8a]",
                 )}
               >
-                {label}
+                {valeur}
               </button>
             ))}
           </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2 px-4 pb-3">
-          <label className="inline-flex h-11 items-center gap-1 rounded-card border border-line px-2 text-xs font-medium text-ink-body md:h-[34px]">
-            <Calendar className="size-3.5" />
-            <select
-              aria-label="Mois"
-              value={mois}
-              onChange={(e) => {
-                setMois(e.target.value);
-                setPage(1);
+          <div className="ml-auto flex flex-col items-end gap-1">
+            <p className="text-xs text-[#646a8a]">{legende}</p>
+            <button
+              type="button"
+              aria-label={selection.length > 0 ? `Exporter (${selection.length})` : "Exporter"}
+              onClick={() => {
+                const lignes = [
+                  "Occupant;Bien;Arrivee;Depart;Statut;Montant",
+                  ...aExporter.map((r) => {
+                    const bien = bienParId(r.bienId);
+                    return `${r.occupant};${bien?.nom ?? r.bienId};${r.arrivee};${r.depart};${r.statut};${r.montant}`;
+                  }),
+                ];
+                telechargerDemo("reservations-hublify.csv", lignes.join("\n"));
               }}
-              className="bg-transparent text-xs outline-none"
+              className="inline-flex size-8 items-center justify-center rounded-full text-[#646a8a] hover:bg-[#eff1f7]"
             >
-              <option value="tous">Tous les mois</option>
-              {moisDisponibles(reservations).map((m) => (
-                <option key={m} value={m}>
-                  {libelleMois(m)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button
-            type="button"
-            onClick={() => {
-              const lignes = [
-                "Occupant;Bien;Arrivee;Depart;Statut;Montant",
-                ...aExporter.map((r) => {
-                  const bien = bienParId(r.bienId);
-                  return `${r.occupant};${bien?.nom ?? r.bienId};${r.arrivee};${r.depart};${r.statut};${r.montant}`;
-                }),
-              ];
-              telechargerDemo("reservations-hublify.csv", lignes.join("\n"));
-            }}
-            className="inline-flex h-11 items-center gap-1 rounded border border-line px-3 text-xs font-medium text-ink-body md:h-[30px]"
-          >
-            <Download className="size-3" />
-            {selection.length > 0 ? `Exporter (${selection.length})` : "Exporter"}
-          </button>
+              <Download className="size-4" />
+            </button>
+          </div>
         </div>
 
         <div className="flex flex-wrap gap-2 px-4 py-3 md:hidden">
+          <FiltreLigne
+            className="w-auto shrink-0"
+            icone={LayoutGrid}
+            label="Toutes"
+            compte={pourCompteurs.length}
+            actif={periode === "tous"}
+            onClick={() => setPeriode("tous")}
+          />
           <FiltreLigne
             className="w-auto shrink-0"
             icone={Clock}
             label="En cours"
             compte={comptes.en_cours}
             actif={periode === "en_cours"}
-            onClick={() => setPeriode((p) => (p === "en_cours" ? "tous" : "en_cours"))}
+            onClick={() => setPeriode("en_cours")}
           />
           <FiltreLigne
             icone={LogIn}
             label="À venir"
             compte={comptes.a_venir}
             actif={periode === "a_venir"}
-            onClick={() => setPeriode((p) => (p === "a_venir" ? "tous" : "a_venir"))}
+            onClick={() => setPeriode("a_venir")}
           />
           <FiltreLigne
             icone={LogOut}
             label="Départs"
             compte={comptes.departs}
             actif={periode === "departs"}
-            onClick={() => setPeriode((p) => (p === "departs" ? "tous" : "departs"))}
+            onClick={() => setPeriode("departs")}
           />
           <FiltreLigne
             icone={History}
             label="Passés"
             compte={comptes.passes}
             actif={periode === "passes"}
-            onClick={() => setPeriode((p) => (p === "passes" ? "tous" : "passes"))}
+            onClick={() => setPeriode("passes")}
           />
         </div>
 
         <div className="divide-y divide-surface-soft @min-[900px]:hidden">
+          {visibles.length === 0 ? (
+            <p className="px-4 py-10 text-center text-sm text-[#646a8a]">
+              Aucune réservation ne correspond à ces filtres.
+            </p>
+          ) : null}
           {visibles.map((r) => {
             const bien = bienParId(r.bienId);
             const pct = pourcentagePaiement(r);
@@ -422,7 +516,7 @@ export function TableauReservations({
             <tbody>
               {visibles.length === 0 && (
                 <tr>
-                  <td colSpan={10} className="px-4 py-8 text-center text-sm text-ink-muted">
+                  <td colSpan={10} className="px-4 py-10 text-center text-sm text-[#646a8a]">
                     Aucune réservation ne correspond à ces filtres.
                   </td>
                 </tr>
@@ -642,14 +736,16 @@ function FiltreLigne({
       onClick={onClick}
       aria-pressed={actif}
       className={cn(
-        "flex h-11 min-h-11 w-full items-center gap-2 rounded-[8px] px-3 text-sm md:h-[35px] md:min-h-[35px] md:text-xs",
-        actif ? "bg-surface-soft text-ink" : "text-ink-body hover:bg-surface",
+        "flex h-9 w-full items-center gap-2 whitespace-nowrap rounded-[8px] px-2 text-sm",
+        actif ? "bg-[#eff1f7] font-semibold text-[#151a33]" : "text-[#151a33] hover:bg-[#f7f8fc]",
         className,
       )}
     >
       <Icone className="size-3.5" />
       <span className="flex-1 text-left">{label}</span>
-      <span className="rounded bg-white px-1.5 py-0.5 text-[11px] text-ink-subtle">{compte}</span>
+      <span className="ml-auto rounded-full bg-[#eff1f7] px-1.5 py-0.5 text-[11px] font-semibold text-[#646a8a]">
+        {compte}
+      </span>
     </button>
   );
 }

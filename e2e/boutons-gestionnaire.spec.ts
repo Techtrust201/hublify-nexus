@@ -52,12 +52,12 @@ test("je débute : étapes, logements et prestataires se sélectionnent", async 
 
 test("réservations : tri Propriété, Arrivée et pagination", async ({ page }) => {
   await page.goto("/reservations");
-  const tri = page.getByRole("group", { name: "Tri" });
+  await page.getByRole("combobox", { name: "Mois", exact: true }).selectOption("tous");
   const statut = page.getByRole("status").filter({ hasText: /Page \d+ sur/ });
   await expect(statut).toContainText("Sans tri");
-  await tri.getByRole("button", { name: "Propriété" }).click();
+  await page.getByRole("columnheader", { name: "Propriété" }).getByRole("button").click();
   await expect(statut).toContainText("Tri Propriété croissant");
-  await tri.getByRole("button", { name: "Arrivée" }).click();
+  await page.getByRole("columnheader", { name: "Arrivée" }).getByRole("button").click();
   await expect(statut).toContainText("Tri Arrivée croissant");
 
   const avant = await page.locator("tbody tr").first().innerText();
