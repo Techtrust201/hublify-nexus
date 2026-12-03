@@ -78,17 +78,23 @@ export function BarreOnglets<T extends string>({
   options,
   onChange,
   label,
+  sansBordure = false,
 }: {
   valeur: T;
   options: Array<{ id: T; label: string }>;
   onChange: (id: T) => void;
   label: string;
+  /** Le parent trace déjà la ligne sous les onglets. */
+  sansBordure?: boolean;
 }) {
   return (
     <div
       role="tablist"
       aria-label={label}
-      className="flex w-full min-w-0 gap-1 overflow-x-auto border-b border-line"
+      className={cn(
+        "flex w-full min-w-0 gap-1 overflow-x-auto",
+        !sansBordure && "border-b border-[#e3e6ef]",
+      )}
     >
       {options.map((o) => {
         const actif = o.id === valeur;
@@ -100,8 +106,10 @@ export function BarreOnglets<T extends string>({
             aria-selected={actif}
             onClick={() => onChange(o.id)}
             className={cn(
-              "min-h-11 shrink-0 border-b-2 px-3 text-sm font-medium",
-              actif ? "border-ink text-ink" : "border-transparent text-ink-subtle",
+              "-mb-px min-h-11 shrink-0 border-b-2 px-3 text-sm",
+              actif
+                ? "border-[#151a33] font-bold text-[#151a33]"
+                : "border-transparent font-semibold text-[#646a8a] hover:text-[#151a33]",
             )}
           >
             {o.label}

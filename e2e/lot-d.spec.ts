@@ -49,32 +49,26 @@ test.beforeEach(async ({ page }) => {
 
 test("analyse : onglets, filtres et chiffres", async ({ page }) => {
   await page.goto("/analyse");
-  await expect(page.getByRole("heading", { name: "Analyse, Revenus & Paiements" })).toBeVisible();
-  await expect(page.getByText("Taux d'occupation")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Analyse - Occupation", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Taux d'occupation", exact: true })).toBeVisible();
   await page.screenshot({ path: "test-results/lot-d-analyse.png", fullPage: false });
-  const taux = page.getByText("Taux d'occupation").locator("xpath=following-sibling::p[1]");
+  const taux = page.getByRole("heading", { name: "Taux d'occupation", exact: true }).locator("xpath=following-sibling::p[1]");
   await expect(taux).toBeVisible();
-  await page.getByRole("tab", { name: "Revenus et paiements" }).click();
+  await page.getByRole("tab", { name: "Revenus & paiements" }).click();
   await expect(page.getByText("Loyers attendus")).toBeVisible();
   await expect(page).toHaveURL(/onglet=revenus/);
 
   await page.getByRole("tab", { name: "Gestionnaires" }).click();
   await expect(page.getByRole("heading", { name: "Portefeuille en gestion" })).toBeVisible();
 
-  await page.getByRole("tab", { name: "Tableau de bord" }).click();
   await page.getByRole("tab", { name: "Occupation" }).click();
   const annee = ((await taux.textContent()) ?? "").trim();
-  await page.getByRole("button", { name: /Mois de début/ }).click();
-  const selecteur = page.getByRole("dialog", { name: "Choisir le mois" });
-  await selecteur.getByRole("button", { name: "Juin", exact: true }).click();
-  await expect(selecteur).toHaveCount(0);
-  await page.getByRole("button", { name: /Mois de fin/ }).click();
-  await page.getByRole("dialog", { name: "Choisir le mois" }).getByRole("button", { name: "Juin", exact: true }).click();
+  await page.getByLabel("Début", { exact: true }).fill("2026-06-01");
+  await page.getByLabel("Fin", { exact: true }).fill("2026-06-30");
   await expect(page).toHaveURL(/debut=2026-06-01/);
   await expect(page).toHaveURL(/fin=2026-06-30/);
   await expect(taux).not.toHaveText(annee);
-  await page.getByRole("button", { name: "Plage personnalisée" }).click();
-  await page.getByRole("textbox", { name: "Fin" }).fill("2026-06-15");
+  await page.getByLabel("Fin", { exact: true }).fill("2026-06-15");
   await expect(page).toHaveURL(/fin=2026-06-15/);
   expect(annee).toMatch(/%/);
 
@@ -90,9 +84,10 @@ test("analyse : onglets, filtres et chiffres", async ({ page }) => {
   await page.getByRole("button", { name: "Exporter" }).click();
   expect((await download).suggestedFilename()).toContain("encaissements");
 
-  await page.getByRole("tab", { name: "Analyse 2" }).click();
+  await page.getByRole("button", { name: "Revenus détaillés" }).click();
   await expect(page.getByRole("tab", { name: "Revenus & Paiements" })).toBeVisible();
-  await page.getByRole("tab", { name: "Analyse 3" }).click();
+  await page.getByRole("button", { name: "← Retour au tableau de bord" }).click();
+  await page.getByRole("button", { name: "Historique des transactions" }).click();
   await expect(page.getByText(/Historique|transaction/i).first()).toBeVisible();
 });
 

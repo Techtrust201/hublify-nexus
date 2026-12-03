@@ -180,6 +180,8 @@ export type AnalyseVue = {
   kpi: {
     logements: number;
     logementsOccupes: number;
+    /** Logements occupés au moins une nuit sur la même fenêtre, un an plus tôt. */
+    logementsOccupesPrecedent: number;
     tauxOccupation: number;
     nuitsDisponibles: number;
     nuitsReservees: number;
@@ -667,6 +669,16 @@ export function construireAnalyse(
       0,
     );
   const encaisseActuel = lignes.reduce((n, l) => n + l.encaisse, 0);
+  const logementsOccupesPrecedent = new Set(
+    session.reservationsDossier
+      .filter(
+        (r) =>
+          r.statut !== "Annulé" &&
+          idsBiens.has(r.bienId) &&
+          nuitsChevauchement(r.arrivee, r.depart, anneePrecDebut, anneePrecFin) > 0,
+      )
+      .map((r) => r.bienId),
+  ).size;
 
   return {
     filtre: { debut, fin, bienId: bienId || "tous", aujourdhui },
@@ -687,6 +699,7 @@ export function construireAnalyse(
     kpi: {
       logements: biens.length,
       logementsOccupes,
+      logementsOccupesPrecedent,
       tauxOccupation:
         nuitsDisponibles > 0
           ? Math.min(100, Math.round((nuitsReservees / nuitsDisponibles) * 100))

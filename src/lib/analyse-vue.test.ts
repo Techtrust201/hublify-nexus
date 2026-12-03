@@ -13,6 +13,54 @@ const FILTRE = { debut: "2026-01-01", fin: "2026-12-31", aujourdhui: "2026-03-05
 describe("construireAnalyse", () => {
   const vue = construireAnalyse(etatCanon(), FILTRE);
 
+  it("compte les logements occupés un an plus tôt, sur la même fenêtre", () => {
+    const etat = etatCanon();
+    const bien = etat.biens[0]!;
+    const base = construireAnalyse(etat, FILTRE).kpi.logementsOccupesPrecedent;
+    const modele = etat.reservationsDossier[0]!;
+    const avecPasse = {
+      ...etat,
+      reservationsDossier: [
+        ...etat.reservationsDossier.filter(
+          (r) => !(r.bienId === bien.id && r.arrivee < "2026-01-01"),
+        ),
+        {
+          ...modele,
+          id: "prec-1",
+          bienId: bien.id,
+          arrivee: "2025-03-10",
+          depart: "2025-03-14",
+          statut: "Confirmé" as const,
+        },
+        {
+          ...modele,
+          id: "prec-2",
+          bienId: bien.id,
+          arrivee: "2025-04-10",
+          depart: "2025-04-12",
+          statut: "Annulé" as const,
+        },
+      ],
+    };
+    const k = construireAnalyse(avecPasse, FILTRE).kpi;
+    expect(k.logementsOccupesPrecedent).toBeGreaterThanOrEqual(1);
+    expect(k.logementsOccupesPrecedent).toBeLessThanOrEqual(etat.biens.length);
+    // Filtré sur ce logement : seul le séjour confirmé de 2025 compte.
+    const seul = construireAnalyse(avecPasse, { ...FILTRE, bienId: bien.id }).kpi;
+    expect(seul.logementsOccupesPrecedent).toBe(1);
+    // Sans séjour un an plus tôt sur ce logement, le compte tombe à 0.
+    const sansPasse = {
+      ...etat,
+      reservationsDossier: etat.reservationsDossier.filter(
+        (r) => !(r.bienId === bien.id && r.arrivee < "2026-01-01"),
+      ),
+    };
+    expect(
+      construireAnalyse(sansPasse, { ...FILTRE, bienId: bien.id }).kpi.logementsOccupesPrecedent,
+    ).toBe(0);
+    expect(base).toBeGreaterThanOrEqual(0);
+  });
+
   it("fait coïncider attendu, encaissé et restant", () => {
     expect(vue.kpi.loyerAttendu).toBe(vue.kpi.loyerEncaisse + vue.kpi.loyerRestant);
   });

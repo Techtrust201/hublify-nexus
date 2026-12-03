@@ -8,7 +8,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useAuth, useDroit } from "@/auth/auth-context";
 import { facturationOrgDistant } from "@/data/session-remote";
 import { tarifPrestataireEuros } from "@/lib/facturation-missions";
-import { Calendar, ChevronDown, ChevronRight, Download } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import {
   EcranAnalyse2,
@@ -23,15 +23,6 @@ import {
 import { dateCourte, euroFixe } from "@/components/analyse/presentation";
 import { BarreOnglets } from "@/components/analyse/widgets";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import {
-  debutDeMois,
-  finDeMois,
-  libelleMois,
-  moisFrancais,
-  partiesIso,
-  plageAligneeSurLesMois,
-} from "@/components/analyse/periode-mois";
 import { cn } from "@/lib/utils";
 import { AUJOURD_HUI_MO1 } from "@/data/planning-mo1";
 import {
@@ -58,6 +49,13 @@ import { jourLocalIso } from "@/lib/jour-local";
 import { loyerDuSejour } from "@/lib/relance-loyer";
 import { formatTaux, totauxFacture } from "@/lib/analyse-finance";
 import {
+  anneeDePlage,
+  anneesProposees,
+  enteteAnalyse,
+  plageAnnee,
+  portefeuilleTotal,
+} from "@/lib/analyse-entete";
+import {
   construireAnalyse,
   exerciceParDefaut,
   exporterEncaissementsCsv,
@@ -77,15 +75,15 @@ export type RechercheAnalyse = {
   fin?: string | undefined;
 };
 
-const VUES: Array<{ id: VueAnalyse; label: string }> = [
-  { id: "synthese", label: "Tableau de bord" },
-  { id: "analyse-2", label: "Analyse 2" },
-  { id: "analyse-3", label: "Analyse 3" },
+/** Écrans hors maquette (Figma « Analyse 2 » et « Analyse 3 »), gardés en accès secondaire. */
+const AUTRES_ECRANS: Array<{ id: VueAnalyse; label: string }> = [
+  { id: "analyse-2", label: "Revenus détaillés" },
+  { id: "analyse-3", label: "Historique des transactions" },
 ];
 
 const ONGLETS: Array<{ id: OngletSynthese; label: string }> = [
   { id: "occupation", label: "Occupation" },
-  { id: "revenus", label: "Revenus et paiements" },
+  { id: "revenus", label: "Revenus & paiements" },
   { id: "gestionnaires", label: "Gestionnaires" },
 ];
 
@@ -268,39 +266,60 @@ export function AnalyseApp({
     ]);
   };
 
-  const sousTitre =
-    vue === "encaissements"
-      ? "Tableau récapitulatif des encaissements sur la période sélectionnée."
-      : vue === "cautions"
-        ? "Encaissements et remboursements de caution."
-        : vue === "facture"
-          ? "Facture propriétaire : honoraires, TVA, montant reversé ou dû."
-          : vue === "analyse-2"
-            ? "Suivi détaillé des revenus et des commissions"
-            : vue === "analyse-3"
-              ? "Historique complet des transactions"
-              : onglet === "occupation"
-                ? "Suivez les logements occupés et préparez les prochaines locations."
-                : onglet === "gestionnaires"
-                  ? "Portefeuille, commissions et frais par propriétaire."
-                  : "Comprenez vos encaissements et identifiez les paiements à suivre.";
+  const entete = enteteAnalyse(vue, onglet);
+  const portefeuille = portefeuilleTotal(session.biens);
 
   return (
-    <AppShell attendDonnees titre="Analyse, Revenus & Paiements" sousTitre={sousTitre}>
-      <div className="space-y-4 rounded-card bg-line p-3 sm:p-4">
-        <BarreOnglets
-          label="Écrans d'analyse"
-          valeur={
-            vue === "encaissements" || vue === "cautions" || vue === "facture" ? "synthese" : vue
-          }
-          options={VUES}
-          onChange={(id) =>
-            onRecherche({
-              vue: id === "synthese" ? undefined : id,
-              onglet: id === "analyse-2" ? "revenus" : undefined,
-            })
-          }
-        />
+    <AppShell attendDonnees>
+      <div className="mb-4">
+        <h1 className="text-[clamp(26px,3vw,34px)] font-extrabold leading-tight text-[#151a33]">
+          {entete.titre}
+        </h1>
+        <p className="mt-1 text-sm text-[#646a8a]">{entete.sousTitre}</p>
+      </div>
+      <section
+        aria-label="Tableau d'analyse"
+        className="space-y-4 rounded-2xl border border-[#e3e6ef] bg-white p-3 sm:p-4"
+      >
+        {vue === "analyse-2" || vue === "analyse-3" ? (
+          <button
+            type="button"
+            onClick={() => onRecherche({ vue: undefined, onglet: undefined })}
+            className="inline-flex min-h-11 items-center text-sm font-semibold text-[#1d2fa0]"
+          >
+            ← Retour au tableau de bord
+          </button>
+        ) : (
+          <div className="flex flex-col gap-2 border-b border-[#e3e6ef] sm:flex-row sm:items-end sm:justify-between">
+            <BarreOnglets
+              label="Vues du tableau de bord"
+              valeur={vue === "synthese" ? onglet : vue === "facture" ? "gestionnaires" : "revenus"}
+              options={ONGLETS}
+              onChange={(id) =>
+                onRecherche({ vue: undefined, onglet: id === "occupation" ? undefined : id })
+              }
+              sansBordure
+            />
+            <div
+              role="group"
+              aria-label="Autres écrans d'analyse"
+              className="flex shrink-0 flex-wrap gap-1 pb-1.5"
+            >
+              {AUTRES_ECRANS.map((e) => (
+                <button
+                  key={e.id}
+                  type="button"
+                  onClick={() =>
+                    onRecherche({ vue: e.id, onglet: e.id === "analyse-2" ? "revenus" : undefined })
+                  }
+                  className="inline-flex h-8 items-center rounded-[10px] border border-[#e3e6ef] bg-white px-3 text-xs font-semibold text-[#151a33] hover:bg-[#f0f3fc]"
+                >
+                  {e.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
         <Filtres
           debut={debut}
@@ -308,27 +327,17 @@ export function AnalyseApp({
           logement={logement}
           logements={analyse.logements}
           nb={analyse.kpi.logements}
+          portefeuille={portefeuille.libelle}
+          onPeriode={(periode) => onRecherche(periode)}
           onDebut={(v) => onRecherche({ debut: v })}
           onFin={(v) => onRecherche({ fin: v })}
           onLogement={(v) => onRecherche({ logement: v === "tous" ? undefined : v })}
-          onExporter={() =>
-            telechargerDemo("encaissements-hublify.csv", exporterEncaissementsCsv(analyse))
-          }
         />
 
         {periodeInvalide && (
-          <p className="rounded-card border border-line bg-white px-3 py-2 text-sm text-ink-body">
+          <p className="rounded-lg border border-[#e3e6ef] bg-white px-3 py-2 text-sm text-[#151a33]">
             La date de fin précède la date de début.
           </p>
-        )}
-
-        {vue === "synthese" && (
-          <BarreOnglets
-            label="Vues du tableau de bord"
-            valeur={onglet}
-            options={ONGLETS}
-            onChange={(id) => onRecherche({ onglet: id === "occupation" ? undefined : id })}
-          />
         )}
 
         {(vue === "encaissements" || vue === "cautions" || vue === "facture") && (
@@ -410,7 +419,19 @@ export function AnalyseApp({
             <EcranAnalyse3 vue={analyse} onVoir={setResa} />
           </div>
         )}
-      </div>
+
+        <div className="flex justify-end">
+          <button
+            type="button"
+            onClick={() =>
+              telechargerDemo("encaissements-hublify.csv", exporterEncaissementsCsv(analyse))
+            }
+            className="inline-flex h-10 items-center justify-center gap-1.5 rounded-[10px] border border-[#e3e6ef] bg-white px-3 text-sm font-semibold text-[#151a33] hover:bg-[#f0f3fc]"
+          >
+            <Download aria-hidden className="size-4" /> Exporter
+          </button>
+        </div>
+      </section>
 
       <Dialog open={notes} onOpenChange={setNotes}>
         <DialogContent className="max-w-md">
@@ -499,185 +520,101 @@ function Filtres({
   logement,
   logements,
   nb,
+  portefeuille,
+  onPeriode,
   onDebut,
   onFin,
   onLogement,
-  onExporter,
 }: {
   debut: string;
   fin: string;
   logement: string;
   logements: Array<{ id: string; nom: string }>;
   nb: number;
+  portefeuille: string;
+  onPeriode: (periode: { debut: string; fin: string }) => void;
   onDebut: (v: string) => void;
   onFin: (v: string) => void;
   onLogement: (v: string) => void;
-  onExporter: () => void;
 }) {
-  const [personnalisee, setPersonnalisee] = useState(() => !plageAligneeSurLesMois(debut, fin));
-
-  const choisirMois = (cible: "debut" | "fin", annee: number, mois: number) => {
-    if (cible === "debut") onDebut(debutDeMois(annee, mois));
-    else onFin(finDeMois(annee, mois));
-    setPersonnalisee(false);
-  };
+  const annee = anneeDePlage(debut, fin);
+  const anneeReference =
+    annee ?? (Number(debut.slice(0, 4)) || Number(AUJOURD_HUI_MO1.slice(0, 4)));
+  const annees = anneesProposees(AUJOURD_HUI_MO1, debut, fin);
+  const champ = "h-9 rounded-[10px] border border-[#e3e6ef] bg-white px-2.5 text-sm text-[#151a33]";
+  const fleche =
+    "flex size-9 items-center justify-center rounded-[10px] border border-[#e3e6ef] bg-white text-[#151a33] hover:bg-[#f0f3fc]";
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex flex-wrap items-center gap-2">
-          <PiluleMois
-            key={`debut-${debut}`}
-            libelle="Mois de début"
-            iso={debut}
-            onChoisir={(annee, mois) => choisirMois("debut", annee, mois)}
-          />
-          <ChevronRight className="size-4 text-ink-muted" aria-hidden />
-          <PiluleMois
-            key={`fin-${fin}`}
-            libelle="Mois de fin"
-            iso={fin}
-            onChoisir={(annee, mois) => choisirMois("fin", annee, mois)}
-          />
-          <select
-            aria-label="Logements"
-            value={logement}
-            onChange={(e) => onLogement(e.target.value)}
-            className="h-10 rounded-full border border-line bg-white px-3 text-sm text-ink shadow-[var(--shadow-carte)]"
+    <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            aria-label="Année précédente"
+            onClick={() => onPeriode(plageAnnee(anneeReference - 1))}
+            className={fleche}
           >
-            <option value="tous">Tous les logements · {nb}</option>
-            {logements.map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.nom}
+            <ChevronLeft aria-hidden className="size-4" />
+          </button>
+          <select
+            aria-label="Année"
+            value={annee === null ? "" : String(annee)}
+            onChange={(e) => {
+              const choix = Number(e.target.value);
+              if (choix) onPeriode(plageAnnee(choix));
+            }}
+            className={champ}
+          >
+            {annee === null && <option value="">Période libre</option>}
+            {annees.map((a) => (
+              <option key={a} value={a}>
+                {a}
               </option>
             ))}
           </select>
           <button
             type="button"
-            onClick={() => setPersonnalisee((v) => !v)}
-            className="h-10 rounded-full px-3 text-sm text-ink-body underline-offset-2 hover:underline"
-            aria-expanded={personnalisee}
-          >
-            {personnalisee ? "Mois entiers" : "Plage personnalisée"}
-          </button>
-        </div>
-        <button
-          type="button"
-          onClick={onExporter}
-          className="inline-flex h-10 items-center justify-center gap-1 rounded-full border border-line bg-white px-3 text-xs text-ink-body shadow-[var(--shadow-carte)]"
-        >
-          <Download className="size-3.5" /> Exporter
-        </button>
-      </div>
-      {personnalisee && (
-        <div className="grid gap-2 sm:grid-cols-2 sm:max-w-md">
-          <label className="text-xs text-ink-muted">
-            Début
-            <input
-              type="date"
-              value={debut}
-              onChange={(e) => onDebut(e.target.value)}
-              className="mt-1 h-10 w-full rounded-card border border-line bg-white px-3 text-sm text-ink"
-            />
-          </label>
-          <label className="text-xs text-ink-muted">
-            Fin
-            <input
-              type="date"
-              value={fin}
-              onChange={(e) => onFin(e.target.value)}
-              className="mt-1 h-10 w-full rounded-card border border-line bg-white px-3 text-sm text-ink"
-            />
-          </label>
-        </div>
-      )}
-    </div>
-  );
-}
-
-function PiluleMois({
-  libelle,
-  iso,
-  onChoisir,
-}: {
-  libelle: string;
-  iso: string;
-  onChoisir: (annee: number, mois: number) => void;
-}) {
-  const { annee } = partiesIso(iso);
-  const [anneeVue, setAnneeVue] = useState(annee);
-  const [ouvert, setOuvert] = useState(false);
-  const texte = libelleMois(iso);
-
-  return (
-    <Popover
-      open={ouvert}
-      onOpenChange={(o) => {
-        setOuvert(o);
-        if (o) setAnneeVue(annee);
-      }}
-    >
-      <PopoverTrigger asChild>
-        <button
-          type="button"
-          aria-label={`${libelle}, ${texte}`}
-          className="inline-flex h-10 items-center gap-2 rounded-full border border-line bg-white px-3 text-sm text-ink shadow-[var(--shadow-carte)]"
-        >
-          <Calendar className="size-3.5 text-ink-muted" aria-hidden />
-          {texte}
-          <ChevronDown className="size-3.5 text-ink-muted" aria-hidden />
-        </button>
-      </PopoverTrigger>
-      <PopoverContent
-        align="start"
-        role="dialog"
-        aria-label="Choisir le mois"
-        className="w-64 border-line bg-white p-3 text-ink"
-      >
-        <div className="mb-2 flex items-center justify-between">
-          <button
-            type="button"
-            aria-label="Année précédente"
-            className="flex size-8 items-center justify-center rounded-full hover:bg-surface"
-            onClick={() => setAnneeVue((a) => a - 1)}
-          >
-            <ChevronRight className="size-4 rotate-180" />
-          </button>
-          <span className="text-sm font-medium">{anneeVue}</span>
-          <button
-            type="button"
             aria-label="Année suivante"
-            className="flex size-8 items-center justify-center rounded-full hover:bg-surface"
-            onClick={() => setAnneeVue((a) => a + 1)}
+            onClick={() => onPeriode(plageAnnee(anneeReference + 1))}
+            className={fleche}
           >
-            <ChevronRight className="size-4" />
+            <ChevronRight aria-hidden className="size-4" />
           </button>
         </div>
-        <div className="grid grid-cols-3 gap-1">
-          {Array.from({ length: 12 }, (_, i) => {
-            const mois = i + 1;
-            const actif = libelleMois(iso) === `${moisFrancais(i)} ${anneeVue}`;
-            return (
-              <button
-                key={mois}
-                type="button"
-                aria-pressed={actif}
-                className={cn(
-                  "h-9 rounded-full text-xs",
-                  actif ? "bg-ink text-white" : "text-ink-body hover:bg-surface",
-                )}
-                onClick={() => {
-                  onChoisir(anneeVue, mois);
-                  setOuvert(false);
-                }}
-              >
-                {moisFrancais(i)}
-              </button>
-            );
-          })}
+        <div className="flex items-center gap-2">
+          <input
+            type="date"
+            aria-label="Début"
+            value={debut}
+            onChange={(e) => onDebut(e.target.value)}
+            className={champ}
+          />
+          <span className="text-xs text-[#646a8a]">Au</span>
+          <input
+            type="date"
+            aria-label="Fin"
+            value={fin}
+            onChange={(e) => onFin(e.target.value)}
+            className={champ}
+          />
         </div>
-      </PopoverContent>
-    </Popover>
+        <select
+          aria-label="Logements"
+          value={logement}
+          onChange={(e) => onLogement(e.target.value)}
+          className={cn(champ, "max-w-full bg-[#f4f5f9]")}
+        >
+          <option value="tous">Tous les logements · {nb}</option>
+          {logements.map((b) => (
+            <option key={b.id} value={b.id}>
+              {b.nom}
+            </option>
+          ))}
+        </select>
+      </div>
+      <p className="text-xs text-[#646a8a]">{portefeuille}</p>
+    </div>
   );
 }
 
