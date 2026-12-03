@@ -14,7 +14,15 @@ function jetonProposition(conversationId: string) {
 function oublierJetonProposition(conversationId: string) {
   sessionStorage.removeItem(`hublify.proposition.${conversationId}`);
 }
-import { AlertTriangle, Archive, Bot, MessageSquare, Search, Users } from "lucide-react";
+import {
+  AlertTriangle,
+  Archive,
+  Bot,
+  ChevronLeft,
+  MessageSquare,
+  Search,
+  Users,
+} from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { creerVerrouEnvoi } from "@/lib/verrou-envoi";
 import { useAuth } from "@/auth/auth-context";
@@ -215,13 +223,15 @@ function PageMessagerie() {
     // pas de recherche. Une recherche active n'ouvre jamais un fil toute seule : s'il
     // n'y a aucun résultat, on reste sur l'état vide ; un clic choisit le résultat.
     // Une sous-vue ouverte (`vue=automatiques`, etc.) n'est pas fermée.
+    // On ne relance pas cet effet à l'effacement de la recherche : sur mobile,
+    // cela ouvrirait un fil et recouvrirait la liste.
     if (!chargee || conv || vue || recherche.trim()) return;
     const premiere = conversationAOuvrir(conversations, { archives, recherche: "" });
     if (!premiere) return;
     setSelection(premiere.id);
     aller({ conv: premiere.id });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [chargee, conv, conversations, archives, vue, recherche]);
+  }, [chargee, conv, conversations, archives, vue]);
 
   const selectionner = (id: string) => {
     setSelection(id);
@@ -704,6 +714,16 @@ function PageMessagerie() {
                 !filMobileOuvert && "hidden lg:flex",
               )}
             >
+              {filMobileOuvert ? (
+                <button
+                  type="button"
+                  onClick={() => setFilMobileOuvert(false)}
+                  className="flex size-11 shrink-0 items-center justify-center rounded-[10px] border border-[#e3e6ef] text-[#151a33] lg:hidden"
+                  aria-label="Retour à la liste"
+                >
+                  <ChevronLeft className="size-4" />
+                </button>
+              ) : null}
               <p>Aucune conversation.</p>
             </div>
           )}

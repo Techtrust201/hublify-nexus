@@ -287,3 +287,48 @@ test("Messagerie : une recherche sans résultat ne rouvre pas un fil hors liste"
   await page.getByRole("dialog").getByRole("button", { name: "Supprimer" }).click();
   await expect(page.getByText("Conversation supprimée.")).toBeVisible();
 });
+
+test("Messagerie : sur mobile, une recherche hors fil courant laisse revenir à la liste", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await connecter(page);
+  await ouvrirMessagerie(page);
+  await expect(page).toHaveURL(/conv=/, { timeout: 15_000 });
+  await expect(page.getByPlaceholder("Écrire un message…")).toBeVisible();
+
+  await page.getByPlaceholder("Rechercher", { exact: true }).fill("zzz-aucun-resultat-zzz");
+  await expect(page.getByText("Aucune conversation.", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Retour à la liste" }).click();
+  await expect(liste(page)).toBeVisible();
+  await expect(liste(page).getByText("Aucune conversation pour cette recherche.")).toBeVisible();
+
+  // Après archivage du dernier résultat, effacer la recherche ne doit pas ouvrir un fil
+  // et recouvrir la liste.
+  const nom = `Mobile liste ${Date.now()}`;
+  await page.getByPlaceholder("Rechercher", { exact: true }).fill("");
+  await page.getByRole("button", { name: "+ Nouveau message" }).click();
+  await page.getByPlaceholder("Destinataire…").fill(nom);
+  await page.getByPlaceholder("Rédigez votre message…").fill("Message de contrôle.");
+  await page.getByRole("button", { name: "Envoyer" }).click();
+  await expect(page.getByText("Conversation créée.")).toBeVisible();
+  await expect(page.getByRole("button", { name: /, ouvrir le profil$/ })).toContainText(nom);
+  await page.getByPlaceholder("Rechercher", { exact: true }).fill(nom);
+  await page.getByRole("button", { name: "Archiver", exact: true }).click();
+  await expect(page.getByText("Aucune conversation.", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Retour à la liste" }).click();
+  await expect(liste(page)).toBeVisible();
+  await page.getByPlaceholder("Rechercher", { exact: true }).fill("");
+  await expect(liste(page)).toBeVisible();
+  await expect(page.getByPlaceholder("Écrire un message…")).toBeHidden();
+  expect(new URL(page.url()).searchParams.get("conv")).toBeNull();
+
+  await page.getByRole("button", { name: /^Messages archivés \(\d+\)$/ }).click();
+  await liste(page)
+    .getByRole("button", { name: nomExact(nom) })
+    .click();
+  await page.getByRole("button", { name: "Supprimer", exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Supprimer" }).click();
+  await expect(page.getByText("Conversation supprimée.")).toBeVisible();
+});
