@@ -5,6 +5,7 @@ import {
   paginerReservations,
   sejourAvecCle,
   trierReservations,
+  vuesTableau,
   type ReservationTableau,
 } from "./tableau-vue";
 
@@ -208,6 +209,48 @@ describe("vue tableau des réservations", () => {
       attente: 1,
       annule: 0,
     });
+  });
+
+  it("Toutes égale le nombre de lignes, avec et sans recherche", () => {
+    const horsAnnee = resa({
+      id: "f",
+      occupant: "Hors année",
+      bienId: "colette",
+      arrivee: "2025-11-01",
+      depart: "2025-11-05",
+    });
+    const liste = [...LISTE, horsAnnee];
+    const statuts = ["Confirmé", "En attente", "Annulé"] as const;
+    const commun = {
+      statut: "tout" as const,
+      statuts,
+      periode: "tous" as const,
+      mois: "tous",
+      annee: "2026",
+      aujourdHui: AUJ,
+      nomBien,
+    };
+
+    const sansRecherche = vuesTableau(liste, { ...commun, recherche: "" });
+    expect(sansRecherche.pourCompteurs.map((r) => r.id).sort()).toEqual(["a", "b", "c", "d"]);
+    expect(sansRecherche.pourCompteurs.length).toBe(sansRecherche.lignes.length);
+
+    const avecRecherche = vuesTableau(liste, { ...commun, recherche: "Colette" });
+    expect(avecRecherche.lignes.map((r) => r.id).sort()).toEqual(["c", "f"]);
+    expect(avecRecherche.pourCompteurs.length).toBe(avecRecherche.lignes.length);
+
+    const moisEtRecherche = vuesTableau(liste, {
+      ...commun,
+      mois: "2026-03",
+      recherche: "Colette",
+    });
+    expect(moisEtRecherche.lignes.map((r) => r.id).sort()).toEqual(["c", "f"]);
+    expect(moisEtRecherche.pourCompteurs.length).toBe(moisEtRecherche.lignes.length);
+
+    const comptes = comptesReservations(avecRecherche.pourCompteurs, AUJ);
+    expect(comptes.confirme + comptes.attente + comptes.annule).toBe(
+      avecRecherche.pourCompteurs.length,
+    );
   });
 
   it("trie par date d'arrivée et pagine par 8", () => {

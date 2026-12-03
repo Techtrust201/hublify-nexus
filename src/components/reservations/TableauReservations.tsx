@@ -41,11 +41,12 @@ import {
 import { methodeParDefaut } from "@/data/v1-metier";
 import {
   comptesReservations,
-  filtrerReservations,
   paginerReservations,
   sejourAvecCle,
   TAILLE_PAGE_RESERVATIONS,
+  STATUTS_COMPTEURS,
   trierReservations,
+  vuesTableau,
   type ColonneTri,
   type FiltrePeriode,
   type SensTri,
@@ -69,7 +70,7 @@ const MOIS_FR = [
   "décembre",
 ];
 
-const STATUTS_TABLEAU: StatutReservationMo1[] = ["Confirmé", "En attente", "Annulé"];
+const STATUTS_TABLEAU: StatutReservationMo1[] = [...STATUTS_COMPTEURS];
 
 export function TableauReservations({
   focusId,
@@ -144,33 +145,20 @@ export function TableauReservations({
   };
 
   const biens = session.biens;
-  const filtrees = useMemo(() => {
+  const { filtrees, pourCompteurs } = useMemo(() => {
     const nomBien = (id: string) => biens.find((b) => b.id === id)?.nom ?? "";
-    return filtrerReservations(reservations, {
+    const vues = vuesTableau(reservations, {
       recherche: rechercheEffective,
       statut: "tout",
       statuts,
       periode,
       mois: mois === "tous" ? "tous" : `${annee}-${mois}`,
       ...(mois === "tous" ? { annee } : {}),
-      calendrier: rechercheEffective.trim() === "",
       aujourdHui: AUJOURD_HUI_MO1,
       nomBien,
     });
+    return { filtrees: vues.lignes, pourCompteurs: vues.pourCompteurs };
   }, [rechercheEffective, statuts, periode, mois, annee, reservations, biens]);
-  const pourCompteurs = useMemo(() => {
-    const nomBien = (id: string) => biens.find((b) => b.id === id)?.nom ?? "";
-    return filtrerReservations(reservations, {
-      recherche: rechercheEffective,
-      statut: "tout",
-      statuts: STATUTS_TABLEAU,
-      periode: "tous",
-      mois: mois === "tous" ? "tous" : `${annee}-${mois}`,
-      ...(mois === "tous" ? { annee } : {}),
-      aujourdHui: AUJOURD_HUI_MO1,
-      nomBien,
-    });
-  }, [rechercheEffective, mois, annee, reservations, biens]);
   const triees = useMemo(() => {
     const nomBien = (id: string) => biens.find((b) => b.id === id)?.nom ?? "";
     return trierReservations(filtrees, tri, nomBien);

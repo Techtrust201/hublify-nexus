@@ -44,6 +44,13 @@ const ORDRE_STATUT: Record<StatutReservationMo1, number> = {
   Annulé: 2,
 };
 
+/** Les trois puces. Aucun autre statut n'existe sur une réservation. */
+export const STATUTS_COMPTEURS: readonly StatutReservationMo1[] = [
+  "Confirmé",
+  "En attente",
+  "Annulé",
+];
+
 export function finDeMois(mois: string) {
   const annee = Number(mois.slice(0, 4));
   const m = Number(mois.slice(5, 7));
@@ -94,6 +101,29 @@ export function filtrerReservations<T extends ReservationTableau>(
     }
     return true;
   });
+}
+
+/**
+ * Le tableau et les compteurs partagent la recherche et la période.
+ * Une recherche ignore le mois et l'année des deux côtés.
+ * Les puces et le filtre de catégorie ne changent que les lignes, pas les compteurs.
+ */
+export function vuesTableau<T extends ReservationTableau>(
+  reservations: readonly T[],
+  criteres: CriteresTableau,
+): { lignes: T[]; pourCompteurs: T[] } {
+  const commun: CriteresTableau = {
+    ...criteres,
+    calendrier: criteres.recherche.trim() === "",
+  };
+  return {
+    lignes: filtrerReservations(reservations, commun),
+    pourCompteurs: filtrerReservations(reservations, {
+      ...commun,
+      statuts: STATUTS_COMPTEURS,
+      periode: "tous",
+    }),
+  };
 }
 
 export function comptesReservations(reservations: ReservationTableau[], aujourdHui: string) {
