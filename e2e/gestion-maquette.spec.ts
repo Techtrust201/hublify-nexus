@@ -76,6 +76,27 @@ test("la page Gestion reprend la maquette", async ({ page }) => {
     .evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().bottom)));
   expect(new Set(basBoutons).size, "boutons alignés en bas").toBe(1);
 
+  // 1280 px : 6 colonnes encore étroites, le libellé ne doit pas déborder du bouton.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await expect.poll(() => colonnes(page)).toBe(6);
+  const debordements = await cartes(page)
+    .getByRole("link", { name: /Accéder aux documents/ })
+    .evaluateAll((els) =>
+      els.map((el) => ({
+        texte: el.textContent?.trim() ?? "",
+        scroll: el.scrollWidth,
+        client: el.clientWidth,
+      })),
+    );
+  for (const bouton of debordements) {
+    expect(bouton.texte).toBe("Accéder aux documents");
+    expect(bouton.scroll, "libellé contenu dans le bouton à 1280 px").toBeLessThanOrEqual(
+      bouton.client + 1,
+    );
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect.poll(() => colonnes(page)).toBe(6);
+
   await expect(page.getByRole("region", { name: "Activité récente" })).toBeVisible();
   await page.screenshot({ path: "test-results/gestion-1440.png", fullPage: true });
 

@@ -155,7 +155,7 @@ function PageGestion() {
               const pieces = filtrerPieces(toutes, recherche);
               const { icone: Icone, fond, trait } = ICONES[categorie.id];
               return (
-                <li key={categorie.id} className={`${CARTE} flex flex-col p-3`}>
+                <li key={categorie.id} className={`${CARTE} @container flex flex-col p-2.5`}>
                   <article
                     aria-labelledby={`gestion-${categorie.id}`}
                     className="flex h-full flex-col"
@@ -198,7 +198,7 @@ function PageGestion() {
                         to="/documents"
                         search={rechercheDestination(categorie)}
                         aria-label={`Accéder aux documents — ${categorie.titre}`}
-                        className={`${BOUTON_PRIMAIRE} h-9 w-full px-1.5 text-xs`}
+                        className={`${BOUTON_PRIMAIRE} h-9 w-full min-w-0 px-1 text-[11px] @min-[10.5rem]:px-1.5 @min-[10.5rem]:text-xs`}
                       >
                         Accéder aux documents
                       </Link>
