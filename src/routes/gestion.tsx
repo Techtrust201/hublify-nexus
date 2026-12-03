@@ -148,43 +148,46 @@ function PageGestion() {
         <div className="@container">
           <ul
             aria-label="Catégories de documents"
-            className="grid grid-cols-1 gap-2.5 @md:grid-cols-2 @2xl:grid-cols-3 @[60rem]:grid-cols-6"
+            className="grid grid-cols-1 gap-4 @md:grid-cols-2 @2xl:grid-cols-3 @[60rem]:grid-cols-6 @[60rem]:gap-2.5 @[70rem]:gap-5"
           >
             {CATEGORIES_GESTION.map((categorie) => {
               const toutes = piecesCategorie(categorie.vue, session.documents, session.edl);
               const pieces = filtrerPieces(toutes, recherche);
               const { icone: Icone, fond, trait } = ICONES[categorie.id];
               return (
-                <li key={categorie.id} className={`${CARTE} @container flex flex-col p-2.5`}>
+                <li key={categorie.id} className={`${CARTE} @container flex flex-col`}>
                   <article
                     aria-labelledby={`gestion-${categorie.id}`}
-                    className="flex h-full flex-col"
+                    className="flex h-full flex-col px-2.5 py-4 @min-[10.5rem]:p-4"
                   >
                     <span
                       aria-hidden
-                      className={`flex size-9 items-center justify-center rounded-[10px] ${fond}`}
+                      className={`flex size-12 items-center justify-center rounded-[14px] ${fond} @min-[10.5rem]:size-14 @min-[10.5rem]:rounded-2xl`}
                     >
-                      <Icone className={`size-[18px] ${trait}`} strokeWidth={1.8} />
+                      <Icone
+                        className={`size-6 ${trait} @min-[10.5rem]:size-7`}
+                        strokeWidth={1.8}
+                      />
                     </span>
                     <h2
                       id={`gestion-${categorie.id}`}
-                      className="mt-3 text-[13px] font-bold leading-snug text-[#151a33]"
+                      className="mt-3 text-[15px] font-bold leading-snug text-[#151a33] @min-[10.5rem]:mt-4 @min-[10.5rem]:text-base"
                     >
                       {categorie.titre}
                     </h2>
                     <p
-                      className="mt-1 line-clamp-2 text-[0.72rem] leading-snug text-[#646a8a]"
+                      className="mt-1.5 line-clamp-2 text-[13px] leading-5 text-[#646a8a] @min-[10.5rem]:mt-2"
                       title={categorie.description}
                     >
                       {categorie.description}
                     </p>
-                    <p className="mt-2 text-[0.72rem] text-[#646a8a]">
+                    <p className="mt-3 text-[13px] text-[#646a8a] @min-[10.5rem]:mt-4">
                       {libelleNombreDocuments(pieces.length)}
                     </p>
                     {enRecherche && pieces.length > 0 ? (
                       <ul
                         aria-label={`Résultats dans ${categorie.titre}`}
-                        className="mt-1 space-y-0.5 text-[0.72rem] text-[#151a33]"
+                        className="mt-1.5 space-y-0.5 text-[13px] text-[#151a33]"
                       >
                         {pieces.slice(0, 3).map((piece) => (
                           <li key={piece.id} className="truncate">
@@ -193,12 +196,12 @@ function PageGestion() {
                         ))}
                       </ul>
                     ) : null}
-                    <div className="mt-auto pt-3">
+                    <div className="mt-auto pt-4">
                       <Link
                         to="/documents"
                         search={rechercheDestination(categorie)}
                         aria-label={`Accéder aux documents — ${categorie.titre}`}
-                        className={`${BOUTON_PRIMAIRE} h-9 w-full min-w-0 px-1 text-[11px] @min-[10.5rem]:px-1.5 @min-[10.5rem]:text-xs`}
+                        className={`${BOUTON_PRIMAIRE} h-10 w-full min-w-0 px-1 text-[11px] @min-[10.5rem]:px-1.5 @min-[10.5rem]:text-xs`}
                       >
                         Accéder aux documents
                       </Link>

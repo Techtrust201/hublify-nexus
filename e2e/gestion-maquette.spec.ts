@@ -71,6 +71,21 @@ test("la page Gestion reprend la maquette", async ({ page }) => {
   await expect(page.locator("#contenu-principal img[src^='/staywise/']")).toHaveCount(0);
 
   expect(await colonnes(page), "6 colonnes en desktop").toBe(6);
+  const dims = await cartes(page).evaluateAll((els) =>
+    els.map((el) => {
+      const r = el.getBoundingClientRect();
+      const icone = el.querySelector("span[aria-hidden]");
+      const ir = icone?.getBoundingClientRect();
+      return {
+        h: Math.round(r.height),
+        icon: ir ? Math.round(ir.width) : 0,
+      };
+    }),
+  );
+  for (const d of dims) {
+    expect(d.h, "carte au moins aussi haute que la maquette").toBeGreaterThanOrEqual(220);
+    expect(d.icon, "icône agrandie").toBeGreaterThanOrEqual(48);
+  }
   const basBoutons = await cartes(page)
     .getByRole("link", { name: /Accéder aux documents/ })
     .evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().bottom)));
