@@ -1,0 +1,131 @@
+import { expect, test, type Page } from "@playwright/test";
+
+const MOT_DE_PASSE = process.env["DEMO_AUTH_PASSWORD"] ?? "";
+
+test.skip(!process.env["DATABASE_URL"], "DATABASE_URL absent");
+
+async function connecter(page: Page) {
+  const reponse = await page.request.post("/api/auth/sign-in/email", {
+    data: { email: "contact@tech-trust.fr", password: MOT_DE_PASSE },
+  });
+  expect(reponse.ok(), "connexion gestionnaire").toBeTruthy();
+}
+
+async function ouvrirMessagerie(page: Page) {
+  await page.goto("/messagerie");
+  await expect(page.getByRole("heading", { name: "Messagerie", level: 1 })).toBeVisible({
+    timeout: 20_000,
+  });
+}
+
+function liste(page: Page) {
+  return page.locator('aside[aria-label="Conversations"]');
+}
+
+test("la page Messagerie reprend la maquette", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await connecter(page);
+  await ouvrirMessagerie(page);
+
+  await expect(page).toHaveTitle("Messagerie — Hublify");
+  await expect(page.locator("#contenu-principal h1")).toHaveCount(1);
+
+  const bandeau = page.getByRole("region", { name: "Nouveaux messages" });
+  await expect(bandeau).toBeVisible();
+  await expect(bandeau.getByText(/^\d+ nouveaux? messages?$/)).toBeVisible();
+  await expect(bandeau.getByText(/^(Tout est lu|\d+ conversations? à lire)$/)).toBeVisible();
+  await expect(bandeau.getByRole("button", { name: "Contacts" })).toBeVisible();
+  const hautBandeau = (await bandeau.boundingBox())?.y ?? 0;
+  const hautTitre =
+    (await page.getByRole("heading", { name: "Messagerie", level: 1 }).boundingBox())?.y ?? 0;
+  expect(hautBandeau, "bandeau au-dessus du titre").toBeLessThan(hautTitre);
+
+  await expect(page.getByText("Toutes les messageries unifiées.")).toBeVisible();
+  await expect(page.getByPlaceholder("Rechercher", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "+ Nouveau message" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Messages archivés \(\d+\)$/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Messages automatiques" })).toBeVisible();
+  // Une seule bascule des archives : elle a quitté l'en-tête du fil.
+  await expect(page.getByRole("button", { name: /Messages archivés/ })).toHaveCount(1);
+  await expect(page.getByText(/^\d+ non lus?$/)).toBeAttached();
+
+  await expect(page).toHaveURL(/conv=/, { timeout: 15_000 });
+  await expect(liste(page).getByRole("button").first()).toBeVisible();
+  await expect(page.getByPlaceholder("Écrire un message…")).toBeVisible();
+  await page.screenshot({ path: "test-results/messagerie-1440.png" });
+
+  // 1280 px : les libellés des boutons de l'en-tête et de la barre restent entiers.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const tronques = await page.evaluate(() => {
+    const fautifs: string[] = [];
+    const zone = document.querySelector("#contenu-principal");
+    for (const el of zone?.querySelectorAll<HTMLElement>("button, h1, p") ?? []) {
+      if (el.closest('aside[aria-label="Conversations"]')) continue;
+      if (el.offsetParent === null) continue;
+      if (getComputedStyle(el).textOverflow === "ellipsis") continue;
+      if (el.scrollWidth > el.clientWidth + 1) {
+        fautifs.push(
+          `${el.tagName} « ${el.textContent?.trim()} » ${el.scrollWidth}/${el.clientWidth}`,
+        );
+      }
+    }
+    return fautifs;
+  });
+  expect(tronques, "aucun libellé tronqué à 1280 px").toEqual([]);
+  await page.screenshot({ path: "test-results/messagerie-1280.png" });
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  const debordement = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(debordement).toBeLessThanOrEqual(1);
+});
+
+test("Messagerie : recherche, archives, contacts et nouveau message", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await connecter(page);
+  await ouvrirMessagerie(page);
+  await expect(page).toHaveURL(/conv=/, { timeout: 15_000 });
+
+  const recherche = page.getByPlaceholder("Rechercher", { exact: true });
+  await recherche.fill("zzz-aucune-conversation-zzz");
+  await expect(liste(page).getByText("Aucune conversation pour cette recherche.")).toBeVisible();
+  await expect(page.getByText("Aucune conversation.", { exact: true })).toBeVisible();
+  await recherche.fill("");
+  const premiere = liste(page).getByRole("button").first();
+  await expect(premiere).toBeVisible();
+
+  const archives = page.getByRole("button", { name: /^Messages archivés \(\d+\)$/ });
+  const nb = Number((await archives.innerText()).match(/\((\d+)\)/)?.[1] ?? 0);
+  await archives.click();
+  const retour = page.getByRole("button", { name: "Retour aux messages" });
+  await expect(retour).toHaveAttribute("aria-pressed", "true");
+  if (nb === 0) await expect(page.getByText("Aucune conversation.", { exact: true })).toBeVisible();
+  await retour.click();
+  await expect(archives).toBeVisible();
+
+  await page.getByRole("button", { name: "Contacts" }).click();
+  const dialogue = page.getByRole("dialog");
+  await expect(dialogue.getByRole("heading", { name: "Contacts" })).toBeVisible();
+  const contacts = dialogue.getByRole("list", { name: "Liste des contacts" }).getByRole("button");
+  expect(await contacts.count()).toBeGreaterThan(0);
+  const derniere = contacts.last();
+  const nom = (await derniere.locator("span span").first().innerText()).trim();
+  await derniere.click();
+  await expect(dialogue).toHaveCount(0);
+  await expect(page).toHaveURL(/conv=/);
+  await expect(page.locator("#contenu-principal").getByText(nom).first()).toBeVisible();
+
+  await page.getByRole("button", { name: "Messages automatiques" }).click();
+  await expect(page.getByRole("heading", { name: "Automatisation des messages" })).toBeVisible({
+    timeout: 20_000,
+  });
+  await expect(page).toHaveURL(/vue=automatiques/);
+
+  await page.getByRole("button", { name: "+ Nouveau message" }).click();
+  await expect(page.getByRole("heading", { name: "Nouveau message" })).toBeVisible();
+  await page.getByRole("button", { name: "Annuler" }).click();
+  await expect(page.getByRole("heading", { name: "Nouveau message" })).toHaveCount(0);
+});

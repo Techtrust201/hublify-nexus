@@ -55,9 +55,6 @@ export function FilConversation({
   onRetour,
   onVoirProfil,
   onAction,
-  nbArchives,
-  archivesOuvertes,
-  onBasculerArchives,
   className,
 }: {
   conversation: Conversation;
@@ -78,9 +75,6 @@ export function FilConversation({
   onRetour?: () => void;
   onVoirProfil: () => void;
   onAction: (id: ActionFil["id"]) => void;
-  nbArchives: number;
-  archivesOuvertes: boolean;
-  onBasculerArchives: () => void;
   className?: string;
 }) {
   const [modelesOuverts, setModelesOuverts] = useState(false);
@@ -153,18 +147,6 @@ export function FilConversation({
         </div>
         {/* Mobile : une seule ligne qui défile (cibles tactiles de 44 px conservées). */}
         <div className="-mx-4 flex w-[calc(100%+2rem)] shrink-0 flex-nowrap items-center gap-2 overflow-x-auto overscroll-x-contain px-4 pb-0.5 sm:mx-0 sm:w-auto sm:flex-wrap sm:justify-end sm:overflow-visible sm:px-0 sm:pb-0 [&>*]:shrink-0">
-          <button
-            type="button"
-            onClick={onBasculerArchives}
-            className={cn(
-              "inline-flex h-11 items-center gap-1.5 whitespace-nowrap rounded-card border px-3 text-xs md:h-[30px]",
-              archivesOuvertes ? "border-ink text-ink" : "border-line text-ink-subtle",
-            )}
-          >
-            <Archive className="size-3" />
-            <span className="sm:hidden">Archivés</span>
-            <span className="hidden sm:inline">Messages archivés</span> ({nbArchives})
-          </button>
           <BoutonOutil
             label="Partager"
             actif={panneau === "partage"}
