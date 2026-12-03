@@ -213,14 +213,16 @@ function PageMessagerie() {
   useEffect(() => {
     // Sans `conv` : ouvrir la première conversation *visible* (liste filtrée).
     // En archives vides, ou si la recherche ne correspond à rien, rester sur l'état vide
-    // au lieu de rouvrir un fil hors liste.
-    if (!chargee || conv) return;
+    // au lieu de rouvrir un fil hors liste. On ne relance pas cet effet à chaque
+    // frappe : cela fermerait une sous-vue (`vue=automatiques`) et, sur mobile, le fil
+    // recouvrirait la liste.
+    if (!chargee || conv || vue) return;
     const premiere = conversationAOuvrir(conversations, { archives, recherche });
     if (!premiere) return;
     setSelection(premiere.id);
     aller({ conv: premiere.id });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [chargee, conv, conversations, archives, recherche]);
+  }, [chargee, conv, conversations, archives, vue]);
 
   const selectionner = (id: string) => {
     setSelection(id);

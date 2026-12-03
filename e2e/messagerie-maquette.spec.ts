@@ -264,6 +264,20 @@ test("Messagerie : une recherche sans résultat ne rouvre pas un fil hors liste"
   await expect(page.getByPlaceholder("Écrire un message…")).toBeHidden();
   expect(new URL(page.url()).searchParams.get("conv")).toBeNull();
 
+  // Une sous-vue ouverte sans `conv` ne doit pas se fermer si on change la recherche.
+  await page.getByRole("button", { name: "Messages automatiques" }).click();
+  await expect(page.getByRole("heading", { name: "Automatisation des messages" })).toBeVisible({
+    timeout: 20_000,
+  });
+  await expect(page).toHaveURL(/vue=automatiques/);
+  await page.getByPlaceholder("Rechercher", { exact: true }).fill(`${nom} x`);
+  await expect(page.getByRole("heading", { name: "Automatisation des messages" })).toBeVisible();
+  await expect(page).toHaveURL(/vue=automatiques/);
+  await expect(page).not.toHaveURL(/conv=/);
+  await page.getByPlaceholder("Rechercher", { exact: true }).fill(nom);
+  await page.getByRole("button", { name: "Retour à la conversation" }).click();
+  await expect(page).not.toHaveURL(/vue=automatiques/);
+
   // Remise en état : supprimer la conversation de test.
   await page.getByRole("button", { name: /^Messages archivés \(\d+\)$/ }).click();
   await liste(page)
