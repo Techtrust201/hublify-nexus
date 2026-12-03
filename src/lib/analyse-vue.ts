@@ -1,3 +1,4 @@
+import { memeDateAnneePrecedente } from "@/lib/analyse-entete";
 import type { EtatSession } from "@/data/etat-session";
 import type { ReservationMo1 } from "@/data/reservations-mo1";
 import { nuitsEntre } from "@/data/reservations-mo1";
@@ -675,7 +676,12 @@ export function construireAnalyse(
         (r) =>
           r.statut !== "Annulé" &&
           idsBiens.has(r.bienId) &&
-          nuitsChevauchement(r.arrivee, r.depart, anneePrecDebut, anneePrecFin) > 0,
+          nuitsChevauchement(
+            r.arrivee,
+            r.depart,
+            memeDateAnneePrecedente(debut),
+            memeDateAnneePrecedente(fin),
+          ) > 0,
       )
       .map((r) => r.bienId),
   ).size;

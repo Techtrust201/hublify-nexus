@@ -5,6 +5,7 @@ import {
   dureeEnJours,
   enteteAnalyse,
   etiquetteMois,
+  memeDateAnneePrecedente,
   plageAnnee,
   portefeuilleTotal,
   repartitionOccupation,
@@ -139,5 +140,32 @@ describe("etiquetteMois", () => {
   it("laisse une clé inattendue telle quelle", () => {
     expect(etiquetteMois("2026-13")).toBe("2026-13");
     expect(etiquetteMois("Jan")).toBe("Jan");
+  });
+});
+
+describe("memeDateAnneePrecedente", () => {
+  it("recule d'une année civile, pas de 365 jours", () => {
+    expect(memeDateAnneePrecedente("2025-01-01")).toBe("2024-01-01");
+    expect(memeDateAnneePrecedente("2025-12-31")).toBe("2024-12-31");
+    expect(memeDateAnneePrecedente("2024-01-01")).toBe("2023-01-01");
+    expect(memeDateAnneePrecedente("2024-12-31")).toBe("2023-12-31");
+  });
+
+  it("ramène le 29 février au 28 d'une année non bissextile", () => {
+    expect(memeDateAnneePrecedente("2024-02-29")).toBe("2023-02-28");
+    expect(memeDateAnneePrecedente("2028-02-29")).toBe("2027-02-28");
+    expect(memeDateAnneePrecedente("2025-02-28")).toBe("2024-02-28");
+  });
+
+  it("laisse une valeur inattendue telle quelle", () => {
+    expect(memeDateAnneePrecedente("n'importe quoi")).toBe("n'importe quoi");
+  });
+});
+
+describe("dureeEnJours (arrondi)", () => {
+  it("passe au pluriel quand l'affichage arrondi atteint 2,0", () => {
+    expect(dureeEnJours(1.96)).toBe("2,0 jours");
+    expect(dureeEnJours(1.5)).toBe("1,5 jour");
+    expect(dureeEnJours(1.94)).toBe("1,9 jour");
   });
 });

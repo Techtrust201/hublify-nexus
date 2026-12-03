@@ -61,6 +61,39 @@ describe("construireAnalyse", () => {
     expect(base).toBeGreaterThanOrEqual(0);
   });
 
+  it("compare à l'année civile précédente, y compris autour d'une année bissextile", () => {
+    const etat = etatCanon();
+    const bien = etat.biens[0]!;
+    const modele = etat.reservationsDossier[0]!;
+    const sejour = (id: string, arrivee: string, depart: string) => ({
+      ...modele,
+      id,
+      bienId: bien.id,
+      arrivee,
+      depart,
+      statut: "Confirmé" as const,
+    });
+    const filtre = (annee: number) => ({
+      debut: `${annee}-01-01`,
+      fin: `${annee}-12-31`,
+      aujourdhui: "2026-03-05",
+      bienId: bien.id,
+    });
+    const etatAvec = (...sejours: ReturnType<typeof sejour>[]) => ({
+      ...etat,
+      reservationsDossier: sejours,
+    });
+    // Une nuit le 1er janvier 2024 compte pour 2025, pas pour 2024 lui-même.
+    const nuitNouvelAn = etatAvec(sejour("an-2024", "2024-01-01", "2024-01-02"));
+    expect(construireAnalyse(nuitNouvelAn, filtre(2025)).kpi.logementsOccupesPrecedent).toBe(1);
+    expect(construireAnalyse(nuitNouvelAn, filtre(2024)).kpi.logementsOccupesPrecedent).toBe(0);
+    // Une nuit le 31 décembre 2023 compte pour 2024.
+    const nuitSaintSylvestre = etatAvec(sejour("sy-2023", "2023-12-31", "2024-01-01"));
+    expect(construireAnalyse(nuitSaintSylvestre, filtre(2024)).kpi.logementsOccupesPrecedent).toBe(
+      1,
+    );
+  });
+
   it("fait coïncider attendu, encaissé et restant", () => {
     expect(vue.kpi.loyerAttendu).toBe(vue.kpi.loyerEncaisse + vue.kpi.loyerRestant);
   });

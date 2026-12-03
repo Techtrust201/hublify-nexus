@@ -164,13 +164,29 @@ export function resumeProgression(occupes: number, occupesPrecedent: number): st
   return `${n(occupes)} sur cette période, ${n(occupesPrecedent)} sur la période précédente.`;
 }
 
-/** « 4,5 jours » : une décimale, virgule française. */
+/** « 4,5 jours » : une décimale, virgule française, pluriel dès 2,0 affiché. */
 export function dureeEnJours(duree: number): string {
-  const valeur = Number.isFinite(duree) ? duree : 0;
+  const valeur = Number.isFinite(duree) ? Math.round(duree * 10) / 10 : 0;
   return `${valeur.toLocaleString("fr-FR", {
     minimumFractionDigits: 1,
     maximumFractionDigits: 1,
   })} jour${valeur >= 2 ? "s" : ""}`;
+}
+
+/**
+ * Même date un an plus tôt (année civile, pas 365 jours) : le 1er janvier 2025
+ * devient le 1er janvier 2024, même les années bissextiles. Le 29 février
+ * devient le 28 février d'une année non bissextile.
+ */
+export function memeDateAnneePrecedente(iso: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  if (!m) return iso;
+  const annee = Number(m[1]) - 1;
+  const mois = m[2]!;
+  let jour = m[3]!;
+  const bissextile = (annee % 4 === 0 && annee % 100 !== 0) || annee % 400 === 0;
+  if (mois === "02" && jour === "29" && !bissextile) jour = "28";
+  return `${String(annee).padStart(4, "0")}-${mois}-${jour}`;
 }
 
 const MOIS_COURTS = [
