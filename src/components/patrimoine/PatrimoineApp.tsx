@@ -4,16 +4,21 @@ import {
   Building2,
   Copy,
   Download,
-  Eye,
   Home,
-  Pencil,
   Plus,
+  Search,
   SlidersHorizontal,
   Star,
   Trash2,
+  Upload,
 } from "lucide-react";
 import { useMemo, useState, useEffect } from "react";
 import { AlerteLieu } from "@/components/patrimoine/AlerteLieu";
+import {
+  BOUTON_PRIMAIRE_PATRIMOINE,
+  CARTE_PATRIMOINE,
+  CarteLogement,
+} from "@/components/patrimoine/CarteLogement";
 import { ContratGestionDialog } from "@/components/patrimoine/ContratGestionDialog";
 import { ConfigLieuDialog } from "@/components/patrimoine/ConfigLieuDialog";
 import { FicheLieuDialog } from "@/components/patrimoine/FicheLieuDialog";
@@ -21,6 +26,7 @@ import { BtnNavy, BtnOutline } from "@/components/documents/ui";
 import { ScrollHint } from "@/components/layout/ScrollHint";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { type LogementPatrimoine } from "@/data/documents-mo1";
+import { AUJOURD_HUI_MO1 } from "@/data/planning-mo1";
 import type { ImmeubleSession } from "@/data/etat-session";
 import {
   USAGES,
@@ -44,6 +50,16 @@ import {
   importerAnnonces,
   type OccupationLieu,
 } from "@/lib/gestionnaire-planning";
+import {
+  TOUS_PROPRIETAIRES,
+  canauxDuLogement,
+  caracteristiquesLogement,
+  decorDuLogement,
+  filtrerLogements,
+  occupationDuMois,
+  proprietairesDistincts,
+  resumeParc,
+} from "@/lib/patrimoine-cartes";
 import { cn } from "@/lib/utils";
 
 type FiltreStatut = "tous" | "loué" | "libre" | "en travaux";
@@ -54,23 +70,6 @@ function initialesDe(nom: string) {
     .slice(0, 2)
     .map((p) => p[0]?.toUpperCase() ?? "")
     .join("");
-}
-
-function Etoiles({ note }: { note: number }) {
-  const pleines = Math.round(note);
-  return (
-    <span className="inline-flex items-center gap-1 text-xs text-ink-body">
-      <span className="inline-flex">
-        {Array.from({ length: 5 }).map((_, i) => (
-          <Star
-            key={i}
-            className={cn("size-2.5", i < pleines ? "fill-ink text-ink" : "text-line-strong")}
-          />
-        ))}
-      </span>
-      {note.toFixed(1)}
-    </span>
-  );
 }
 
 function BadgeStatut({ statut }: { statut: string }) {
@@ -113,6 +112,8 @@ export function PatrimoineApp({
   const [filtreStatut, setFiltreStatut] = useState<FiltreStatut>("tous");
   const [filtreUsage, setFiltreUsage] = useState<"tous" | UsageLieu>("tous");
   const [filtresOuverts, setFiltresOuverts] = useState(false);
+  const [recherche, setRecherche] = useState("");
+  const [filtreProprietaire, setFiltreProprietaire] = useState(TOUS_PROPRIETAIRES);
   const [creerConfig, setCreerConfig] = useState(false);
   const [configId, setConfigId] = useState<string | null>(null);
   const [ajouterImm, setAjouterImm] = useState(false);
@@ -144,7 +145,15 @@ export function PatrimoineApp({
     return map;
   }, [session.biens, fiches]);
 
-  const visibles = logements.filter((l) => {
+  const proprietaires = useMemo(() => proprietairesDistincts(logements), [logements]);
+  const couchages = useMemo(
+    () => logements.reduce((n, l) => n + (fichesEffectives.get(l.id)?.occupantsMax ?? 0), 0),
+    [logements, fichesEffectives],
+  );
+  const visibles = filtrerLogements(logements, {
+    recherche,
+    proprietaire: filtreProprietaire,
+  }).filter((l) => {
     if (filtreStatut !== "tous" && l.statut !== filtreStatut) return false;
     if (filtreUsage === "tous") return true;
     return fichesEffectives.get(l.id)?.usage === filtreUsage;
@@ -186,10 +195,7 @@ export function PatrimoineApp({
     if (!match) return;
     setSelLog([match.id]);
     requestAnimationFrame(() => {
-      const desktop = window.matchMedia("(min-width: 768px)").matches;
-      const el = document.getElementById(
-        desktop ? `lieu-table-${match.id}` : `lieu-mobile-${match.id}`,
-      );
+      const el = document.getElementById(`lieu-${match.id}`);
       el?.scrollIntoView({ block: "center", behavior: "smooth" });
     });
   }, [logementCible, logements, session.biens]);
@@ -359,346 +365,245 @@ export function PatrimoineApp({
     telechargerDemo("lieux-hublify.csv", lignes.join("\n"));
   };
 
+  const BOUTON_SECONDAIRE =
+    "inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-[10px] border border-[#e3e6ef] bg-white px-3 text-[13px] font-semibold text-[#151a33] hover:bg-[#f0f3fc] disabled:opacity-40";
+
   return (
-    <div>
-      <div className="mb-8 text-center">
-        <h1 className="text-[clamp(26px,3vw,34px)] font-extrabold leading-tight text-[#151a33]">
-          Lieux
-        </h1>
-        <p className="mx-auto mt-2 max-w-lg text-sm text-ink-subtle">
-          Gérez votre patrimoine immobilier : logements, immeubles, lieux d'événements
-        </p>
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-[clamp(26px,3vw,34px)] font-extrabold leading-tight text-[#151a33]">
+            Patrimoine
+          </h1>
+          <p className="mt-1 text-sm text-[#646a8a]">{resumeParc(logements.length, couchages)}</p>
+        </div>
+        <div className="flex w-full flex-wrap items-center gap-2 lg:w-auto">
+          <select
+            aria-label="Propriétaire"
+            value={filtreProprietaire}
+            onChange={(e) => setFiltreProprietaire(e.target.value)}
+            className="h-10 w-full min-w-0 rounded-[10px] border border-[#e3e6ef] bg-white px-2 text-sm text-[#151a33] sm:w-auto"
+          >
+            <option value={TOUS_PROPRIETAIRES}>Tous les propriétaires</option>
+            {proprietaires.map((p) => (
+              <option key={p} value={p}>
+                {p}
+              </option>
+            ))}
+          </select>
+          <label className="flex h-10 w-full min-w-0 items-center gap-2 rounded-[10px] border border-[#e3e6ef] bg-white px-3 sm:w-[260px]">
+            <Search aria-hidden className="size-4 shrink-0 text-[#646a8a]" />
+            <input
+              type="search"
+              value={recherche}
+              onChange={(e) => setRecherche(e.target.value)}
+              placeholder="Appartement, adresse ou ville"
+              aria-label="Rechercher un logement"
+              className="h-full w-full min-w-0 bg-transparent text-sm text-[#151a33] outline-none placeholder:text-[#646a8a]"
+            />
+          </label>
+          {peutMod && (
+            <button
+              type="button"
+              title="Ajouter un immeuble"
+              onClick={() => setAjouterImm(true)}
+              className={`${BOUTON_SECONDAIRE} h-10 text-sm`}
+            >
+              <Building2 aria-hidden className="size-4" /> Immeuble
+            </button>
+          )}
+          {peutMod && (
+            <button
+              type="button"
+              onClick={() => setCreerConfig(true)}
+              className={`${BOUTON_PRIMAIRE_PATRIMOINE} h-10 px-4 text-sm`}
+            >
+              + Ajouter un logement
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div
+        role="toolbar"
+        aria-label="Actions sur les logements"
+        className="flex flex-wrap items-center gap-2"
+      >
+        <button
+          type="button"
+          aria-expanded={filtresOuverts}
+          onClick={() => setFiltresOuverts((v) => !v)}
+          className={BOUTON_SECONDAIRE}
+        >
+          <SlidersHorizontal aria-hidden className="size-3.5" /> Filtres
+        </button>
         {peutMod && (
-          <div className="mt-4 flex flex-col items-stretch justify-center gap-2 sm:flex-row">
-            <BtnNavy className="h-11 px-5 text-sm md:h-10" onClick={() => setCreerConfig(true)}>
-              <Plus className="size-3.5" /> Ajouter un lieu ou logement
-            </BtnNavy>
-            <BtnNavy className="h-11 px-5 text-sm md:h-10" onClick={() => setContratOuvert(true)}>
-              <Plus className="size-3.5" /> Ajouter un contrat de gestion
-            </BtnNavy>
-          </div>
+          <button
+            type="button"
+            disabled={selLog.length === 0}
+            onClick={() => void supprimerLogements(selLog)}
+            className={BOUTON_SECONDAIRE}
+          >
+            <Trash2 aria-hidden className="size-3.5" /> Supprimer
+            {selLog.length > 0 ? ` (${selLog.length})` : ""}
+          </button>
+        )}
+        <span className="mx-1 hidden h-5 w-px bg-[#e3e6ef] sm:block" aria-hidden />
+        <button type="button" onClick={exporterLogements} className={BOUTON_SECONDAIRE}>
+          <Download aria-hidden className="size-3.5" /> Exporter en CSV
+        </button>
+        <button type="button" onClick={exporterAnnonce} className={BOUTON_SECONDAIRE}>
+          <Download aria-hidden className="size-3.5" /> Annonce
+        </button>
+        <button type="button" onClick={exporterNotation} className={BOUTON_SECONDAIRE}>
+          <Star aria-hidden className="size-3.5" /> Notation
+        </button>
+        {peutMod && (
+          <label className={`${BOUTON_SECONDAIRE} cursor-pointer`}>
+            <Upload aria-hidden className="size-3.5" /> Importer
+            <input
+              type="file"
+              accept=".csv,text/csv"
+              className="sr-only"
+              onChange={(e) => {
+                const fichier = e.target.files?.[0];
+                e.target.value = "";
+                if (fichier) void importerAnnonce(fichier);
+              }}
+            />
+          </label>
+        )}
+        {peutMod && (
+          <button
+            type="button"
+            onClick={() => setContratOuvert(true)}
+            className={BOUTON_SECONDAIRE}
+          >
+            <Plus aria-hidden className="size-3.5" /> Ajouter un contrat de gestion
+          </button>
         )}
       </div>
 
-      <section className="@container mb-4 overflow-hidden rounded-card border border-line bg-white">
-        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-surface-soft px-5 py-4">
-          <p className="flex items-center gap-2 text-sm text-ink">
-            <Home className="size-4" />
-            Lieux et logements
-            <span className="rounded bg-surface-soft px-1.5 text-xs text-ink-subtle">
-              {visibles.length}
-            </span>
-          </p>
-          <div className="flex flex-wrap gap-2">
-            <BtnOutline onClick={() => setFiltresOuverts((v) => !v)}>
-              <SlidersHorizontal className="size-3" /> Filtres
-            </BtnOutline>
-            {peutMod && (
-              <BtnOutline disabled={selLog.length === 0} onClick={() => supprimerLogements(selLog)}>
-                <Trash2 className="size-3" /> Supprimer
-              </BtnOutline>
-            )}
-            <BtnOutline onClick={exporterLogements}>
-              <Download className="size-3" /> Exporter en CSV
-            </BtnOutline>
-            <BtnOutline onClick={exporterAnnonce}>
-              <Download className="size-3" /> Annonce
-            </BtnOutline>
-            <BtnOutline onClick={exporterNotation}>
-              <Star className="size-3" /> Notation
-            </BtnOutline>
-            {peutMod && (
-              <label className="inline-flex h-11 cursor-pointer items-center rounded-card border border-line px-3 text-sm text-ink-body md:h-9">
-                Importer
-                <input
-                  type="file"
-                  accept=".csv,text/csv"
-                  className="sr-only"
-                  onChange={(e) => {
-                    const fichier = e.target.files?.[0];
-                    e.target.value = "";
-                    if (fichier) void importerAnnonce(fichier);
-                  }}
-                />
-              </label>
-            )}
-            {peutMod && (
-              <BtnNavy onClick={() => setCreerConfig(true)}>
-                <Plus className="size-3" /> Ajouter
-              </BtnNavy>
-            )}
-          </div>
-        </header>
-        {filtresOuverts && (
-          <div className="border-b border-surface-soft px-5 py-3">
-            <label className="text-xs text-ink-muted">
-              Statut
-              <select
-                value={filtreStatut}
-                onChange={(e) => setFiltreStatut(e.target.value as FiltreStatut)}
-                className="ml-2 h-11 rounded-card border border-line bg-white px-2 text-sm text-ink md:h-9"
-              >
-                <option value="tous">Tous</option>
-                <option value="loué">Loué</option>
-                <option value="libre">Libre</option>
-                <option value="en travaux">En travaux</option>
-              </select>
-            </label>
-            <label className="text-xs text-ink-muted">
-              Mode
-              <select
-                value={filtreUsage}
-                onChange={(e) => setFiltreUsage(e.target.value as "tous" | UsageLieu)}
-                className="ml-2 h-11 rounded-card border border-line bg-white px-2 text-sm text-ink md:h-9"
-              >
-                <option value="tous">Tous</option>
-                {USAGES.map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-        )}
-        <div className="divide-y divide-surface-soft @min-[920px]:hidden">
-          {visibles.map((l) => (
-            <article
-              key={l.id}
-              id={`lieu-mobile-${l.id}`}
-              className={cn("px-4 py-4", selLog.includes(l.id) && "bg-surface")}
+      {filtresOuverts && (
+        <div className={`${CARTE_PATRIMOINE} flex flex-wrap gap-4 px-4 py-3`}>
+          <label className="text-xs text-[#646a8a]">
+            Statut
+            <select
+              value={filtreStatut}
+              onChange={(e) => setFiltreStatut(e.target.value as FiltreStatut)}
+              className="ml-2 h-9 rounded-[10px] border border-[#e3e6ef] bg-white px-2 text-sm text-[#151a33]"
             >
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <p className="text-sm font-medium text-ink">{l.nom}</p>
-                  <p className="text-xs text-ink-muted">
-                    {libelleCourt(l.typologie)} · {l.surface}
-                  </p>
-                  <p className="mt-1 text-xs text-ink-subtle">{l.adresse}</p>
-                </div>
-                <span className="flex items-center gap-1">
-                  <AlerteLieu
-                    nom={l.nom}
-                    alertes={alertesDe(l.id, l.nom)}
-                    onCompleter={(section) => ouvrirFiche(l.id, section)}
-                  />
-                  <BadgeStatut statut={l.statut} />
-                </span>
-              </div>
-              <label className="mt-2 flex min-h-11 items-center gap-2 text-xs text-ink-muted">
-                <input
-                  type="checkbox"
-                  checked={selLog.includes(l.id)}
-                  onChange={() =>
+              <option value="tous">Tous</option>
+              <option value="loué">Loué</option>
+              <option value="libre">Libre</option>
+              <option value="en travaux">En travaux</option>
+            </select>
+          </label>
+          <label className="text-xs text-[#646a8a]">
+            Mode
+            <select
+              value={filtreUsage}
+              onChange={(e) => setFiltreUsage(e.target.value as "tous" | UsageLieu)}
+              className="ml-2 h-9 rounded-[10px] border border-[#e3e6ef] bg-white px-2 text-sm text-[#151a33]"
+            >
+              <option value="tous">Tous</option>
+              {USAGES.map((u) => (
+                <option key={u.id} value={u.id}>
+                  {u.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+      )}
+
+      <section aria-label="Logements" className="@container">
+        {visibles.length > 0 ? (
+          <ul
+            aria-label="Liste des logements"
+            className="grid grid-cols-1 gap-4 @xl:grid-cols-2 @4xl:grid-cols-3 @[60rem]:grid-cols-4"
+          >
+            {visibles.map((l) => {
+              const fiche = fichesEffectives.get(l.id);
+              const usage = fiche?.usage ?? (l.meuble ? "meublé" : "vide");
+              const bien = session.biens.find((b) => b.id === l.id);
+              return (
+                <CarteLogement
+                  key={l.id}
+                  logement={{
+                    id: l.id,
+                    nom: l.nom,
+                    adresse: l.adresse,
+                    proprietaire: l.proprietaire,
+                    immeuble: l.immeuble,
+                    statut: l.statut,
+                    usage,
+                    libelleUsage: libelleUsage(usage),
+                    caracteristiques: caracteristiquesLogement({
+                      typologie: libelleCourt(l.typologie),
+                      surface: l.surface,
+                      voyageurs: fiche?.occupantsMax ?? 0,
+                    }),
+                    note: bien?.note ?? null,
+                    photos: fiche?.photos.length ?? 0,
+                    decor: decorDuLogement(l.nom),
+                    occupation: occupationDuMois(
+                      session.reservationsDossier,
+                      l.id,
+                      AUJOURD_HUI_MO1,
+                    ),
+                    canaux: canauxDuLogement(session.reservationsDossier, l.id),
+                  }}
+                  selectionne={selLog.includes(l.id)}
+                  peutMod={peutMod}
+                  alerte={
+                    <AlerteLieu
+                      nom={l.nom}
+                      alertes={alertesDe(l.id, l.nom)}
+                      onCompleter={(section) => ouvrirFiche(l.id, section)}
+                    />
+                  }
+                  onSelectionner={() =>
                     setSelLog((s) =>
                       s.includes(l.id) ? s.filter((x) => x !== l.id) : [...s, l.id],
                     )
                   }
-                  aria-label={`Sélectionner ${l.nom}`}
-                />
-                Sélectionner
-              </label>
-              <div className="mt-3 flex flex-col gap-2">
-                <button
-                  type="button"
-                  onClick={() => ouvrirFiche(l.id)}
-                  className="inline-flex h-11 items-center justify-center rounded-card border border-line text-xs font-medium text-ink-body"
-                >
-                  Configurer
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setConfigId(l.id)}
-                  className="inline-flex h-11 items-center justify-center rounded-card border border-line text-xs font-medium text-ink-body"
-                >
-                  Fiche config
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
+                  onFiche={() => ouvrirFiche(l.id)}
+                  onConfig={() => setConfigId(l.id)}
+                  onCopierAdresse={() => copierTexte(l.adresse, "Adresse copiée.")}
+                  onDocs={() =>
                     void navigate({
                       to: "/documents",
                       search: { vue: "logements", logement: l.nom },
                     })
                   }
-                  className="inline-flex h-11 items-center justify-center rounded-card border border-line text-xs font-medium text-ink-body"
-                >
-                  Voir docs
-                </button>
-              </div>
-            </article>
-          ))}
-        </div>
-        <ScrollHint className="hidden @min-[920px]:block">
-          <table className="w-full table-fixed text-left text-xs">
-            <colgroup>
-              <col className="w-[4%]" />
-              <col className="w-[15%]" />
-              <col className="w-[12%]" />
-              <col className="w-[11%]" />
-              <col className="w-[15%]" />
-              <col className="w-[11%]" />
-              <col className="w-[9%]" />
-              <col className="w-[11%]" />
-              <col className="w-[12%]" />
-            </colgroup>
-            <thead className="border-b border-surface-soft text-ink-subtle">
-              <tr>
-                <th className="px-2 py-3" />
-                <th className="px-2 py-3 font-medium">Logement</th>
-                <th className="px-2 py-3 font-medium">Propriétaire</th>
-                <th className="px-2 py-3 font-medium">Immeuble</th>
-                <th className="px-2 py-3 font-medium">Adresse</th>
-                <th className="px-2 py-3 font-medium">Notation</th>
-                <th className="px-2 py-3 font-medium">Statut</th>
-                <th className="px-2 py-3 font-medium">Documents</th>
-                <th className="px-2 py-3 text-right font-medium">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {visibles.map((l) => (
-                <tr
-                  key={l.id}
-                  id={`lieu-table-${l.id}`}
-                  data-lieu={l.id}
-                  className={cn(
-                    "border-b border-surface-soft last:border-b-0",
-                    selLog.includes(l.id) && "bg-surface",
-                  )}
-                >
-                  <td className="px-2 py-4">
-                    <label className="flex min-h-11 items-center md:min-h-0">
-                      <input
-                        type="checkbox"
-                        checked={selLog.includes(l.id)}
-                        onChange={() =>
-                          setSelLog((s) =>
-                            s.includes(l.id) ? s.filter((x) => x !== l.id) : [...s, l.id],
-                          )
-                        }
-                        aria-label={`Sélectionner ${l.nom}`}
-                      />
-                    </label>
-                  </td>
-                  <td className="px-2 py-4">
-                    <div className="flex min-w-0 items-start gap-2">
-                      <span className="mt-1 flex size-7 shrink-0 items-center justify-center rounded-[8px] bg-surface-soft">
-                        <Home className="size-3 text-ink-body" />
-                      </span>
-                      <div className="min-w-0">
-                        <p className="truncate text-sm text-ink" title={l.nom}>
-                          {l.nom}
-                        </p>
-                        <p className="truncate text-[11px] text-ink-muted">
-                          {libelleCourt(l.typologie)} · {l.surface}
-                        </p>
-                        <span className="mt-0.5 inline-block max-w-full truncate rounded border border-line px-1.5 text-[10px] text-ink-subtle">
-                          {libelleUsage(
-                            fichesEffectives.get(l.id)?.usage ?? (l.meuble ? "meublé" : "vide"),
-                          )}
-                        </span>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="px-2 py-4">
-                    <span className="flex min-w-0 items-center gap-2">
-                      <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-line text-[10px] text-ink-body">
-                        {l.initiales}
-                      </span>
-                      <span className="truncate" title={l.proprietaire}>
-                        {l.proprietaire}
-                      </span>
-                    </span>
-                  </td>
-                  <td className="truncate px-2 py-4 text-ink-body" title={l.immeuble}>
-                    {l.immeuble}
-                  </td>
-                  <td className="truncate px-2 py-4 text-ink-body" title={l.adresse}>
-                    {l.adresse}
-                  </td>
-                  <td className="px-2 py-4">
-                    <span className="inline-flex max-w-full items-center gap-1">
-                      <AlerteLieu
-                        nom={l.nom}
-                        alertes={alertesDe(l.id, l.nom)}
-                        onCompleter={(section) => ouvrirFiche(l.id, section)}
-                      />
-                      <Etoiles note={l.note} />
-                    </span>
-                  </td>
-                  <td className="px-2 py-4">
-                    <BadgeStatut statut={l.statut} />
-                  </td>
-                  <td className="overflow-hidden px-2 py-4">
-                    <button
-                      type="button"
-                      aria-label="Voir docs"
-                      onClick={() =>
-                        void navigate({
-                          to: "/documents",
-                          search: { vue: "logements", logement: l.nom },
-                        })
-                      }
-                      className="inline-flex h-[30px] max-w-full items-center gap-1 rounded-[14px] border border-line bg-white px-2 text-xs font-medium text-ink-body"
-                    >
-                      <Eye className="size-2.5 shrink-0" />
-                      <span className="truncate">Docs</span>
-                    </button>
-                  </td>
-                  <td className="px-2 py-4">
-                    <div className="flex justify-end gap-0.5 text-ink-body">
-                      <button
-                        type="button"
-                        aria-label={`Configurer ${l.nom}`}
-                        onClick={() => ouvrirFiche(l.id)}
-                        className="flex size-6 items-center justify-center rounded hover:bg-surface-soft"
-                      >
-                        <Pencil className="size-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        aria-label={`Fiche config ${l.nom}`}
-                        onClick={() => setConfigId(l.id)}
-                        className="flex size-6 items-center justify-center rounded hover:bg-surface-soft"
-                      >
-                        <SlidersHorizontal className="size-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        aria-label={`Copier l'adresse de ${l.nom}`}
-                        onClick={() => copierTexte(l.adresse, "Adresse copiée.")}
-                        className="flex size-6 items-center justify-center rounded hover:bg-surface-soft"
-                      >
-                        <Copy className="size-3.5" />
-                      </button>
-                      {peutMod && (
-                        <button
-                          type="button"
-                          aria-label={`Supprimer ${l.nom}`}
-                          onClick={() => supprimerLogements([l.id])}
-                          className="flex size-6 items-center justify-center rounded hover:bg-surface-soft"
-                        >
-                          <Trash2 className="size-3.5" />
-                        </button>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </ScrollHint>
-        {visibles.length === 0 && (
-          <p className="px-5 py-10 text-center text-sm text-ink-muted">
-            {filtreStatut === "tous"
-              ? "Aucun lieu dans le parc. Utilisez « Ajouter » pour en créer un."
-              : `Aucun lieu au statut « ${filtreStatut} ».`}
+                  onPlanning={() =>
+                    void navigate({ to: "/reservations", search: { vue: "planning" } })
+                  }
+                  onSupprimer={() => void supprimerLogements([l.id])}
+                />
+              );
+            })}
+          </ul>
+        ) : (
+          <p className={`${CARTE_PATRIMOINE} px-5 py-10 text-center text-sm text-[#646a8a]`}>
+            {logements.length === 0
+              ? "Aucun lieu dans le parc. Utilisez « + Ajouter un logement » pour en créer un."
+              : filtreStatut !== "tous"
+                ? `Aucun lieu au statut « ${filtreStatut} ».`
+                : "Aucun logement ne correspond à ces filtres."}
           </p>
         )}
-        <p className="px-5 py-3 text-xs text-ink-muted">{visibles.length} logements</p>
+        <p className="mt-3 text-xs text-[#646a8a]">
+          {visibles.length} logement{visibles.length > 1 ? "s" : ""} affiché
+          {visibles.length > 1 ? "s" : ""}
+        </p>
       </section>
 
-      <section className="@container overflow-hidden rounded-card border border-line bg-white">
+      <section
+        aria-label="Immeubles"
+        className="@container overflow-hidden rounded-2xl border border-[#e3e6ef] bg-white"
+      >
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-surface-soft px-5 py-4">
           <p className="flex items-center gap-2 text-sm text-ink">
             <Building2 className="size-4" />

@@ -92,7 +92,7 @@ const FAQ: Array<{ question: string; reponse: string }> = [
   {
     question: "Comment ajouter mon premier logement ?",
     reponse:
-      "Ouvrez Lieux, puis « Ajouter un lieu ou logement ». Le type, l'adresse et le livret d'accueil se renseignent dans la fiche.",
+      "Ouvrez Patrimoine, puis « + Ajouter un logement ». Le type, l'adresse et le livret d'accueil se renseignent dans la fiche.",
   },
   {
     question: "Comment créer une réservation ?",

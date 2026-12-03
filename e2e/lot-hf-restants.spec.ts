@@ -2,7 +2,10 @@ import { expect, test, type Page } from "@playwright/test";
 
 const MOT_DE_PASSE = process.env["DEMO_AUTH_PASSWORD"] ?? "";
 
-test.skip(!process.env["DATABASE_URL"] || !MOT_DE_PASSE, "DATABASE_URL et DEMO_AUTH_PASSWORD requis");
+test.skip(
+  !process.env["DATABASE_URL"] || !MOT_DE_PASSE,
+  "DATABASE_URL et DEMO_AUTH_PASSWORD requis",
+);
 
 test.describe.configure({ timeout: 120_000 });
 test.use({ viewport: { width: 1440, height: 900 } });
@@ -45,7 +48,9 @@ test("team mate : message, profil et droits d'accès", async ({ page }) => {
   await expect(page.getByText("Voir les réservations").first()).toBeVisible();
   await expect(page.getByText("Gérer l'équipe").first()).toBeVisible();
   await page.getByRole("button", { name: "Personnalisé" }).click();
-  await expect(page.getByRole("heading", { name: "Droits d'accès aux biens et événements" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Droits d'accès aux biens et événements" }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Ajouter", exact: true }).click();
   await expect(page.getByText(/ajouté aux accès/i)).toBeVisible();
 });
@@ -53,22 +58,22 @@ test("team mate : message, profil et droits d'accès", async ({ page }) => {
 test("patrimoine : liste des biens et fiche CONFIG", async ({ page }) => {
   await connecter(page, "amelie.dubois@hublify.app");
   await page.goto("/patrimoines");
-  await expect(page.getByRole("columnheader", { name: "Logement", exact: true })).toBeVisible();
-  await expect(page.getByRole("columnheader", { name: "Notation" })).toBeVisible();
-  await expect(page.getByRole("columnheader", { name: "Statut" }).first()).toBeVisible();
-  await expect(page.getByRole("columnheader", { name: "Documents" })).toBeVisible();
+  const carte = page
+    .getByRole("list", { name: "Liste des logements" })
+    .locator(":scope > li")
+    .first();
+  await expect(carte.getByRole("heading", { level: 2 })).toBeVisible();
+  await expect(carte.getByRole("button", { name: "Fiche logement" })).toBeVisible();
+  await expect(carte.getByRole("button", { name: "Voir docs" })).toBeVisible();
+  await expect(carte.getByRole("progressbar")).toBeVisible();
   await expect(page.getByText("Bientôt disponible")).toHaveCount(0);
-  const debord = await page.locator("table").first().evaluate((table) => {
-    const scroller = table.parentElement;
-    const entetes = [...table.querySelectorAll("th")].map((th) => th.getBoundingClientRect());
-    const horsCadre = entetes.some((r) => r.right > window.innerWidth + 1 || r.left < 0);
-    return !scroller || scroller.scrollWidth > scroller.clientWidth + 1 || horsCadre;
+  const debord = await page.getByRole("list", { name: "Liste des logements" }).evaluate((liste) => {
+    const cartes = [...liste.children].map((li) => li.getBoundingClientRect());
+    return cartes.some((r) => r.right > window.innerWidth + 1 || r.left < 0);
   });
   expect(debord).toBe(false);
-  const documents = await page.getByRole("columnheader", { name: "Documents" }).boundingBox();
-  expect((documents?.x ?? 0) + (documents?.width ?? 0)).toBeLessThanOrEqual(1440);
 
-  await page.getByRole("button", { name: "Ajouter un lieu ou logement" }).click();
+  await page.getByRole("button", { name: "+ Ajouter un logement" }).click();
   const dialogue = page.getByRole("dialog");
   await expect(dialogue.getByText("Lieu ou Logement")).toBeVisible();
   await expect(dialogue.getByText("Surface totale (m²)")).toBeVisible();
@@ -120,10 +125,14 @@ test("profil gestionnaire, je débute et vue missions 3 jours", async ({ page })
   await page.goto("/outils/debuter");
   await page.getByRole("link", { name: "Inventaire du logement" }).click();
   await expect(page).toHaveURL(/\/inventaire/);
-  await expect(page.getByRole("heading", { name: "Inventaire", exact: true }).first()).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Inventaire", exact: true }).first(),
+  ).toBeVisible();
 
   await page.goto("/outils/debuter");
-  await expect(page.getByText("Je reçois une proposition de bail de la part des gestionnaires")).toBeVisible();
+  await expect(
+    page.getByText("Je reçois une proposition de bail de la part des gestionnaires"),
+  ).toBeVisible();
   await page.getByRole("link", { name: "Je recherche une prestation" }).last().click();
   await expect(page).toHaveURL(/\/prestataires/);
 
