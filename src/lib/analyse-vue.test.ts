@@ -87,6 +87,10 @@ describe("construireAnalyse", () => {
     const nuitNouvelAn = etatAvec(sejour("an-2024", "2024-01-01", "2024-01-02"));
     expect(construireAnalyse(nuitNouvelAn, filtre(2025)).kpi.logementsOccupesPrecedent).toBe(1);
     expect(construireAnalyse(nuitNouvelAn, filtre(2024)).kpi.logementsOccupesPrecedent).toBe(0);
+    // La courbe « Année précédente » suit la même fenêtre : janvier 2025 voit la nuit du 1er janvier 2024.
+    const vue2025 = construireAnalyse(nuitNouvelAn, filtre(2025));
+    expect(vue2025.mois[0]?.tauxPrecedent).toBeGreaterThan(0);
+    expect(construireAnalyse(nuitNouvelAn, filtre(2024)).mois[0]?.tauxPrecedent).toBe(0);
     // Une nuit le 31 décembre 2023 compte pour 2024.
     const nuitSaintSylvestre = etatAvec(sejour("sy-2023", "2023-12-31", "2024-01-01"));
     expect(construireAnalyse(nuitSaintSylvestre, filtre(2024)).kpi.logementsOccupesPrecedent).toBe(

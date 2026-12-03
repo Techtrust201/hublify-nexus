@@ -437,8 +437,8 @@ export function construireAnalyse(
     const capacite = Math.max(1, biens.length) * Math.max(1, joursInclus(borneDebut, borneFin));
     let occ = 0;
     for (const l of lignes) occ += nuitsChevauchement(l.checkIn, l.checkOut, borneDebut, borneFin);
-    const debutPrec = isoAdd(borneDebut, -365);
-    const finPrec = isoAdd(borneFin, -365);
+    const debutPrec = memeDateAnneePrecedente(borneDebut);
+    const finPrec = memeDateAnneePrecedente(borneFin);
     const sejoursPrec = session.reservationsDossier.filter(
       (r) =>
         r.statut !== "Annulé" &&
@@ -655,8 +655,8 @@ export function construireAnalyse(
   const courts = lignes.filter((l) => l.nuits <= NUITS_MAX_COURTE_DUREE && l.canal !== "Bail");
   const nuitsCourtes = courts.reduce((n, l) => n + l.nuits, 0);
 
-  const anneePrecDebut = isoAdd(debut, -365);
-  const anneePrecFin = isoAdd(fin, -365);
+  const anneePrecDebut = memeDateAnneePrecedente(debut);
+  const anneePrecFin = memeDateAnneePrecedente(fin);
   const encaissePrec = session.reservationsDossier
     .filter(
       (r) =>
@@ -676,12 +676,7 @@ export function construireAnalyse(
         (r) =>
           r.statut !== "Annulé" &&
           idsBiens.has(r.bienId) &&
-          nuitsChevauchement(
-            r.arrivee,
-            r.depart,
-            memeDateAnneePrecedente(debut),
-            memeDateAnneePrecedente(fin),
-          ) > 0,
+          nuitsChevauchement(r.arrivee, r.depart, anneePrecDebut, anneePrecFin) > 0,
       )
       .map((r) => r.bienId),
   ).size;
