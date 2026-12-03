@@ -717,7 +717,16 @@ function PageMessagerie() {
               {filMobileOuvert ? (
                 <button
                   type="button"
-                  onClick={() => setFilMobileOuvert(false)}
+                  onClick={() => {
+                    setFilMobileOuvert(false);
+                    // Quitter la sous-vue (profil, bail, automatiques) : sinon `sousVue`
+                    // continue de masquer la liste, et ce panneau vide disparaît aussi.
+                    // `garderListeMobile` empêche l'effet `conv`/`vue` de rouvrir le fil.
+                    if (vue) {
+                      garderListeMobile.current = true;
+                      aller(conv ? { conv } : {});
+                    }
+                  }}
                   className="flex size-11 shrink-0 items-center justify-center rounded-[10px] border border-[#e3e6ef] text-[#151a33] lg:hidden"
                   aria-label="Retour à la liste"
                 >

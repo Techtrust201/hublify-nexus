@@ -332,3 +332,28 @@ test("Messagerie : sur mobile, une recherche hors fil courant laisse revenir à 
   await page.getByRole("dialog").getByRole("button", { name: "Supprimer" }).click();
   await expect(page.getByText("Conversation supprimée.")).toBeVisible();
 });
+
+test("Messagerie : sur mobile, Retour à la liste quitte la sous-vue et montre la liste", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await connecter(page);
+  await ouvrirMessagerie(page);
+  await expect(page).toHaveURL(/conv=/, { timeout: 15_000 });
+  await expect(page.getByPlaceholder("Écrire un message…")).toBeVisible();
+
+  await page.getByRole("button", { name: /, ouvrir le profil$/ }).click();
+  await expect(page.getByText("Profil", { exact: true })).toBeVisible();
+  await expect(page).toHaveURL(/vue=profil/);
+
+  await page.getByPlaceholder("Rechercher", { exact: true }).fill("zzz-aucun-resultat-zzz");
+  await expect(page.getByText("Aucune conversation.", { exact: true })).toBeVisible();
+  await expect(page).toHaveURL(/vue=profil/);
+
+  await page.getByRole("button", { name: "Retour à la liste" }).click();
+  await expect(liste(page)).toBeVisible();
+  await expect(liste(page).getByText("Aucune conversation pour cette recherche.")).toBeVisible();
+  await expect(page).not.toHaveURL(/vue=/);
+  await expect(page.getByText("Profil", { exact: true })).toHaveCount(0);
+});
