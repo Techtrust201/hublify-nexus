@@ -150,3 +150,37 @@ test("Messagerie : recherche, archives, contacts et nouveau message", async ({ p
   await page.getByRole("button", { name: "Annuler" }).click();
   await expect(page.getByRole("heading", { name: "Nouveau message" })).toHaveCount(0);
 });
+
+test("Messagerie : archiver puis désarchiver la conversation ouverte garde la bonne vue", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await connecter(page);
+  await ouvrirMessagerie(page);
+  await expect(page).toHaveURL(/conv=/, { timeout: 15_000 });
+
+  const active = liste(page).locator('[aria-current="true"]');
+  await expect(active).toBeVisible();
+  const nom = ((await active.innerText()).split("\n")[0] ?? "").trim();
+  const convAvant = new URL(page.url()).searchParams.get("conv");
+  expect(nom).not.toBe("");
+
+  await page.getByRole("button", { name: "Archiver", exact: true }).click();
+  // L'URL quitte la conversation archivée et le fil affiche une autre conversation.
+  await expect.poll(() => new URL(page.url()).searchParams.get("conv")).not.toBe(convAvant);
+  await expect(liste(page).getByRole("button", { name: new RegExp(nom) })).toHaveCount(0);
+  await expect(page.getByPlaceholder("Écrire un message…")).toBeVisible();
+
+  // Elle est bien dans les archives ; on la rouvre puis on la désarchive.
+  await page.getByRole("button", { name: /^Messages archivés \(\d+\)$/ }).click();
+  const ligne = liste(page).getByRole("button", { name: new RegExp(nom) });
+  await ligne.click();
+  await expect.poll(() => new URL(page.url()).searchParams.get("conv")).toBe(convAvant);
+  await expect(liste(page).locator('[aria-current="true"]')).toContainText(nom);
+  await page.getByRole("button", { name: "Désarchiver", exact: true }).click();
+  await expect.poll(() => new URL(page.url()).searchParams.get("conv")).not.toBe(convAvant);
+
+  await page.getByRole("button", { name: "Retour aux messages" }).click();
+  await expect(liste(page).getByRole("button", { name: new RegExp(nom) })).toBeVisible();
+});

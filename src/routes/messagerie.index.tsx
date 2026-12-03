@@ -603,7 +603,19 @@ function PageMessagerie() {
                   const suivante = conversations.find(
                     (c) => c.id !== id && c.archivee === archives,
                   );
-                  if (suivante) setSelection(suivante.id);
+                  // La conversation quitte la vue courante : l'URL suit la suivante (ou se vide),
+                  // sinon l'effet de `conv` la rouvrirait dans un dossier qui ne la contient plus.
+                  if (suivante) {
+                    convAppliquee.current = suivante.id;
+                    setSelection(suivante.id);
+                    setBrouillon("");
+                    setPiecesBrouillon([]);
+                    aller({ conv: suivante.id });
+                  } else {
+                    convAppliquee.current = null;
+                    setSelection("");
+                    aller({});
+                  }
                 }
               }}
               onSupprimer={() => {
