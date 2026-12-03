@@ -22,6 +22,10 @@ function liste(page: Page) {
   return page.locator('aside[aria-label="Conversations"]');
 }
 
+function nomExact(nom: string) {
+  return new RegExp(nom.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+}
+
 test("la page Messagerie reprend la maquette", async ({ page }) => {
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -218,4 +222,54 @@ test("Messagerie : archiver avec une recherche active ouvre un résultat de la r
     .getByRole("button", { name: new RegExp(nom) })
     .click();
   await page.getByRole("button", { name: "Désarchiver", exact: true }).click();
+});
+
+test("Messagerie : une recherche sans résultat ne rouvre pas un fil hors liste", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await connecter(page);
+  await ouvrirMessagerie(page);
+  await expect(page).toHaveURL(/conv=/, { timeout: 15_000 });
+
+  const nom = `Hors liste ${Date.now()}`;
+  await page.getByRole("button", { name: "+ Nouveau message" }).click();
+  await page.getByPlaceholder("Destinataire…").fill(nom);
+  await page.getByPlaceholder("Rédigez votre message…").fill("Message de contrôle.");
+  await page.getByRole("button", { name: "Envoyer" }).click();
+  await expect(page.getByText("Conversation créée.")).toBeVisible();
+  await expect(page.getByRole("button", { name: /, ouvrir le profil$/ })).toContainText(nom);
+
+  // Cette conversation est la seule à correspondre : l'archiver vide la liste filtrée.
+  await page.getByPlaceholder("Rechercher", { exact: true }).fill(nom);
+  await expect(liste(page).getByRole("button", { name: nomExact(nom) })).toBeVisible();
+  await expect(
+    liste(page)
+      .getByRole("button")
+      .filter({ hasNot: page.locator("[aria-expanded]") }),
+  ).toHaveCount(1);
+  await page.getByRole("button", { name: "Archiver", exact: true }).click();
+  await expect(liste(page).getByText("Aucune conversation pour cette recherche.")).toBeVisible();
+  await expect(page.getByText("Aucune conversation.", { exact: true })).toBeVisible();
+  await expect(page.getByPlaceholder("Écrire un message…")).toBeHidden();
+  await expect.poll(() => new URL(page.url()).searchParams.get("conv")).toBeNull();
+
+  // Revenir à la boîte depuis les archives, recherche toujours active : état vide, pas de fil caché.
+  await page.getByRole("button", { name: /^Messages archivés \(\d+\)$/ }).click();
+  await expect(liste(page).getByRole("button", { name: nomExact(nom) })).toBeVisible();
+  await page.getByRole("button", { name: "Retour aux messages" }).click();
+  await expect(liste(page).getByText("Aucune conversation pour cette recherche.")).toBeVisible();
+  await expect(page.getByText("Aucune conversation.", { exact: true })).toBeVisible();
+  await expect(page.getByPlaceholder("Écrire un message…")).toBeHidden();
+  expect(new URL(page.url()).searchParams.get("conv")).toBeNull();
+
+  // Remise en état : supprimer la conversation de test.
+  await page.getByRole("button", { name: /^Messages archivés \(\d+\)$/ }).click();
+  await liste(page)
+    .getByRole("button", { name: nomExact(nom) })
+    .click();
+  await page.getByRole("button", { name: "Supprimer", exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Supprimer" }).click();
+  await expect(page.getByText("Conversation supprimée.")).toBeVisible();
 });

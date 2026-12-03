@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { Conversation } from "@/data/messagerie-mo1";
-import { contactsMessagerie, filtrerConversations, resumeNonLus } from "@/lib/messagerie-entete";
+import {
+  contactsMessagerie,
+  conversationAOuvrir,
+  filtrerConversations,
+  resumeNonLus,
+} from "@/lib/messagerie-entete";
 
 function conv(partiel: Partial<Conversation> & Pick<Conversation, "id" | "nom">): Conversation {
   return {
@@ -101,5 +106,33 @@ describe("contactsMessagerie", () => {
   });
   it("ignore les noms vides", () => {
     expect(contactsMessagerie([conv({ id: "z", nom: "  " })])).toEqual([]);
+  });
+});
+
+describe("conversationAOuvrir", () => {
+  it("sans recherche, ouvre la première conversation de la boîte", () => {
+    expect(conversationAOuvrir(CONVERSATIONS, { archives: false, recherche: "" })?.id).toBe("a");
+  });
+  it("avec une recherche, n'ouvre qu'un résultat de la liste filtrée", () => {
+    expect(conversationAOuvrir(CONVERSATIONS, { archives: false, recherche: "linge" })?.id).toBe(
+      "b",
+    );
+    expect(conversationAOuvrir(CONVERSATIONS, { archives: false, recherche: "helene" })?.id).toBe(
+      "c",
+    );
+  });
+  it("reste vide si aucun résultat, plutôt que d'ouvrir un fil hors liste", () => {
+    expect(
+      conversationAOuvrir(CONVERSATIONS, { archives: false, recherche: "zzz" }),
+    ).toBeUndefined();
+    expect(
+      conversationAOuvrir(CONVERSATIONS, { archives: true, recherche: "linge" }),
+    ).toBeUndefined();
+  });
+  it("dans les archives, prend le premier résultat filtré", () => {
+    expect(conversationAOuvrir(CONVERSATIONS, { archives: true, recherche: "" })?.id).toBe("d");
+    expect(conversationAOuvrir(CONVERSATIONS, { archives: true, recherche: "arborio" })?.id).toBe(
+      "e",
+    );
   });
 });

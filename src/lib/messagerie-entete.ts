@@ -73,3 +73,16 @@ export function contactsMessagerie(conversations: readonly Conversation[]): Cont
     (a, b) => ORDRE_TYPES[a.type] - ORDRE_TYPES[b.type] || a.nom.localeCompare(b.nom, "fr"),
   );
 }
+
+/**
+ * Conversation à ouvrir dans la vue filtrée. Indéfinie s'il n'y a aucun résultat :
+ * on affiche alors l'état vide, sans rouvrir un fil hors liste.
+ */
+export function conversationAOuvrir(
+  conversations: readonly Conversation[],
+  filtre: { archives: boolean; recherche: string },
+): Conversation | undefined {
+  const liste = filtrerConversations(conversations, filtre);
+  if (filtre.archives) return liste[0];
+  return liste.find((c) => c.section === "inbox") ?? liste[0];
+}

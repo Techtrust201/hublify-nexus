@@ -63,7 +63,12 @@ import {
   toastErreur,
   toastOk,
 } from "@/lib/feedback";
-import { contactsMessagerie, filtrerConversations, resumeNonLus } from "@/lib/messagerie-entete";
+import {
+  contactsMessagerie,
+  conversationAOuvrir,
+  filtrerConversations,
+  resumeNonLus,
+} from "@/lib/messagerie-entete";
 import { cn } from "@/lib/utils";
 
 const VUES = ["profil", "proposition", "automatiques"] as const;
@@ -206,17 +211,16 @@ function PageMessagerie() {
   };
 
   useEffect(() => {
-    // En archives vides, l'URL ne porte aucune conversation : ne pas rouvrir la boîte.
-    if (!chargee || conv || archives) return;
-    const premiere =
-      conversations.find((c) => !c.archivee && c.section === "inbox") ??
-      conversations.find((c) => !c.archivee);
+    // Sans `conv` : ouvrir la première conversation *visible* (liste filtrée).
+    // En archives vides, ou si la recherche ne correspond à rien, rester sur l'état vide
+    // au lieu de rouvrir un fil hors liste.
+    if (!chargee || conv) return;
+    const premiere = conversationAOuvrir(conversations, { archives, recherche });
     if (!premiere) return;
     setSelection(premiere.id);
     aller({ conv: premiere.id });
-    // La première conversation visible s'ouvre sans clic, comme sur la maquette.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [chargee, conv, conversations, archives]);
+  }, [chargee, conv, conversations, archives, recherche]);
 
   const selectionner = (id: string) => {
     setSelection(id);
@@ -394,10 +398,10 @@ function PageMessagerie() {
     const versArchives = !archives;
     setArchives(versArchives);
     setPanneau(null);
-    const premiere = filtrerConversations(conversations, {
+    const premiere = conversationAOuvrir(conversations, {
       archives: versArchives,
       recherche,
-    })[0];
+    });
     // Depuis la liste mobile, la bascule change de liste sans ouvrir le fil.
     if (!filMobileOuvert) garderListeMobile.current = true;
     if (premiere) {
