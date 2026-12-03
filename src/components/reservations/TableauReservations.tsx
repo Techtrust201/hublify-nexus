@@ -103,13 +103,22 @@ export function TableauReservations({
     [detail, reservations],
   );
 
+  const focusApplique = useRef<string | null>(null);
   useEffect(() => {
-    if (!focusId) return;
+    if (!focusId) {
+      focusApplique.current = null;
+      return;
+    }
+    if (focusApplique.current === focusId) return;
+    const cible = reservations.find((x) => x.id === focusId);
+    if (!cible) return;
+    focusApplique.current = focusId;
     setRechercheInterne("");
     onRecherche?.("");
-    const cible = reservations.find((x) => x.id === focusId);
-    setStatuts(cible?.statut === "Annulé" ? ["Annulé"] : STATUTS_TABLEAU);
+    setStatuts(cible.statut === "Annulé" ? ["Annulé"] : STATUTS_TABLEAU);
     setPeriode("tous");
+    setMois(cible.arrivee.slice(5, 7));
+    setAnnee(cible.arrivee.slice(0, 4));
   }, [focusId, onRecherche, reservations]);
 
   useEffect(() => {
@@ -144,15 +153,32 @@ export function TableauReservations({
       periode,
       mois: mois === "tous" ? "tous" : `${annee}-${mois}`,
       ...(mois === "tous" ? { annee } : {}),
+      calendrier: rechercheEffective.trim() === "",
       aujourdHui: AUJOURD_HUI_MO1,
       nomBien,
     });
   }, [rechercheEffective, statuts, periode, mois, annee, reservations, biens]);
+  const pourCompteurs = useMemo(() => {
+    const nomBien = (id: string) => biens.find((b) => b.id === id)?.nom ?? "";
+    return filtrerReservations(reservations, {
+      recherche: rechercheEffective,
+      statut: "tout",
+      statuts: STATUTS_TABLEAU,
+      periode: "tous",
+      mois: mois === "tous" ? "tous" : `${annee}-${mois}`,
+      ...(mois === "tous" ? { annee } : {}),
+      aujourdHui: AUJOURD_HUI_MO1,
+      nomBien,
+    });
+  }, [rechercheEffective, mois, annee, reservations, biens]);
   const triees = useMemo(() => {
     const nomBien = (id: string) => biens.find((b) => b.id === id)?.nom ?? "";
     return trierReservations(filtrees, tri, nomBien);
   }, [filtrees, tri, biens]);
-  const comptes = useMemo(() => comptesReservations(reservations, AUJOURD_HUI_MO1), [reservations]);
+  const comptes = useMemo(
+    () => comptesReservations(pourCompteurs, AUJOURD_HUI_MO1),
+    [pourCompteurs],
+  );
 
   const { page: pageCourante, pages, visibles } = paginerReservations(triees, page);
 
@@ -216,7 +242,7 @@ export function TableauReservations({
           <FiltreLigne
             icone={LayoutGrid}
             label="Toutes"
-            compte={reservations.length}
+            compte={pourCompteurs.length}
             actif={periode === "tous"}
             onClick={() => setPeriode("tous")}
           />
@@ -326,7 +352,16 @@ export function TableauReservations({
             }}
             className="h-8 rounded-full border border-[#e3e6ef] bg-white px-3 text-xs text-[#151a33]"
           >
-            {[...new Set([Number(annee) - 1, Number(annee), Number(annee) + 1, 2025, 2026, 2027])]
+            {[
+              ...new Set([
+                ...reservations.map((r) => Number(r.arrivee.slice(0, 4))),
+                Number(AUJOURD_HUI_MO1.slice(0, 4)) - 1,
+                Number(AUJOURD_HUI_MO1.slice(0, 4)),
+                Number(AUJOURD_HUI_MO1.slice(0, 4)) + 1,
+                Number(annee),
+              ]),
+            ]
+              .filter((valeur) => Number.isFinite(valeur))
               .sort((a, b) => a - b)
               .map((valeur) => (
                 <option key={valeur} value={String(valeur)}>
@@ -379,7 +414,7 @@ export function TableauReservations({
             className="w-auto shrink-0"
             icone={LayoutGrid}
             label="Toutes"
-            compte={reservations.length}
+            compte={pourCompteurs.length}
             actif={periode === "tous"}
             onClick={() => setPeriode("tous")}
           />

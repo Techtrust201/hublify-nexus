@@ -140,6 +140,76 @@ describe("vue tableau des réservations", () => {
     });
   });
 
+  it("les compteurs suivent la période et la recherche, pas les puces de statut", () => {
+    const base = {
+      recherche: "",
+      statut: "tout" as const,
+      statuts: ["Confirmé", "En attente", "Annulé"] as const,
+      periode: "tous" as const,
+      mois: "2026-12",
+      aujourdHui: AUJ,
+      nomBien,
+    };
+    const decembre = filtrerReservations(LISTE, base);
+    expect(decembre).toEqual([]);
+    expect(comptesReservations(decembre, AUJ)).toMatchObject({
+      en_cours: 0,
+      a_venir: 0,
+      departs: 0,
+      passes: 0,
+      confirme: 0,
+      attente: 0,
+      annule: 0,
+    });
+
+    const horsMois = resa({
+      id: "e",
+      occupant: "Voyageur Parcours",
+      arrivee: "2028-06-01",
+      depart: "2028-06-05",
+    });
+    expect(
+      filtrerReservations([...LISTE, horsMois], {
+        ...base,
+        recherche: "parcours",
+        calendrier: false,
+      }).map((r) => r.id),
+    ).toEqual(["e"]);
+
+    const enMars = filtrerReservations(LISTE, {
+      ...base,
+      mois: "2026-03",
+      recherche: "sophie",
+    });
+    expect(enMars.map((r) => r.id)).toEqual(["a"]);
+    expect(comptesReservations(enMars, AUJ)).toMatchObject({
+      en_cours: 1,
+      a_venir: 0,
+      departs: 0,
+      passes: 0,
+      confirme: 1,
+      attente: 0,
+      annule: 0,
+    });
+
+    const annee2026 = filtrerReservations(LISTE, { ...base, mois: "tous", annee: "2026" });
+    expect(annee2026.map((r) => r.id).sort()).toEqual(["a", "b", "c", "d"]);
+    expect(comptesReservations(annee2026, AUJ).annule).toBe(1);
+
+    const marsTousStatuts = filtrerReservations(LISTE, { ...base, mois: "2026-03" });
+    const marsPuceConfirme = filtrerReservations(LISTE, {
+      ...base,
+      mois: "2026-03",
+      statuts: ["Confirmé"],
+    });
+    expect(marsPuceConfirme.map((r) => r.id)).toEqual(["a"]);
+    expect(comptesReservations(marsTousStatuts, AUJ)).toMatchObject({
+      confirme: 1,
+      attente: 1,
+      annule: 0,
+    });
+  });
+
   it("trie par date d'arrivée et pagine par 8", () => {
     const tries = trierReservations(LISTE, { colonne: "arrivee", sens: "asc" }, nomBien);
     expect(tries.map((r) => r.id)).toEqual(["d", "a", "c", "b"]);

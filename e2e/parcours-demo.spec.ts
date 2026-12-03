@@ -57,8 +57,6 @@ test("gestionnaire : réservation, filtre, édition, suppression", async ({ page
 
   await page.reload();
   await expect(page.getByText(OCCUPANT).first()).toBeVisible({ timeout: 15_000 });
-  await page.getByRole("combobox", { name: "Mois", exact: true }).selectOption("06");
-  await page.getByRole("combobox", { name: "Année", exact: true }).selectOption("2028");
   await page.getByPlaceholder("Appartement, locataire ou prestataire").fill(OCCUPANT);
   await expect(page.getByText(/Affichage de 1 réservation/)).toBeVisible();
 
@@ -75,8 +73,6 @@ test("gestionnaire : réservation, filtre, édition, suppression", async ({ page
   await expect(page.getByText("Réservation mise à jour.")).toBeVisible();
   await laisserEnregistrer(page);
   await page.reload();
-  await page.getByRole("combobox", { name: "Mois", exact: true }).selectOption("06");
-  await page.getByRole("combobox", { name: "Année", exact: true }).selectOption("2028");
   await page.getByPlaceholder("Appartement, locataire ou prestataire").fill(OCCUPANT);
   await page.getByRole("button", { name: new RegExp(OCCUPANT) }).click();
   await expect(page.getByText("0611111111")).toBeVisible();
@@ -84,11 +80,13 @@ test("gestionnaire : réservation, filtre, édition, suppression", async ({ page
   await page.getByRole("button", { name: "Supprimer" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Supprimer" }).click();
   await expect(page.getByText("Réservation supprimée.")).toBeVisible();
+  await page
+    .getByRole("group", { name: "Statuts affichés" })
+    .getByRole("button", { name: "Annulé", exact: true })
+    .click();
   await expect(page.getByRole("button", { name: new RegExp(OCCUPANT) })).toHaveCount(0);
   await laisserEnregistrer(page);
   await page.goto("/reservations");
-  await page.getByRole("combobox", { name: "Mois", exact: true }).selectOption("tous");
-  await page.getByRole("combobox", { name: "Année", exact: true }).selectOption("2028");
   await page.getByPlaceholder("Appartement, locataire ou prestataire").fill(OCCUPANT);
   await expect(page.getByRole("button", { name: new RegExp(OCCUPANT) })).toBeVisible();
 });
