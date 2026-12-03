@@ -76,6 +76,15 @@ test("la page Messagerie reprend la maquette", async ({ page }) => {
   await page.screenshot({ path: "test-results/messagerie-1280.png" });
 
   await page.setViewportSize({ width: 390, height: 844 });
+  // Mobile : depuis la liste, basculer les archives garde la liste affichée.
+  await page.getByRole("button", { name: "Retour à la liste" }).click();
+  await expect(liste(page)).toBeVisible();
+  await page.getByRole("button", { name: /^Messages archivés \(\d+\)$/ }).click();
+  await expect(page.getByRole("button", { name: "Retour aux messages" })).toBeVisible();
+  await expect(liste(page)).toBeVisible();
+  await expect(page.getByPlaceholder("Écrire un message…")).toBeHidden();
+  await page.getByRole("button", { name: "Retour aux messages" }).click();
+  await expect(liste(page)).toBeVisible();
   const debordement = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
@@ -102,7 +111,15 @@ test("Messagerie : recherche, archives, contacts et nouveau message", async ({ p
   await archives.click();
   const retour = page.getByRole("button", { name: "Retour aux messages" });
   await expect(retour).toHaveAttribute("aria-pressed", "true");
-  if (nb === 0) await expect(page.getByText("Aucune conversation.", { exact: true })).toBeVisible();
+  if (nb === 0) {
+    await expect(page.getByText("Aucune conversation.", { exact: true })).toBeVisible();
+    await expect(
+      page,
+      "archives vides : l'URL ne garde pas la conversation de la boîte",
+    ).not.toHaveURL(/conv=/);
+  } else {
+    await expect(page).toHaveURL(/conv=/);
+  }
   await retour.click();
   await expect(archives).toBeVisible();
 
@@ -123,6 +140,10 @@ test("Messagerie : recherche, archives, contacts et nouveau message", async ({ p
     timeout: 20_000,
   });
   await expect(page).toHaveURL(/vue=automatiques/);
+  // La bascule des archives ne vit qu'avec le fil : elle ne ferme pas une sous-vue.
+  await expect(
+    page.getByRole("button", { name: /Messages archivés|Retour aux messages/ }),
+  ).toHaveCount(0);
 
   await page.getByRole("button", { name: "+ Nouveau message" }).click();
   await expect(page.getByRole("heading", { name: "Nouveau message" })).toBeVisible();

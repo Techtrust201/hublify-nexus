@@ -140,7 +140,16 @@ function PageMessagerie() {
 
   const [filMobileOuvert, setFilMobileOuvert] = useState(Boolean(vue || conv));
 
+  // Basculer les archives depuis la liste mobile change `conv` sans ouvrir le fil.
+  const garderListeMobile = useRef(false);
+  // Conversation dont la vue (boîte ou archives) a déjà été alignée sur l'URL.
+  const convAppliquee = useRef<string | null>(null);
+
   useEffect(() => {
+    if (garderListeMobile.current) {
+      garderListeMobile.current = false;
+      return;
+    }
     if (conv || vue) setFilMobileOuvert(true);
   }, [conv, vue]);
 
@@ -150,7 +159,12 @@ function PageMessagerie() {
       (c) => c.id === conv || c.nom.toLowerCase() === conv.toLowerCase(),
     );
     if (!cible) return;
-    setArchives(cible.archivee);
+    // Une seule fois par conversation : une mise à jour ultérieure de la liste
+    // (synchronisation, nouveau message) ne doit pas quitter la vue choisie.
+    if (convAppliquee.current !== conv) {
+      convAppliquee.current = conv;
+      setArchives(cible.archivee);
+    }
     setSelection(cible.id);
     // Ouvrir une conversation la marque comme lue, quel que soit le chemin d'entrée.
     if (cible.nonLu) {
@@ -192,7 +206,8 @@ function PageMessagerie() {
   };
 
   useEffect(() => {
-    if (!chargee || conv) return;
+    // En archives vides, l'URL ne porte aucune conversation : ne pas rouvrir la boîte.
+    if (!chargee || conv || archives) return;
     const premiere =
       conversations.find((c) => !c.archivee && c.section === "inbox") ??
       conversations.find((c) => !c.archivee);
@@ -201,7 +216,7 @@ function PageMessagerie() {
     aller({ conv: premiere.id });
     // La première conversation visible s'ouvre sans clic, comme sur la maquette.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [chargee, conv, conversations]);
+  }, [chargee, conv, conversations, archives]);
 
   const selectionner = (id: string) => {
     setSelection(id);
@@ -380,9 +395,16 @@ function PageMessagerie() {
     setArchives(versArchives);
     setPanneau(null);
     const premiere = conversations.find((c) => c.archivee === versArchives);
+    // Depuis la liste mobile, la bascule change de liste sans ouvrir le fil.
+    if (!filMobileOuvert) garderListeMobile.current = true;
     if (premiere) {
+      convAppliquee.current = premiere.id;
       setSelection(premiere.id);
       aller({ conv: premiere.id });
+    } else {
+      convAppliquee.current = null;
+      setSelection("");
+      aller({});
     }
   };
 
@@ -465,15 +487,17 @@ function PageMessagerie() {
             >
               <Bot aria-hidden className="size-3.5" /> Messages automatiques
             </button>
-            <button
-              type="button"
-              onClick={basculerArchives}
-              aria-pressed={archives}
-              className={cn(BOUTON_SECONDAIRE, archives && "border-[#1d2fa0] text-[#1d2fa0]")}
-            >
-              <Archive aria-hidden className="size-3.5" />
-              {archives ? "Retour aux messages" : `Messages archivés (${nbArchives})`}
-            </button>
+            {!sousVue && (
+              <button
+                type="button"
+                onClick={basculerArchives}
+                aria-pressed={archives}
+                className={cn(BOUTON_SECONDAIRE, archives && "border-[#1d2fa0] text-[#1d2fa0]")}
+              >
+                <Archive aria-hidden className="size-3.5" />
+                {archives ? "Retour aux messages" : `Messages archivés (${nbArchives})`}
+              </button>
+            )}
           </div>
         </div>
         <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
