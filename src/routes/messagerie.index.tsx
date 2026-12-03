@@ -196,7 +196,7 @@ function PageMessagerie() {
   );
   const contacts = useMemo(() => contactsMessagerie(conversations), [conversations]);
 
-  const actif = filtrees.find((c) => c.id === selection) ?? filtrees[0];
+  const actif = filtrees.find((c) => c.id === selection);
   const messagesComplets = completerMessagesFil(messages);
   const fil = messagesComplets.filter((m) => m.id && m.conversationId === actif?.id);
   const nonLus = conversations.filter((c) => !c.archivee && c.nonLu).length;
@@ -211,18 +211,17 @@ function PageMessagerie() {
   };
 
   useEffect(() => {
-    // Sans `conv` : ouvrir la première conversation *visible* (liste filtrée).
-    // En archives vides, ou si la recherche ne correspond à rien, rester sur l'état vide
-    // au lieu de rouvrir un fil hors liste. On ne relance pas cet effet à chaque
-    // frappe : cela fermerait une sous-vue (`vue=automatiques`) et, sur mobile, le fil
-    // recouvrirait la liste.
-    if (!chargee || conv || vue) return;
-    const premiere = conversationAOuvrir(conversations, { archives, recherche });
+    // Sans `conv` : ouvrir la première conversation du dossier seulement s'il n'y a
+    // pas de recherche. Une recherche active n'ouvre jamais un fil toute seule : s'il
+    // n'y a aucun résultat, on reste sur l'état vide ; un clic choisit le résultat.
+    // Une sous-vue ouverte (`vue=automatiques`, etc.) n'est pas fermée.
+    if (!chargee || conv || vue || recherche.trim()) return;
+    const premiere = conversationAOuvrir(conversations, { archives, recherche: "" });
     if (!premiere) return;
     setSelection(premiere.id);
     aller({ conv: premiere.id });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [chargee, conv, conversations, archives, vue]);
+  }, [chargee, conv, conversations, archives, vue, recherche]);
 
   const selectionner = (id: string) => {
     setSelection(id);
