@@ -99,7 +99,7 @@ test("analyse : onglets, filtres et chiffres", async ({ page }) => {
 test("messagerie : sélection, filtres, bulles et envoi persistant", async ({ page }) => {
   await page.goto("/messagerie");
   await expect(page).toHaveURL(/conv=/, { timeout: 15_000 });
-  const liste = page.locator("aside").filter({ has: page.getByPlaceholder("Rechercher…") });
+  const liste = page.locator('aside[aria-label="Conversations"]');
   // Les prénoms de la maquette (Brian Griffin, Lentil…) sont des remplissages :
   // le corpus affiché est le corpus français déjà corrigé.
   const bruno = liste.getByRole("button", { name: /Bruno Girard/ });
@@ -110,7 +110,7 @@ test("messagerie : sélection, filtres, bulles et envoi persistant", async ({ pa
   await expect(bulle).toBeVisible();
   await expect(bulle).toHaveCSS("background-color", "rgb(30, 41, 57)");
 
-  await page.getByPlaceholder("Rechercher…").fill("Linge");
+  await page.getByPlaceholder("Rechercher", { exact: true }).fill("Linge");
   const linge = liste.getByRole("button", { name: /Linge & Entretien/ });
   await expect(linge).toBeVisible();
   await expect(bruno).toHaveCount(0);
@@ -123,7 +123,7 @@ test("messagerie : sélection, filtres, bulles et envoi persistant", async ({ pa
   await prestataires.click();
   await expect(prestataires).toHaveAttribute("aria-expanded", "true");
 
-  await page.getByPlaceholder("Rechercher…").fill("");
+  await page.getByPlaceholder("Rechercher", { exact: true }).fill("");
   await liste.getByRole("button", { name: /Bruno Girard/ }).click();
   await page.getByPlaceholder("Écrire un message…").fill(MARQUE);
   await page.getByRole("button", { name: "Envoyer", exact: true }).click();
@@ -132,7 +132,7 @@ test("messagerie : sélection, filtres, bulles et envoi persistant", async ({ pa
   await page.reload();
   await expect(page.getByText(MARQUE).first()).toBeVisible({ timeout: 15_000 });
 
-  await page.getByRole("button", { name: "Écrire" }).click();
+  await page.getByRole("button", { name: "+ Nouveau message" }).click();
   await expect(page.getByRole("heading", { name: "Nouveau message" })).toBeVisible();
   await page.getByRole("button", { name: "Annuler" }).click();
   await expect(page.getByRole("heading", { name: "Nouveau message" })).toHaveCount(0);

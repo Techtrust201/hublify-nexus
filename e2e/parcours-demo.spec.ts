@@ -174,14 +174,14 @@ test("gestionnaire : documents filtre et messagerie", async ({ page }) => {
   await rechercheDocs.fill("");
 
   await page.goto("/messagerie");
-  await page.getByRole("button", { name: "Écrire" }).click();
+  await page.getByRole("button", { name: "+ Nouveau message" }).click();
   await page.getByPlaceholder("Destinataire…").fill("Contact Parcours Démo");
   await page.getByPlaceholder("Rédigez votre message…").fill(MESSAGE);
   await page.getByRole("button", { name: "Envoyer" }).click();
   await expect(page.getByText("Conversation créée.")).toBeVisible();
   await laisserEnregistrer(page);
   await page.reload();
-  await page.getByPlaceholder("Rechercher…").fill("Parcours Démo");
+  await page.getByPlaceholder("Rechercher", { exact: true }).fill("Parcours Démo");
   await expect(page.getByText("Contact Parcours Démo").first()).toBeVisible();
   await page.getByText("Contact Parcours Démo").first().click();
   await expect(page.getByText(MESSAGE).first()).toBeVisible();
@@ -190,7 +190,7 @@ test("gestionnaire : documents filtre et messagerie", async ({ page }) => {
   await expect(page.getByText("Conversation supprimée.")).toBeVisible();
   await laisserEnregistrer(page);
   await page.reload();
-  await page.getByPlaceholder("Rechercher…").fill("Parcours Démo");
+  await page.getByPlaceholder("Rechercher", { exact: true }).fill("Parcours Démo");
   await expect(page.getByText("Contact Parcours Démo")).toHaveCount(0);
 });
 

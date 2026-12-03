@@ -14,10 +14,20 @@ function jetonProposition(conversationId: string) {
 function oublierJetonProposition(conversationId: string) {
   sessionStorage.removeItem(`hublify.proposition.${conversationId}`);
 }
+import {
+  AlertTriangle,
+  Archive,
+  Bot,
+  ChevronLeft,
+  MessageSquare,
+  Search,
+  Users,
+} from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { creerVerrouEnvoi } from "@/lib/verrou-envoi";
 import { useAuth } from "@/auth/auth-context";
 import { AppShell } from "@/components/layout/AppShell";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { DialogNouveauMessage } from "@/components/messagerie/DialogNouveauMessage";
 import { FilConversation } from "@/components/messagerie/FilConversation";
 import { ListeConversations } from "@/components/messagerie/ListeConversations";
@@ -61,6 +71,12 @@ import {
   toastErreur,
   toastOk,
 } from "@/lib/feedback";
+import {
+  contactsMessagerie,
+  conversationAOuvrir,
+  filtrerConversations,
+  resumeNonLus,
+} from "@/lib/messagerie-entete";
 import { cn } from "@/lib/utils";
 
 const VUES = ["profil", "proposition", "automatiques"] as const;
@@ -80,6 +96,12 @@ export const Route = createFileRoute("/messagerie/")({
   }),
   component: PageMessagerie,
 });
+
+const CARTE = "rounded-2xl border border-[#e3e6ef] bg-white";
+const BOUTON_PRIMAIRE =
+  "inline-flex items-center justify-center whitespace-nowrap rounded-[10px] bg-[#1d2fa0] font-bold text-white hover:bg-[#2c45d1]";
+const BOUTON_SECONDAIRE =
+  "inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-[10px] border border-[#e3e6ef] bg-white px-3 text-[13px] font-semibold text-[#151a33] hover:bg-[#f0f3fc]";
 
 type Panneau = "partage" | "documents" | "categorie" | "assigner" | null;
 
@@ -120,6 +142,7 @@ function PageMessagerie() {
   const [brouillon, setBrouillon] = useState("");
   const [piecesBrouillon, setPiecesBrouillon] = useState<PieceJointe[]>([]);
   const [ecrire, setEcrire] = useState(false);
+  const [contactsOuverts, setContactsOuverts] = useState(false);
   const [panneau, setPanneau] = useState<Panneau>(null);
   const [sectionsOuvertes, setSectionsOuvertes] = useState<Record<SectionConversation, boolean>>({
     inbox: true,
@@ -130,7 +153,16 @@ function PageMessagerie() {
 
   const [filMobileOuvert, setFilMobileOuvert] = useState(Boolean(vue || conv));
 
+  // Basculer les archives depuis la liste mobile change `conv` sans ouvrir le fil.
+  const garderListeMobile = useRef(false);
+  // Conversation dont la vue (boîte ou archives) a déjà été alignée sur l'URL.
+  const convAppliquee = useRef<string | null>(null);
+
   useEffect(() => {
+    if (garderListeMobile.current) {
+      garderListeMobile.current = false;
+      return;
+    }
     if (conv || vue) setFilMobileOuvert(true);
   }, [conv, vue]);
 
@@ -140,7 +172,12 @@ function PageMessagerie() {
       (c) => c.id === conv || c.nom.toLowerCase() === conv.toLowerCase(),
     );
     if (!cible) return;
-    setArchives(cible.archivee);
+    // Une seule fois par conversation : une mise à jour ultérieure de la liste
+    // (synchronisation, nouveau message) ne doit pas quitter la vue choisie.
+    if (convAppliquee.current !== conv) {
+      convAppliquee.current = conv;
+      setArchives(cible.archivee);
+    }
     setSelection(cible.id);
     // Ouvrir une conversation la marque comme lue, quel que soit le chemin d'entrée.
     if (cible.nonLu) {
@@ -161,25 +198,18 @@ function PageMessagerie() {
     }
   }, [chargee, conversations, messages]);
 
-  const filtrees = useMemo(() => {
-    const q = recherche.trim().toLowerCase();
-    return conversations.filter((c) => {
-      if (c.archivee !== archives) return false;
-      if (!q) return true;
-      return (
-        c.nom.toLowerCase().includes(q) ||
-        c.initiales.toLowerCase().includes(q) ||
-        (c.bienNom?.toLowerCase().includes(q) ?? false) ||
-        (c.extrait?.toLowerCase().includes(q) ?? false)
-      );
-    });
-  }, [conversations, archives, recherche]);
+  const filtrees = useMemo(
+    () => filtrerConversations(conversations, { archives, recherche }),
+    [conversations, archives, recherche],
+  );
+  const contacts = useMemo(() => contactsMessagerie(conversations), [conversations]);
 
-  const actif = filtrees.find((c) => c.id === selection) ?? filtrees[0];
+  const actif = filtrees.find((c) => c.id === selection);
   const messagesComplets = completerMessagesFil(messages);
   const fil = messagesComplets.filter((m) => m.id && m.conversationId === actif?.id);
   const nonLus = conversations.filter((c) => !c.archivee && c.nonLu).length;
   const nbArchives = conversations.filter((c) => c.archivee).length;
+  const bandeau = resumeNonLus(nonLus);
 
   const aller = (recherche: { conv?: string; vue?: VueMessagerie }) => {
     void navigate({
@@ -189,16 +219,19 @@ function PageMessagerie() {
   };
 
   useEffect(() => {
-    if (!chargee || conv) return;
-    const premiere =
-      conversations.find((c) => !c.archivee && c.section === "inbox") ??
-      conversations.find((c) => !c.archivee);
+    // Sans `conv` : ouvrir la première conversation du dossier seulement s'il n'y a
+    // pas de recherche. Une recherche active n'ouvre jamais un fil toute seule : s'il
+    // n'y a aucun résultat, on reste sur l'état vide ; un clic choisit le résultat.
+    // Une sous-vue ouverte (`vue=automatiques`, etc.) n'est pas fermée.
+    // On ne relance pas cet effet à l'effacement de la recherche : sur mobile,
+    // cela ouvrirait un fil et recouvrirait la liste.
+    if (!chargee || conv || vue || recherche.trim()) return;
+    const premiere = conversationAOuvrir(conversations, { archives, recherche: "" });
     if (!premiere) return;
     setSelection(premiere.id);
     aller({ conv: premiere.id });
-    // La première conversation visible s'ouvre sans clic, comme sur la maquette.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [chargee, conv, conversations]);
+  }, [chargee, conv, conversations, archives, vue]);
 
   const selectionner = (id: string) => {
     setSelection(id);
@@ -376,216 +409,381 @@ function PageMessagerie() {
     const versArchives = !archives;
     setArchives(versArchives);
     setPanneau(null);
-    const premiere = conversations.find((c) => c.archivee === versArchives);
+    const premiere = conversationAOuvrir(conversations, {
+      archives: versArchives,
+      recherche,
+    });
+    // Depuis la liste mobile, la bascule change de liste sans ouvrir le fil.
+    if (!filMobileOuvert) garderListeMobile.current = true;
     if (premiere) {
+      convAppliquee.current = premiere.id;
       setSelection(premiere.id);
       aller({ conv: premiere.id });
+    } else {
+      convAppliquee.current = null;
+      setSelection("");
+      aller({});
     }
   };
 
   return (
-    <AppShell attendDonnees titre="Messagerie" sousTitre="Occupants, prestataires et équipe">
-      <div className="flex min-h-[calc(100dvh-10rem)] flex-col overflow-hidden rounded-card border border-line bg-white lg:h-[calc(100dvh-12rem)] lg:min-h-[36rem] lg:flex-row">
-        <ListeConversations
-          className={cn((filMobileOuvert || sousVue) && "hidden lg:flex")}
-          conversations={filtrees}
-          selectionId={actif?.id}
-          recherche={recherche}
-          onRecherche={setRecherche}
-          onSelection={selectionner}
-          onEcrire={() => setEcrire(true)}
-          onAutomatiques={() => definirVue("automatiques")}
-          nonLus={nonLus}
-          sectionsOuvertes={sectionsOuvertes}
-          onToggleSection={(s) => setSectionsOuvertes((o) => ({ ...o, [s]: !o[s] }))}
-        />
-
-        {vue === "automatiques" ? (
-          <PanneauMessagesAuto
-            className={cn(!filMobileOuvert && "hidden lg:flex")}
-            parcours={reglages.parcours}
-            onChange={(parcours) => mettreAJourReglages((r) => ({ ...r, parcours }))}
-            onRetour={() => definirVue()}
-          />
-        ) : vue === "profil" && profil ? (
-          <div
-            className={cn(
-              "flex min-h-0 min-w-0 flex-1 flex-col",
-              !filMobileOuvert && "hidden lg:flex",
-            )}
+    <AppShell attendDonnees>
+      <section
+        aria-label="Nouveaux messages"
+        className={`${CARTE} mb-4 flex flex-wrap items-center justify-between gap-3 px-4 py-3`}
+      >
+        <div className="flex min-w-0 items-center gap-3">
+          <span
+            aria-hidden
+            className="flex size-9 shrink-0 items-center justify-center rounded-full border border-[#e3e6ef] text-[#151a33]"
           >
-            <ProfilInterlocuteur
-              profil={profil}
-              situation={situation}
-              onSituation={(valeur) => {
-                if (!actif) return;
-                mettreAJourReglages((r) => ({
-                  ...r,
-                  situations: { ...r.situations, [actif.id]: valeur },
-                }));
-              }}
-              onRetour={() => definirVue()}
-              {...(profil.peutProposerBail
-                ? { onProposerBail: () => definirVue("proposition") }
-                : {})}
-            />
+            <AlertTriangle className="size-4" />
+          </span>
+          <div className="min-w-0">
+            <p className="text-sm font-bold text-[#151a33]">{bandeau.titre}</p>
+            <p className="text-xs text-[#646a8a]">{bandeau.detail}</p>
           </div>
-        ) : vue === "proposition" && actif && brouillonBail ? (
-          <PropositionBail
-            className={cn(!filMobileOuvert && "hidden lg:flex")}
-            bienNom={actif.bienNom ?? "Logement"}
-            adresse={profil?.adresse ?? "Adresse à compléter"}
-            redacteur={redacteur}
-            brouillon={brouillonBail}
-            onChange={memoriserBrouillon}
-            onRetour={() => definirVue()}
-            onApercu={apercuBail}
-            onEnregistrer={() => {
-              memoriserBrouillon(brouillonBail);
-              toastOk("Brouillon enregistré.");
-            }}
-            onPreparerSignature={() => publierProposition(true)}
-          />
-        ) : actif ? (
-          <FilConversation
-            className={cn(!filMobileOuvert && "hidden lg:flex")}
-            onRetour={() => setFilMobileOuvert(false)}
-            onVoirProfil={() => definirVue("profil")}
-            onAction={agir}
-            nbArchives={nbArchives}
-            archivesOuvertes={archives}
-            onBasculerArchives={basculerArchives}
-            conversation={actif}
-            messages={fil}
-            brouillon={brouillon}
-            onBrouillon={setBrouillon}
-            onEnvoyer={envoyer}
-            envoiEnCours={envoiEnCours}
-            piecesBrouillon={piecesBrouillon}
-            onJoindre={() =>
-              choisirFichierComplet((fichier) =>
-                setPiecesBrouillon((liste) =>
-                  liste.some((p) => p.nom === fichier.nom)
-                    ? liste
-                    : [
-                        ...liste,
-                        {
-                          nom: fichier.nom,
-                          taille: fichier.taille,
-                          mime: fichier.mime,
-                          base64: fichier.base64,
-                        },
-                      ],
-                ),
-              )
-            }
-            onRetirerPiece={(nom) =>
-              setPiecesBrouillon((liste) => liste.filter((p) => p.nom !== nom))
-            }
-            panneau={panneau}
-            onPanneau={setPanneau}
-            onArchiver={() => {
-              const id = actif.id;
-              const devientArchivee = !actif.archivee;
-              setConversations((liste) =>
-                liste.map((c) => (c.id === id ? { ...c, archivee: devientArchivee } : c)),
-              );
-              setPanneau(null);
-              if (devientArchivee !== archives) {
-                const suivante = conversations.find((c) => c.id !== id && c.archivee === archives);
-                if (suivante) setSelection(suivante.id);
-              }
-            }}
-            onSupprimer={() => {
-              void (async () => {
-                const ok = await confirmer({
-                  titre: `Supprimer la conversation avec ${actif.nom} ?`,
-                  description: "Les messages et pièces jointes de ce fil seront perdus.",
-                  libelleConfirmer: "Supprimer",
-                  danger: true,
-                });
-                if (!ok) return;
-                setConversations((liste) => liste.filter((c) => c.id !== actif.id));
-                setMessages((liste) => liste.filter((m) => m.conversationId !== actif.id));
-                setPanneau(null);
-                setFilMobileOuvert(false);
-                toastOk("Conversation supprimée.");
-              })();
-            }}
-            enfantsPanneau={
-              <>
-                {panneau === "partage" && (
-                  <MenuPartage
-                    conversationId={actif.id}
-                    onFermer={() => setPanneau(null)}
-                    nom={actif.nom}
-                    {...(actif.bienNom ? { logement: actif.bienNom } : {})}
-                  />
-                )}
-                {panneau === "documents" && (
-                  <MenuDocuments
-                    nom={actif.nom}
-                    {...(actif.bienNom ? { logement: actif.bienNom } : {})}
-                    documents={docsLies}
-                    onAjouter={(doc) =>
-                      setConversations((liste) =>
-                        liste.map((c) => {
-                          if (c.id !== actif.id) return c;
-                          const existants = c.documents ?? DOCUMENTS_LIES[c.id] ?? [];
-                          if (existants.some((d) => d.nom === doc.nom)) return c;
-                          return {
-                            ...c,
-                            documents: [...existants, doc],
-                          };
-                        }),
-                      )
-                    }
-                    onFermer={() => setPanneau(null)}
-                  />
-                )}
-                {panneau === "categorie" && (
-                  <MenuCategorie
-                    sectionActive={actif.section}
-                    onChoisir={(s) =>
-                      setConversations((liste) =>
-                        liste.map((c) => (c.id === actif.id ? { ...c, section: s } : c)),
-                      )
-                    }
-                    onFermer={() => setPanneau(null)}
-                  />
-                )}
-                {panneau === "assigner" && (
-                  <MenuAssigner
-                    {...(actif.assigne ? { actuel: actif.assigne } : {})}
-                    onChoisir={(nom) =>
-                      setConversations((liste) =>
-                        liste.map((c) => (c.id === actif.id ? { ...c, assigne: nom } : c)),
-                      )
-                    }
-                    onFermer={() => setPanneau(null)}
-                  />
-                )}
-              </>
-            }
-          />
-        ) : (
-          <div
-            className={cn(
-              "flex flex-1 flex-col items-center justify-center gap-3 p-6 text-sm text-ink-subtle",
-              !filMobileOuvert && "hidden lg:flex",
-            )}
+        </div>
+        <button
+          type="button"
+          onClick={() => setContactsOuverts(true)}
+          className={`${BOUTON_PRIMAIRE} h-9 gap-1.5 px-3 text-sm`}
+        >
+          <Users aria-hidden className="size-4" /> Contacts
+        </button>
+      </section>
+
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-[clamp(26px,3vw,34px)] font-extrabold leading-tight text-[#151a33]">
+            Messagerie
+          </h1>
+          <p className="mt-1 text-sm text-[#646a8a]">Toutes les messageries unifiées.</p>
+        </div>
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+          <label className="flex h-10 w-full min-w-0 items-center gap-2 rounded-[10px] border border-[#e3e6ef] bg-white px-3 sm:w-[220px]">
+            <Search aria-hidden className="size-4 shrink-0 text-[#646a8a]" />
+            <input
+              type="search"
+              value={recherche}
+              onChange={(e) => setRecherche(e.target.value)}
+              placeholder="Rechercher"
+              aria-label="Rechercher une conversation"
+              className="h-full w-full min-w-0 bg-transparent text-sm text-[#151a33] outline-none placeholder:text-[#646a8a]"
+            />
+          </label>
+          <button
+            type="button"
+            onClick={() => setEcrire(true)}
+            className={`${BOUTON_PRIMAIRE} h-10 px-4 text-sm`}
           >
-            <p>Aucun message.</p>
+            + Nouveau message
+          </button>
+        </div>
+      </div>
+
+      <div
+        className={`${CARTE} flex min-h-[calc(100dvh-10rem)] flex-col overflow-hidden lg:h-[calc(100dvh-17rem)] lg:min-h-[36rem]`}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e3e6ef] px-4 py-2.5">
+          <p className="flex items-center gap-2 text-sm font-bold text-[#151a33]">
+            <MessageSquare aria-hidden className="size-4" />
+            Messagerie
+            <span className="inline-flex h-[19px] min-w-[19px] items-center justify-center rounded-full bg-[#151a33] px-1.5 text-[10px] font-bold text-white">
+              <span className="sr-only">
+                {nonLus} non lu{nonLus > 1 ? "s" : ""}
+              </span>
+              <span aria-hidden>{nonLus}</span>
+            </span>
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={basculerArchives}
-              className="inline-flex h-11 items-center rounded-card border border-line px-3 text-xs text-ink-body"
+              onClick={() => definirVue("automatiques")}
+              aria-pressed={vue === "automatiques"}
+              className={BOUTON_SECONDAIRE}
             >
-              {archives ? "Retour aux messages" : `Messages archivés (${nbArchives})`}
+              <Bot aria-hidden className="size-3.5" /> Messages automatiques
             </button>
+            {!sousVue && (
+              <button
+                type="button"
+                onClick={basculerArchives}
+                aria-pressed={archives}
+                className={cn(BOUTON_SECONDAIRE, archives && "border-[#1d2fa0] text-[#1d2fa0]")}
+              >
+                <Archive aria-hidden className="size-3.5" />
+                {archives ? "Retour aux messages" : `Messages archivés (${nbArchives})`}
+              </button>
+            )}
           </div>
-        )}
+        </div>
+        <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+          <ListeConversations
+            className={cn((filMobileOuvert || sousVue) && "hidden lg:flex")}
+            conversations={filtrees}
+            selectionId={actif?.id}
+            recherche={recherche}
+            onSelection={selectionner}
+            sectionsOuvertes={sectionsOuvertes}
+            onToggleSection={(s) => setSectionsOuvertes((o) => ({ ...o, [s]: !o[s] }))}
+          />
+
+          {vue === "automatiques" ? (
+            <PanneauMessagesAuto
+              className={cn(!filMobileOuvert && "hidden lg:flex")}
+              parcours={reglages.parcours}
+              onChange={(parcours) => mettreAJourReglages((r) => ({ ...r, parcours }))}
+              onRetour={() => definirVue()}
+            />
+          ) : vue === "profil" && profil ? (
+            <div
+              className={cn(
+                "flex min-h-0 min-w-0 flex-1 flex-col",
+                !filMobileOuvert && "hidden lg:flex",
+              )}
+            >
+              <ProfilInterlocuteur
+                profil={profil}
+                situation={situation}
+                onSituation={(valeur) => {
+                  if (!actif) return;
+                  mettreAJourReglages((r) => ({
+                    ...r,
+                    situations: { ...r.situations, [actif.id]: valeur },
+                  }));
+                }}
+                onRetour={() => definirVue()}
+                {...(profil.peutProposerBail
+                  ? { onProposerBail: () => definirVue("proposition") }
+                  : {})}
+              />
+            </div>
+          ) : vue === "proposition" && actif && brouillonBail ? (
+            <PropositionBail
+              className={cn(!filMobileOuvert && "hidden lg:flex")}
+              bienNom={actif.bienNom ?? "Logement"}
+              adresse={profil?.adresse ?? "Adresse à compléter"}
+              redacteur={redacteur}
+              brouillon={brouillonBail}
+              onChange={memoriserBrouillon}
+              onRetour={() => definirVue()}
+              onApercu={apercuBail}
+              onEnregistrer={() => {
+                memoriserBrouillon(brouillonBail);
+                toastOk("Brouillon enregistré.");
+              }}
+              onPreparerSignature={() => publierProposition(true)}
+            />
+          ) : actif ? (
+            <FilConversation
+              className={cn(!filMobileOuvert && "hidden lg:flex")}
+              onRetour={() => setFilMobileOuvert(false)}
+              onVoirProfil={() => definirVue("profil")}
+              onAction={agir}
+              conversation={actif}
+              messages={fil}
+              brouillon={brouillon}
+              onBrouillon={setBrouillon}
+              onEnvoyer={envoyer}
+              envoiEnCours={envoiEnCours}
+              piecesBrouillon={piecesBrouillon}
+              onJoindre={() =>
+                choisirFichierComplet((fichier) =>
+                  setPiecesBrouillon((liste) =>
+                    liste.some((p) => p.nom === fichier.nom)
+                      ? liste
+                      : [
+                          ...liste,
+                          {
+                            nom: fichier.nom,
+                            taille: fichier.taille,
+                            mime: fichier.mime,
+                            base64: fichier.base64,
+                          },
+                        ],
+                  ),
+                )
+              }
+              onRetirerPiece={(nom) =>
+                setPiecesBrouillon((liste) => liste.filter((p) => p.nom !== nom))
+              }
+              panneau={panneau}
+              onPanneau={setPanneau}
+              onArchiver={() => {
+                const id = actif.id;
+                const devientArchivee = !actif.archivee;
+                setConversations((liste) =>
+                  liste.map((c) => (c.id === id ? { ...c, archivee: devientArchivee } : c)),
+                );
+                setPanneau(null);
+                if (devientArchivee !== archives) {
+                  // Le successeur respecte la recherche en cours : il doit figurer dans la liste.
+                  const suivante = filtrees.find((c) => c.id !== id);
+                  // La conversation quitte la vue courante : l'URL suit la suivante (ou se vide),
+                  // sinon l'effet de `conv` la rouvrirait dans un dossier qui ne la contient plus.
+                  if (suivante) {
+                    convAppliquee.current = suivante.id;
+                    setSelection(suivante.id);
+                    setBrouillon("");
+                    setPiecesBrouillon([]);
+                    aller({ conv: suivante.id });
+                  } else {
+                    convAppliquee.current = null;
+                    setSelection("");
+                    aller({});
+                  }
+                }
+              }}
+              onSupprimer={() => {
+                void (async () => {
+                  const ok = await confirmer({
+                    titre: `Supprimer la conversation avec ${actif.nom} ?`,
+                    description: "Les messages et pièces jointes de ce fil seront perdus.",
+                    libelleConfirmer: "Supprimer",
+                    danger: true,
+                  });
+                  if (!ok) return;
+                  setConversations((liste) => liste.filter((c) => c.id !== actif.id));
+                  setMessages((liste) => liste.filter((m) => m.conversationId !== actif.id));
+                  setPanneau(null);
+                  setFilMobileOuvert(false);
+                  toastOk("Conversation supprimée.");
+                })();
+              }}
+              enfantsPanneau={
+                <>
+                  {panneau === "partage" && (
+                    <MenuPartage
+                      conversationId={actif.id}
+                      onFermer={() => setPanneau(null)}
+                      nom={actif.nom}
+                      {...(actif.bienNom ? { logement: actif.bienNom } : {})}
+                    />
+                  )}
+                  {panneau === "documents" && (
+                    <MenuDocuments
+                      nom={actif.nom}
+                      {...(actif.bienNom ? { logement: actif.bienNom } : {})}
+                      documents={docsLies}
+                      onAjouter={(doc) =>
+                        setConversations((liste) =>
+                          liste.map((c) => {
+                            if (c.id !== actif.id) return c;
+                            const existants = c.documents ?? DOCUMENTS_LIES[c.id] ?? [];
+                            if (existants.some((d) => d.nom === doc.nom)) return c;
+                            return {
+                              ...c,
+                              documents: [...existants, doc],
+                            };
+                          }),
+                        )
+                      }
+                      onFermer={() => setPanneau(null)}
+                    />
+                  )}
+                  {panneau === "categorie" && (
+                    <MenuCategorie
+                      sectionActive={actif.section}
+                      onChoisir={(s) =>
+                        setConversations((liste) =>
+                          liste.map((c) => (c.id === actif.id ? { ...c, section: s } : c)),
+                        )
+                      }
+                      onFermer={() => setPanneau(null)}
+                    />
+                  )}
+                  {panneau === "assigner" && (
+                    <MenuAssigner
+                      {...(actif.assigne ? { actuel: actif.assigne } : {})}
+                      onChoisir={(nom) =>
+                        setConversations((liste) =>
+                          liste.map((c) => (c.id === actif.id ? { ...c, assigne: nom } : c)),
+                        )
+                      }
+                      onFermer={() => setPanneau(null)}
+                    />
+                  )}
+                </>
+              }
+            />
+          ) : (
+            <div
+              className={cn(
+                "flex flex-1 flex-col items-center justify-center gap-3 p-6 text-sm text-ink-subtle",
+                !filMobileOuvert && "hidden lg:flex",
+              )}
+            >
+              {filMobileOuvert ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFilMobileOuvert(false);
+                    // Quitter la sous-vue (profil, bail, automatiques) : sinon `sousVue`
+                    // continue de masquer la liste, et ce panneau vide disparaît aussi.
+                    // `garderListeMobile` empêche l'effet `conv`/`vue` de rouvrir le fil.
+                    if (vue) {
+                      garderListeMobile.current = true;
+                      aller(conv ? { conv } : {});
+                    }
+                  }}
+                  className="flex size-11 shrink-0 items-center justify-center rounded-[10px] border border-[#e3e6ef] text-[#151a33] lg:hidden"
+                  aria-label="Retour à la liste"
+                >
+                  <ChevronLeft className="size-4" />
+                </button>
+              ) : null}
+              <p>Aucune conversation.</p>
+            </div>
+          )}
+        </div>
       </div>
+
+      <Dialog open={contactsOuverts} onOpenChange={setContactsOuverts}>
+        <DialogContent className="max-w-md">
+          <DialogTitle>Contacts</DialogTitle>
+          <DialogDescription>
+            Les interlocuteurs de vos conversations : voyageurs, locataires, prestataires et équipe.
+          </DialogDescription>
+          {contacts.length === 0 ? (
+            <p className="mt-3 text-sm text-[#646a8a]">Aucun contact pour l'instant.</p>
+          ) : (
+            <ul
+              aria-label="Liste des contacts"
+              className="mt-3 max-h-[60dvh] divide-y divide-[#eef0f5] overflow-y-auto"
+            >
+              {contacts.map((contact) => (
+                <li key={contact.conversationId}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setContactsOuverts(false);
+                      setRecherche("");
+                      setArchives(contact.archivee);
+                      selectionner(contact.conversationId);
+                    }}
+                    className="flex w-full items-center gap-3 px-1 py-2.5 text-left hover:bg-[#f0f3fc]"
+                  >
+                    <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#e8ebfb] text-[11px] font-bold text-[#1d2fa0]">
+                      {contact.initiales}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-semibold text-[#151a33]">
+                        {contact.nom}
+                      </span>
+                      <span className="block truncate text-xs text-[#646a8a]">
+                        {contact.badge}
+                        {contact.bienNom ? ` · ${contact.bienNom}` : ""}
+                        {contact.archivee ? " · archivée" : ""}
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </DialogContent>
+      </Dialog>
 
       <DialogNouveauMessage
         ouvert={ecrire}
