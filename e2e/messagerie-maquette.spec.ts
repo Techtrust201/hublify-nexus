@@ -184,3 +184,38 @@ test("Messagerie : archiver puis désarchiver la conversation ouverte garde la b
   await page.getByRole("button", { name: "Retour aux messages" }).click();
   await expect(liste(page).getByRole("button", { name: new RegExp(nom) })).toBeVisible();
 });
+
+test("Messagerie : archiver avec une recherche active ouvre un résultat de la recherche", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await connecter(page);
+  await ouvrirMessagerie(page);
+  await expect(page).toHaveURL(/conv=/, { timeout: 15_000 });
+
+  // « a » : au moins deux conversations correspondent dans les données de démonstration.
+  await page.getByPlaceholder("Rechercher", { exact: true }).fill("a");
+  const boutons = liste(page)
+    .getByRole("button", { name: /\S/ })
+    .filter({
+      hasNot: page.locator("[aria-expanded]"),
+    });
+  const nb = await boutons.count();
+  test.skip(nb < 2, "moins de deux conversations pour la recherche");
+  await boutons.first().click();
+  const actif = liste(page).locator('[aria-current="true"]');
+  const nom = ((await actif.innerText()).split("\n")[0] ?? "").trim();
+  await page.getByRole("button", { name: "Archiver", exact: true }).click();
+  await expect(liste(page).getByRole("button", { name: new RegExp(nom) })).toHaveCount(0);
+  // Le fil et la liste restent d'accord : la conversation ouverte est un résultat visible.
+  await expect(liste(page).locator('[aria-current="true"]')).toHaveCount(1);
+  await expect(page.getByPlaceholder("Écrire un message…")).toBeVisible();
+
+  // Remise en état : désarchiver pour ne pas modifier les données des autres tests.
+  await page.getByRole("button", { name: /^Messages archivés \(\d+\)$/ }).click();
+  await liste(page)
+    .getByRole("button", { name: new RegExp(nom) })
+    .click();
+  await page.getByRole("button", { name: "Désarchiver", exact: true }).click();
+});

@@ -394,7 +394,10 @@ function PageMessagerie() {
     const versArchives = !archives;
     setArchives(versArchives);
     setPanneau(null);
-    const premiere = conversations.find((c) => c.archivee === versArchives);
+    const premiere = filtrerConversations(conversations, {
+      archives: versArchives,
+      recherche,
+    })[0];
     // Depuis la liste mobile, la bascule change de liste sans ouvrir le fil.
     if (!filMobileOuvert) garderListeMobile.current = true;
     if (premiere) {
@@ -600,9 +603,8 @@ function PageMessagerie() {
                 );
                 setPanneau(null);
                 if (devientArchivee !== archives) {
-                  const suivante = conversations.find(
-                    (c) => c.id !== id && c.archivee === archives,
-                  );
+                  // Le successeur respecte la recherche en cours : il doit figurer dans la liste.
+                  const suivante = filtrees.find((c) => c.id !== id);
                   // La conversation quitte la vue courante : l'URL suit la suivante (ou se vide),
                   // sinon l'effet de `conv` la rouvrirait dans un dossier qui ne la contient plus.
                   if (suivante) {
