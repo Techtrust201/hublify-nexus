@@ -98,6 +98,34 @@ describe("construireAnalyse", () => {
     );
   });
 
+  it("calcule le taux d'occupation précédent sur la capacité de l'année civile précédente", () => {
+    const etat = etatCanon();
+    const bien = etat.biens[0]!;
+    const modele = etat.reservationsDossier[0]!;
+    // Février 2023 (28 jours) est entièrement occupé ; la période courante est février 2024 (29 jours).
+    const etatPrec = {
+      ...etat,
+      reservationsDossier: [
+        {
+          ...modele,
+          id: "fev-2023-plein",
+          bienId: bien.id,
+          arrivee: "2023-02-01",
+          depart: "2023-03-01",
+          statut: "Confirmé" as const,
+        },
+      ],
+    };
+    const vue = construireAnalyse(etatPrec, {
+      debut: "2024-02-01",
+      fin: "2024-02-29",
+      aujourdhui: "2026-03-05",
+      bienId: bien.id,
+    });
+    expect(vue.mois).toHaveLength(1);
+    expect(vue.mois[0]?.tauxPrecedent).toBe(100);
+  });
+
   it("fait coïncider attendu, encaissé et restant", () => {
     expect(vue.kpi.loyerAttendu).toBe(vue.kpi.loyerEncaisse + vue.kpi.loyerRestant);
   });

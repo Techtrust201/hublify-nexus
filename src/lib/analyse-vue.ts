@@ -496,6 +496,7 @@ export function construireAnalyse(
     for (const l of lignes) occ += nuitsChevauchement(l.checkIn, l.checkOut, borneDebut, borneFin);
     const debutPrec = memeDateAnneePrecedente(borneDebut);
     const finPrec = memeDateAnneePrecedente(borneFin);
+    const capacitePrec = Math.max(1, biens.length) * Math.max(1, joursInclus(debutPrec, finPrec));
     const sejoursPrec = session.reservationsDossier.filter(
       (r) =>
         r.statut !== "Annulé" &&
@@ -512,7 +513,7 @@ export function construireAnalyse(
       brut,
       net,
       taux: Math.min(100, Math.round((occ / capacite) * 100)),
-      tauxPrecedent: Math.min(100, Math.round((occPrec / capacite) * 100)),
+      tauxPrecedent: Math.min(100, Math.round((occPrec / capacitePrec) * 100)),
       revenuBrut,
       revenuNet,
     };
