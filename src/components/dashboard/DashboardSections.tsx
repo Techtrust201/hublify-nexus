@@ -12,7 +12,7 @@ import {
   Star,
   Wrench,
 } from "lucide-react";
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { CanalMo1, EvenementMo1, LoyerMo1, MessageMo1 } from "@/data/planning-mo1";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { definirRelanceLoyer, useKpiMo1, useSession } from "@/data/session";
@@ -654,6 +654,16 @@ export function EvenementsSection({
 }) {
   const [ouvert, setOuvert] = useSessionBool("hublify.accordeon.evenements", true);
   const maintenant = useMemo(() => new Date(), []);
+  const section = useRef<HTMLElement>(null);
+  // Raccourci « Événements spéciaux » de la page Outils (/#evenements) : la section
+  // n'existe qu'une fois les données chargées, après la résolution du hash par le
+  // routeur. On ouvre l'accordéon et on y descend au montage.
+  useEffect(() => {
+    if (window.location.hash !== "#evenements") return;
+    setOuvert(true);
+    section.current?.scrollIntoView({ block: "start" });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- une seule fois, au montage
+  }, []);
   const modResa = useDroit("mod-reservations");
   const modFinances = useDroit("mod-finances");
   const peutAjouter = modResa || modFinances;
@@ -661,6 +671,7 @@ export function EvenementsSection({
   return (
     <section
       id="evenements"
+      ref={section}
       className="mt-4 scroll-mt-4 overflow-hidden rounded-card border border-line bg-white"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-surface-soft px-4 py-3">

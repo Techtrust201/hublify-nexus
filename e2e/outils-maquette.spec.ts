@@ -157,7 +157,7 @@ test("Outils : inventaires, recherche, alerte stock et liens", async ({ page }) 
   await ouvrirOutils(page);
   await onglets(page).getByRole("link", { name: "Événements spéciaux" }).click();
   await expect(page).toHaveURL(/\/#evenements$/);
-  await expect(page.locator("#evenements")).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator("#evenements")).toBeInViewport({ timeout: 20_000 });
 
   await ouvrirOutils(page);
   await onglets(page).getByRole("link", { name: "Price Lab" }).click();
@@ -192,4 +192,44 @@ test("Outils : sur mobile, rien ne déborde", async ({ page }) => {
   );
   expect(deborde, fautifs.join("\n")).toBeLessThanOrEqual(1);
   await page.screenshot({ path: "test-results/outils-390.png", fullPage: true });
+});
+
+test("Outils : un nouvel inventaire apparaît aussitôt dans le tableau", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await connecter(page);
+  await ouvrirOutils(page);
+  const nom = `Inventaire e2e ${Date.now().toString(36)}`;
+
+  await page.getByRole("button", { name: "+ Nouvel inventaire" }).click();
+  const dialogue = page.getByRole("dialog");
+  await dialogue.getByPlaceholder("ex. Inventaire linge de maison").fill(nom);
+  await dialogue.getByRole("button", { name: "Créer" }).click();
+  await expect(page.getByText("Inventaire ajouté.")).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Consommables ménage" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await expect(tableau(page).getByRole("cell", { name: nom })).toBeVisible();
+
+  // Enregistrée en base : elle reste après rechargement.
+  await page.waitForTimeout(1500);
+  await expect(page.getByText("ne sont pas enregistrées sur le serveur")).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Outils - Inventaire", level: 1 })).toBeVisible({
+    timeout: 20_000,
+  });
+  await page.getByRole("tab", { name: "Consommables ménage" }).click();
+  await expect(tableau(page).getByRole("cell", { name: nom })).toBeVisible({ timeout: 20_000 });
+
+  // Nettoyage : la ligne est retirée depuis la page Inventaire.
+  await page.getByRole("link", { name: "Paramètres de l'inventaire" }).click();
+  await expect(page).toHaveURL(/inventaire=menage/);
+  await page.getByPlaceholder("Rechercher par code ou désignation...").fill(nom);
+  await page.getByRole("checkbox", { name: `Sélectionner ${nom}` }).check();
+  await page.getByRole("button", { name: "Supprimer", exact: true }).first().click();
+  await page.getByRole("button", { name: "Retirer", exact: true }).click();
+  await expect(page.getByText("Élément retiré.")).toBeVisible();
+  await page.waitForTimeout(1500);
+  await expect(page.getByText("ne sont pas enregistrées sur le serveur")).toHaveCount(0);
 });

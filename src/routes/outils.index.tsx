@@ -390,6 +390,9 @@ function PageOutils() {
                   },
                   ...liste,
                 ]);
+                // La ligne créée s'affiche : on ouvre l'inventaire qui la reçoit.
+                setInventaire(consommable ? "conso" : "1");
+                setRecherche("");
                 setNomInventaire("");
                 setAjoutInventaire(false);
                 toastOk("Inventaire ajouté.");
