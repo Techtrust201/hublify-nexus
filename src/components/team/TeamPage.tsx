@@ -1,5 +1,5 @@
 import { Check, Clock, Lock, Mail, Pencil, Plus, RotateCcw, Search, Trash2, X } from "lucide-react";
-import { Fragment, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { useAuth } from "@/auth/auth-context";
 import { nomComplet, type DroitPersonnalise, type MembreEquipe } from "@/data/messagerie-mo1";
@@ -71,6 +71,9 @@ export function TeamPage({ membres }: { membres: MembreEquipe[] }) {
   // Colonnes de la matrice : les super-administrateurs (protégés) gardent tous les accès.
   const editables = membres.filter((m) => !m.protege);
   const editionAJour = membreEditeAJour(edition, membres);
+  useEffect(() => {
+    if (editionAJour !== edition) setEdition(editionAJour);
+  }, [edition, editionAJour]);
 
   const enregistrerDroits = async (id: string, droits: string[]) => {
     await enregistrerDroitsMembre({ data: { userId: id, droits } });

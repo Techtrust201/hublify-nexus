@@ -82,16 +82,27 @@ export function logementsDuMembre(
   return membre.droits.includes("voir-biens") ? "Tous les logements" : "—";
 }
 
+/** Compare deux listes de droits sans tenir compte de l'ordre ni de la référence. */
+export function memesDroits(a: readonly string[], b: readonly string[]): boolean {
+  if (a.length !== b.length) return false;
+  const set = new Set(b);
+  return a.every((id) => set.has(id));
+}
+
 /**
  * Membre ouvert dans le panneau « Modifier » : on relit la liste à jour,
  * pour ne pas réécrire des droits déjà changés dans la matrice.
+ * Si les droits n'ont pas changé, on garde l'objet déjà ouvert, pour ne pas
+ * réinitialiser les modifications non enregistrées du panneau.
  */
 export function membreEditeAJour(
   edition: MembreEquipe | null,
   membres: readonly MembreEquipe[],
 ): MembreEquipe | null {
   if (!edition) return null;
-  return membres.find((m) => m.id === edition.id) ?? null;
+  const actuel = membres.find((m) => m.id === edition.id);
+  if (!actuel) return null;
+  return memesDroits(edition.droits, actuel.droits) ? edition : actuel;
 }
 
 /** Badge de statut : « Admin » pour les rôles d'administration, sinon le statut du compte. */

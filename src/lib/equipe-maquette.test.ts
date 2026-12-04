@@ -10,6 +10,7 @@ import {
   estNonAssignee,
   logementsDuMembre,
   membreEditeAJour,
+  memesDroits,
   missionsDuMembre,
   sousTitreEquipe,
 } from "@/lib/equipe-maquette";
@@ -123,6 +124,13 @@ describe("textes", () => {
     expect(membreEditeAJour(fige, [aJour, KARIM])?.droits).toEqual(["voir-biens", "messagerie"]);
     expect(membreEditeAJour(fige, [KARIM])).toBeNull();
     expect(membreEditeAJour(null, [LEA])).toBeNull();
+  });
+
+  it("garde l'objet ouvert si seuls la référence ou l'ordre des droits changent", () => {
+    const ouvert = { ...LEA, droits: ["voir-biens", "messagerie"] };
+    const recharge = { ...LEA, droits: ["messagerie", "voir-biens"] };
+    expect(memesDroits(ouvert.droits, recharge.droits)).toBe(true);
+    expect(membreEditeAJour(ouvert, [recharge, KARIM])).toBe(ouvert);
   });
 });
 

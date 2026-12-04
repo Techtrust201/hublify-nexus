@@ -23,6 +23,7 @@ export function PanneauDroitsEquipe({
   const [bienNom, setBienNom] = useState(biens[0]?.nom ?? "");
   const roleId = roleParLabel(membre.role);
 
+  const cleDroits = [...membre.droits].sort().join("\0");
   useEffect(() => {
     const profil = DROITS_PAR_ROLE[roleId];
     const effectifs = membre.droits.filter((id) => profil.includes(id as (typeof profil)[number]));
@@ -35,7 +36,9 @@ export function PanneauDroitsEquipe({
     }
     setMode("profil");
     setDroits([...profil]);
-  }, [membre, roleId]);
+    // cleDroits : contenu des droits enregistrés, pas la référence de l'objet membre.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- membre.droits est représenté par cleDroits.
+  }, [cleDroits, membre.id, roleId]);
 
   return (
     <div className="space-y-4">
