@@ -33,7 +33,7 @@ test("un membre « attente » ne peut ni se connecter ni lire de données, jusqu
     expect(statut, "connexion de l'administrateur").toBeLessThan(400);
     await page.goto("/team");
     await expect(async () => {
-      await page.getByRole("button", { name: "Inviter un membre" }).click();
+      await page.getByRole("button", { name: "Inviter un team mate" }).click();
       await expect(page.getByRole("dialog")).toBeVisible({ timeout: 2000 });
     }).toPass({ timeout: 30_000 });
     const dialogue = page.getByRole("dialog");

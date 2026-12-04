@@ -245,9 +245,19 @@ export function TeamPage({ membres }: { membres: MembreEquipe[] }) {
                           {logementsDuMembre(m, droitsPerso)}
                         </td>
                         <td className="px-4 py-3.5 text-[#383e5c]">
-                          {admin && compte.aVenir === 0 && compte.realisees === 0
-                            ? "—"
-                            : `${compte.aVenir} à venir / ${compte.realisees} réalisée${compte.realisees > 1 ? "s" : ""}`}
+                          {admin && compte.aVenir === 0 && compte.realisees === 0 ? (
+                            "—"
+                          ) : (
+                            <>
+                              <span className="block">
+                                <strong className="text-[#151a33]">{compte.aVenir}</strong> à venir
+                              </span>
+                              <span className="block">
+                                <strong className="text-[#151a33]">{compte.realisees}</strong>{" "}
+                                réalisée{compte.realisees > 1 ? "s" : ""}
+                              </span>
+                            </>
+                          )}
                         </td>
                         <td className="px-4 py-3.5">
                           <span
@@ -260,14 +270,15 @@ export function TeamPage({ membres }: { membres: MembreEquipe[] }) {
                           </span>
                         </td>
                         <td className="px-5 py-3.5">
-                          <div className="flex flex-wrap items-center justify-end gap-1.5">
+                          <div className="flex items-center justify-end gap-1.5 whitespace-nowrap">
                             <button
                               type="button"
                               onClick={() => setMessagePour((id) => (id === m.id ? null : m.id))}
-                              className={BOUTON_SECONDAIRE}
+                              aria-label={`Envoyer un message à ${nomComplet(m)}`}
+                              title="Envoyer un message"
+                              className={cn(BOUTON_SECONDAIRE, "w-11 justify-center px-0 md:w-9")}
                             >
                               <Mail className="size-3.5" aria-hidden />
-                              Envoyer un message
                             </button>
                             {!m.protege && m.statut === "attente" && (
                               <button
