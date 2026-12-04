@@ -22,7 +22,12 @@ import {
   GraphiqueProgressionOccupation,
   GraphiqueRepartition,
 } from "@/components/analyse/graphiques";
-import { dureeEnJours, repartitionOccupation, resumeProgression } from "@/lib/analyse-entete";
+import {
+  dureeEnJours,
+  libelleEvolution,
+  repartitionOccupation,
+  resumeProgression,
+} from "@/lib/analyse-entete";
 import {
   COULEURS_CANAL,
   dateCourte,
@@ -184,7 +189,7 @@ export function EcranOccupation({ vue }: { vue: AnalyseVue }) {
               <Lightbulb aria-hidden className="size-3.5 shrink-0" />
               {resumeProgression(k.logementsOccupes, k.logementsOccupesPrecedent)}
               {k.variationEncaisse !== null
-                ? ` Encaissements ${k.variationEncaisse > 0 ? "+" : ""}${k.variationEncaisse} %.`
+                ? ` Encaissements ${k.variationEncaisse > 0 ? "+" : ""}${k.variationEncaisse} % sur un an.`
                 : ""}
             </p>
           </article>
@@ -269,24 +274,21 @@ export function EcranRevenus({
   const [montantSaisi, setMontantSaisi] = useState("");
   const [erreurPaiement, setErreurPaiement] = useState("");
   const k = vue.kpi;
-  const variation =
-    k.variationEncaisse === null
-      ? "Pas d'exercice précédent comparable"
-      : `${k.variationEncaisse > 0 ? "+" : ""}${k.variationEncaisse} % par rapport à l'année précédente`;
+  const variation = libelleEvolution(k.variationRevenu);
   return (
     <div className="space-y-4">
       <div className="grid gap-3 lg:grid-cols-3">
         <Kpi
           titre="Loyers attendus"
           valeur={euro(k.loyerAttendu)}
-          detail="Loyers de la période, hors charges refacturées"
+          detail="Loyer des nuits de la période (au prorata), hors charges refacturées"
           extra={variation}
         />
         <Kpi
           teinte="menthe"
           titre="Loyers encaissés"
           valeur={euro(k.loyerEncaisse)}
-          detail="Montant déjà reçu, plafonné au loyer dû"
+          detail="Montant déjà reçu pour ces nuits, plafonné au loyer dû"
         />
         <Kpi
           teinte="sable"
@@ -1302,11 +1304,7 @@ export function EcranAnalyse2({
         <Kpi
           titre="Revenu total"
           valeur={euro(k.revenuTotal)}
-          detail={
-            k.variationEncaisse === null
-              ? "Pas de mois précédent comparable"
-              : `${k.variationEncaisse > 0 ? "+" : ""}${k.variationEncaisse} % vs période précédente`
-          }
+          detail={libelleEvolution(k.variationRevenu)}
         />
         <Kpi
           titre="Revenu moyen par nuit"
@@ -1316,8 +1314,9 @@ export function EcranAnalyse2({
         />
         <Kpi
           titre="Frais de ménage"
-          valeur={euro(k.fraisGestionHt)}
-          detail="Frais collectés sur les missions"
+          valeur={euro(k.fraisMenageHt)}
+          detail="Missions de ménage de la période, au barème HT"
+          extra={`${k.nbMenages} ménage${k.nbMenages > 1 ? "s" : ""}`}
         />
         <Kpi
           titre="Commissions"

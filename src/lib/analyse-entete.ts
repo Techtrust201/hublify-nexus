@@ -211,3 +211,9 @@ export function etiquetteMois(cle: string): string {
   const mois = MOIS_COURTS[Number(m[2]) - 1];
   return mois ? `${mois} ${m[1]!.slice(2)}` : cle;
 }
+
+/** Phrase d'évolution affichée sous un montant : même fenêtre, un an plus tôt. */
+export function libelleEvolution(variation: number | null): string {
+  if (variation === null) return "Pas de période précédente comparable";
+  return `${variation > 0 ? "+" : ""}${variation} % par rapport à la même période de l'année précédente`;
+}
