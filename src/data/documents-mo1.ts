@@ -790,6 +790,8 @@ export type ItemInventaire = {
   emplacement: string;
   serie: string;
   onglet: "1" | "2" | "conso" | "linge";
+  /** Texte libre facultatif (migration 025). Absent ou vide = non renseigné. */
+  fournisseur?: string;
 };
 
 export const ITEMS_INVENTAIRE: ItemInventaire[] = [

@@ -1,22 +1,34 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
-  CalendarDays,
+  BellRing,
   BookOpen,
+  CalendarDays,
   ClipboardCheck,
-  ClipboardList,
   FileText,
-  History,
+  Image,
   Info,
+  Search,
   Settings,
-  Sparkles,
   Wrench,
 } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useDroit } from "@/auth/auth-context";
 import { AppShell } from "@/components/layout/AppShell";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { useSession, poserCollection } from "@/data/session";
 import { toastOk } from "@/lib/feedback";
+import { euroCentimes } from "@/lib/inventaire-maquette";
+import {
+  INVENTAIRES,
+  alertesStock,
+  lieuxRelies,
+  lignesInventaire,
+  ongletsOutils,
+  slugInventaire,
+  voyageursAttendus,
+  type IdInventaire,
+} from "@/lib/outils-maquette";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/outils/")({
   head: () => ({
@@ -25,83 +37,37 @@ export const Route = createFileRoute("/outils/")({
   component: PageOutils,
 });
 
-const OUTILS = [
-  {
-    titre: "Modèles de documents",
-    texte: "Créez et gérez vos modèles de factures, devis, quittances et contrats.",
-    icone: FileText,
-    vers: "/outils/modeles" as const,
-  },
-  {
-    titre: "Baux",
-    texte: "Espace de rédaction page par page, avec la prise de caution.",
-    icone: FileText,
-    vers: "/outils/baux" as const,
-  },
+const CARTE = "rounded-2xl border border-[#e3e6ef] bg-white";
+const BOUTON_PRIMAIRE =
+  "inline-flex items-center justify-center whitespace-nowrap rounded-[10px] bg-[#1d2fa0] font-bold text-white hover:bg-[#2c45d1]";
+const BOUTON_SECONDAIRE =
+  "inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-[10px] border border-[#e3e6ef] bg-white px-3 text-[13px] font-semibold text-[#151a33] hover:bg-[#f0f3fc]";
+
+/** Outils hors barre d'onglets de la maquette, gardés en accès direct. */
+const AUTRES_OUTILS = [
+  { titre: "Baux", icone: FileText, vers: "/outils/baux" as const, droit: "docs" as const },
   {
     titre: "Vue annuelle",
-    texte: "Disponibilités, blocages et réservations sur l'année.",
     icone: CalendarDays,
     vers: "/outils/vue-annuelle" as const,
-  },
-  {
-    titre: "Inventaire",
-    texte: "Conciergerie : draps, linge de maison et consommables.",
-    icone: ClipboardList,
-    vers: "/inventaire" as const,
+    droit: "cal" as const,
   },
   {
     titre: "États des lieux",
-    texte: "Espace de rédaction : entrée, sortie, inventaire du logement et du mobilier.",
     icone: ClipboardCheck,
     vers: "/outils/etats-des-lieux" as const,
+    droit: "docs" as const,
   },
-  {
-    titre: "Paramétrage",
-    texte: "Notifications, formulaires voyageurs et upsells.",
-    icone: Settings,
-    vers: "/parametrage" as const,
-  },
-  {
-    titre: "Upsells",
-    texte: "Ventes additionnelles : code, tarif, prestataire, ville et pièce jointe.",
-    icone: Sparkles,
-    vers: "/outils/upsells" as const,
-  },
-  {
-    titre: "Timeline",
-    texte: "Échanges de documents et réservations, du plus récent au plus ancien.",
-    icone: History,
-    vers: "/outils/timeline" as const,
-  },
+  { titre: "Visuels", icone: Image, vers: "/outils/visuels" as const, droit: "tous" as const },
+  { titre: "Paramétrage", icone: Settings, vers: "/parametrage" as const, droit: "param" as const },
+  { titre: "Je débute", icone: Info, vers: "/outils/debuter" as const, droit: "resa" as const },
+  { titre: "Je découvre", icone: Wrench, vers: "/" as const, droit: "tous" as const },
   {
     titre: "Fiche d'accès et livret",
-    texte: "Modèles d'accueil à personnaliser, dupliquer et remettre au voyageur.",
     icone: BookOpen,
     vers: "/outils/livret" as const,
+    droit: "docs" as const,
   },
-  {
-    titre: "Je débute",
-    texte: "Fiche, documents reçus, paiement ou caution, puis les étapes du compte.",
-    icone: Info,
-    vers: "/outils/debuter" as const,
-  },
-  {
-    titre: "Je découvre",
-    texte: "Le parcours complet : planning, documents, messagerie, tarifs.",
-    icone: Wrench,
-    vers: "/" as const,
-  },
-];
-
-const ONGLETS = [
-  { titre: "Inventaire", vers: "/inventaire" as const, droit: "biens" as const },
-  { titre: "Upsells", vers: "/outils/upsells" as const, droit: "param" as const },
-  { titre: "Livrets", vers: "/outils/livret" as const, droit: "docs" as const },
-  { titre: "Visuels", vers: "/outils/visuels" as const, droit: "tous" as const },
-  { titre: "Modèles", vers: "/outils/modeles" as const, droit: "docs" as const },
-  { titre: "Price Lab", vers: "/outils/price-lab" as const, droit: "tous" as const },
-  { titre: "Timeline", vers: "/outils/timeline" as const, droit: "docs" as const },
 ];
 
 function PageOutils() {
@@ -109,114 +75,278 @@ function PageOutils() {
   const [ajoutInventaire, setAjoutInventaire] = useState(false);
   const [nomInventaire, setNomInventaire] = useState("");
   const [consommable, setConsommable] = useState(true);
+  const [inventaire, setInventaire] = useState<IdInventaire>("1");
+  const [recherche, setRecherche] = useState("");
+  const [alertesOuvertes, setAlertesOuvertes] = useState(false);
   const peutParametrer = useDroit("mod-biens");
   const peutReserver = useDroit("mod-reservations");
   const voirDocs = useDroit("voir-documents");
   const voirCal = useDroit("voir-calendrier");
   const voirBiens = useDroit("voir-biens");
-  const outils = OUTILS.filter((o) => {
-    if (o.vers === "/parametrage" || o.vers === "/outils/upsells") return peutParametrer;
-    if (o.vers === "/outils/debuter") return peutReserver;
-    if (
-      o.vers === "/outils/modeles" ||
-      o.vers === "/outils/etats-des-lieux" ||
-      o.vers === "/outils/baux" ||
-      o.vers === "/outils/timeline" ||
-      o.vers === "/outils/livret"
-    )
-      return voirDocs;
-    if (o.vers === "/outils/vue-annuelle") return voirCal;
-    if (o.vers === "/inventaire") return voirBiens;
+  const messagerie = useDroit("messagerie");
+
+  const onglets = ongletsOutils({
+    voirBiens,
+    parametrer: peutParametrer,
+    voirDocs,
+    messagerie,
+  });
+  const autres = AUTRES_OUTILS.filter((o) => {
+    if (o.droit === "docs") return voirDocs;
+    if (o.droit === "cal") return voirCal;
+    if (o.droit === "param") return peutParametrer;
+    if (o.droit === "resa") return peutReserver;
     return true;
   });
-  const onglets = ONGLETS.filter((onglet) => {
-    if (onglet.droit === "biens") return voirBiens;
-    if (onglet.droit === "param") return peutParametrer;
-    if (onglet.droit === "docs") return voirDocs;
-    return true;
-  });
+  const voyageurs = voyageursAttendus(session.reservationsDossier);
+  const lignes = useMemo(
+    () => lignesInventaire(session.inventaire, inventaire, recherche, voyageurs),
+    [session.inventaire, inventaire, recherche, voyageurs],
+  );
+  const alertes = useMemo(
+    () => alertesStock(session.inventaire, voyageurs),
+    [session.inventaire, voyageurs],
+  );
+  const lieux = lieuxRelies(session.inventaire);
+
   return (
-    <AppShell
-      titre="Outils – Inventaire des consommables"
-      sousTitre="Tous les inventaires concernant les consommables utilisés dans vos locations"
-      attendDonnees
-    >
-      {voirBiens ? (
-        <div className="mb-3 flex justify-end">
-          <button
-            type="button"
-            onClick={() => setAjoutInventaire(true)}
-            className="h-9 rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground"
-          >
-            + Ajouter un inventaire
-          </button>
+    <AppShell attendDonnees>
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-[clamp(26px,3vw,34px)] font-extrabold leading-tight text-[#151a33]">
+            Outils - Inventaire
+          </h1>
+          <p className="mt-1 text-sm text-[#646a8a]">
+            Suivez vos stocks par inventaire et anticipez les besoins des réservations à venir.
+          </p>
         </div>
-      ) : null}
-      <nav className="mb-4 flex flex-wrap gap-2" aria-label="Outils">
-        {onglets.map((onglet) => (
-          <Link
-            key={onglet.vers}
-            to={onglet.vers}
-            className="inline-flex h-8 items-center rounded-full border border-border bg-card px-3 text-xs text-foreground"
-          >
-            {onglet.titre}
-          </Link>
-        ))}
-      </nav>
-      <section className="mb-4 rounded-lg border border-border bg-card px-4 py-3 shadow-card">
-        <h2 className="text-sm font-medium">Propositions commerciales</h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Aucune proposition commerciale pour l'instant.
-        </p>
-      </section>
-      {voirBiens ? (
-        <section className="mb-6 overflow-x-auto rounded-lg border border-border bg-card shadow-card">
-          <h2 className="px-4 pt-3 text-sm font-medium">Inventaire</h2>
-          {session.inventaire.length === 0 ? (
-            <p className="px-4 py-4 text-sm text-muted-foreground">Aucune donnée pour l'instant</p>
-          ) : (
-            <table className="mt-2 w-full min-w-[32rem] text-left text-[0.78rem]">
-              <thead className="text-muted-foreground">
-                <tr>
-                  <th className="px-4 py-2 font-medium">Code</th>
-                  <th className="px-4 py-2 font-medium">Désignation</th>
-                  <th className="px-4 py-2 font-medium">État</th>
-                  <th className="px-4 py-2 font-medium">Qté</th>
-                  <th className="px-4 py-2 font-medium">Emplacement</th>
-                </tr>
-              </thead>
-              <tbody>
-                {session.inventaire.map((item) => (
-                  <tr key={item.id} className="border-t border-border">
-                    <td className="px-4 py-2">{item.code}</td>
-                    <td className="px-4 py-2">{item.designation}</td>
-                    <td className="px-4 py-2">{item.etat}</td>
-                    <td className="px-4 py-2">{item.qte}</td>
-                    <td className="px-4 py-2">{item.emplacement}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </section>
-      ) : null}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {outils.map((o) => (
-          <article key={o.titre} className="rounded-card border border-line bg-white p-4">
-            <o.icone className="size-4 text-ink-body" />
-            <h2 className="mt-3 text-sm font-medium text-ink">{o.titre}</h2>
-            <p className="mt-1 text-xs text-ink-subtle">{o.texte}</p>
-            {o.vers && (
-              <Link
-                to={o.vers}
-                className="mt-3 inline-flex min-h-11 items-center text-sm font-medium text-ink-body"
-              >
-                Ouvrir
-              </Link>
-            )}
-          </article>
-        ))}
+        {voirBiens ? (
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+            <label className="flex h-10 w-full min-w-0 items-center gap-2 rounded-[10px] border border-[#e3e6ef] bg-white px-3 sm:w-[220px]">
+              <Search aria-hidden className="size-4 shrink-0 text-[#646a8a]" />
+              <input
+                type="search"
+                value={recherche}
+                onChange={(e) => setRecherche(e.target.value)}
+                placeholder="Produit, marque…"
+                aria-label="Rechercher un produit"
+                className="h-full w-full min-w-0 bg-transparent text-sm text-[#151a33] outline-none placeholder:text-[#646a8a]"
+              />
+            </label>
+            <button
+              type="button"
+              onClick={() => setAjoutInventaire(true)}
+              className={`${BOUTON_PRIMAIRE} h-10 px-4 text-sm`}
+            >
+              + Nouvel inventaire
+            </button>
+          </div>
+        ) : null}
       </div>
+
+      <section aria-label="Outils de gestion" className={`${CARTE} p-3 sm:p-4`}>
+        <nav
+          aria-label="Outils"
+          // Défilement horizontal seulement : overflow-x-auto passerait sinon overflow-y en auto
+          // et afficherait des flèches de défilement vertical à grande largeur.
+          className="flex min-w-0 gap-1 overflow-x-auto overflow-y-hidden shadow-[inset_0_-1px_0_#e3e6ef]"
+        >
+          {onglets.map((o) => {
+            const actif = o.id === "inventaire";
+            return (
+              <Link
+                key={o.id}
+                to={o.vers}
+                {...(o.hash ? { hash: o.hash } : {})}
+                {...(o.search ? { search: o.search } : {})}
+                aria-current={actif ? "page" : undefined}
+                className={cn(
+                  "inline-flex min-h-11 shrink-0 items-center border-b-2 px-2.5 text-[13px]",
+                  actif
+                    ? "border-[#151a33] font-bold text-[#151a33]"
+                    : "border-transparent font-semibold text-[#646a8a] hover:text-[#151a33]",
+                )}
+              >
+                {o.titre}
+              </Link>
+            );
+          })}
+        </nav>
+
+        {voirBiens ? (
+          <div className="mt-3">
+            <div
+              role="tablist"
+              aria-label="Inventaires"
+              className="flex min-w-0 gap-1 overflow-x-auto overflow-y-hidden"
+            >
+              {INVENTAIRES.map((inv) => {
+                const actif = inv.id === inventaire;
+                return (
+                  <button
+                    key={inv.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={actif}
+                    onClick={() => setInventaire(inv.id)}
+                    className={cn(
+                      "min-h-10 shrink-0 border-b-2 px-2 text-[13px]",
+                      actif
+                        ? "border-[#4c63e0] font-bold text-[#151a33]"
+                        : "border-transparent font-semibold text-[#646a8a] hover:text-[#151a33]",
+                    )}
+                  >
+                    {inv.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs text-[#646a8a]">
+                Relié à : {lieux.length > 0 ? lieux.join(", ") : "aucun logement"}
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setAlertesOuvertes(true)}
+                  className={BOUTON_SECONDAIRE}
+                >
+                  <BellRing aria-hidden className="size-3.5" />
+                  Alerte stock
+                  {alertes.length > 0 && (
+                    <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#e8492f] px-1 text-[10px] font-bold text-white">
+                      <span className="sr-only">, </span>
+                      {alertes.length}
+                    </span>
+                  )}
+                </button>
+                <Link
+                  to="/inventaire"
+                  search={{ inventaire: slugInventaire(inventaire) }}
+                  className={BOUTON_SECONDAIRE}
+                >
+                  Paramètres de l'inventaire
+                </Link>
+                <Link
+                  to="/inventaire"
+                  search={{ inventaire: slugInventaire(inventaire), ajout: true }}
+                  className={`${BOUTON_PRIMAIRE} h-9 px-3 text-[13px]`}
+                >
+                  + Ajouter un produit
+                </Link>
+              </div>
+            </div>
+
+            <div className="relative mt-3 overflow-x-auto">
+              <table className="w-full min-w-[62rem] text-left text-[0.8rem] text-[#151a33]">
+                <thead className="text-[11px] text-[#646a8a]">
+                  <tr className="border-b border-[#e3e6ef]">
+                    <th className="px-2 py-2 font-semibold">Marque</th>
+                    <th className="px-2 py-2 font-semibold">Désignation</th>
+                    <th className="px-2 py-2 font-semibold">Fournisseur</th>
+                    <th className="px-2 py-2 font-semibold">Type</th>
+                    <th className="px-2 py-2 text-right font-semibold">Qté</th>
+                    <th className="px-2 py-2 text-right font-semibold">Seuil</th>
+                    <th className="px-2 py-2 font-semibold">Emplacement</th>
+                    <th className="px-2 py-2 text-right font-semibold">Prix unit.</th>
+                    <th className="px-2 py-2 font-semibold">Lieu stockage</th>
+                    <th className="px-2 py-2 font-semibold">Consommation</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {lignes.map((l) => (
+                    <tr key={l.id} className="border-b border-[#eef0f5]">
+                      <td className="px-2 py-2">{l.marque || "—"}</td>
+                      <td className="px-2 py-2 font-semibold">{l.designation}</td>
+                      <td className="px-2 py-2">{l.fournisseur || "—"}</td>
+                      <td className="px-2 py-2">{l.type || "—"}</td>
+                      <td
+                        className={cn(
+                          "px-2 py-2 text-right",
+                          l.verdict === "insuffisant" && "font-bold text-[#c0341d]",
+                        )}
+                      >
+                        {l.qte}
+                        {l.verdict === "insuffisant" && (
+                          <span className="sr-only"> (stock insuffisant)</span>
+                        )}
+                      </td>
+                      <td className="px-2 py-2 text-right">{l.seuil > 0 ? l.seuil : "—"}</td>
+                      <td className="px-2 py-2">{l.emplacement || "—"}</td>
+                      <td className="px-2 py-2 text-right">
+                        {l.prixCentimes > 0 ? euroCentimes(l.prixCentimes) : "—"}
+                      </td>
+                      <td className="px-2 py-2">{l.lieuStockage || "—"}</td>
+                      <td className="px-2 py-2">{l.consommation}</td>
+                    </tr>
+                  ))}
+                  {lignes.length === 0 && (
+                    <tr>
+                      <td colSpan={10} className="px-2 py-3 text-[0.8rem] text-[#646a8a]">
+                        {recherche.trim()
+                          ? `Aucun produit ne correspond à « ${recherche.trim()} ».`
+                          : "Aucun produit dans cet inventaire. Ajoutez-en avec « + Ajouter un produit »."}
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        ) : (
+          <p className="mt-3 text-sm text-[#646a8a]">
+            L'inventaire n'est pas ouvert à votre compte. Les autres outils restent accessibles.
+          </p>
+        )}
+      </section>
+
+      {autres.length > 0 && (
+        <section aria-label="Autres outils" className="mt-4">
+          <h2 className="mb-2 text-sm font-bold text-[#151a33]">Autres outils</h2>
+          <ul className="flex flex-wrap gap-2">
+            {autres.map((o) => (
+              <li key={o.titre}>
+                <Link to={o.vers} className={BOUTON_SECONDAIRE}>
+                  <o.icone aria-hidden className="size-3.5" />
+                  {o.titre}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <Dialog open={alertesOuvertes} onOpenChange={setAlertesOuvertes}>
+        <DialogContent className="max-w-md">
+          <DialogTitle>Alerte stock</DialogTitle>
+          <DialogDescription>
+            Besoin calculé sur {voyageurs} voyageur{voyageurs > 1 ? "s" : ""} attendu
+            {voyageurs > 1 ? "s" : ""} (réservations non annulées), ou sur le seuil de l'article.
+          </DialogDescription>
+          {alertes.length === 0 ? (
+            <p className="mt-3 text-sm text-[#646a8a]">
+              Aucun produit sous son besoin. Indiquez un seuil ou une quantité par voyageur dans les
+              paramètres de l'inventaire pour suivre un produit.
+            </p>
+          ) : (
+            <ul className="mt-3 divide-y divide-[#eef0f5] text-sm">
+              {alertes.map((a) => (
+                <li key={a.id} className="flex items-baseline justify-between gap-3 py-2">
+                  <span className="min-w-0">
+                    <span className="font-semibold">{a.designation}</span>
+                    <span className="block text-xs text-[#646a8a]">{a.inventaire}</span>
+                  </span>
+                  <span className="shrink-0 text-xs">
+                    {a.qte} en stock · besoin {a.besoin}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </DialogContent>
+      </Dialog>
+
       <Dialog open={ajoutInventaire} onOpenChange={setAjoutInventaire}>
         <DialogContent className="max-w-md">
           <DialogTitle>Ajouter un inventaire</DialogTitle>
@@ -264,6 +394,9 @@ function PageOutils() {
                   },
                   ...liste,
                 ]);
+                // La ligne créée s'affiche : on ouvre l'inventaire qui la reçoit.
+                setInventaire(consommable ? "conso" : "1");
+                setRecherche("");
                 setNomInventaire("");
                 setAjoutInventaire(false);
                 toastOk("Inventaire ajouté.");
