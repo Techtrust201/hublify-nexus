@@ -1,4 +1,5 @@
 // SOURCE: Maquette MO1 — Vision TeamMate / TeamMatePage / InviteModal / EditAccessModal
+// Refonte étape 9 : écran « Équipe · Team mates » (titre porté par la page).
 
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { aLeDroit } from "@/auth/permissions";
@@ -29,7 +30,7 @@ export const Route = createFileRoute("/team/")({
     }));
   },
   head: () => ({
-    meta: [{ title: "Team mate — Hublify" }],
+    meta: [{ title: "Équipe — Hublify" }],
   }),
   component: PageTeam,
 });
@@ -37,11 +38,7 @@ export const Route = createFileRoute("/team/")({
 function PageTeam() {
   const membres = Route.useLoaderData();
   return (
-    <AppShell
-      attendDonnees
-      titre="Team mate"
-      sousTitre="Constituez votre équipe afin de vous assister au quotidien"
-    >
+    <AppShell attendDonnees>
       <TeamPage membres={membres} />
     </AppShell>
   );

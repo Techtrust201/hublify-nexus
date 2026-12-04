@@ -23,6 +23,7 @@ export function PanneauDroitsEquipe({
   const [bienNom, setBienNom] = useState(biens[0]?.nom ?? "");
   const roleId = roleParLabel(membre.role);
 
+  const cleDroits = [...membre.droits].sort().join("\0");
   useEffect(() => {
     const profil = DROITS_PAR_ROLE[roleId];
     const effectifs = membre.droits.filter((id) => profil.includes(id as (typeof profil)[number]));
@@ -35,12 +36,21 @@ export function PanneauDroitsEquipe({
     }
     setMode("profil");
     setDroits([...profil]);
-  }, [membre, roleId]);
+    // cleDroits : contenu des droits enregistrés, pas la référence de l'objet membre.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- membre.droits est représenté par cleDroits.
+  }, [cleDroits, membre.id, roleId]);
 
   return (
-    <div className="space-y-4">
+    <div id="panneau-modifier-droits" className="scroll-mt-6 space-y-4">
       <section className="rounded-card border border-line bg-white p-5">
-        <h2 className="text-sm text-ink">Droits d'accès</h2>
+        <h2
+          id="titre-panneau-modifier-droits"
+          tabIndex={-1}
+          className="text-sm text-ink outline-none focus-visible:ring-2 focus-visible:ring-[#1d2fa0] focus-visible:ring-offset-2"
+        >
+          Droits d'accès
+          <span className="sr-only"> de {nomComplet(membre)}</span>
+        </h2>
         <p className="mt-1 text-xs text-ink-muted">
           {nomComplet(membre)} · définissez vos accès personnalisés pour gérer votre bien en toute
           sécurité.

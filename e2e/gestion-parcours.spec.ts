@@ -228,16 +228,16 @@ test("équipe : invitation et droits, tableau gestionnaires : relance", async ({
   await page.setViewportSize({ width: 1440, height: 900 });
   await connecter(page, "contact@tech-trust.fr");
   await page.goto("/team");
-  await page.getByRole("button", { name: "Inviter un membre" }).click();
+  await page.getByRole("button", { name: "Inviter un team mate" }).click();
   const dialogue = page.getByRole("dialog");
   await dialogue.getByRole("textbox", { name: "Prénom *" }).fill("Camille");
   await dialogue.getByRole("textbox", { name: "Nom", exact: true }).fill("C955");
   await dialogue.getByPlaceholder("email@exemple.com").fill(COEQUIPIER);
   await dialogue.getByRole("button", { name: "Envoyer l'invitation" }).click();
   await expect(page.getByText(/Membre ajouté|Invitation envoyée/).first()).toBeVisible();
-  await expect(page.getByRole("button", { name: "Camille C955" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Camille C955", exact: true })).toBeVisible();
   await page.reload();
-  await expect(page.getByRole("button", { name: "Camille C955" })).toBeVisible({
+  await expect(page.getByRole("button", { name: "Camille C955", exact: true })).toBeVisible({
     timeout: 20_000,
   });
   await page.screenshot({ path: `${CAPTURES}/desktop-team.png` });
