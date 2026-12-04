@@ -24,7 +24,6 @@ import { dateCourte, euroFixe } from "@/components/analyse/presentation";
 import { BarreOnglets } from "@/components/analyse/widgets";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
-import { AUJOURD_HUI_MO1 } from "@/data/planning-mo1";
 import {
   ajouterMessageDash,
   ajouterNotif,
@@ -45,7 +44,7 @@ import {
   reglerPrestation,
   type ResultatPaiement,
 } from "@/lib/gestionnaire-planning";
-import { jourLocalIso } from "@/lib/jour-local";
+import { jourParisIso } from "@/lib/jour-local";
 import { loyerDuSejour } from "@/lib/relance-loyer";
 import { formatTaux, totauxFacture } from "@/lib/analyse-finance";
 import {
@@ -119,7 +118,9 @@ export function AnalyseApp({
   const peutMissions = useDroit("mod-missions");
   const peutMessages = useDroit("messagerie");
   const peutDossier = useDroit("voir-reservations");
-  const defaut = exerciceParDefaut(AUJOURD_HUI_MO1);
+  // Jour courant en Europe/Paris, relu à chaque rendu : pas figé au chargement du module.
+  const aujourdhui = jourParisIso();
+  const defaut = exerciceParDefaut(aujourdhui);
   const debut = dateValide(recherche.debut) ? recherche.debut! : defaut.debut;
   const fin = dateValide(recherche.fin) ? recherche.fin! : defaut.fin;
   const vue = recherche.vue ?? "synthese";
@@ -144,11 +145,11 @@ export function AnalyseApp({
           debut,
           fin,
           bienId: logement,
-          aujourdhui: AUJOURD_HUI_MO1,
+          aujourdhui,
         },
         facturation,
       ),
-    [session, debut, fin, logement, facturation],
+    [session, debut, fin, logement, aujourdhui, facturation],
   );
   const [notes, setNotes] = useState(false);
   const [voyageur, setVoyageur] = useState<string | null>(null);
@@ -188,7 +189,7 @@ export function AnalyseApp({
   const relancer = (id: string) => {
     const ligne = analyse.lignes.find((item) => item.id === id);
     if (!ligne) return;
-    const jour = jourLocalIso();
+    const jour = jourParisIso();
     const lien = `${window.location.origin}/reservations?vue=liste&resa=${ligne.id}`;
     const texte = messageRelancePaiement({
       locataire: ligne.occupant,
@@ -538,9 +539,8 @@ function Filtres({
   onLogement: (v: string) => void;
 }) {
   const annee = anneeDePlage(debut, fin);
-  const anneeReference =
-    annee ?? (Number(debut.slice(0, 4)) || Number(AUJOURD_HUI_MO1.slice(0, 4)));
-  const annees = anneesProposees(AUJOURD_HUI_MO1, debut, fin);
+  const anneeReference = annee ?? (Number(debut.slice(0, 4)) || Number(jourParisIso().slice(0, 4)));
+  const annees = anneesProposees(jourParisIso(), debut, fin);
   const champ = "h-9 rounded-[10px] border border-[#e3e6ef] bg-white px-2.5 text-sm text-[#151a33]";
   const fleche =
     "flex size-9 items-center justify-center rounded-[10px] border border-[#e3e6ef] bg-white text-[#151a33] hover:bg-[#f0f3fc]";

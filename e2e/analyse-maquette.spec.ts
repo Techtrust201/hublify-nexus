@@ -211,3 +211,43 @@ test("Analyse : sur mobile, rien ne déborde et tout reste joignable", async ({ 
   expect(deborde).toBeLessThanOrEqual(1);
   await page.screenshot({ path: "test-results/analyse-390.png", fullPage: true });
 });
+
+test.describe("Analyse : fuseau de l'appareil à Los Angeles", () => {
+  test.use({ timezoneId: "America/Los_Angeles" });
+
+  test("l'exercice par défaut reste celui de Paris", async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await connecter(page);
+    await page.clock.setFixedTime(new Date("2026-12-31T23:30:00Z"));
+    // Los Angeles : 31/12/2026 15h30. Paris : 01/01/2027 00h30.
+    expect(await page.evaluate(() => new Date().getDate())).toBe(31);
+    await ouvrirAnalyse(page);
+    await expect(page.getByRole("combobox", { name: "Année" })).toHaveValue("2027");
+  });
+});
+
+test("Analyse : les loyers sont au prorata et l'évolution dit sa base", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await connecter(page);
+  await ouvrirAnalyse(page, "/analyse?onglet=revenus");
+  await expect(page.getByText("Loyer des nuits de la période (au prorata)")).toBeVisible();
+  await expect(page.getByText("Montant déjà reçu pour ces nuits")).toBeVisible();
+  // Jamais de « Restant » négatif : l'écart attendu − encaissé est borné à 0.
+  await expect(page.getByText(/^-\d[\d\s\u202f\u00a0,]*\s?€$/)).toHaveCount(0);
+
+  await page.goto("/analyse?vue=analyse-2");
+  await expect(
+    page.getByRole("heading", { name: "Analyse - Revenus détaillés", level: 1 }),
+  ).toBeVisible({ timeout: 20_000 });
+  await expect(
+    page.getByText(
+      /par rapport à la même période de l'année précédente|Pas de période précédente comparable/,
+    ),
+  ).toBeVisible();
+  // « Frais de ménage » ne montre que le ménage : la carte compte les ménages.
+  const carte = page.locator("article", { hasText: "Frais de ménage" }).first();
+  await expect(carte).toContainText("Missions de ménage de la période");
+  await expect(carte).toContainText(/\d+ ménages?/);
+});

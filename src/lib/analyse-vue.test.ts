@@ -312,8 +312,10 @@ describe("construireAnalyse", () => {
       ]);
       const k = construireAnalyse(etat, AN_2026).kpi;
       expect(k.revenuTotal).toBe(Math.round(7_300_000 * (53 / 365)));
-      // Le chiffre « séjour entier » reste celui des tableaux d'encaissements.
-      expect(k.loyerAttendu).toBe(7_300_000);
+      // Le loyer attendu suit la même règle : plus de « séjour entier » (7 300 000) pour 53 nuits.
+      expect(k.loyerAttendu).toBe(k.revenuTotal);
+      // Le tableau des encaissements, lui, garde le séjour entier, ligne par ligne.
+      expect(construireAnalyse(etat, AN_2026).lignes[0]!.ventilation.prixReference).toBe(7_300_000);
     });
 
     it("un séjour à cheval sur deux années se répartit au lieu de compter deux fois", () => {
@@ -390,6 +392,170 @@ describe("construireAnalyse", () => {
       const k = construireAnalyse(etat, AN_2026).kpi;
       expect(k.nuitsCourteDuree).toBe(2);
       expect(k.revenuCourteDuree).toBe(20_000);
+    });
+
+    describe("loyers attendus, encaissés et restant au prorata (défaut 1)", () => {
+      it("un bail commencé en novembre n'attend que ses 53 nuits de 2026, et l'encaissé suit", () => {
+        // 73 000 € sur 365 nuits, 1 500 € déjà reçus.
+        const etat = avec([
+          sejour("bail", "2026-11-09", "2027-11-09", 73_000, { type: "Bail meublé", paye: 1_500 }),
+        ]);
+        const k = construireAnalyse(etat, AN_2026).kpi;
+        const attendu = Math.round(7_300_000 * (53 / 365));
+        const encaisse = Math.round(150_000 * (53 / 365));
+        expect(k.loyerAttendu).toBe(attendu);
+        expect(k.loyerEncaisse).toBe(encaisse);
+        expect(k.loyerRestant).toBe(attendu - encaisse);
+        expect(k.loyerRestant).toBeGreaterThanOrEqual(0);
+      });
+
+      it("un séjour à cheval sur deux années n'est attendu qu'une fois en tout", () => {
+        const etat = avec([sejour("cheval", "2025-12-30", "2026-01-03", 400, { paye: 400 })]);
+        const a2025 = construireAnalyse(etat, AN_2025).kpi;
+        const a2026 = construireAnalyse(etat, AN_2026).kpi;
+        expect(a2025.loyerAttendu + a2026.loyerAttendu).toBe(40_000);
+        expect(a2025.loyerEncaisse + a2026.loyerEncaisse).toBe(40_000);
+        expect(a2025.loyerRestant + a2026.loyerRestant).toBe(0);
+      });
+
+      it("attendu = encaissé + restant pour tout mélange de séjours, sans restant négatif", () => {
+        const etat = avec([
+          sejour("a", "2026-03-29", "2026-04-05", 100.01, { paye: 33.33 }),
+          sejour("b", "2025-12-20", "2026-01-10", 999.99, { paye: 999.99 }),
+          sejour("c", "2026-12-20", "2027-02-10", 5_000, { type: "Bail meublé", paye: 1 }),
+          sejour("d", "2026-05-01", "2026-05-04", 300, { paye: 500 }),
+        ]);
+        for (const filtre of [
+          AN_2026,
+          AN_2025,
+          { ...AN_2026, debut: "2026-04-01", fin: "2026-04-30" },
+        ]) {
+          const k = construireAnalyse(etat, filtre).kpi;
+          expect(k.loyerAttendu).toBe(k.loyerEncaisse + k.loyerRestant);
+          expect(k.loyerRestant).toBeGreaterThanOrEqual(0);
+          expect(k.loyerAttendu).toBe(k.revenuTotal);
+        }
+      });
+
+      it("ne compte pas un séjour annulé ni un séjour hors période", () => {
+        const etat = avec([
+          sejour("annule", "2026-03-01", "2026-03-05", 400, { statut: "Annulé", paye: 400 }),
+          sejour("hors", "2027-03-01", "2027-03-05", 400),
+        ]);
+        const k = construireAnalyse(etat, AN_2026).kpi;
+        expect([k.loyerAttendu, k.loyerEncaisse, k.loyerRestant]).toEqual([0, 0, 0]);
+      });
+    });
+
+    describe("évolution du revenu sur une base cohérente (défaut 2)", () => {
+      it("compare des nuits à des nuits : deux années identiques donnent 0 %, pas -97 %", () => {
+        // Même séjour en 2025 et en 2026, entièrement payé.
+        const etat = avec([
+          sejour("n-1", "2025-03-01", "2025-03-05", 400, { paye: 400 }),
+          sejour("n", "2026-03-01", "2026-03-05", 400, { paye: 400 }),
+        ]);
+        const k = construireAnalyse(etat, AN_2026).kpi;
+        expect(k.variationRevenu).toBe(0);
+        expect(k.variationEncaisse).toBe(0);
+      });
+
+      it("ne dépend plus du séjour entier d'un bail commencé avant la période", () => {
+        // 2026 : un séjour de 4 nuits (400 €) ; 2027 : un bail d'un an (365 nuits) commencé en 2026.
+        const etat = avec([
+          sejour("court", "2026-03-01", "2026-03-05", 400, { paye: 400 }),
+          sejour("bail", "2026-11-09", "2027-11-09", 73_000, { type: "Bail meublé", paye: 1_500 }),
+        ]);
+        const an2027 = { debut: "2027-01-01", fin: "2027-12-31", aujourdhui: "2026-12-04" };
+        const v2026 = construireAnalyse(etat, AN_2026).kpi;
+        const v2027 = construireAnalyse(etat, an2027).kpi;
+        const rev2026 = 40_000 + Math.round(7_300_000 * (53 / 365));
+        const rev2027 = Math.round(7_300_000 * (312 / 365));
+        expect(v2026.revenuTotal).toBe(rev2026);
+        expect(v2027.revenuTotal).toBe(rev2027);
+        expect(v2027.variationRevenu).toBe(Math.round(((rev2027 - rev2026) / rev2026) * 100));
+        // Avant correction : encaissé du séjour entier (1 500 €) contre l'encaissé de 2026 par arrivée.
+        expect(v2027.variationRevenu).toBeGreaterThan(0);
+      });
+
+      it("la fenêtre précédente couvre exactement la même plage, un 29 février compris", () => {
+        // Un bail à 100 € la nuit sur 2027 et 2028. Février 2028 : 29 nuits ; février 2027 : 28.
+        const etat = avec([
+          sejour("bail", "2027-01-01", "2029-01-01", 73_100, { type: "Bail meublé" }),
+        ]);
+        const fev2028 = { debut: "2028-02-01", fin: "2028-02-29", aujourdhui: "2026-12-04" };
+        const k = construireAnalyse(etat, fev2028).kpi;
+        expect(k.revenuTotal).toBe(29 * 10_000);
+        // 2027-02-01 → 2027-02-28 : 28 nuits à 100 € ; +1 nuit = +3,57 % → 4 %.
+        expect(k.variationRevenu).toBe(4);
+        // Le 29/02/2028 seul se compare au 28/02/2027 seul : une nuit des deux côtés.
+        const jour = { debut: "2028-02-29", fin: "2028-02-29", aujourdhui: "2026-12-04" };
+        expect(construireAnalyse(etat, jour).kpi.variationRevenu).toBe(0);
+      });
+
+      it("renvoie null quand la période précédente est vide, et ignore ses séjours annulés", () => {
+        const etat = avec([
+          sejour("n", "2026-03-01", "2026-03-05", 400),
+          sejour("annule", "2025-03-01", "2025-03-05", 400, { statut: "Annulé", paye: 400 }),
+        ]);
+        const k = construireAnalyse(etat, AN_2026).kpi;
+        expect(k.variationRevenu).toBeNull();
+        expect(k.variationEncaisse).toBeNull();
+      });
+
+      it("filtre par logement des deux côtés", () => {
+        const autre = base.biens.find((b) => b.id !== bien.id)!;
+        const etat = avec([
+          sejour("a-1", "2025-03-01", "2025-03-05", 400),
+          sejour("a", "2026-03-01", "2026-03-05", 800),
+          { ...sejour("b-1", "2025-03-01", "2025-03-05", 4_000), bienId: autre.id },
+        ]);
+        const k = construireAnalyse(etat, { ...AN_2026, bienId: bien.id }).kpi;
+        expect(k.variationRevenu).toBe(100);
+      });
+    });
+
+    describe("« Frais de ménage » ne montre que le ménage (défaut 3)", () => {
+      const mission = (id: string, type: string, date: string) =>
+        ({
+          ...base.missions[0]!,
+          id,
+          bienId: bien.id,
+          type,
+          date,
+          statut: "a_faire",
+        }) as (typeof base.missions)[number];
+
+      it("isole les missions de ménage du total des frais de gestion", () => {
+        const etat = {
+          ...base,
+          reservationsDossier: [],
+          edl: [],
+          missions: [
+            mission("m1", "Menage", "2026-03-01"),
+            mission("m2", "Menage", "2026-04-01"),
+            mission("m3", "Check-in", "2026-03-01"),
+            mission("m4", "Maintenance", "2026-03-02"),
+          ],
+        };
+        const k = construireAnalyse(etat, AN_2026).kpi;
+        // Ménage 45 € × 2 ; le linge (12 € × 2), le check-in (20 €) et les travaux (80 €) restent dans les frais de gestion.
+        expect(k.fraisMenageHt).toBe(9_000);
+        expect(k.nbMenages).toBe(2);
+        expect(k.fraisGestionHt).toBe(9_000 + 2_400 + 2_000 + 8_000);
+        expect(k.fraisMenageHt).toBeLessThan(k.fraisGestionHt);
+      });
+
+      it("vaut 0 sans mission de ménage, même avec d'autres frais", () => {
+        const etat = {
+          ...base,
+          reservationsDossier: [],
+          edl: [],
+          missions: [mission("m3", "Check-in", "2026-03-01")],
+        };
+        const k = construireAnalyse(etat, AN_2026).kpi;
+        expect([k.fraisMenageHt, k.nbMenages]).toEqual([0, 0]);
+        expect(k.fraisGestionHt).toBe(2_000);
+      });
     });
   });
 });

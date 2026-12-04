@@ -5,6 +5,7 @@ import {
   dureeEnJours,
   enteteAnalyse,
   etiquetteMois,
+  libelleEvolution,
   memeDateAnneePrecedente,
   plageAnnee,
   portefeuilleTotal,
@@ -167,5 +168,17 @@ describe("dureeEnJours (arrondi)", () => {
     expect(dureeEnJours(1.96)).toBe("2,0 jours");
     expect(dureeEnJours(1.5)).toBe("1,5 jour");
     expect(dureeEnJours(1.94)).toBe("1,9 jour");
+  });
+});
+
+describe("libelleEvolution", () => {
+  it("dit clairement quelle période sert de base", () => {
+    expect(libelleEvolution(12)).toBe("+12 % par rapport à la même période de l'année précédente");
+    expect(libelleEvolution(-5)).toBe("-5 % par rapport à la même période de l'année précédente");
+    expect(libelleEvolution(0)).toBe("0 % par rapport à la même période de l'année précédente");
+  });
+
+  it("n'invente aucun pourcentage sans période précédente", () => {
+    expect(libelleEvolution(null)).toBe("Pas de période précédente comparable");
   });
 });
