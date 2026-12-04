@@ -1292,16 +1292,16 @@ export function EcranAnalyse2({
   onVoir: (id: string) => void;
 }) {
   const k = vue.kpi;
-  const courts = vue.lignes.filter((l) => l.nuits <= 90 && l.canal !== "Bail");
-  const nuits = courts.reduce((n, l) => n + l.nuits, 0);
-  const brut = courts.reduce((n, l) => n + l.ventilation.prixReference, 0);
-  const revenuNuit = nuits > 0 ? Math.round(brut / nuits) : 0;
+  // Tout est au prorata des nuits de la période : un séjour à cheval sur deux années, ou un
+  // bail d'un an, ne pèse que pour ses nuits comprises dans la fenêtre choisie.
+  const nuits = k.nuitsCourteDuree;
+  const revenuNuit = nuits > 0 ? Math.round(k.revenuCourteDuree / nuits) : 0;
   return (
     <div className="space-y-4">
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         <Kpi
           titre="Revenu total"
-          valeur={euro(k.loyerAttendu)}
+          valeur={euro(k.revenuTotal)}
           detail={
             k.variationEncaisse === null
               ? "Pas de mois précédent comparable"
@@ -1321,10 +1321,12 @@ export function EcranAnalyse2({
         />
         <Kpi
           titre="Commissions"
-          valeur={euro(k.commissionsOta)}
+          valeur={euro(k.commissionsOtaPeriode)}
           detail="Plateformes OTA"
           extra={
-            k.loyerAttendu ? formatTaux(k.commissionsOta / k.loyerAttendu) + " moy." : undefined
+            k.revenuTotal
+              ? formatTaux(k.commissionsOtaPeriode / k.revenuTotal) + " moy."
+              : undefined
           }
         />
         <Kpi titre="Autres revenus" valeur={euro(k.upsells)} detail="Services additionnels" />
@@ -1343,8 +1345,16 @@ export function EcranAnalyse2({
       </div>
       <Carte className="min-w-0">
         <h2 className="text-sm font-medium text-ink">Évolution des revenus</h2>
-        <p className="text-xs text-ink-muted">Revenus bruts et nets, après commissions</p>
-        <GraphiqueProgression mois={vue.mois} serieA="net" serieB="brut" nomA="Net" nomB="Brut" />
+        <p className="text-xs text-ink-muted">
+          Revenus bruts et nets, après commissions, répartis par mois sur les nuits du séjour
+        </p>
+        <GraphiqueProgression
+          mois={vue.mois}
+          serieA="revenuNet"
+          serieB="revenuBrut"
+          nomA="Net"
+          nomB="Brut"
+        />
       </Carte>
       <TableauHistorique
         titre="Liste des réservations"
@@ -1387,20 +1397,20 @@ export function EcranAnalyse3({ vue, onVoir }: { vue: AnalyseVue; onVoir: (id: s
       <div className="grid gap-3 sm:grid-cols-3">
         <Kpi
           titre="Revenu total"
-          valeur={euro(k.loyerAttendu)}
+          valeur={euro(k.revenuTotal)}
           detail="Propriétaires et gestionnaires"
         />
         <Kpi
           titre="Revenus validés"
           valeur={euro(k.revenusValides)}
           detail="Montant net des séjours soldés"
-          extra={k.net ? formatTaux(k.revenusValides / Math.max(k.net, 1)) : undefined}
+          extra={k.net > 0 ? `${formatTaux(k.revenusValides / k.net)} du net encaissé` : undefined}
         />
         <Kpi
           titre="Commissions totales"
-          valeur={euro(k.commissionsOta)}
+          valeur={euro(k.commissionsOtaPeriode)}
           detail="Frais et commissions OTA"
-          extra={k.loyerAttendu ? formatTaux(k.commissionsOta / k.loyerAttendu) : undefined}
+          extra={k.revenuTotal ? formatTaux(k.commissionsOtaPeriode / k.revenuTotal) : undefined}
         />
       </div>
       <TableauHistorique

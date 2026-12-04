@@ -238,4 +238,106 @@ describe("construireAnalyse", () => {
     );
     expect(mars.kpi.loyerAttendu).toBeLessThan(vue.kpi.loyerAttendu);
   });
+
+  describe("revenus au prorata des nuits de la période", () => {
+    const AN_2026 = { debut: "2026-01-01", fin: "2026-12-31", aujourdhui: "2026-12-04" };
+    const AN_2025 = { debut: "2025-01-01", fin: "2025-12-31", aujourdhui: "2026-12-04" };
+    const base = etatCanon();
+    const bien = base.biens[0]!;
+    const modele = base.reservationsDossier[0]!;
+    const sejour = (
+      id: string,
+      arrivee: string,
+      depart: string,
+      montant: number,
+      extra: Record<string, unknown> = {},
+    ) => ({
+      ...modele,
+      id,
+      bienId: bien.id,
+      arrivee,
+      depart,
+      montant,
+      paye: 0,
+      reductionMontant: 0,
+      reductionPourcent: 0,
+      fraisPlateforme: 0,
+      commissionMontant: 0,
+      commissionPourcent: 0,
+      fraisMenage: 0,
+      taxeSejour: 0,
+      upsellIds: [],
+      plateforme: "Direct" as const,
+      type: "Saisonnier",
+      statut: "Confirmé" as const,
+      ...extra,
+    });
+    const avec = (liste: ReturnType<typeof sejour>[]) => ({
+      ...base,
+      reservationsDossier: liste as unknown as typeof base.reservationsDossier,
+    });
+
+    it("un bail d'un an commencé en novembre ne pèse que pour ses 53 nuits de 2026", () => {
+      // 09/11/2026 → 09/11/2027 : 365 nuits, dont 53 en 2026.
+      const etat = avec([
+        sejour("bail", "2026-11-09", "2027-11-09", 73_000, { type: "Bail meublé" }),
+      ]);
+      const k = construireAnalyse(etat, AN_2026).kpi;
+      expect(k.revenuTotal).toBe(Math.round(7_300_000 * (53 / 365)));
+      // Le chiffre « séjour entier » reste celui des tableaux d'encaissements.
+      expect(k.loyerAttendu).toBe(7_300_000);
+    });
+
+    it("un séjour à cheval sur deux années se répartit au lieu de compter deux fois", () => {
+      const etat = avec([sejour("cheval", "2025-12-30", "2026-01-03", 400)]);
+      const a2025 = construireAnalyse(etat, AN_2025).kpi.revenuTotal;
+      const a2026 = construireAnalyse(etat, AN_2026).kpi.revenuTotal;
+      expect(a2025).toBe(20_000);
+      expect(a2026).toBe(20_000);
+      expect(a2025 + a2026).toBe(40_000);
+    });
+
+    it("n'ajoute rien pour une réservation annulée, ni aux revenus ni aux nuits", () => {
+      const etat = avec([
+        sejour("ok", "2026-03-01", "2026-03-05", 400),
+        sejour("annule", "2024-12-10", "2026-12-10", 9_600, { statut: "Annulé" }),
+      ]);
+      const v = construireAnalyse(etat, AN_2026);
+      expect(v.kpi.revenuTotal).toBe(40_000);
+      expect(v.kpi.nuitsReservees).toBe(4);
+      expect(v.lignes.map((l) => l.id)).toEqual(["ok"]);
+      expect(v.kpi.logementsOccupesPrecedent).toBe(0);
+    });
+
+    it("le graphique répartit le brut par mois et le net vaut brut − commissions", () => {
+      const etat = avec([
+        sejour("avril", "2026-04-28", "2026-05-02", 400, {
+          plateforme: "Airbnb",
+          // Payout partiel saisi : il ne doit pas tirer le net du graphique vers le bas.
+          paye: 50,
+        }),
+      ]);
+      const v = construireAnalyse(etat, AN_2026);
+      const avril = v.mois.find((m) => m.cle === "2026-04")!;
+      const mai = v.mois.find((m) => m.cle === "2026-05")!;
+      // 3 nuits en avril (28, 29, 30), 1 nuit en mai.
+      expect(avril.revenuBrut).toBe(30_000);
+      expect(mai.revenuBrut).toBe(10_000);
+      const commission = v.lignes[0]!.ventilation.commissionOta;
+      expect(commission).toBeGreaterThan(0);
+      expect(avril.revenuNet + mai.revenuNet).toBe(40_000 - commission);
+      expect(v.mois.reduce((n, m) => n + m.revenuBrut, 0)).toBe(v.kpi.revenuTotal);
+      expect(v.kpi.commissionsOtaPeriode).toBe(commission);
+    });
+
+    it("le revenu moyen par nuit s'appuie sur les nuits de la période, hors bail", () => {
+      const etat = avec([
+        sejour("court", "2025-12-30", "2026-01-03", 400),
+        sejour("bail", "2026-01-01", "2026-12-31", 36_500, { type: "Bail meublé" }),
+      ]);
+      const k = construireAnalyse(etat, AN_2026).kpi;
+      expect(k.nuitsCourteDuree).toBe(2);
+      expect(k.revenuCourteDuree).toBe(20_000);
+    });
+  });
 });

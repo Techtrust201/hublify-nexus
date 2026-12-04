@@ -177,15 +177,18 @@ export function GraphiqueProgression({
   nomB,
 }: {
   mois: MoisAnalyse[];
-  serieA: "taux" | "net";
-  serieB: "tauxPrecedent" | "brut";
+  serieA: "taux" | "net" | "revenuNet";
+  serieB: "tauxPrecedent" | "brut" | "revenuBrut";
   nomA: string;
   nomB: string;
 }) {
   const data = mois.map((m) => ({
     mois: m.labelCourt,
-    [nomA]: serieA === "taux" ? m.taux : m.net / 100,
-    [nomB]: serieB === "tauxPrecedent" ? m.tauxPrecedent : m.brut / 100,
+    [nomA]: serieA === "taux" ? m.taux : (serieA === "revenuNet" ? m.revenuNet : m.net) / 100,
+    [nomB]:
+      serieB === "tauxPrecedent"
+        ? m.tauxPrecedent
+        : (serieB === "revenuBrut" ? m.revenuBrut : m.brut) / 100,
   }));
   return (
     <div className="h-52 w-full min-w-0">

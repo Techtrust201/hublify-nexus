@@ -111,6 +111,10 @@ export type MoisAnalyse = {
   net: number;
   taux: number;
   tauxPrecedent: number;
+  /** Loyer (prix − ajustements) réparti au prorata des nuits du séjour tombées dans ce mois. */
+  revenuBrut: number;
+  /** `revenuBrut` moins la commission OTA, au même prorata : brut − commissions. */
+  revenuNet: number;
 };
 
 export type LigneGestionnaire = {
@@ -191,6 +195,15 @@ export type AnalyseVue = {
     sejours: number;
     dureeMoyenne: number;
     loyerAttendu: number;
+    /** Revenu de la période : loyer (prix − ajustements) au prorata des nuits comprises dans
+     *  la période. Un séjour à cheval sur deux périodes se répartit, il ne se compte pas deux fois. */
+    revenuTotal: number;
+    /** Part de `revenuTotal` venant des séjours courts (hors bail, 90 nuits maximum). */
+    revenuCourteDuree: number;
+    /** Nuits de ces séjours courts comprises dans la période. */
+    nuitsCourteDuree: number;
+    /** Commissions OTA au même prorata que `revenuTotal`. */
+    commissionsOtaPeriode: number;
     loyerEncaisse: number;
     loyerRestant: number;
     variationEncaisse: number | null;
@@ -252,6 +265,16 @@ export function moisEntre(debut: string, fin: string) {
     if (out.length > 36) break;
   }
   return out;
+}
+
+/**
+ * Part d'un séjour qui tombe dans [debut, fin], entre 0 et 1, au prorata des nuits.
+ * Un séjour sans nuit (arrivée = départ) compte en entier s'il arrive dans la fenêtre.
+ */
+export function partDansFenetre(arrivee: string, depart: string, debut: string, fin: string) {
+  const total = nuitsEntre(arrivee, depart);
+  if (total <= 0) return arrivee >= debut && arrivee <= fin ? 1 : 0;
+  return Math.min(1, nuitsChevauchement(arrivee, depart, debut, fin) / total);
 }
 
 function referenceDe(id: string) {
@@ -434,6 +457,15 @@ export function construireAnalyse(
     const net = duMois.reduce((n, l) => n + l.net, 0);
     const encaise = duMois.reduce((n, l) => n + l.encaisse, 0);
     const restant = duMois.reduce((n, l) => n + l.restant, 0);
+    let revenuBrut = 0;
+    let revenuNet = 0;
+    for (const l of lignes) {
+      const part = partDansFenetre(l.checkIn, l.checkOut, borneDebut, borneFin);
+      if (part <= 0) continue;
+      const loyer = Math.max(0, l.ventilation.prixReference - l.ventilation.ajustements);
+      revenuBrut += Math.round(loyer * part);
+      revenuNet += Math.round((loyer - l.ventilation.commissionOta) * part);
+    }
     const capacite = Math.max(1, biens.length) * Math.max(1, joursInclus(borneDebut, borneFin));
     let occ = 0;
     for (const l of lignes) occ += nuitsChevauchement(l.checkIn, l.checkOut, borneDebut, borneFin);
@@ -456,6 +488,8 @@ export function construireAnalyse(
       net,
       taux: Math.min(100, Math.round((occ / capacite) * 100)),
       tauxPrecedent: Math.min(100, Math.round((occPrec / capacite) * 100)),
+      revenuBrut,
+      revenuNet,
     };
   });
 
@@ -654,6 +688,23 @@ export function construireAnalyse(
   const notes = biens.map((b) => b.note).filter((n): n is number => typeof n === "number");
   const courts = lignes.filter((l) => l.nuits <= NUITS_MAX_COURTE_DUREE && l.canal !== "Bail");
   const nuitsCourtes = courts.reduce((n, l) => n + l.nuits, 0);
+  const loyerLigne = (l: LigneEncaissementAnalyse) =>
+    Math.max(0, l.ventilation.prixReference - l.ventilation.ajustements);
+  const partLigne = (l: LigneEncaissementAnalyse) =>
+    partDansFenetre(l.checkIn, l.checkOut, debut, fin);
+  const revenuTotal = lignes.reduce((n, l) => n + Math.round(loyerLigne(l) * partLigne(l)), 0);
+  const revenuCourteDuree = courts.reduce(
+    (n, l) => n + Math.round(loyerLigne(l) * partLigne(l)),
+    0,
+  );
+  const nuitsCourteDuree = courts.reduce(
+    (n, l) => n + nuitsChevauchement(l.checkIn, l.checkOut, debut, fin),
+    0,
+  );
+  const commissionsOtaPeriode = lignes.reduce(
+    (n, l) => n + Math.round(l.ventilation.commissionOta * partLigne(l)),
+    0,
+  );
 
   const anneePrecDebut = memeDateAnneePrecedente(debut);
   const anneePrecFin = memeDateAnneePrecedente(fin);
@@ -719,6 +770,10 @@ export function construireAnalyse(
         (n, l) => n + l.ventilation.prixReference - l.ventilation.ajustements,
         0,
       ),
+      revenuTotal,
+      revenuCourteDuree,
+      nuitsCourteDuree,
+      commissionsOtaPeriode,
       loyerEncaisse: encaisseActuel,
       loyerRestant: lignes.reduce((n, l) => n + l.restant, 0),
       variationEncaisse:
