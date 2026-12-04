@@ -10,16 +10,25 @@ import {
 
 /** Inventaires (sous-onglets), dans l'ordre de la page Inventaire. */
 export const INVENTAIRES = [
-  { id: "1", label: "Inventaire consommables 1" },
-  { id: "2", label: "Inventaire consommables 2" },
-  { id: "conso", label: "Consommables ménage" },
-  { id: "linge", label: "Linge de maison" },
+  { id: "1", slug: "consommables-1", label: "Inventaire consommables 1" },
+  { id: "2", slug: "consommables-2", label: "Inventaire consommables 2" },
+  { id: "conso", slug: "menage", label: "Consommables ménage" },
+  { id: "linge", slug: "linge", label: "Linge de maison" },
 ] as const;
 
 export type IdInventaire = (typeof INVENTAIRES)[number]["id"];
 
 export function estIdInventaire(valeur: unknown): valeur is IdInventaire {
   return INVENTAIRES.some((i) => i.id === valeur);
+}
+
+/** Nom lisible dans l'URL (`?inventaire=linge`) : les identifiants « 1 » et « 2 » y seraient encodés entre guillemets. */
+export function slugInventaire(id: IdInventaire): string {
+  return INVENTAIRES.find((i) => i.id === id)?.slug ?? "consommables-1";
+}
+
+export function inventaireDepuisSlug(slug: unknown): IdInventaire | undefined {
+  return INVENTAIRES.find((i) => i.slug === slug)?.id;
 }
 
 /** Droits utiles à la barre d'onglets des outils. */

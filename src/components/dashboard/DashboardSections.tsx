@@ -659,7 +659,10 @@ export function EvenementsSection({
   const peutAjouter = modResa || modFinances;
 
   return (
-    <section className="mt-4 overflow-hidden rounded-card border border-line bg-white">
+    <section
+      id="evenements"
+      className="mt-4 scroll-mt-4 overflow-hidden rounded-card border border-line bg-white"
+    >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-surface-soft px-4 py-3">
         <button
           type="button"

@@ -5,6 +5,8 @@ import {
   ID_LIEUX_INVENTAIRE,
   alertesStock,
   estIdInventaire,
+  inventaireDepuisSlug,
+  slugInventaire,
   libelleConsommation,
   lieuxRelies,
   lignesInventaire,
@@ -69,6 +71,17 @@ describe("estIdInventaire", () => {
     expect(estIdInventaire("conso")).toBe(true);
     expect(estIdInventaire("3")).toBe(false);
     expect(estIdInventaire(undefined)).toBe(false);
+  });
+});
+
+describe("slugs d'inventaire", () => {
+  it("fait l'aller-retour entre identifiant et nom d'URL", () => {
+    expect(slugInventaire("1")).toBe("consommables-1");
+    expect(slugInventaire("conso")).toBe("menage");
+    expect(inventaireDepuisSlug("linge")).toBe("linge");
+    expect(inventaireDepuisSlug("consommables-2")).toBe("2");
+    expect(inventaireDepuisSlug("1")).toBeUndefined();
+    expect(inventaireDepuisSlug(undefined)).toBeUndefined();
   });
 });
 

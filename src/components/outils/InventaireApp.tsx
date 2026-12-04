@@ -18,14 +18,10 @@ import {
   verdictStock,
   type ChampsConsommable,
 } from "@/lib/inventaire-maquette";
+import { INVENTAIRES, type IdInventaire } from "@/lib/outils-maquette";
 const ID_LIEUX = "meta-lieux-inventaire";
 
-const ONGLETS = [
-  { id: "1" as const, label: "Inventaire consommables 1" },
-  { id: "2" as const, label: "Inventaire consommables 2" },
-  { id: "conso" as const, label: "Consommables ménage" },
-  { id: "linge" as const, label: "Linge de maison" },
-];
+const ONGLETS = INVENTAIRES;
 
 const FORM_VIDE = {
   designation: "",
@@ -44,9 +40,17 @@ function estMeta(item: ItemInventaire) {
   return item.id === ID_LIEUX;
 }
 
-export function InventaireApp() {
+export function InventaireApp({
+  ongletInitial = "1",
+  ajoutInitial = false,
+}: {
+  /** Inventaire ouvert à l'arrivée (lien « + Ajouter un produit » de la page Outils). */
+  ongletInitial?: IdInventaire;
+  /** Ouvre directement le formulaire d'ajout. */
+  ajoutInitial?: boolean;
+} = {}) {
   const session = useSession();
-  const [onglet, setOnglet] = useState<"1" | "2" | "conso" | "linge">("1");
+  const [onglet, setOnglet] = useState<IdInventaire>(ongletInitial);
   const [recherche, setRecherche] = useState("");
   const [selection, setSelection] = useState<string[]>([]);
   const items = session.inventaire;
@@ -54,7 +58,7 @@ export function InventaireApp() {
     poserCollection("inventaire", maj);
   const [edition, setEdition] = useState<ItemInventaire | null>(null);
   const [fiche, setFiche] = useState<ItemInventaire | null>(null);
-  const [creer, setCreer] = useState(false);
+  const [creer, setCreer] = useState(ajoutInitial);
   const [ajouterLieu, setAjouterLieu] = useState(false);
   const [form, setForm] = useState(FORM_VIDE);
 
