@@ -1,0 +1,97 @@
+import { DROITS_PAR_ROLE, roleParLabel, type DroitId } from "@/auth/permissions";
+import type { DroitPersonnalise, MembreEquipe } from "@/data/messagerie-mo1";
+import { droitsPersonnalises } from "@/lib/gestionnaire-planning";
+
+/** Sous-ensemble d'une mission utile aux compteurs de l'équipe. */
+export type MissionEquipe = { date: string; assigne: string; statut: string };
+
+function normaliser(texte: string) {
+  return texte
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim()
+    .replace(/\s+/g, " ")
+    .toLowerCase();
+}
+
+/** Une mission est à ce membre quand `assigne` porte son e-mail ou son nom complet. */
+export function estAssigneeA(assigne: string, membre: MembreEquipe): boolean {
+  const cible = normaliser(assigne);
+  if (!cible) return false;
+  if (membre.email && cible === normaliser(membre.email)) return true;
+  return cible === normaliser(`${membre.prenom} ${membre.nom}`);
+}
+
+/** À venir : aujourd'hui ou plus tard, et pas encore terminée. */
+export function estAVenir(m: MissionEquipe, aujourdhui: string): boolean {
+  return m.date >= aujourdhui && m.statut !== "terminee";
+}
+
+export function missionsDuMembre(
+  missions: readonly MissionEquipe[],
+  membre: MembreEquipe,
+  aujourdhui: string,
+): { aVenir: number; realisees: number } {
+  const siennes = missions.filter((m) => estAssigneeA(m.assigne, membre));
+  return {
+    aVenir: siennes.filter((m) => estAVenir(m, aujourdhui)).length,
+    realisees: siennes.filter((m) => m.statut === "terminee").length,
+  };
+}
+
+/** Les trois chiffres du haut de la maquette. */
+export function chiffresEquipe(
+  membres: readonly MembreEquipe[],
+  missions: readonly MissionEquipe[],
+  aujourdhui: string,
+): { actifs: number; aVenirAttribuees: number; aAttribuer: number } {
+  const aVenir = missions.filter((m) => estAVenir(m, aujourdhui));
+  return {
+    actifs: membres.filter((m) => m.statut === "actif").length,
+    aVenirAttribuees: aVenir.filter((m) => membres.some((mb) => estAssigneeA(m.assigne, mb)))
+      .length,
+    aAttribuer: aVenir.filter((m) => !m.assigne.trim()).length,
+  };
+}
+
+/** « 2 team mates · REDRIS ». */
+export function sousTitreEquipe(nb: number, orgNom: string | undefined): string {
+  const base = `${nb} team mate${nb > 1 ? "s" : ""}`;
+  return orgNom?.trim() ? `${base} · ${orgNom.trim()}` : base;
+}
+
+/**
+ * Colonne « Logements » : les accès « Bien · … » posés sur le membre, sinon
+ * « Tous les logements » s'il voit les biens, sinon un tiret.
+ */
+export function logementsDuMembre(
+  membre: MembreEquipe,
+  droitsPerso: readonly DroitPersonnalise[],
+): string {
+  const biens = droitsPerso
+    .filter((d) => d.nom.startsWith("Bien · ") && d.membresIds.includes(membre.id))
+    .map((d) => d.nom.slice("Bien · ".length));
+  if (biens.length > 0) return biens.join(", ");
+  return membre.droits.includes("voir-biens") ? "Tous les logements" : "—";
+}
+
+/** Badge de statut : « Admin » pour les rôles d'administration, sinon le statut du compte. */
+export function badgeStatut(membre: MembreEquipe): "Admin" | "Actif" | "En attente" | "En externe" {
+  const role = roleParLabel(membre.role);
+  if (role === "super-admin" || role === "administrateur") return "Admin";
+  if (membre.statut === "attente") return "En attente";
+  if (membre.statut === "externe") return "En externe";
+  return "Actif";
+}
+
+/** Case cochable : pas un compte protégé, et le droit tient dans le plafond du rôle. */
+export function droitModifiable(membre: MembreEquipe, droit: DroitId): boolean {
+  if (membre.protege) return false;
+  return DROITS_PAR_ROLE[roleParLabel(membre.role)].includes(droit);
+}
+
+/** Liste à enregistrer après avoir coché ou décoché une case de la matrice. */
+export function droitsApresBascule(membre: MembreEquipe, droit: DroitId, coche: boolean): string[] {
+  const actuels = membre.droits.filter((id) => id !== droit);
+  return droitsPersonnalises(roleParLabel(membre.role), coche ? [...actuels, droit] : actuels);
+}
