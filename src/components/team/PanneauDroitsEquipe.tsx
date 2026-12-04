@@ -41,9 +41,16 @@ export function PanneauDroitsEquipe({
   }, [cleDroits, membre.id, roleId]);
 
   return (
-    <div className="space-y-4">
+    <div id="panneau-modifier-droits" className="scroll-mt-6 space-y-4">
       <section className="rounded-card border border-line bg-white p-5">
-        <h2 className="text-sm text-ink">Droits d'accès</h2>
+        <h2
+          id="titre-panneau-modifier-droits"
+          tabIndex={-1}
+          className="text-sm text-ink outline-none focus-visible:ring-2 focus-visible:ring-[#1d2fa0] focus-visible:ring-offset-2"
+        >
+          Droits d'accès
+          <span className="sr-only"> de {nomComplet(membre)}</span>
+        </h2>
         <p className="mt-1 text-xs text-ink-muted">
           {nomComplet(membre)} · définissez vos accès personnalisés pour gérer votre bien en toute
           sécurité.

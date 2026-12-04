@@ -1,5 +1,5 @@
 import { Check, Clock, Lock, Mail, Pencil, Plus, RotateCcw, Search, Trash2, X } from "lucide-react";
-import { Fragment, useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { useAuth } from "@/auth/auth-context";
 import { nomComplet, type DroitPersonnalise, type MembreEquipe } from "@/data/messagerie-mo1";
@@ -48,6 +48,37 @@ const BADGE: Record<ReturnType<typeof badgeStatut>, string> = {
   "En externe": "bg-[#f1f2f6] text-[#646a8a]",
 };
 
+const ID_PANNEAU_MODIFIER = "panneau-modifier-droits";
+const ID_TITRE_PANNEAU_MODIFIER = "titre-panneau-modifier-droits";
+
+function comportementScroll(): ScrollBehavior {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+}
+
+function defilerEtFocus(
+  cible: HTMLElement | null,
+  focus: HTMLElement | null,
+  block: ScrollLogicalPosition,
+) {
+  focus?.focus({ preventScroll: true });
+  (cible ?? focus)?.scrollIntoView({
+    behavior: comportementScroll(),
+    block,
+    inline: "nearest",
+  });
+}
+
+function ramenerALaLigne(membreId: string) {
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      const ligne = document.querySelector<HTMLElement>(`[data-membre="${CSS.escape(membreId)}"]`);
+      const bouton =
+        ligne?.querySelector<HTMLElement>('button[aria-label^="Modifier les droits"]') ?? null;
+      defilerEtFocus(ligne, bouton, "center");
+    });
+  });
+}
+
 export function TeamPage({ membres }: { membres: MembreEquipe[] }) {
   const session = useSession();
   const router = useRouter();
@@ -74,6 +105,27 @@ export function TeamPage({ membres }: { membres: MembreEquipe[] }) {
   useEffect(() => {
     if (editionAJour !== edition) setEdition(editionAJour);
   }, [edition, editionAJour]);
+  const retourLigneId = useRef<string | null>(null);
+  const [ouverturePanneau, setOuverturePanneau] = useState(0);
+
+  const ouvrirEdition = (m: MembreEquipe) => {
+    retourLigneId.current = m.id;
+    setEdition(m);
+    setOuverturePanneau((n) => n + 1);
+  };
+
+  const fermerEdition = () => {
+    const id = retourLigneId.current ?? editionAJour?.id;
+    setEdition(null);
+    if (id) ramenerALaLigne(id);
+  };
+
+  useEffect(() => {
+    if (ouverturePanneau === 0) return;
+    const panneau = document.getElementById(ID_PANNEAU_MODIFIER);
+    const titre = document.getElementById(ID_TITRE_PANNEAU_MODIFIER);
+    defilerEtFocus(panneau, titre, "start");
+  }, [ouverturePanneau]);
 
   const enregistrerDroits = async (id: string, droits: string[]) => {
     await enregistrerDroitsMembre({ data: { userId: id, droits } });
@@ -295,7 +347,7 @@ export function TeamPage({ membres }: { membres: MembreEquipe[] }) {
                                 <button
                                   type="button"
                                   aria-label={`Modifier les droits de ${nomComplet(m)}`}
-                                  onClick={() => setEdition(m)}
+                                  onClick={() => ouvrirEdition(m)}
                                   className={BOUTON_SECONDAIRE}
                                 >
                                   <Pencil className="size-3.5" aria-hidden />
@@ -771,12 +823,12 @@ export function TeamPage({ membres }: { membres: MembreEquipe[] }) {
         <PanneauDroitsEquipe
           membre={editionAJour}
           biens={session.biens}
-          onFermer={() => setEdition(null)}
+          onFermer={fermerEdition}
           onEnregistrer={async (id, droits) => {
             try {
               await enregistrerDroits(id, droits);
               toastOk("Droits enregistrés.");
-              setEdition(null);
+              fermerEdition();
             } catch {
               toastErreur("Impossible d'enregistrer ces droits.");
             }

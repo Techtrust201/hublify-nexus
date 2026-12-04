@@ -92,6 +92,36 @@ test("la page Équipe reprend la maquette", async ({ page }) => {
   await page.screenshot({ path: "test-results/equipe-1440.png", fullPage: true });
 });
 
+test("Modifier fait apparaître le panneau des droits dans le viewport", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await connecter(page);
+  await ouvrirEquipe(page);
+
+  const ligne = membres(page)
+    .getByRole("row")
+    .filter({ has: page.getByRole("button", { name: /^Modifier les droits/ }) })
+    .first();
+  const bouton = ligne.getByRole("button", { name: /^Modifier les droits/ });
+  await expect(bouton).toBeVisible();
+  await bouton.click();
+
+  const panneau = page.locator("#panneau-modifier-droits");
+  const titre = page.getByRole("heading", { name: /^Droits d'accès de / });
+  await expect(panneau).toBeVisible();
+  await expect(titre).toBeVisible();
+  await expect(panneau).toBeInViewport();
+  await expect(titre).toBeInViewport();
+  await expect(titre).toBeFocused();
+  await expect(panneau.getByRole("button", { name: "Enregistrer" })).toBeVisible();
+  await expect(panneau.getByText("Droits d'accès aux biens et événements")).toBeVisible();
+
+  await panneau.getByRole("button", { name: "Annuler" }).first().click();
+  await expect(panneau).toHaveCount(0);
+  await expect(ligne).toBeInViewport();
+  await expect(bouton).toBeFocused();
+});
+
 test("la matrice enregistre les droits dans le plafond du rôle", async ({ page }) => {
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 1440, height: 900 });
