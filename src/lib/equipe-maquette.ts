@@ -22,6 +22,12 @@ export function estAssigneeA(assigne: string, membre: MembreEquipe): boolean {
   return cible === normaliser(`${membre.prenom} ${membre.nom}`);
 }
 
+/** Sans personne : champ vide, ou « Non assigné » écrit par le planning et les imports. */
+export function estNonAssignee(assigne: string): boolean {
+  const cible = normaliser(assigne);
+  return cible === "" || cible === "non assigne";
+}
+
 /** À venir : aujourd'hui ou plus tard, et pas encore terminée. */
 export function estAVenir(m: MissionEquipe, aujourdhui: string): boolean {
   return m.date >= aujourdhui && m.statut !== "terminee";
@@ -50,7 +56,7 @@ export function chiffresEquipe(
     actifs: membres.filter((m) => m.statut === "actif").length,
     aVenirAttribuees: aVenir.filter((m) => membres.some((mb) => estAssigneeA(m.assigne, mb)))
       .length,
-    aAttribuer: aVenir.filter((m) => !m.assigne.trim()).length,
+    aAttribuer: aVenir.filter((m) => estNonAssignee(m.assigne)).length,
   };
 }
 

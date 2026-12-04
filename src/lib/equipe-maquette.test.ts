@@ -7,6 +7,7 @@ import {
   droitModifiable,
   droitsApresBascule,
   estAssigneeA,
+  estNonAssignee,
   logementsDuMembre,
   missionsDuMembre,
   sousTitreEquipe,
@@ -62,6 +63,9 @@ describe("missions et chiffres", () => {
     { date: "2026-12-05", assigne: "", statut: "a_faire" },
     { date: "2026-11-05", assigne: "", statut: "a_faire" },
     { date: "2026-12-06", assigne: "Plomberie Dupont", statut: "a_faire" },
+    { date: "2026-12-07", assigne: "Non assigné", statut: "a_faire" },
+    { date: "2026-12-08", assigne: " non  assigné ", statut: "a_faire" },
+    { date: "2026-11-08", assigne: "Non assigné", statut: "a_faire" },
   ];
 
   it("compte les missions à venir et réalisées d'un membre", () => {
@@ -72,7 +76,17 @@ describe("missions et chiffres", () => {
   it("calcule les trois chiffres du haut", () => {
     expect(
       chiffresEquipe([LEA, KARIM, { ...ADMIN, statut: "attente" }], missions, "2026-12-04"),
-    ).toEqual({ actifs: 2, aVenirAttribuees: 2, aAttribuer: 1 });
+    ).toEqual({ actifs: 2, aVenirAttribuees: 2, aAttribuer: 3 });
+  });
+});
+
+describe("estNonAssignee", () => {
+  it("reconnaît le vide et « Non assigné », pas un nom ni le propriétaire", () => {
+    expect(estNonAssignee("")).toBe(true);
+    expect(estNonAssignee("Non assigné")).toBe(true);
+    expect(estNonAssignee("NON ASSIGNE")).toBe(true);
+    expect(estNonAssignee("Propriétaire")).toBe(false);
+    expect(estNonAssignee("Léa Rossi")).toBe(false);
   });
 });
 
