@@ -393,6 +393,33 @@ export function construireAnalyse(
   }
   lignes.sort((a, b) => a.checkIn.localeCompare(b.checkIn) || a.logement.localeCompare(b.logement));
 
+  // Revenu de chaque séjour au prorata des nuits de la période, arrondi une seule fois par
+  // séjour : les mois, les totaux et le net (brut − commission) s'additionnent alors au centime.
+  const proratas = lignes.map((l) => {
+    const part = partDansFenetre(l.checkIn, l.checkOut, debut, fin);
+    const loyer = Math.max(0, l.ventilation.prixReference - l.ventilation.ajustements);
+    const revenu = Math.round(loyer * part);
+    const commission = Math.round(l.ventilation.commissionOta * part);
+    return {
+      ligne: l,
+      revenu,
+      commission,
+      nuitsPeriode: nuitsChevauchement(l.checkIn, l.checkOut, debut, fin),
+    };
+  });
+  /** Part d'un montant (déjà arrondi) revenant à [a, b] : cumul arrondi, somme exacte. */
+  const repartir = (p: (typeof proratas)[number], montant: number, a: string, b: string) => {
+    const l = p.ligne;
+    if (p.nuitsPeriode <= 0) return l.checkIn >= a && l.checkIn <= b ? montant : 0;
+    // Nuits de la période écoulées jusqu'à la fin de [a, b] / jusqu'à son début (exclu).
+    const avant = nuitsChevauchement(l.checkIn, l.checkOut, debut, isoAdd(a, -1));
+    const jusque = nuitsChevauchement(l.checkIn, l.checkOut, debut, b);
+    return (
+      Math.round((montant * jusque) / p.nuitsPeriode) -
+      Math.round((montant * avant) / p.nuitsPeriode)
+    );
+  };
+
   const cautions: LigneCautionAnalyse[] = sejours
     .filter((r) => (r.caution ?? 0) > 0)
     .map((r) => {
@@ -459,12 +486,10 @@ export function construireAnalyse(
     const restant = duMois.reduce((n, l) => n + l.restant, 0);
     let revenuBrut = 0;
     let revenuNet = 0;
-    for (const l of lignes) {
-      const part = partDansFenetre(l.checkIn, l.checkOut, borneDebut, borneFin);
-      if (part <= 0) continue;
-      const loyer = Math.max(0, l.ventilation.prixReference - l.ventilation.ajustements);
-      revenuBrut += Math.round(loyer * part);
-      revenuNet += Math.round((loyer - l.ventilation.commissionOta) * part);
+    for (const p of proratas) {
+      const brutMois = repartir(p, p.revenu, borneDebut, borneFin);
+      revenuBrut += brutMois;
+      revenuNet += brutMois - repartir(p, p.commission, borneDebut, borneFin);
     }
     const capacite = Math.max(1, biens.length) * Math.max(1, joursInclus(borneDebut, borneFin));
     let occ = 0;
@@ -688,23 +713,16 @@ export function construireAnalyse(
   const notes = biens.map((b) => b.note).filter((n): n is number => typeof n === "number");
   const courts = lignes.filter((l) => l.nuits <= NUITS_MAX_COURTE_DUREE && l.canal !== "Bail");
   const nuitsCourtes = courts.reduce((n, l) => n + l.nuits, 0);
-  const loyerLigne = (l: LigneEncaissementAnalyse) =>
-    Math.max(0, l.ventilation.prixReference - l.ventilation.ajustements);
-  const partLigne = (l: LigneEncaissementAnalyse) =>
-    partDansFenetre(l.checkIn, l.checkOut, debut, fin);
-  const revenuTotal = lignes.reduce((n, l) => n + Math.round(loyerLigne(l) * partLigne(l)), 0);
-  const revenuCourteDuree = courts.reduce(
-    (n, l) => n + Math.round(loyerLigne(l) * partLigne(l)),
-    0,
+  const revenuTotal = proratas.reduce((n, p) => n + p.revenu, 0);
+  const commissionsOtaPeriode = proratas.reduce((n, p) => n + p.commission, 0);
+  // Prix moyen par nuit : seuls comptent les séjours courts qui ont au moins une nuit dans la
+  // période (un séjour sans nuit n'a pas de prix par nuit).
+  const courtsPeriode = proratas.filter(
+    (p) =>
+      p.ligne.nuits <= NUITS_MAX_COURTE_DUREE && p.ligne.canal !== "Bail" && p.nuitsPeriode > 0,
   );
-  const nuitsCourteDuree = courts.reduce(
-    (n, l) => n + nuitsChevauchement(l.checkIn, l.checkOut, debut, fin),
-    0,
-  );
-  const commissionsOtaPeriode = lignes.reduce(
-    (n, l) => n + Math.round(l.ventilation.commissionOta * partLigne(l)),
-    0,
-  );
+  const revenuCourteDuree = courtsPeriode.reduce((n, p) => n + p.revenu, 0);
+  const nuitsCourteDuree = courtsPeriode.reduce((n, p) => n + p.nuitsPeriode, 0);
 
   const anneePrecDebut = memeDateAnneePrecedente(debut);
   const anneePrecFin = memeDateAnneePrecedente(fin);

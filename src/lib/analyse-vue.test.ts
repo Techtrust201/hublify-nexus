@@ -330,6 +330,30 @@ describe("construireAnalyse", () => {
       expect(v.kpi.commissionsOtaPeriode).toBe(commission);
     });
 
+    it("les mois s'additionnent au centime près du total, même quand le prorata ne tombe pas juste", () => {
+      // 100,01 € sur 7 nuits à cheval sur trois mois : aucun centime perdu ni créé.
+      const etat = avec([
+        sejour("trois-mois", "2026-03-29", "2026-04-05", 100.01, { plateforme: "Airbnb" }),
+        sejour("deux-mois", "2026-05-30", "2026-06-02", 99.99, { plateforme: "Booking.com" }),
+        sejour("annee", "2026-02-10", "2026-09-20", 1234.57, { type: "Bail meublé" }),
+      ]);
+      const v = construireAnalyse(etat, AN_2026);
+      const somme = (cle: "revenuBrut" | "revenuNet") => v.mois.reduce((n, m) => n + m[cle], 0);
+      expect(somme("revenuBrut")).toBe(v.kpi.revenuTotal);
+      expect(somme("revenuNet")).toBe(v.kpi.revenuTotal - v.kpi.commissionsOtaPeriode);
+      expect(v.kpi.revenuTotal).toBe(10_001 + 9_999 + 123_457);
+    });
+
+    it("un séjour sans nuit ne fausse pas le prix moyen par nuit", () => {
+      const etat = avec([
+        sejour("jour", "2026-03-10", "2026-03-10", 500),
+        sejour("court", "2026-03-20", "2026-03-22", 200),
+      ]);
+      const k = construireAnalyse(etat, AN_2026).kpi;
+      expect(k.nuitsCourteDuree).toBe(2);
+      expect(k.revenuCourteDuree).toBe(20_000);
+    });
+
     it("le revenu moyen par nuit s'appuie sur les nuits de la période, hors bail", () => {
       const etat = avec([
         sejour("court", "2025-12-30", "2026-01-03", 400),
