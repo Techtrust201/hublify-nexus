@@ -40,8 +40,10 @@ test("la page Équipe reprend la maquette", async ({ page }) => {
 
   await expect(page).toHaveTitle("Équipe — Hublify");
   await expect(page.locator("#contenu-principal h1")).toHaveCount(1);
-  await expect(page.getByText(/^\d+ team mates? · /)).toBeVisible();
-  await expect(page.getByRole("button", { name: "Inviter un team mate" })).toBeVisible();
+  await expect(
+    page.getByText(/^\d+ team mates? · [A-ZÀ-ÖØ-Þ0-9][A-ZÀ-ÖØ-Þ0-9 '’.-]*$/),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "+ Inviter un team mate" })).toBeVisible();
 
   for (const titre of [
     "Team mates actifs",
@@ -50,10 +52,18 @@ test("la page Équipe reprend la maquette", async ({ page }) => {
   ]) {
     await expect(page.getByText(titre, { exact: true })).toBeVisible();
   }
-  await expect(page.getByRole("link", { name: "Voir le planning →" })).toHaveAttribute(
-    "href",
-    "/planning",
-  );
+  const lienPlanning = page.getByRole("link", { name: "Voir le planning →" });
+  await expect(lienPlanning).toHaveAttribute("href", "/planning");
+  const cartePlanning = page.getByText("Missions à attribuer", { exact: true }).locator("..");
+  const carteBox = await cartePlanning.boundingBox();
+  const lienBox = await lienPlanning.boundingBox();
+  expect(carteBox, "carte Missions à attribuer").toBeTruthy();
+  expect(lienBox, "lien Voir le planning").toBeTruthy();
+  if (carteBox && lienBox) {
+    // Aligné à droite dans la carte, comme sur la maquette.
+    expect(lienBox.x + lienBox.width).toBeGreaterThan(carteBox.x + carteBox.width / 2);
+    expect(lienBox.x + lienBox.width).toBeLessThanOrEqual(carteBox.x + carteBox.width + 1);
+  }
 
   const tableau = membres(page).getByRole("table");
   for (const colonne of ["Nom · rôle", "Contact", "Logements", "Missions", "Statut"]) {
@@ -92,7 +102,7 @@ test("la matrice enregistre les droits dans le plafond du rôle", async ({ page 
   const nom = `Matrice${suffixe}`;
   const email = `matrice.${suffixe}@exemple.test`;
   await expect(async () => {
-    await page.getByRole("button", { name: "Inviter un team mate" }).click();
+    await page.getByRole("button", { name: "+ Inviter un team mate" }).click();
     await expect(page.getByRole("dialog")).toBeVisible({ timeout: 2000 });
   }).toPass({ timeout: 30_000 });
   const dialogue = page.getByRole("dialog");

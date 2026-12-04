@@ -93,6 +93,7 @@ describe("estNonAssignee", () => {
 describe("textes", () => {
   it("accorde le sous-titre et ajoute l'organisation", () => {
     expect(sousTitreEquipe(2, "REDRIS")).toBe("2 team mates · REDRIS");
+    expect(sousTitreEquipe(2, "Redris")).toBe("2 team mates · REDRIS");
     expect(sousTitreEquipe(1, " ")).toBe("1 team mate");
     expect(sousTitreEquipe(0, undefined)).toBe("0 team mate");
   });

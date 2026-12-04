@@ -1,16 +1,4 @@
-import {
-  Check,
-  Clock,
-  Lock,
-  Mail,
-  Pencil,
-  Plus,
-  RotateCcw,
-  Search,
-  Trash2,
-  UserPlus,
-  X,
-} from "lucide-react";
+import { Check, Clock, Lock, Mail, Pencil, Plus, RotateCcw, Search, Trash2, X } from "lucide-react";
 import { Fragment, useMemo, useState } from "react";
 import { Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { useAuth } from "@/auth/auth-context";
@@ -128,8 +116,7 @@ export function TeamPage({ membres }: { membres: MembreEquipe[] }) {
           </p>
         </div>
         <button type="button" onClick={() => setInviter(true)} className={BOUTON_PRIMAIRE}>
-          <UserPlus className="size-4" aria-hidden />
-          Inviter un team mate
+          + Inviter un team mate
         </button>
       </div>
 
@@ -144,12 +131,12 @@ export function TeamPage({ membres }: { membres: MembreEquipe[] }) {
             {chiffres.aVenirAttribuees}
           </p>
         </article>
-        <article className={cn(CARTE, "p-5")}>
+        <article className={cn(CARTE, "flex flex-col p-5")}>
           <p className="text-sm text-[#646a8a]">Missions à attribuer</p>
           <p className="mt-2 text-[28px] font-extrabold text-[#151a33]">{chiffres.aAttribuer}</p>
           <Link
             to="/planning"
-            className="mt-1 inline-block text-sm font-semibold text-[#1d2fa0] hover:underline"
+            className="mt-auto self-end pt-3 text-sm font-semibold text-[#1d2fa0] hover:underline"
           >
             Voir le planning →
           </Link>
@@ -184,7 +171,7 @@ export function TeamPage({ membres }: { membres: MembreEquipe[] }) {
         ) : (
           <div className="relative overflow-x-auto">
             <table className="w-full min-w-[880px] text-left text-sm">
-              <thead className="bg-[#f6f7fb] text-xs font-semibold uppercase tracking-wide text-[#646a8a]">
+              <thead className="bg-[#f6f7fb] text-xs font-medium text-[#646a8a]">
                 <tr>
                   <th scope="col" className="px-5 py-3">
                     Nom · rôle
@@ -475,7 +462,7 @@ export function TeamPage({ membres }: { membres: MembreEquipe[] }) {
             <table className="w-full min-w-[560px] text-sm">
               <thead className="bg-[#f6f7fb] text-xs font-semibold text-[#646a8a]">
                 <tr>
-                  <th scope="col" className="px-5 py-3 text-left uppercase tracking-wide">
+                  <th scope="col" className="px-5 py-3 text-left">
                     Module
                   </th>
                   {editables.map((m) => (

@@ -60,10 +60,11 @@ export function chiffresEquipe(
   };
 }
 
-/** « 2 team mates · REDRIS ». */
+/** « 2 team mates · REDRIS » : le nom d'organisation est en majuscules, comme sur la maquette. */
 export function sousTitreEquipe(nb: number, orgNom: string | undefined): string {
   const base = `${nb} team mate${nb > 1 ? "s" : ""}`;
-  return orgNom?.trim() ? `${base} · ${orgNom.trim()}` : base;
+  const org = orgNom?.trim();
+  return org ? `${base} · ${org.toLocaleUpperCase("fr-FR")}` : base;
 }
 
 /**
