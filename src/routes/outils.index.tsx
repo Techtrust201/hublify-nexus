@@ -159,7 +159,7 @@ function PageOutils() {
                 {...(o.search ? { search: o.search } : {})}
                 aria-current={actif ? "page" : undefined}
                 className={cn(
-                  "-mb-px inline-flex min-h-11 shrink-0 items-center border-b-2 px-3 text-sm",
+                  "-mb-px inline-flex min-h-11 shrink-0 items-center border-b-2 px-2.5 text-[13px]",
                   actif
                     ? "border-[#151a33] font-bold text-[#151a33]"
                     : "border-transparent font-semibold text-[#646a8a] hover:text-[#151a33]",

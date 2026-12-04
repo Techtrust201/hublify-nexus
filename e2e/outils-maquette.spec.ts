@@ -52,6 +52,9 @@ test("la page Outils reprend la maquette", async ({ page }) => {
     "Price Lab",
     "Time line",
   ]);
+  // Les huit onglets tiennent sur une ligne à 1440 px, sans défilement.
+  const nav = onglets(page);
+  expect(await nav.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
   await expect(onglets(page).getByRole("link", { name: "Inventaire" })).toHaveAttribute(
     "aria-current",
     "page",
