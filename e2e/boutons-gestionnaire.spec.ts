@@ -85,12 +85,12 @@ test("lieux : exporter en CSV", async ({ page }) => {
   expect((await telechargement).suggestedFilename()).toContain(".csv");
 });
 
-test("analyse : le tableau de bord revient au premier écran", async ({ page }) => {
+test("analyse : le retour ramène au tableau de bord", async ({ page }) => {
   await page.goto("/analyse?vue=analyse-2");
-  await expect(page.getByRole("tab", { name: "Analyse 2", selected: true })).toBeVisible();
-  await page.getByRole("tab", { name: "Tableau de bord" }).click();
-  await expect(page.getByRole("tab", { name: "Tableau de bord", selected: true })).toBeVisible();
-  await expect(page.getByText("Taux d'occupation")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Analyse - Revenus détaillés", level: 1 })).toBeVisible();
+  await page.getByRole("button", { name: "← Retour au tableau de bord" }).click();
+  await expect(page.getByRole("tab", { name: "Occupation", selected: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Taux d'occupation", exact: true })).toBeVisible();
   await expect(page).not.toHaveURL(/vue=analyse/);
 });
 
