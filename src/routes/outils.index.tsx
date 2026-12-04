@@ -147,7 +147,9 @@ function PageOutils() {
       <section aria-label="Outils de gestion" className={`${CARTE} p-3 sm:p-4`}>
         <nav
           aria-label="Outils"
-          className="flex min-w-0 gap-1 overflow-x-auto border-b border-[#e3e6ef]"
+          // Défilement horizontal seulement : overflow-x-auto passerait sinon overflow-y en auto
+          // et afficherait des flèches de défilement vertical à grande largeur.
+          className="flex min-w-0 gap-1 overflow-x-auto overflow-y-hidden shadow-[inset_0_-1px_0_#e3e6ef]"
         >
           {onglets.map((o) => {
             const actif = o.id === "inventaire";
@@ -159,7 +161,7 @@ function PageOutils() {
                 {...(o.search ? { search: o.search } : {})}
                 aria-current={actif ? "page" : undefined}
                 className={cn(
-                  "-mb-px inline-flex min-h-11 shrink-0 items-center border-b-2 px-2.5 text-[13px]",
+                  "inline-flex min-h-11 shrink-0 items-center border-b-2 px-2.5 text-[13px]",
                   actif
                     ? "border-[#151a33] font-bold text-[#151a33]"
                     : "border-transparent font-semibold text-[#646a8a] hover:text-[#151a33]",
@@ -176,7 +178,7 @@ function PageOutils() {
             <div
               role="tablist"
               aria-label="Inventaires"
-              className="flex min-w-0 gap-1 overflow-x-auto"
+              className="flex min-w-0 gap-1 overflow-x-auto overflow-y-hidden"
             >
               {INVENTAIRES.map((inv) => {
                 const actif = inv.id === inventaire;

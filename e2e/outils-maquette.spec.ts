@@ -233,3 +233,23 @@ test("Outils : un nouvel inventaire apparaît aussitôt dans le tableau", async 
   await page.waitForTimeout(1500);
   await expect(page.getByText("ne sont pas enregistrées sur le serveur")).toHaveCount(0);
 });
+
+test("les barres d'onglets n'affichent pas de défilement vertical à 1920 px", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await connecter(page);
+  await ouvrirOutils(page);
+  const barres = [onglets(page), page.getByRole("tablist", { name: "Inventaires" })];
+  for (const barre of barres) {
+    await expect(barre).toBeVisible();
+    const mesure = await barre.evaluate((el) => ({
+      overflowY: getComputedStyle(el).overflowY,
+      depasseY: el.scrollHeight - el.clientHeight,
+      depasseX: el.scrollWidth - el.clientWidth,
+    }));
+    expect(mesure.overflowY).toBe("hidden");
+    expect(mesure.depasseY).toBeLessThanOrEqual(0);
+    expect(mesure.depasseX).toBeLessThanOrEqual(1);
+  }
+  await page.screenshot({ path: "test-results/outils-1920.png" });
+});
