@@ -239,11 +239,12 @@ function PageOutils() {
             </div>
 
             <div className="relative mt-3 overflow-x-auto">
-              <table className="w-full min-w-[56rem] text-left text-[0.8rem] text-[#151a33]">
+              <table className="w-full min-w-[62rem] text-left text-[0.8rem] text-[#151a33]">
                 <thead className="text-[11px] text-[#646a8a]">
                   <tr className="border-b border-[#e3e6ef]">
                     <th className="px-2 py-2 font-semibold">Marque</th>
                     <th className="px-2 py-2 font-semibold">Désignation</th>
+                    <th className="px-2 py-2 font-semibold">Fournisseur</th>
                     <th className="px-2 py-2 font-semibold">Type</th>
                     <th className="px-2 py-2 text-right font-semibold">Qté</th>
                     <th className="px-2 py-2 text-right font-semibold">Seuil</th>
@@ -258,6 +259,7 @@ function PageOutils() {
                     <tr key={l.id} className="border-b border-[#eef0f5]">
                       <td className="px-2 py-2">{l.marque || "—"}</td>
                       <td className="px-2 py-2 font-semibold">{l.designation}</td>
+                      <td className="px-2 py-2">{l.fournisseur || "—"}</td>
                       <td className="px-2 py-2">{l.type || "—"}</td>
                       <td
                         className={cn(
@@ -281,7 +283,7 @@ function PageOutils() {
                   ))}
                   {lignes.length === 0 && (
                     <tr>
-                      <td colSpan={9} className="px-2 py-3 text-[0.8rem] text-[#646a8a]">
+                      <td colSpan={10} className="px-2 py-3 text-[0.8rem] text-[#646a8a]">
                         {recherche.trim()
                           ? `Aucun produit ne correspond à « ${recherche.trim()} ».`
                           : "Aucun produit dans cet inventaire. Ajoutez-en avec « + Ajouter un produit »."}

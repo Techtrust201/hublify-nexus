@@ -81,6 +81,8 @@ export type LigneInventaire = {
   id: string;
   marque: string;
   designation: string;
+  /** Champ « Fournisseur » (migration 025) ; vide = non renseigné. */
+  fournisseur: string;
   type: string;
   qte: number;
   seuil: number;
@@ -149,6 +151,7 @@ export function lignesInventaire(
         id: i.id,
         marque: champs.marque,
         designation: i.designation,
+        fournisseur: i.fournisseur ?? "",
         type: champs.typeArticle,
         qte: i.qte,
         seuil: champs.seuil,
@@ -162,8 +165,8 @@ export function lignesInventaire(
     })
     .filter((l) => {
       if (!q) return true;
-      return [l.designation, l.marque, l.type, l.emplacement, l.lieuStockage].some((champ) =>
-        normaliser(champ).includes(q),
+      return [l.designation, l.marque, l.fournisseur, l.type, l.emplacement, l.lieuStockage].some(
+        (champ) => normaliser(champ).includes(q),
       );
     });
 }

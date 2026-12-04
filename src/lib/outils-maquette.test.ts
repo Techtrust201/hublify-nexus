@@ -160,6 +160,17 @@ describe("lignesInventaire", () => {
     expect(lignesInventaire(items, "1", "zzz", 0)).toEqual([]);
   });
 
+  it("affiche le fournisseur saisi et le cherche aussi", () => {
+    const avecFournisseur = [
+      ...items,
+      item({ id: "d", designation: "Gel douche", onglet: "1", fournisseur: "Metro Antibes" }),
+    ];
+    const lignes = lignesInventaire(avecFournisseur, "1", "", 0);
+    expect(lignes.find((l) => l.id === "d")?.fournisseur).toBe("Metro Antibes");
+    expect(lignes.find((l) => l.id === "a")?.fournisseur).toBe("");
+    expect(lignesInventaire(avecFournisseur, "1", "metro", 0).map((l) => l.id)).toEqual(["d"]);
+  });
+
   it("liste les alertes de stock de tous les inventaires", () => {
     const alertes = alertesStock(items, 6);
     expect(alertes.map((a) => [a.id, a.inventaire])).toEqual([

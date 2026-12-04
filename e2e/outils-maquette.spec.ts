@@ -78,6 +78,7 @@ test("la page Outils reprend la maquette", async ({ page }) => {
   await expect(tableau(page).getByRole("columnheader")).toHaveText([
     "Marque",
     "Désignation",
+    "Fournisseur",
     "Type",
     "Qté",
     "Seuil",
@@ -252,4 +253,73 @@ test("les barres d'onglets n'affichent pas de défilement vertical à 1920 px", 
     expect(mesure.depasseX).toBeLessThanOrEqual(1);
   }
   await page.screenshot({ path: "test-results/outils-1920.png" });
+});
+
+test("Fournisseur : création, affichage, modification et nettoyage", async ({ page }) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await connecter(page);
+  const designation = `Produit e2e ${Date.now().toString(36)}`;
+  const enregistre = async () => {
+    await page.waitForTimeout(1500);
+    await expect(page.getByText("ne sont pas enregistrées sur le serveur")).toHaveCount(0);
+  };
+
+  // Création depuis le raccourci « + Ajouter un produit » de la page Outils.
+  await ouvrirOutils(page);
+  await page.getByRole("link", { name: "+ Ajouter un produit" }).click();
+  const formulaire = page.getByRole("dialog");
+  await formulaire.getByLabel("Désignation").fill(designation);
+  await formulaire.getByLabel("Fournisseur (facultatif)").fill("  Metro   Antibes ");
+  await formulaire.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(page.getByText("Élément ajouté.")).toBeVisible();
+  await enregistre();
+
+  // Affichage dans le tableau Outils, après rechargement (lu depuis la base).
+  await ouvrirOutils(page);
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Outils - Inventaire", level: 1 })).toBeVisible({
+    timeout: 20_000,
+  });
+  const ligne = tableau(page).getByRole("row").filter({ hasText: designation });
+  await expect(ligne).toHaveCount(1, { timeout: 20_000 });
+  await expect(ligne.getByRole("cell").nth(2)).toHaveText("Metro Antibes");
+  await page.getByPlaceholder("Produit, marque…").fill("metro antibes");
+  await expect(ligne).toHaveCount(1);
+
+  // Modification puis effacement depuis la page Inventaire.
+  await page.goto("/inventaire?inventaire=consommables-1");
+  await page.getByPlaceholder("Rechercher par code ou désignation...").fill(designation);
+  await page.getByRole("button", { name: `Modifier ${designation}` }).click();
+  await expect(formulaire.getByLabel("Fournisseur (facultatif)")).toHaveValue("Metro Antibes");
+  await formulaire.getByLabel("Fournisseur (facultatif)").fill("Amazon");
+  await formulaire.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(page.getByText("Élément mis à jour.")).toBeVisible();
+  await enregistre();
+  await page.reload();
+  await page.getByPlaceholder("Rechercher par code ou désignation...").fill(designation);
+  await page.getByRole("button", { name: `Voir ${designation}` }).click();
+  await expect(page.getByRole("dialog").getByText("Fournisseur : Amazon")).toBeVisible({
+    timeout: 20_000,
+  });
+  await page.keyboard.press("Escape");
+
+  await page.getByRole("button", { name: `Modifier ${designation}` }).click();
+  await formulaire.getByLabel("Fournisseur (facultatif)").fill("");
+  await formulaire.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(page.getByText("Élément mis à jour.")).toBeVisible();
+  await enregistre();
+  await ouvrirOutils(page);
+  await page.reload();
+  await expect(
+    tableau(page).getByRole("row").filter({ hasText: designation }).getByRole("cell").nth(2),
+  ).toHaveText("—", { timeout: 20_000 });
+
+  // Nettoyage.
+  await page.goto("/inventaire?inventaire=consommables-1");
+  await page.getByPlaceholder("Rechercher par code ou désignation...").fill(designation);
+  await page.getByRole("button", { name: `Supprimer ${designation}` }).click();
+  await page.getByRole("button", { name: "Retirer", exact: true }).click();
+  await expect(page.getByText("Élément retiré.")).toBeVisible();
+  await enregistre();
 });
