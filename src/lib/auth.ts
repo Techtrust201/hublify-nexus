@@ -5,6 +5,12 @@ import { MESSAGE_ACCES_EN_ATTENTE, membreEnAttente } from "@/lib/acces-membre";
 import { CADENCE_AUTH } from "@/lib/cadence-auth";
 import { assurerEspaceSiOrphelin } from "@/lib/espace-compte";
 import { envoyerMail } from "@/lib/mail";
+import { RESET_PASSWORD_TOKEN_EXPIRES_IN } from "@/lib/duree-lien-mot-de-passe";
+import {
+  preparerSuiviEnvoiReset,
+  reponseSiEnvoiResetAEchoue,
+  transmettreLienMotDePasse,
+} from "@/lib/envoi-lien-mot-de-passe";
 import { invitationEnCours, mailPourJetonMotDePasse } from "@/lib/mail-invitation";
 import { resoudreSecretAuth } from "@/lib/secret-auth";
 import { getSql, obtenirPool } from "@/lib/sql";
@@ -65,11 +71,15 @@ export const auth = betterAuth({
     enabled: true,
     minPasswordLength: 10,
     maxPasswordLength: 128,
-    sendResetPassword: async ({ user, url, token }) => {
+    resetPasswordTokenExpiresIn: RESET_PASSWORD_TOKEN_EXPIRES_IN,
+    sendResetPassword: async ({ user, url, token }, request) => {
       // Pendant une invitation, le même jeton sert à définir le premier mot de passe.
       const invitation = invitationEnCours.getStore();
-      const envoye = await envoyerMail(mailPourJetonMotDePasse(invitation, user, url, token));
-      if (invitation) invitation.envoye = envoye;
+      await transmettreLienMotDePasse({
+        mail: mailPourJetonMotDePasse(invitation, user, url, token),
+        invitation,
+        requete: request,
+      });
     },
   },
   emailVerification: {
@@ -143,11 +153,20 @@ export const auth = betterAuth({
   },
   hooks: {
     before: createAuthMiddleware(async (ctx) => {
+      // Better Auth avale l'erreur de sendResetPassword : on suit l'envoi
+      // pour faire échouer la requête dans le hook `after`.
+      if (ctx.path === "/request-password-reset") {
+        preparerSuiviEnvoiReset();
+      }
       if (ctx.path !== "/sign-up/email") return;
       if (inscriptionsInternes > 0) return;
       throw new APIError("FORBIDDEN", {
         message: "L'inscription publique est désactivée.",
       });
+    }),
+    after: createAuthMiddleware(async (ctx) => {
+      if (ctx.path !== "/request-password-reset") return;
+      reponseSiEnvoiResetAEchoue(ctx.request);
     }),
   },
   plugins: [tanstackStartCookies()],

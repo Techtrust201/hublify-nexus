@@ -60,6 +60,8 @@ describe("mail émis par sendResetPassword", () => {
     const mail = mailPourJetonMotDePasse(undefined, { email: "a@b.fr" }, url, JETON);
     expect(mail.sujet).toBe("Réinitialiser votre mot de passe Hublify");
     expect(mail.html).toContain(`href="${url}"`);
+    expect(mail.html).toMatch(/valable 1 heure/);
+    expect(mail.html).not.toMatch(/30 minutes/);
   });
 
   it("devient l'invitation pendant inviterMembre", async () => {
