@@ -129,8 +129,23 @@ test("la matrice enregistre les droits dans le plafond du rôle", async ({ page 
     });
     await expect(finances).toBeEnabled();
     const avant = await finances.isChecked();
+
+    // Le panneau « Modifier », ouvert avant la bascule, ne doit pas réécrire l'ancien état.
+    await ligne.getByRole("button", { name: /^Modifier les droits/ }).click();
+    const panneau = page.getByText(
+      "définissez vos accès personnalisés pour gérer votre bien en toute sécurité.",
+    );
+    await expect(panneau).toBeVisible();
+
     await finances.click();
     await expect(page.getByText("Droits de Equipe enregistrés.").first()).toBeVisible({
+      timeout: 15_000,
+    });
+    await panneau
+      .locator("xpath=ancestor::section[1]")
+      .getByRole("button", { name: "Enregistrer" })
+      .click();
+    await expect(page.getByText("Droits enregistrés.").first()).toBeVisible({
       timeout: 15_000,
     });
     await page.reload();

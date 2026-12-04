@@ -9,6 +9,7 @@ import {
   estAssigneeA,
   estNonAssignee,
   logementsDuMembre,
+  membreEditeAJour,
   missionsDuMembre,
   sousTitreEquipe,
 } from "@/lib/equipe-maquette";
@@ -114,6 +115,14 @@ describe("textes", () => {
     expect(logementsDuMembre(LEA, perso)).toBe("Tous les logements");
     expect(logementsDuMembre(KARIM, perso)).toBe("Studio Opéra");
     expect(logementsDuMembre(KARIM, [])).toBe("—");
+  });
+
+  it("relit le membre du panneau dans la liste à jour", () => {
+    const fige = { ...LEA, droits: ["voir-biens"] };
+    const aJour = { ...LEA, droits: ["voir-biens", "messagerie"] };
+    expect(membreEditeAJour(fige, [aJour, KARIM])?.droits).toEqual(["voir-biens", "messagerie"]);
+    expect(membreEditeAJour(fige, [KARIM])).toBeNull();
+    expect(membreEditeAJour(null, [LEA])).toBeNull();
   });
 });
 

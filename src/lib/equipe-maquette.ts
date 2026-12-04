@@ -82,6 +82,18 @@ export function logementsDuMembre(
   return membre.droits.includes("voir-biens") ? "Tous les logements" : "—";
 }
 
+/**
+ * Membre ouvert dans le panneau « Modifier » : on relit la liste à jour,
+ * pour ne pas réécrire des droits déjà changés dans la matrice.
+ */
+export function membreEditeAJour(
+  edition: MembreEquipe | null,
+  membres: readonly MembreEquipe[],
+): MembreEquipe | null {
+  if (!edition) return null;
+  return membres.find((m) => m.id === edition.id) ?? null;
+}
+
 /** Badge de statut : « Admin » pour les rôles d'administration, sinon le statut du compte. */
 export function badgeStatut(membre: MembreEquipe): "Admin" | "Actif" | "En attente" | "En externe" {
   const role = roleParLabel(membre.role);

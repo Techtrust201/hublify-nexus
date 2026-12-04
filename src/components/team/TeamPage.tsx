@@ -25,6 +25,7 @@ import {
   droitModifiable,
   droitsApresBascule,
   logementsDuMembre,
+  membreEditeAJour,
   missionsDuMembre,
   sousTitreEquipe,
 } from "@/lib/equipe-maquette";
@@ -69,6 +70,7 @@ export function TeamPage({ membres }: { membres: MembreEquipe[] }) {
   const chiffres = chiffresEquipe(membres, session.missions, aujourdhui);
   // Colonnes de la matrice : les super-administrateurs (protégés) gardent tous les accès.
   const editables = membres.filter((m) => !m.protege);
+  const editionAJour = membreEditeAJour(edition, membres);
 
   const enregistrerDroits = async (id: string, droits: string[]) => {
     await enregistrerDroitsMembre({ data: { userId: id, droits } });
@@ -762,9 +764,9 @@ export function TeamPage({ membres }: { membres: MembreEquipe[] }) {
           }
         }}
       />
-      {edition && (
+      {editionAJour && (
         <PanneauDroitsEquipe
-          membre={edition}
+          membre={editionAJour}
           biens={session.biens}
           onFermer={() => setEdition(null)}
           onEnregistrer={async (id, droits) => {
@@ -797,7 +799,7 @@ export function TeamPage({ membres }: { membres: MembreEquipe[] }) {
                 },
               ];
             });
-            toastOk(`${bienNom} ajouté aux accès de ${edition.prenom}.`);
+            toastOk(`${bienNom} ajouté aux accès de ${editionAJour.prenom}.`);
           }}
         />
       )}
