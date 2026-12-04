@@ -14,6 +14,7 @@ import {
 } from "@/data/etat-session";
 import { fusionnerParametrage, type ParametrageSession } from "@/data/parametrage-mo1";
 import { missionsPourGestionnaire } from "@/data/missions-serveur";
+import { schemaFournisseurPret } from "@/data/inventaire-fournisseur-serveur";
 import type { Sql } from "@/lib/sql";
 import type { OrgType } from "@/lib/orgs";
 
@@ -337,16 +338,33 @@ const CHAMPS: Record<CollectionMetier, Champs> = {
 
 type Ligne = Record<string, unknown>;
 
+/**
+ * Colonnes ajoutées par une migration récente : lues et écrites seulement quand la
+ * migration est appliquée, pour que le code reste déployable avant elle.
+ */
+const CHAMPS_MIGRES: Partial<
+  Record<CollectionMetier, { champs: Champs; pret: (sql: Sql) => Promise<boolean> }>
+> = {
+  // Migration 025.
+  inventaire: { champs: [["fournisseur", "fournisseur"]], pret: schemaFournisseurPret },
+};
+
+async function champsMigres(sql: Sql, collection: CollectionMetier): Promise<Champs> {
+  const extra = CHAMPS_MIGRES[collection];
+  if (!extra || !(await extra.pret(sql))) return [];
+  return extra.champs;
+}
+
 function table(collection: CollectionMetier) {
   return TABLE_COLLECTION[collection];
 }
 
-function selection(collection: CollectionMetier) {
-  return CHAMPS[collection].map(([col, cle]) => `"${col}" as "${cle}"`).join(", ");
+function selection(collection: CollectionMetier, extra: Champs = []) {
+  return [...CHAMPS[collection], ...extra].map(([col, cle]) => `"${col}" as "${cle}"`).join(", ");
 }
 
-function colonneDe(collection: CollectionMetier, cle: string) {
-  return CHAMPS[collection].find(([, c]) => c === cle)?.[0];
+function colonneDe(collection: CollectionMetier, cle: string, extra: Champs = []) {
+  return [...CHAMPS[collection], ...extra].find(([, c]) => c === cle)?.[0];
 }
 
 function versBase64(valeur: unknown) {
@@ -588,7 +606,7 @@ export async function listerCollection(
   }
 
   const lignes = (await sql.query(
-    `select ${selection(collection)} from public.${table(collection)}
+    `select ${selection(collection, await champsMigres(sql, collection))} from public.${table(collection)}
       where org_id = $1::uuid order by ${ordreDeListe(collection)}`,
     [orgId],
   )) as Ligne[];
@@ -971,11 +989,16 @@ export async function upsertLigne(
   }
 
   const ligne = item as unknown as Ligne;
+  // Une colonne migrée absente de l'objet n'est pas écrite du tout : un client qui ne
+  // connaît pas encore le champ ne doit pas l'effacer au prochain enregistrement.
+  const migres = (await champsMigres(sql, collection)).filter(
+    ([, cle]) => ligne[cle] !== undefined,
+  );
   const {
     colonnes,
     place: valeursPlace,
     params: valeursParams,
-  } = valeursEtPlaceholders(CHAMPS[collection], ligne, 1);
+  } = valeursEtPlaceholders([...CHAMPS[collection], ...migres], ligne, 1);
   const cols = ["org_id", ...colonnes];
   const place = ["$1::uuid", ...valeursPlace];
   const params: unknown[] = [orgId, ...valeursParams];
@@ -1068,9 +1091,10 @@ export async function majLigneVisible(
 ): Promise<boolean> {
   const affectations: string[] = [];
   const params: unknown[] = [];
+  const migres = await champsMigres(sql, collection);
   for (const [cle, valeur] of Object.entries(patch)) {
     if (cle === "id" || valeur === undefined) continue;
-    const col = colonneDe(collection, cle);
+    const col = colonneDe(collection, cle, migres);
     if (!col) continue;
     params.push(
       valeur !== null && typeof valeur === "object" && !Array.isArray(valeur)
@@ -1145,7 +1169,7 @@ export async function lireLigne(
     return lignes[0]?.jour ?? null;
   }
   const lignes = (await sql.query(
-    `select ${selection(collection)} from public.${table(collection)}
+    `select ${selection(collection, await champsMigres(sql, collection))} from public.${table(collection)}
       where org_id = $1::uuid and id = $2 limit 1`,
     [orgId, id],
   )) as Ligne[];

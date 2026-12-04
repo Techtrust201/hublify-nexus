@@ -1,3 +1,4 @@
+import { fournisseurInvalide } from "@/lib/inventaire-fournisseur";
 import {
   aLeDroit,
   droitsEffectifs,
@@ -552,6 +553,9 @@ export function reduirePatch(
   patch: Record<string, unknown>,
 ): PatchReduit {
   if (chaineExcessive(patch)) return { ok: false, raison: "invalide" };
+  if (collection === "inventaire" && fournisseurInvalide(patch["fournisseur"])) {
+    return { ok: false, raison: "invalide" };
+  }
   if (acteur.roleId === "voyageur" && collection === "reservationsDossier") {
     const reste: Record<string, unknown> = {};
     for (const cle of PRECHECKIN) {
@@ -621,6 +625,7 @@ export function validerInsertion(
     const pieces = Array.isArray(item["pieces"]) ? item["pieces"] : [];
     if ((!texte && pieces.length === 0) || texte.length > 4000) return "invalide";
   }
+  if (collection === "inventaire" && fournisseurInvalide(item["fournisseur"])) return "invalide";
   if (collection === "loyers") {
     const montant = item["montant"];
     if (typeof montant === "number" && (!Number.isFinite(montant) || montant < 0))

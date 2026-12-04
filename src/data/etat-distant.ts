@@ -1,3 +1,4 @@
+import { inventaireAvecFournisseurInvalide } from "@/lib/inventaire-fournisseur";
 import { aLeDroit, estRolePortail, type RoleId } from "@/auth/permissions";
 import type { FacturationOrg } from "@/lib/facturation-missions";
 import { peutUtiliserMarketplace, type MissionOuverte } from "@/lib/marketplace";
@@ -281,6 +282,9 @@ export async function ecrireCollections(
     if (patch[cle] === undefined) continue;
     if (cle === "missions" && org.orgType === "prestataire") continue;
     if (!peutEcrireCollection(org, cle)) return { ok: false, raison: "interdit" };
+    if (cle === "inventaire" && inventaireAvecFournisseurInvalide(patch[cle])) {
+      return { ok: false, raison: "invalide" };
+    }
   }
   if (patch.parametrage !== undefined && !peutEcrireParametrage(org)) {
     return { ok: false, raison: "interdit" };
