@@ -18,6 +18,7 @@ import {
   SEUIL_AMBASSADEUR,
   validerInvitation,
 } from "@/lib/parrainage";
+import { URL_SITE } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
 const carte = "rounded-2xl border border-[#e3e6ef] bg-white px-5 py-[18px]";
@@ -46,7 +47,7 @@ function Note({ children }: { children: React.ReactNode }) {
 /** Maquette Claude, vue `parrainage`, branchée sur les données réelles du compte. */
 export function ParrainageGestionnaire() {
   const [etat, setEtat] = useState<EtatParrainage | null>(null);
-  const [origine, setOrigine] = useState("https://hublify.fr");
+  const [origine, setOrigine] = useState(URL_SITE);
   const [saisie, setSaisie] = useState("");
   const [envoi, setEnvoi] = useState(false);
   const [modale, setModale] = useState(false);
