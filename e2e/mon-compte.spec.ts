@@ -47,6 +47,7 @@ test("Mon compte : en-tête, onglets de la maquette et menu", async ({ page }) =
   await page.reload();
   await expect(page.getByRole("heading", { name: "Sessions actives" })).toBeVisible();
   await expect(page.getByText("Session actuelle")).toBeVisible();
+  await expect(page.getByText(/sessions? ouvertes?/)).toBeVisible();
   await expect(page.getByText("contact@tech-trust.fr").first()).toBeVisible();
   await page.getByRole("button", { name: "Modifier" }).click();
   await expect(page.getByRole("button", { name: "Fermer" })).toHaveAttribute(

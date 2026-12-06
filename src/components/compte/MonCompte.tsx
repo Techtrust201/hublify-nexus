@@ -1237,49 +1237,81 @@ function OngletSecurite() {
         ) : sessions.length === 0 ? (
           <p className={SOUS}>Aucune session active trouvée.</p>
         ) : (
-          sessions.map((s) => {
-            const courante = s.token === actuelle;
-            const depuis = new Date(s.updatedAt).toLocaleString("fr-FR", {
-              dateStyle: "medium",
-              timeStyle: "short",
-              timeZone: "Europe/Paris",
-            });
-            return (
-              <div
-                key={s.id}
-                className="flex items-center justify-between gap-4 border-b border-[#e3e6ef] py-3 last:border-b-0"
-              >
-                <div>
-                  <b className="text-[15px] font-semibold">{decrireAppareil(s.userAgent)}</b>
-                  <small className="mt-0.5 block text-[12.5px] text-[#646a8a]">
-                    {courante ? "Actif maintenant" : `Dernière activité le ${depuis}`}
-                  </small>
+          [...sessions]
+            .sort((a, b) => {
+              if (a.token === actuelle) return -1;
+              if (b.token === actuelle) return 1;
+              return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime();
+            })
+            .slice(0, 5)
+            .map((s) => {
+              const courante = s.token === actuelle;
+              const depuis = new Date(s.updatedAt).toLocaleString("fr-FR", {
+                dateStyle: "medium",
+                timeStyle: "short",
+                timeZone: "Europe/Paris",
+              });
+              return (
+                <div
+                  key={s.id}
+                  className="flex items-center justify-between gap-4 border-b border-[#e3e6ef] py-3 last:border-b-0"
+                >
+                  <div>
+                    <b className="text-[15px] font-semibold">{decrireAppareil(s.userAgent)}</b>
+                    <small className="mt-0.5 block text-[12.5px] text-[#646a8a]">
+                      {courante ? "Actif maintenant" : `Dernière activité le ${depuis}`}
+                    </small>
+                  </div>
+                  {courante ? (
+                    <span className="rounded-full bg-[#e7f6ec] px-2.5 py-1 text-xs font-bold text-[#1d6630]">
+                      Session actuelle
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      className={cn(BTN_GHOST, BTN_SM)}
+                      onClick={() => {
+                        void authClient.revokeSession({ token: s.token }).then((r) => {
+                          if (r.error) {
+                            toastErreur("La session n'a pas pu être déconnectée.");
+                            return;
+                          }
+                          toastOk("Session déconnectée.");
+                          void charger();
+                        });
+                      }}
+                    >
+                      Déconnecter
+                    </button>
+                  )}
                 </div>
-                {courante ? (
-                  <span className="rounded-full bg-[#e7f6ec] px-2.5 py-1 text-xs font-bold text-[#1d6630]">
-                    Session actuelle
-                  </span>
-                ) : (
-                  <button
-                    type="button"
-                    className={cn(BTN_GHOST, BTN_SM)}
-                    onClick={() => {
-                      void authClient.revokeSession({ token: s.token }).then((r) => {
-                        if (r.error) {
-                          toastErreur("La session n'a pas pu être déconnectée.");
-                          return;
-                        }
-                        toastOk("Session déconnectée.");
-                        void charger();
-                      });
-                    }}
-                  >
-                    Déconnecter
-                  </button>
-                )}
-              </div>
-            );
-          })
+              );
+            })
+        )}
+        {sessions && sessions.length > 1 && (
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-3 border-t border-[#e3e6ef] pt-3">
+            <small className="text-[12.5px] text-[#646a8a]">
+              {sessions.length > 5
+                ? `${sessions.length} sessions ouvertes, les 5 plus récentes sont affichées.`
+                : `${sessions.length} sessions ouvertes.`}
+            </small>
+            <button
+              type="button"
+              className={cn(BTN_GHOST, BTN_SM)}
+              onClick={() => {
+                void authClient.revokeOtherSessions().then((r) => {
+                  if (r.error) {
+                    toastErreur("Les autres sessions n'ont pas pu être déconnectées.");
+                    return;
+                  }
+                  toastOk("Les autres sessions sont déconnectées.");
+                  void charger();
+                });
+              }}
+            >
+              Déconnecter les autres sessions
+            </button>
+          </div>
         )}
       </section>
     </>
