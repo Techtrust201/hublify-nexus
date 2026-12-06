@@ -1,5 +1,6 @@
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { poserEntetesSecurite } from "./lib/entetes-securite";
+import { reponseRedirectionHttps } from "./lib/https-redirect";
 import { captureException, wrapFetchWithSentry } from "@sentry/tanstackstart-react";
 
 import { initSentryServer } from "./instrument.server";
@@ -56,6 +57,8 @@ function isH3SwallowedErrorBody(body: string): boolean {
 const serverEntry = wrapFetchWithSentry({
   async fetch(request: Request, env?: unknown, ctx?: unknown) {
     try {
+      const redirection = reponseRedirectionHttps(request);
+      if (redirection) return poserEntetesSecurite(redirection, true);
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
       return poserEntetesSecurite(
