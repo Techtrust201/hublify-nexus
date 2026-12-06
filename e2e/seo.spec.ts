@@ -90,8 +90,13 @@ test.describe("balises des pages publiques", () => {
       expect(await meta(page, 'meta[name="twitter:card"]')).toBe("summary_large_image");
       await expect(page.locator('link[rel="canonical"]')).toHaveCount(1);
       await expect(page.locator('meta[name="robots"]')).toHaveCount(1);
-      const tete = await page.locator("head").innerHTML();
-      expect(tete).not.toContain("vercel.app");
+      // Balises SEO seulement : la barre Vercel d'une Preview injecte ses propres liens.
+      const balises = await page
+        .locator('head meta[content], head link[rel="canonical"]')
+        .evaluateAll((els) =>
+          els.map((el) => el.getAttribute("content") ?? el.getAttribute("href") ?? ""),
+        );
+      expect(balises.filter((v) => v.includes("vercel.app"))).toEqual([]);
     });
   }
 });
