@@ -117,12 +117,12 @@ test("paramétrage notifications, check-in et documents obligatoires", async ({ 
 test("profil gestionnaire, je débute et vue missions 3 jours", async ({ page }) => {
   await connecter(page, "amelie.dubois@hublify.app");
   await page.goto("/profil");
-  await expect(page.getByRole("heading", { name: "Votre profil gestionnaire" })).toBeVisible();
-  await expect(page.getByText("ajouter Carte d'identité")).toBeVisible();
-  await expect(page.getByText("Informations de l'entreprise")).toBeVisible();
-  await expect(page.getByText(/market place/i)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Mon compte", level: 1 })).toBeVisible();
+  await expect(page.getByText("Pièce d’identité", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Carte professionnelle/ })).toBeVisible();
   await expect(page.getByText("Mes autorisations tierces")).toBeVisible();
-  await expect(page.getByText("ajouter votre rib")).toBeVisible();
+  await page.getByRole("button", { name: "Informations de paiement" }).click();
+  await expect(page.getByRole("heading", { name: "Compte bancaire" })).toBeVisible();
 
   await page.goto("/outils/debuter");
   await page.getByRole("link", { name: "Inventaire du logement" }).click();

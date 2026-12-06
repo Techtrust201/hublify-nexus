@@ -1,5 +1,10 @@
 import { createServerFn } from "@tanstack/react-start";
-import { COMPTE_DEFAUT, normaliserCompte, type CompteEntreprise } from "@/data/compte-gestionnaire";
+import {
+  COMPTE_DEFAUT,
+  messageCompte,
+  normaliserCompte,
+  type CompteEntreprise,
+} from "@/data/compte-gestionnaire";
 import {
   decisionLectureCompte,
   peutEcrireFichesLieu,
@@ -22,6 +27,7 @@ import {
   reglagesParDefaut,
   type ReglagesMessagerie,
 } from "@/data/reglages-messagerie";
+import { COLONNES_SOCIETE, schemaSocietePret, valeurSociete } from "@/data/compte-societe-serveur";
 import { sessionDepuisRequete } from "@/lib/session-serveur.server";
 import { getSql } from "@/lib/sql";
 
@@ -49,22 +55,27 @@ function nonConfigure(): ResultatKo {
 // ---------------------------------------------------------------- Compte / RIB
 
 export const chargerCompteDistant = createServerFn({ method: "GET" }).handler(
-  async (): Promise<ResultatOk<CompteEntreprise> | ResultatKo> => {
+  async (): Promise<(ResultatOk<CompteEntreprise> & { etendu: boolean }) | ResultatKo> => {
     const s = await sessionOrg();
     if (!s) return refuse();
     if (decisionLectureCompte(s.droits).acces === "interdit") return interdit();
     const sql = getSql();
     if (!sql) return nonConfigure();
+    const etendu = await schemaSocietePret(sql);
+    const extra = etendu ? COLONNES_SOCIETE.map(([, c]) => `, ${c}`).join("") : "";
     const rows = (await sql.query(
       `select offre_commerciale, raison_sociale, siret, adresse, detenteur_carte_t,
-              numero_agrement, iban, titulaire_rib, equipe_hote, equipe_quittee
+              numero_agrement, iban, titulaire_rib, equipe_hote, equipe_quittee${extra}
          from public.org_compte where org_id = $1::uuid`,
       [s.orgId],
     )) as Record<string, unknown>[];
     const r = rows[0];
-    if (!r) return { ok: true, data: { ...COMPTE_DEFAUT } };
+    if (!r) return { ok: true, data: { ...COMPTE_DEFAUT }, etendu };
+    const champsEtendus: Record<string, unknown> = {};
+    if (etendu) for (const [cle, col] of COLONNES_SOCIETE) champsEtendus[cle] = r[col] ?? undefined;
     return {
       ok: true,
+      etendu,
       data: normaliserCompte({
         offreCommerciale: r["offre_commerciale"],
         raisonSociale: r["raison_sociale"],
@@ -76,6 +87,7 @@ export const chargerCompteDistant = createServerFn({ method: "GET" }).handler(
         titulaireRib: r["titulaire_rib"],
         equipeHote: r["equipe_hote"],
         equipeQuittee: r["equipe_quittee"],
+        ...champsEtendus,
       }),
     };
   },
@@ -87,6 +99,8 @@ export const sauverCompteDistant = createServerFn({ method: "POST" })
     if (compte.iban.trim() && !ibanValide(compte.iban)) {
       throw new Error("IBAN invalide");
     }
+    const erreur = messageCompte(compte);
+    if (erreur) throw new Error(erreur);
     return compte;
   })
   .handler(async ({ data }): Promise<ResultatOk<CompteEntreprise> | ResultatKo> => {
@@ -95,11 +109,30 @@ export const sauverCompteDistant = createServerFn({ method: "POST" })
     if (!peutGererCompteEntreprise(s.droits)) return interdit();
     const sql = getSql();
     if (!sql) return nonConfigure();
+    const etendu = await schemaSocietePret(sql);
+    const cols = etendu ? COLONNES_SOCIETE.map(([, c]) => c) : [];
+    const base = [
+      s.orgId,
+      data.offreCommerciale,
+      data.raisonSociale,
+      data.siret,
+      data.adresse,
+      data.detenteurCarteT,
+      data.numeroAgrement,
+      data.iban.replace(/\s/g, "").toUpperCase(),
+      data.titulaireRib,
+      data.equipeHote,
+      data.equipeQuittee,
+    ];
+    const valeurs = etendu
+      ? [...base, ...COLONNES_SOCIETE.map(([cle]) => valeurSociete(data, cle))]
+      : base;
+    const params = valeurs.map((_, i) => (i === 0 ? "$1::uuid" : `$${i + 1}`)).join(",");
     await sql.query(
       `insert into public.org_compte (
          org_id, offre_commerciale, raison_sociale, siret, adresse, detenteur_carte_t,
-         numero_agrement, iban, titulaire_rib, equipe_hote, equipe_quittee, updated_at
-       ) values ($1::uuid,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11, now())
+         numero_agrement, iban, titulaire_rib, equipe_hote, equipe_quittee${cols.map((c) => `, ${c}`).join("")}, updated_at
+       ) values (${params}, now())
        on conflict (org_id) do update set
          offre_commerciale = excluded.offre_commerciale,
          raison_sociale = excluded.raison_sociale,
@@ -110,21 +143,9 @@ export const sauverCompteDistant = createServerFn({ method: "POST" })
          iban = excluded.iban,
          titulaire_rib = excluded.titulaire_rib,
          equipe_hote = excluded.equipe_hote,
-         equipe_quittee = excluded.equipe_quittee,
+         equipe_quittee = excluded.equipe_quittee,${cols.map((c) => `\n         ${c} = excluded.${c},`).join("")}
          updated_at = now()`,
-      [
-        s.orgId,
-        data.offreCommerciale,
-        data.raisonSociale,
-        data.siret,
-        data.adresse,
-        data.detenteurCarteT,
-        data.numeroAgrement,
-        data.iban.replace(/\s/g, "").toUpperCase(),
-        data.titulaireRib,
-        data.equipeHote,
-        data.equipeQuittee,
-      ],
+      valeurs,
     );
     return { ok: true, data };
   });
