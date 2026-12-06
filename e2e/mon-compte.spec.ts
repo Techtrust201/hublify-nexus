@@ -41,6 +41,8 @@ test("Mon compte : en-tête, onglets de la maquette et menu", async ({ page }) =
   await expect(page.getByRole("link", { name: "Mon compte" }).first()).toBeVisible();
   await expect(page.getByRole("region", { name: "Statut du compte" })).toContainText("Particulier");
   await expect(page.getByRole("heading", { name: "Zone sensible" })).toBeVisible();
+  await expect(page.getByText(/Vous (administrez|faites partie)/)).toBeVisible();
+  await expect(page.getByText("THIERRY")).toHaveCount(0);
 
   await nav.getByRole("button", { name: "Sécurité" }).click();
   await expect(page).toHaveURL(/onglet=secu/);

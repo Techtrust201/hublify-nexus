@@ -3,6 +3,7 @@ import {
   carteProFormatValide,
   certification,
   decrireAppareil,
+  descriptionEquipe,
   dirigeantConcordant,
   estSocieteInitial,
   formaterCartePro,
@@ -157,5 +158,32 @@ describe("decrireAppareil", () => {
       "Safari · iPhone / iPad",
     );
     expect(decrireAppareil(null)).toBe("Navigateur");
+  });
+});
+
+describe("descriptionEquipe", () => {
+  it("affiche l'espace réel et le rôle, jamais un nom figé", () => {
+    expect(
+      descriptionEquipe({
+        roleId: "administrateur",
+        role: "Administrateur",
+        orgNom: "Redris",
+        droits: ["gerer-equipe"],
+      }),
+    ).toEqual({ texte: "Vous administrez l’espace « Redris ».", gereEquipe: true });
+    const membre = descriptionEquipe({
+      roleId: "gestionnaire",
+      role: "Gestionnaire",
+      orgNom: " Tech Trust ",
+      droits: [],
+    });
+    expect(membre.texte).toBe(
+      "Vous faites partie de l’équipe de l’espace « Tech Trust », en tant que gestionnaire.",
+    );
+    expect(membre.gereEquipe).toBe(false);
+    expect(
+      descriptionEquipe({ roleId: "gestionnaire", role: "Gestionnaire", orgNom: "", droits: [] })
+        .texte,
+    ).not.toMatch(/THIERRY/);
   });
 });

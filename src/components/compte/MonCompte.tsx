@@ -30,6 +30,7 @@ import {
   carteProFormatValide,
   certification,
   decrireAppareil,
+  descriptionEquipe,
   dirigeantConcordant,
   estSocieteInitial,
   formaterCartePro,
@@ -756,17 +757,7 @@ function OngletInformations() {
         </p>
       </section>
 
-      <AutorisationsTierces
-        compte={brouillon}
-        onQuitter={async () => {
-          patch({ equipeQuittee: true });
-          await enregistrerCompte(
-            { ...compte, equipeQuittee: true },
-            "Vous avez quitté l'équipe.",
-            true,
-          );
-        }}
-      />
+      <AutorisationsTierces />
     </>
   );
 }
@@ -845,62 +836,24 @@ function ResultatVerification({
   );
 }
 
-function AutorisationsTierces({
-  compte,
-  onQuitter,
-}: {
-  compte: CompteEntreprise;
-  onQuitter: () => Promise<void>;
-}) {
-  const [droitsOuverts, setDroitsOuverts] = useState(false);
+function AutorisationsTierces() {
+  const auth = useAuth();
+  if (!auth) return null;
+  const equipe = descriptionEquipe(auth);
   return (
     <section className={CARTE} aria-labelledby="mc-tiers">
       <h2 id="mc-tiers" className={H3}>
         Mes autorisations tierces
       </h2>
-      {compte.equipeQuittee ? (
-        <p className={SOUS}>Vous avez quitté cette équipe.</p>
+      <p className="mt-2 text-sm text-[#151a33]">{equipe.texte}</p>
+      {equipe.gereEquipe ? (
+        <Link to="/team" className="mt-2 inline-flex text-sm font-bold text-[#1d2fa0] underline">
+          Gérer l’équipe et les droits d’accès
+        </Link>
       ) : (
-        <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm text-[#151a33]">
-            Vous faites partie de la team mate de {compte.equipeHote} —{" "}
-            <button
-              type="button"
-              className="underline underline-offset-2"
-              onClick={() => setDroitsOuverts((v) => !v)}
-            >
-              voir vos droits
-            </button>
-          </p>
-          <button
-            type="button"
-            className={cn(BTN_GHOST, BTN_SM)}
-            onClick={() => {
-              void confirmer({
-                titre: `Quitter l'équipe de ${compte.equipeHote} ?`,
-                description:
-                  "La sortie est enregistrée sur le compte. Les droits déjà posés dans Team mate ne sont pas réécrits d'ici.",
-                libelleConfirmer: "Partir de cette team",
-                danger: true,
-              }).then((ok) => {
-                if (ok) void onQuitter();
-              });
-            }}
-          >
-            Partir de cette team
-          </button>
-        </div>
-      )}
-      {droitsOuverts && !compte.equipeQuittee && (
-        <div className="mt-3 rounded-xl bg-[#eff1f7] p-3 text-sm text-[#151a33]">
-          <p>
-            Les droits sont validés par le profil gestionnaire. Un accès personnalisé part de tout
-            restreint : on coche ensuite les catégories à ouvrir.
-          </p>
-          <Link to="/team" className="mt-2 inline-flex font-bold text-[#1d2fa0] underline">
-            Ouvrir Gérer l’équipe pour assigner ces droits
-          </Link>
-        </div>
+        <p className={NOTE}>
+          Vos droits d’accès sont réglés par l’administrateur de l’espace, dans Gérer l’équipe.
+        </p>
       )}
     </section>
   );

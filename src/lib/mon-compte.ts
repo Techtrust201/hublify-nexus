@@ -202,3 +202,23 @@ export function decrireAppareil(userAgent: string | null | undefined): string {
             : "";
   return os ? `${nav} · ${os}` : nav;
 }
+
+/**
+ * Bandeau « Mes autorisations tierces » : l'espace (organisation) réel du compte connecté et
+ * son rôle. Remplace l'ancien texte figé « team mate de THIERRY », identique pour tous.
+ */
+export function descriptionEquipe(auth: {
+  roleId: string;
+  role: string;
+  orgNom: string;
+  droits: readonly string[];
+}): { texte: string; gereEquipe: boolean } {
+  const espace = auth.orgNom.trim() ? `« ${auth.orgNom.trim()} »` : "Hüblify";
+  const admin = auth.roleId === "super-admin" || auth.roleId === "administrateur";
+  return {
+    texte: admin
+      ? `Vous administrez l’espace ${espace}.`
+      : `Vous faites partie de l’équipe de l’espace ${espace}, en tant que ${auth.role.toLowerCase()}.`,
+    gereEquipe: auth.droits.includes("gerer-equipe"),
+  };
+}
