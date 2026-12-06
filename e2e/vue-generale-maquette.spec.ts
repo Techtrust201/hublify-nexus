@@ -46,7 +46,7 @@ test("la vue générale reprend la maquette et chaque lien répond", async ({ pa
     ["/formations/utiliser", "Masterclass"],
     ["/assistance", "Contact 24/24h"],
     ["/parrainage", "Parrainage"],
-    ["/outils/debuter", "Prise en main Hüblify"],
+    ["/prise-en-main", "Prise en main Hüblify"],
     ["/outils", "Outils"],
     ["/team", "Gérer l’équipe"],
   ] as const;
@@ -139,6 +139,7 @@ test("chaque page du back-office n'a qu'un seul titre", async ({ page }) => {
     "/team",
     "/parrainage",
     "/outils/debuter",
+    "/prise-en-main",
     "/profil",
   ]) {
     await page.goto(chemin);

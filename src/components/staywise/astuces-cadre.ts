@@ -31,7 +31,10 @@ export function cleAstuce(pathname: string): string | null {
   if (pathname === "/gestion" || pathname.startsWith("/gestion/")) return "gestion";
   if (pathname === "/patrimoines" || pathname.startsWith("/patrimoines/")) return "patrimoine";
   if (pathname === "/analyse" || pathname.startsWith("/analyse/")) return "analyse";
-  if (pathname === "/outils" || (pathname.startsWith("/outils/") && pathname !== "/outils/debuter")) {
+  if (
+    pathname === "/outils" ||
+    (pathname.startsWith("/outils/") && pathname !== "/outils/debuter")
+  ) {
     return "outils";
   }
   if (pathname === "/team" || pathname.startsWith("/team/")) return "equipe";
@@ -44,6 +47,7 @@ export function sansBandeau(pathname: string) {
     pathname === "/parrainage" ||
     pathname.startsWith("/parrainage/") ||
     pathname === "/outils/debuter" ||
+    pathname === "/prise-en-main" ||
     pathname === "/assistance" ||
     pathname.startsWith("/assistance/") ||
     pathname === "/profil" ||

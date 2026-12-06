@@ -14,6 +14,7 @@ import { BandeauSync } from "@/components/layout/BandeauSync";
 import { BarreOngletsMobile } from "@/components/layout/BarreOngletsMobile";
 import { NavChrome } from "@/components/layout/NavChrome";
 import { Banniere, EncartAide } from "@/components/staywise/Banniere";
+import { GuideOverlay } from "@/components/prise-en-main/GuideOverlay";
 import { cleAstuce, sansBandeau } from "@/components/staywise/astuces-cadre";
 import {
   DropdownMenu,
@@ -244,6 +245,7 @@ export function AppShell({
           ) : (
             children
           )}
+          <GuideOverlay />
         </main>
         <BarreOngletsMobile pathname={pathname} onMenu={() => setMobileOuvert(true)} />
       </div>

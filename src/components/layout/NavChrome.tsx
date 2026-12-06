@@ -18,6 +18,7 @@ type Entree = {
     | "/formations/utiliser"
     | "/parrainage"
     | "/outils/debuter"
+    | "/prise-en-main"
     | "/assistance"
     | "/profil"
     | "/team";
@@ -41,7 +42,12 @@ type IconeNom =
   | "parametres";
 
 const NAV: Entree[] = [
-  { titre: "Réservations", url: "/reservations", icone: "reservations", droit: "voir-reservations" },
+  {
+    titre: "Réservations",
+    url: "/reservations",
+    icone: "reservations",
+    droit: "voir-reservations",
+  },
   { titre: "Gestion", url: "/gestion", icone: "gestion", droit: "voir-documents" },
   { titre: "Patrimoine", url: "/patrimoines", icone: "patrimoine", droit: "voir-biens" },
   { titre: "Messagerie", url: "/messagerie", icone: "messagerie", droit: "messagerie" },
@@ -58,7 +64,9 @@ const FORMATIONS: Entree[] = [
 export function estActif(pathname: string, url: string) {
   if (url === "/") return pathname === "/";
   if (url === "/outils") {
-    return pathname === "/outils" || (pathname.startsWith("/outils/") && pathname !== "/outils/debuter");
+    return (
+      pathname === "/outils" || (pathname.startsWith("/outils/") && pathname !== "/outils/debuter")
+    );
   }
   return pathname === url || pathname.startsWith(`${url}/`);
 }
@@ -92,7 +100,12 @@ export function NavChrome({
   const equipe = (coequipiers ?? []).filter((m) => m.statut === "actif" && m.id !== auth?.userId);
 
   return (
-    <div className={cn("flex h-full flex-col overflow-y-auto bg-white px-3 pb-4 pt-[22px]", mobile && "min-h-0")}>
+    <div
+      className={cn(
+        "flex h-full flex-col overflow-y-auto bg-white px-3 pb-4 pt-[22px]",
+        mobile && "min-h-0",
+      )}
+    >
       <div className="mb-3 text-center text-[30px] font-extrabold leading-none tracking-[-0.5px] text-[#1d2fa0]">
         H<span className="text-[#e2412e]">Ü</span>blify
       </div>
@@ -135,7 +148,8 @@ export function NavChrome({
         ) : (
           equipe.slice(0, 6).map((membre) => {
             const nom = `${membre.prenom} ${membre.nom}`.trim();
-            const lettres = `${membre.prenom?.[0] ?? ""}${membre.nom?.[0] ?? ""}`.toUpperCase() || "?";
+            const lettres =
+              `${membre.prenom?.[0] ?? ""}${membre.nom?.[0] ?? ""}`.toUpperCase() || "?";
             return (
               <li key={membre.id}>
                 <Link to="/team" onClick={onNavigate} className={cn(item, mobile && "min-h-11")}>
@@ -164,10 +178,10 @@ export function NavChrome({
       <nav className="space-y-0.5">
         {peutOperer ? (
           <Link
-            to="/outils/debuter"
+            to="/prise-en-main"
             onClick={onNavigate}
-            data-active={pathname === "/outils/debuter" || undefined}
-            className={cn(item, pathname === "/outils/debuter" && actif, mobile && "min-h-11")}
+            data-active={pathname === "/prise-en-main" || undefined}
+            className={cn(item, pathname === "/prise-en-main" && actif, mobile && "min-h-11")}
           >
             <Icone nom="aide" />
             Prise en main Hüblify
