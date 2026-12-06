@@ -1,14 +1,15 @@
+import { teteIndexable } from "@/lib/seo";
 import { createFileRoute } from "@tanstack/react-router";
 import { PageLegale } from "@/components/marketing/PageLegale";
 import { SitePublic } from "@/components/marque/SitePublic";
 
 export const Route = createFileRoute("/cgu")({
-  head: () => ({
-    meta: [
-      { title: "Conditions d'utilisation — Hublify" },
-      { name: "description", content: "Conditions d'utilisation de Hublify." },
-    ],
-  }),
+  head: () =>
+    teteIndexable({
+      chemin: "/cgu",
+      titre: "Conditions d'utilisation — Hublify",
+      description: "Conditions d'utilisation de Hublify.",
+    }),
   component: Page,
 });
 

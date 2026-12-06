@@ -1,18 +1,16 @@
+import { teteIndexable } from "@/lib/seo";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PageLegale } from "@/components/marketing/PageLegale";
 import { SitePublic } from "@/components/marque/SitePublic";
 
 export const Route = createFileRoute("/cgv")({
-  head: () => ({
-    meta: [
-      { title: "Conditions de vente — Hublify" },
-      {
-        name: "description",
-        content:
-          "Conditions de vente de Hublify : offres, prix, absence d'engagement et résiliation.",
-      },
-    ],
-  }),
+  head: () =>
+    teteIndexable({
+      chemin: "/cgv",
+      titre: "Conditions de vente — Hublify",
+      description:
+        "Conditions de vente de Hublify : offres, prix, absence d'engagement et résiliation.",
+    }),
   component: Page,
 });
 

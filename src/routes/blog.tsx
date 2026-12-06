@@ -1,3 +1,4 @@
+import { teteIndexable } from "@/lib/seo";
 import { createFileRoute } from "@tanstack/react-router";
 import { ArticleRessource, PageRessource } from "@/components/marketing/PageRessource";
 import { SitePublic } from "@/components/marque/SitePublic";
@@ -36,15 +37,13 @@ const ARTICLES = [
 ] as const;
 
 export const Route = createFileRoute("/blog")({
-  head: () => ({
-    meta: [
-      { title: "Blog — Hublify" },
-      {
-        name: "description",
-        content: "Trois notes courtes sur les quittances, le calendrier unique et la comptabilité.",
-      },
-    ],
-  }),
+  head: () =>
+    teteIndexable({
+      chemin: "/blog",
+      titre: "Blog — Hublify",
+      description:
+        "Trois notes courtes sur les quittances, le calendrier unique et la comptabilité.",
+    }),
   component: PageBlog,
 });
 

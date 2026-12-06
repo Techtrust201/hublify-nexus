@@ -1,3 +1,4 @@
+import { teteIndexable } from "@/lib/seo";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { estRolePortail } from "@/auth/permissions";
 import { AppShell } from "@/components/layout/AppShell";
@@ -5,12 +6,12 @@ import { FaqListe } from "@/components/marketing/FaqListe";
 import { SitePublic } from "@/components/marque/SitePublic";
 
 export const Route = createFileRoute("/faq")({
-  head: () => ({
-    meta: [
-      { title: "FAQ — Hublify" },
-      { name: "description", content: "Questions fréquentes avant de démarrer sur Hublify." },
-    ],
-  }),
+  head: () =>
+    teteIndexable({
+      chemin: "/faq",
+      titre: "FAQ — Hublify",
+      description: "Questions fréquentes avant de démarrer sur Hublify.",
+    }),
   component: PageFaq,
 });
 

@@ -26,6 +26,7 @@ import { hydraterSession } from "@/data/session";
 import { getSession } from "@/lib/auth.functions";
 import { CLE_DECONNEXION } from "@/lib/fin-session";
 import { estAccueilPortailPublic, estCheminAuth, estCheminMarketing } from "@/lib/routes-publiques";
+import { metaCommunes } from "@/lib/seo";
 import appCss from "../styles.css?url";
 
 function NotFoundComponent() {
@@ -143,14 +144,7 @@ export const Route = createRootRouteWithContext<{
           "Hublify : plateforme de gestion des biens, réservations, prestataires et missions d'intervention.",
       },
       { name: "author", content: "Hublify" },
-      { property: "og:site_name", content: "Hublify" },
-      { property: "og:title", content: "Hublify — pilotage des biens et des missions" },
-      {
-        property: "og:description",
-        content: "Gestion des biens, réservations, prestataires et missions.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
+      ...metaCommunes(),
     ],
     links: [
       {

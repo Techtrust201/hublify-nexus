@@ -6,6 +6,7 @@ import { CADENCE_AUTH } from "@/lib/cadence-auth";
 import { assurerEspaceSiOrphelin } from "@/lib/espace-compte";
 import { envoyerMail } from "@/lib/mail";
 import { invitationEnCours, mailPourJetonMotDePasse } from "@/lib/mail-invitation";
+import { originesDeConfiance, urlPublique } from "@/lib/origines";
 import { resoudreSecretAuth } from "@/lib/secret-auth";
 import { getSql, obtenirPool } from "@/lib/sql";
 
@@ -20,20 +21,7 @@ export async function avecInscriptionInterne<T>(fn: () => Promise<T>): Promise<T
   }
 }
 
-function urlPublique(hote: string | undefined) {
-  if (!hote) return undefined;
-  return hote.startsWith("http://") || hote.startsWith("https://") ? hote : `https://${hote}`;
-}
-
-const origines = [
-  process.env["BETTER_AUTH_URL"],
-  urlPublique(process.env["VERCEL_URL"]),
-  urlPublique(process.env["VERCEL_BRANCH_URL"]),
-  urlPublique(process.env["VERCEL_PROJECT_PRODUCTION_URL"]),
-  "http://localhost:8080",
-  "http://127.0.0.1:8080",
-  "https://hublify-nexus.vercel.app",
-].filter((x): x is string => Boolean(x));
+const origines = originesDeConfiance(process.env);
 
 const googleId = process.env["GOOGLE_CLIENT_ID"]?.trim();
 const googleSecret = process.env["GOOGLE_CLIENT_SECRET"]?.trim();
