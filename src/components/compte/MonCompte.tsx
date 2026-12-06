@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { AlertTriangle, Building2, Camera, Gift, Upload, User } from "lucide-react";
 import { useAuth } from "@/auth/auth-context";
@@ -61,6 +61,11 @@ export function MonCompte({
   onglet: OngletCompte;
   onOnglet: (o: OngletCompte) => void;
 }) {
+  const actifRef = useRef<HTMLButtonElement | null>(null);
+  useEffect(() => {
+    // Sur mobile, le bandeau d'onglets défile : l'onglet ouvert reste visible.
+    actifRef.current?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+  }, [onglet]);
   return (
     <div className="mx-auto w-full max-w-[1212px]">
       <div className="mb-4 mt-1">
@@ -79,6 +84,7 @@ export function MonCompte({
           {ONGLETS_COMPTE.map((o) => (
             <button
               key={o.id}
+              ref={onglet === o.id ? actifRef : undefined}
               type="button"
               aria-current={onglet === o.id ? "page" : undefined}
               onClick={() => onOnglet(o.id)}
@@ -176,7 +182,15 @@ function OngletInformations() {
     setBrouillon((b) => ({ ...b, ...p }));
   };
 
-  const enregistrerCompte = async (suivant: CompteEntreprise, message: string) => {
+  /**
+   * `garderBrouillon` : la sauvegarde ne concerne qu'une partie de la page (réponse Oui/Non,
+   * carte professionnelle, sortie d'équipe) ; les saisies en cours ailleurs ne sont pas effacées.
+   */
+  const enregistrerCompte = async (
+    suivant: CompteEntreprise,
+    message: string,
+    garderBrouillon = false,
+  ) => {
     const erreur = messageCompte(suivant);
     if (erreur) {
       toastErreur(erreur);
@@ -191,7 +205,7 @@ function OngletInformations() {
       );
       return false;
     }
-    setTouche(false);
+    if (!garderBrouillon) setTouche(false);
     toastOk(message);
     return true;
   };
@@ -466,10 +480,13 @@ function OngletInformations() {
               type="button"
               aria-pressed={estSociete === v}
               onClick={() => {
-                const suivant = { ...brouillon, estSociete: v };
-                setBrouillon(suivant);
+                patch({ estSociete: v });
                 if (etendu)
-                  void enregistrerCompte({ ...compte, estSociete: v }, "Réponse enregistrée.");
+                  void enregistrerCompte(
+                    { ...compte, estSociete: v },
+                    "Réponse enregistrée.",
+                    true,
+                  );
               }}
               className={cn(
                 "flex-1 rounded-lg p-2 text-sm font-bold text-[#151a33]",
@@ -707,7 +724,10 @@ function OngletInformations() {
               void enregistrerCompte(
                 { ...compte, detenteurCarteT: brouillon.detenteurCarteT, numeroAgrement: numero },
                 "Carte professionnelle enregistrée.",
-              );
+                true,
+              ).then((ok) => {
+                if (ok) patch({ numeroAgrement: numero });
+              });
             }}
           >
             Enregistrer
@@ -739,9 +759,12 @@ function OngletInformations() {
       <AutorisationsTierces
         compte={brouillon}
         onQuitter={async () => {
-          const suivant = { ...brouillon, equipeQuittee: true };
-          setBrouillon(suivant);
-          await enregistrerCompte(suivant, "Vous avez quitté l'équipe.");
+          patch({ equipeQuittee: true });
+          await enregistrerCompte(
+            { ...compte, equipeQuittee: true },
+            "Vous avez quitté l'équipe.",
+            true,
+          );
         }}
       />
     </>
@@ -1086,7 +1109,7 @@ function OngletAbonnement() {
           <p className="text-[13px] text-[#dfe4ff]">{offre.detail}</p>
           <p className="mt-1 text-[13px] text-[#dfe4ff]">
             {reglages.abonnementActif ? (
-              <>Référence {reglages.abonnementRef}</>
+              reglages.abonnementRef !== "HUB-000000" && <>Référence {reglages.abonnementRef}</>
             ) : (
               <span className="rounded-full bg-[#fff4e5] px-2 py-0.5 text-xs font-bold text-[#8a4b00]">
                 Résiliation demandée

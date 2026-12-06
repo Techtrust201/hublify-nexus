@@ -63,8 +63,12 @@ test("Mon compte : fiche société enregistrée et statut Professionnel vérifi�
     .getByRole("button", { name: "Oui" })
     .click();
 
-  // Vérification sans réseau : un SIRET à la clé fausse est refusé avant tout appel.
+  // La sauvegarde de la réponse « Oui » n'efface pas une saisie faite pendant l'enregistrement.
   await page.getByLabel("Numéro SIRET (14 chiffres)").fill("94251277300015");
+  await expect(page.getByText("Réponse enregistrée.").first()).toBeVisible();
+  await expect(page.getByLabel("Numéro SIRET (14 chiffres)")).toHaveValue("94251277300015");
+
+  // Vérification sans réseau : un SIRET à la clé fausse est refusé avant tout appel.
   await page.getByRole("button", { name: "✓ Vérifier", exact: true }).click();
   await expect(page.getByRole("alert")).toContainText("clé valide");
 
