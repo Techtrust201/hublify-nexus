@@ -40,7 +40,7 @@ test("les panneaux Staywise ouvrent les textes du prototype", async ({ page }) =
   await page.keyboard.press("Escape");
 
   await page.goto("/outils");
-  await page.getByRole("button", { name: "Ajouter un inventaire" }).click();
+  await page.getByRole("button", { name: "+ Nouvel inventaire" }).click();
   const inventaire = page.getByRole("dialog");
   await expect(inventaire.getByRole("heading", { name: "Ajouter un inventaire" })).toBeVisible();
   await expect(inventaire.getByPlaceholder("ex. Inventaire linge de maison")).toBeVisible();

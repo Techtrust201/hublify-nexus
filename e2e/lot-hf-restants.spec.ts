@@ -27,9 +27,9 @@ async function connecter(page: Page, email: string) {
 test("team mate : message, profil et droits d'accès", async ({ page }) => {
   await connecter(page, "contact@tech-trust.fr");
   await page.goto("/team");
-  await expect(page.getByRole("button", { name: "Inviter un membre" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Inviter un team mate" })).toBeVisible();
 
-  const nom = page.getByRole("button", { name: "Amélie Dubois" });
+  const nom = page.getByRole("button", { name: "Amélie Dubois", exact: true });
   await nom.click();
   await expect(page.getByText("Détails du profil")).toBeVisible();
   await expect(page.getByText(/listing droits d'accès/i)).toBeVisible();
@@ -44,7 +44,9 @@ test("team mate : message, profil et droits d'accès", async ({ page }) => {
 
   await page.goto("/team");
   await page.getByRole("button", { name: "Modifier les droits" }).first().click();
-  await expect(page.getByRole("heading", { name: "Droits d'accès", exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Droits d'accès", exact: true }).last(),
+  ).toBeVisible();
   await expect(page.getByText("Voir les réservations").first()).toBeVisible();
   await expect(page.getByText("Gérer l'équipe").first()).toBeVisible();
   await page.getByRole("button", { name: "Personnalisé" }).click();

@@ -18,14 +18,11 @@ import {
   verdictStock,
   type ChampsConsommable,
 } from "@/lib/inventaire-maquette";
+import { INVENTAIRES, type IdInventaire } from "@/lib/outils-maquette";
+import { FOURNISSEUR_MAX, normaliserFournisseur } from "@/lib/inventaire-fournisseur";
 const ID_LIEUX = "meta-lieux-inventaire";
 
-const ONGLETS = [
-  { id: "1" as const, label: "Inventaire consommables 1" },
-  { id: "2" as const, label: "Inventaire consommables 2" },
-  { id: "conso" as const, label: "Consommables ménage" },
-  { id: "linge" as const, label: "Linge de maison" },
-];
+const ONGLETS = INVENTAIRES;
 
 const FORM_VIDE = {
   designation: "",
@@ -34,6 +31,7 @@ const FORM_VIDE = {
   etat: "Bon",
   marque: "",
   typeArticle: "",
+  fournisseur: "",
   prix: "",
   lieuStockage: "",
   seuil: "",
@@ -44,9 +42,17 @@ function estMeta(item: ItemInventaire) {
   return item.id === ID_LIEUX;
 }
 
-export function InventaireApp() {
+export function InventaireApp({
+  ongletInitial = "1",
+  ajoutInitial = false,
+}: {
+  /** Inventaire ouvert à l'arrivée (lien « + Ajouter un produit » de la page Outils). */
+  ongletInitial?: IdInventaire;
+  /** Ouvre directement le formulaire d'ajout. */
+  ajoutInitial?: boolean;
+} = {}) {
   const session = useSession();
-  const [onglet, setOnglet] = useState<"1" | "2" | "conso" | "linge">("1");
+  const [onglet, setOnglet] = useState<IdInventaire>(ongletInitial);
   const [recherche, setRecherche] = useState("");
   const [selection, setSelection] = useState<string[]>([]);
   const items = session.inventaire;
@@ -54,7 +60,7 @@ export function InventaireApp() {
     poserCollection("inventaire", maj);
   const [edition, setEdition] = useState<ItemInventaire | null>(null);
   const [fiche, setFiche] = useState<ItemInventaire | null>(null);
-  const [creer, setCreer] = useState(false);
+  const [creer, setCreer] = useState(ajoutInitial);
   const [ajouterLieu, setAjouterLieu] = useState(false);
   const [form, setForm] = useState(FORM_VIDE);
 
@@ -78,7 +84,7 @@ export function InventaireApp() {
       .filter((i) => i.onglet === onglet)
       .filter((i) => {
         const champs = champsDe(i.serie);
-        const texte = `${i.code} ${i.designation} ${i.emplacement} ${champs.marque} ${champs.typeArticle} ${champs.lieuStockage}`;
+        const texte = `${i.code} ${i.designation} ${i.emplacement} ${champs.marque} ${champs.typeArticle} ${champs.lieuStockage} ${i.fournisseur ?? ""}`;
         return !q || texte.toLowerCase().includes(q);
       });
   }, [onglet, recherche, lignes]);
@@ -141,6 +147,11 @@ export function InventaireApp() {
       toastErreur("La quantité par occupant doit être un nombre.");
       return;
     }
+    const fournisseur = normaliserFournisseur(form.fournisseur);
+    if (fournisseur.length > FOURNISSEUR_MAX) {
+      toastErreur(`Le fournisseur tient en ${FOURNISSEUR_MAX} caractères au plus.`);
+      return;
+    }
     const champs: ChampsConsommable = {
       marque: form.marque.trim(),
       typeArticle: form.typeArticle.trim(),
@@ -160,6 +171,8 @@ export function InventaireApp() {
                 qte,
                 etat: form.etat,
                 serie: serieAEnregistrer(champs, i.serie),
+                // Chaîne vide (et non absente) pour qu'un fournisseur effacé le soit aussi en base.
+                ...(fournisseur || i.fournisseur ? { fournisseur } : {}),
               }
             : i,
         ),
@@ -179,6 +192,7 @@ export function InventaireApp() {
           emplacement: form.emplacement.trim() || "—",
           serie: serieAEnregistrer(champs, ""),
           onglet,
+          ...(fournisseur ? { fournisseur } : {}),
         },
         ...liste,
       ]);
@@ -197,6 +211,7 @@ export function InventaireApp() {
       etat: cible.etat,
       marque: champs.marque,
       typeArticle: champs.typeArticle,
+      fournisseur: cible.fournisseur ?? "",
       prix: champs.prixCentimes ? String(champs.prixCentimes / 100).replace(".", ",") : "",
       lieuStockage: champs.lieuStockage,
       seuil: champs.seuil ? String(champs.seuil) : "",
@@ -498,10 +513,10 @@ export function InventaireApp() {
           <BtnOutline
             onClick={() => {
               const csv = [
-                "Marque;Designation;Type;Qte;Emplacement;Prix;LieuStockage",
+                "Marque;Designation;Type;Qte;Emplacement;Prix;LieuStockage;Fournisseur",
                 ...filtrés.map((i) => {
                   const champs = champsDe(i.serie);
-                  return `${champs.marque};${i.designation};${champs.typeArticle || i.etat};${i.qte};${i.emplacement};${champs.prixCentimes};${champs.lieuStockage}`;
+                  return `${champs.marque};${i.designation};${champs.typeArticle || i.etat};${i.qte};${i.emplacement};${champs.prixCentimes};${champs.lieuStockage};${i.fournisseur ?? ""}`;
                 }),
               ];
               telechargerDemo(`inventaire-${onglet}.csv`, csv.join("\n"));
@@ -592,6 +607,16 @@ export function InventaireApp() {
             </label>
           </div>
           <label className="mt-3 block text-xs text-ink-muted">
+            Fournisseur (facultatif)
+            <input
+              value={form.fournisseur}
+              maxLength={FOURNISSEUR_MAX}
+              placeholder="Ex. Amazon, Metro, Hüblify.com"
+              onChange={(e) => setForm((f) => ({ ...f, fournisseur: e.target.value }))}
+              className="mt-1 h-9 w-full rounded-card border border-line px-3 text-sm text-ink outline-none"
+            />
+          </label>
+          <label className="mt-3 block text-xs text-ink-muted">
             Emplacement
             <input
               value={form.emplacement}
@@ -674,6 +699,7 @@ export function InventaireApp() {
               <p>État : {fiche.etat}</p>
               <p>Quantité : {fiche.qte}</p>
               <p>Marque : {champsDe(fiche.serie).marque || "—"}</p>
+              <p>Fournisseur : {fiche.fournisseur || "—"}</p>
               <p>Lieu de stockage : {champsDe(fiche.serie).lieuStockage || "—"}</p>
               <BtnNavy
                 className="mt-3 w-full justify-center"

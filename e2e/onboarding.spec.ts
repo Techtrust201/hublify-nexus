@@ -57,7 +57,7 @@ test("l'invitation n'expose aucun mot de passe et envoie un lien de définition"
   });
 
   await expect(async () => {
-    await page.getByRole("button", { name: "Inviter un membre" }).click();
+    await page.getByRole("button", { name: "Inviter un team mate" }).click();
     await expect(page.getByRole("dialog")).toBeVisible({ timeout: 2000 });
   }).toPass({ timeout: 30_000 });
   const dialogue = page.getByRole("dialog");

@@ -1,26 +1,8 @@
-import {
-  Check,
-  Clock,
-  Lock,
-  Mail,
-  MapPin,
-  Pencil,
-  Plus,
-  RotateCcw,
-  Search,
-  Trash2,
-  UserPlus,
-  Users,
-  X,
-} from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
-import { useNavigate, useRouter } from "@tanstack/react-router";
-import {
-  nomComplet,
-  type DroitPersonnalise,
-  type MembreEquipe,
-  type StatutMembre,
-} from "@/data/messagerie-mo1";
+import { Check, Clock, Lock, Mail, Pencil, Plus, RotateCcw, Search, Trash2, X } from "lucide-react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { Link, useNavigate, useRouter } from "@tanstack/react-router";
+import { useAuth } from "@/auth/auth-context";
+import { nomComplet, type DroitPersonnalise, type MembreEquipe } from "@/data/messagerie-mo1";
 import {
   ajouterNotif,
   idNouveau,
@@ -36,17 +18,66 @@ import {
   retirerMembre,
 } from "@/lib/auth.functions";
 import { cn } from "@/lib/utils";
-import { DROITS_CATALOGUE } from "@/auth/permissions";
+import { DROITS_CATALOGUE, type DroitId } from "@/auth/permissions";
+import {
+  badgeStatut,
+  chiffresEquipe,
+  droitModifiable,
+  droitsApresBascule,
+  logementsDuMembre,
+  membreEditeAJour,
+  missionsDuMembre,
+  sousTitreEquipe,
+} from "@/lib/equipe-maquette";
+import { jourLocalIso } from "@/lib/jour-local";
 import { CarteMessage } from "./CarteMessage";
 import { DialogInviter } from "./DialogInviter";
 import { DialogSupprimer } from "./DialogSupprimer";
 import { PanneauDroitsEquipe } from "./PanneauDroitsEquipe";
 
-const BADGE: Record<StatutMembre, { label: string; classe: string }> = {
-  actif: { label: "Actif", classe: "bg-ink text-white" },
-  externe: { label: "En externe", classe: "border border-line-strong text-ink-subtle" },
-  attente: { label: "En attente", classe: "border border-line text-ink-muted" },
+const CARTE = "rounded-2xl border border-[#e3e6ef] bg-white";
+const BOUTON_PRIMAIRE =
+  "inline-flex h-11 items-center justify-center gap-2 rounded-[10px] bg-[#1d2fa0] px-4 text-sm font-semibold text-white hover:bg-[#16248a] md:h-10";
+const BOUTON_SECONDAIRE =
+  "inline-flex h-11 items-center gap-1.5 rounded-[10px] border border-[#e3e6ef] bg-white px-3 text-sm font-medium text-[#383e5c] hover:bg-[#f6f7fb] md:h-9";
+
+const BADGE: Record<ReturnType<typeof badgeStatut>, string> = {
+  Admin: "bg-[#e8ebfb] text-[#1d2fa0]",
+  Actif: "bg-[#e3f6ec] text-[#1f7a4d]",
+  "En attente": "bg-[#fff4de] text-[#9a6200]",
+  "En externe": "bg-[#f1f2f6] text-[#646a8a]",
 };
+
+const ID_PANNEAU_MODIFIER = "panneau-modifier-droits";
+const ID_TITRE_PANNEAU_MODIFIER = "titre-panneau-modifier-droits";
+
+function comportementScroll(): ScrollBehavior {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+}
+
+function defilerEtFocus(
+  cible: HTMLElement | null,
+  focus: HTMLElement | null,
+  block: ScrollLogicalPosition,
+) {
+  focus?.focus({ preventScroll: true });
+  (cible ?? focus)?.scrollIntoView({
+    behavior: comportementScroll(),
+    block,
+    inline: "nearest",
+  });
+}
+
+function ramenerALaLigne(membreId: string) {
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      const ligne = document.querySelector<HTMLElement>(`[data-membre="${CSS.escape(membreId)}"]`);
+      const bouton =
+        ligne?.querySelector<HTMLElement>('button[aria-label^="Modifier les droits"]') ?? null;
+      defilerEtFocus(ligne, bouton, "center");
+    });
+  });
+}
 
 export function TeamPage({ membres }: { membres: MembreEquipe[] }) {
   const session = useSession();
@@ -64,6 +95,55 @@ export function TeamPage({ membres }: { membres: MembreEquipe[] }) {
   const [descDroit, setDescDroit] = useState("");
   const droitsPerso = session.droitsPersonnalises;
   const [selectMembres, setSelectMembres] = useState<string | null>(null);
+  const [enCours, setEnCours] = useState<string | null>(null);
+  const auth = useAuth();
+  const aujourdhui = jourLocalIso();
+  const chiffres = chiffresEquipe(membres, session.missions, aujourdhui);
+  // Colonnes de la matrice : les super-administrateurs (protégés) gardent tous les accès.
+  const editables = membres.filter((m) => !m.protege);
+  const editionAJour = membreEditeAJour(edition, membres);
+  useEffect(() => {
+    if (editionAJour !== edition) setEdition(editionAJour);
+  }, [edition, editionAJour]);
+  const retourLigneId = useRef<string | null>(null);
+  const [ouverturePanneau, setOuverturePanneau] = useState(0);
+
+  const ouvrirEdition = (m: MembreEquipe) => {
+    retourLigneId.current = m.id;
+    setEdition(m);
+    setOuverturePanneau((n) => n + 1);
+  };
+
+  const fermerEdition = () => {
+    const id = retourLigneId.current ?? editionAJour?.id;
+    setEdition(null);
+    if (id) ramenerALaLigne(id);
+  };
+
+  useEffect(() => {
+    if (ouverturePanneau === 0) return;
+    const panneau = document.getElementById(ID_PANNEAU_MODIFIER);
+    const titre = document.getElementById(ID_TITRE_PANNEAU_MODIFIER);
+    defilerEtFocus(panneau, titre, "start");
+  }, [ouverturePanneau]);
+
+  const enregistrerDroits = async (id: string, droits: string[]) => {
+    await enregistrerDroitsMembre({ data: { userId: id, droits } });
+    await router.invalidate();
+  };
+
+  const basculer = async (m: MembreEquipe, droit: DroitId, coche: boolean) => {
+    if (!droitModifiable(m, droit)) return;
+    setEnCours(m.id);
+    try {
+      await enregistrerDroits(m.id, droitsApresBascule(m, droit, coche));
+      toastOk(`Droits de ${m.prenom} enregistrés.`);
+    } catch {
+      toastErreur("Impossible d'enregistrer ces droits.");
+    } finally {
+      setEnCours(null);
+    }
+  };
 
   const majDroits = (
     next: DroitPersonnalise[] | ((liste: DroitPersonnalise[]) => DroitPersonnalise[]),
@@ -82,261 +162,414 @@ export function TeamPage({ membres }: { membres: MembreEquipe[] }) {
   }, [membres, recherche]);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <p className="text-sm text-ink-subtle">
-          Actions en cours et invitations restent visibles ci-dessous.
-        </p>
-        <button
-          type="button"
-          onClick={() => setInviter(true)}
-          className="inline-flex h-11 items-center justify-center gap-2 rounded-[14px] bg-ink px-4 text-sm font-medium text-white"
-        >
-          <UserPlus className="size-3.5" />
-          Inviter un membre
+        <div>
+          <h1 className="text-[clamp(26px,3vw,34px)] font-extrabold text-[#151a33]">
+            Équipe · Team mates
+          </h1>
+          <p className="mt-1 text-sm text-[#646a8a]">
+            {sousTitreEquipe(membres.length, auth?.orgNom)}
+          </p>
+        </div>
+        <button type="button" onClick={() => setInviter(true)} className={BOUTON_PRIMAIRE}>
+          + Inviter un team mate
         </button>
       </div>
 
-      <section className="overflow-hidden rounded-card border border-line bg-white">
-        <header className="flex flex-col gap-3 border-b border-surface-soft px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-2.5">
-            <span className="flex size-8 items-center justify-center rounded-card border border-line bg-surface">
-              <Users className="size-3.5 text-ink-body" />
+      <div className="grid gap-4 md:grid-cols-3">
+        <article className={cn(CARTE, "p-5")}>
+          <p className="text-sm text-[#646a8a]">Team mates actifs</p>
+          <p className="mt-2 text-[28px] font-extrabold text-[#151a33]">{chiffres.actifs}</p>
+        </article>
+        <article className={cn(CARTE, "p-5")}>
+          <p className="text-sm text-[#646a8a]">Missions à venir attribuées à l'équipe</p>
+          <p className="mt-2 text-[28px] font-extrabold text-[#151a33]">
+            {chiffres.aVenirAttribuees}
+          </p>
+        </article>
+        <article className={cn(CARTE, "flex flex-col p-5")}>
+          <p className="text-sm text-[#646a8a]">Missions à attribuer</p>
+          <p className="mt-2 text-[28px] font-extrabold text-[#151a33]">{chiffres.aAttribuer}</p>
+          <Link
+            to="/planning"
+            className="mt-auto self-end pt-3 text-sm font-semibold text-[#1d2fa0] hover:underline"
+          >
+            Voir le planning →
+          </Link>
+        </article>
+      </div>
+
+      <section className={cn(CARTE, "overflow-hidden")} aria-labelledby="titre-membres">
+        <header className="flex flex-col gap-3 border-b border-[#e3e6ef] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <h2 id="titre-membres" className="text-base font-bold text-[#151a33]">
+            Membres{" "}
+            <span className="text-sm font-normal text-[#646a8a]">
+              ({recherche.trim() ? `${filtres.length}/${membres.length}` : membres.length})
             </span>
-            <div>
-              <p className="text-sm text-ink">
-                Membres de l'équipe (
-                {recherche.trim() ? `${filtres.length}/${membres.length}` : membres.length})
-              </p>
-              <p className="text-[10px] text-ink-muted">Gérez les accès et les permissions</p>
-            </div>
-          </div>
-          <label className="flex h-11 w-full max-w-[220px] items-center gap-2 rounded-card border border-line px-3">
-            <Search className="size-3 text-ink-muted" />
+          </h2>
+          <label className="flex h-11 w-full items-center gap-2 rounded-[10px] border border-[#e3e6ef] px-3 sm:max-w-[240px] md:h-9">
+            <Search className="size-3.5 text-[#646a8a]" aria-hidden />
             <input
               value={recherche}
               onChange={(e) => setRecherche(e.target.value)}
               placeholder="Rechercher un membre…"
-              className="h-full w-full bg-transparent text-base text-ink outline-none placeholder:text-line-strong md:text-xs"
+              aria-label="Rechercher un membre"
+              className="h-full w-full bg-transparent text-base text-[#151a33] outline-none placeholder:text-[#9aa0bd] md:text-sm"
             />
           </label>
         </header>
-        {filtres.length === 0 && (
-          <p className="px-5 py-10 text-center text-sm text-ink-muted">
+        {filtres.length === 0 ? (
+          <p className="px-5 py-10 text-center text-sm text-[#646a8a]">
             {membres.length === 0
-              ? "Aucun membre pour l'instant. Utilisez « Inviter un membre »."
+              ? "Aucun membre pour l'instant. Utilisez « Inviter un team mate »."
               : "Aucun membre ne correspond à cette recherche."}
           </p>
+        ) : (
+          <div className="relative overflow-x-auto">
+            <table className="w-full min-w-[880px] text-left text-sm">
+              <thead className="bg-[#f6f7fb] text-xs font-medium text-[#646a8a]">
+                <tr>
+                  <th scope="col" className="px-5 py-3">
+                    Nom · rôle
+                  </th>
+                  <th scope="col" className="px-4 py-3">
+                    Contact
+                  </th>
+                  <th scope="col" className="px-4 py-3">
+                    Logements
+                  </th>
+                  <th scope="col" className="px-4 py-3">
+                    Missions
+                  </th>
+                  <th scope="col" className="px-4 py-3">
+                    Statut
+                  </th>
+                  <th scope="col" className="px-5 py-3 text-right">
+                    <span className="sr-only">Actions</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtres.map((m) => {
+                  const badge = badgeStatut(m);
+                  const compte = missionsDuMembre(session.missions, m, aujourdhui);
+                  const admin = badge === "Admin";
+                  return (
+                    <Fragment key={m.id}>
+                      <tr className="border-t border-[#e3e6ef] align-middle" data-membre={m.id}>
+                        <td className="px-5 py-3.5">
+                          <div className="flex items-center gap-3">
+                            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#e8ebfb] text-xs font-bold text-[#1d2fa0]">
+                              {m.initiales}
+                            </span>
+                            <div className="min-w-0">
+                              <p className="font-semibold text-[#151a33]">
+                                <button
+                                  type="button"
+                                  onClick={() => setProfilPour((id) => (id === m.id ? null : m.id))}
+                                  aria-expanded={profilPour === m.id}
+                                  className="text-left hover:underline"
+                                >
+                                  {nomComplet(m)}
+                                </button>
+                                {auth?.userId === m.id && (
+                                  <span className="ml-1 font-normal text-[#646a8a]">(moi)</span>
+                                )}
+                              </p>
+                              <p className="text-xs text-[#646a8a]">
+                                {m.role}
+                                {m.affectation ? ` · ${m.affectation}` : ""}
+                              </p>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="px-4 py-3.5 text-[#383e5c]">{m.email ?? "—"}</td>
+                        <td className="px-4 py-3.5 text-[#383e5c]">
+                          {logementsDuMembre(m, droitsPerso)}
+                        </td>
+                        <td className="px-4 py-3.5 text-[#383e5c]">
+                          {admin && compte.aVenir === 0 && compte.realisees === 0 ? (
+                            "—"
+                          ) : (
+                            <>
+                              <span className="block">
+                                <strong className="text-[#151a33]">{compte.aVenir}</strong> à venir
+                              </span>
+                              <span className="block">
+                                <strong className="text-[#151a33]">{compte.realisees}</strong>{" "}
+                                réalisée{compte.realisees > 1 ? "s" : ""}
+                              </span>
+                            </>
+                          )}
+                        </td>
+                        <td className="px-4 py-3.5">
+                          <span
+                            className={cn(
+                              "inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold",
+                              BADGE[badge],
+                            )}
+                          >
+                            {badge}
+                          </span>
+                        </td>
+                        <td className="px-5 py-3.5">
+                          <div className="flex items-center justify-end gap-1.5 whitespace-nowrap">
+                            <button
+                              type="button"
+                              onClick={() => setMessagePour((id) => (id === m.id ? null : m.id))}
+                              aria-label={`Envoyer un message à ${nomComplet(m)}`}
+                              title="Envoyer un message"
+                              className={cn(BOUTON_SECONDAIRE, "w-11 justify-center px-0 md:w-9")}
+                            >
+                              <Mail className="size-3.5" aria-hidden />
+                            </button>
+                            {!m.protege && m.statut === "attente" && (
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  try {
+                                    await approuverMembre({ data: { userId: m.id } });
+                                    toastOk(`Accès validé pour ${m.prenom}.`);
+                                    await router.invalidate();
+                                  } catch {
+                                    toastErreur("Impossible de valider cet accès.");
+                                  }
+                                }}
+                                className={BOUTON_SECONDAIRE}
+                              >
+                                <Check className="size-3.5" aria-hidden />
+                                Valider l'accès
+                              </button>
+                            )}
+                            {!m.protege && (
+                              <>
+                                <button
+                                  type="button"
+                                  aria-label={`Modifier les droits de ${nomComplet(m)}`}
+                                  onClick={() => ouvrirEdition(m)}
+                                  className={BOUTON_SECONDAIRE}
+                                >
+                                  <Pencil className="size-3.5" aria-hidden />
+                                  Modifier
+                                </button>
+                                <button
+                                  type="button"
+                                  aria-label={`Retirer ${nomComplet(m)} de l'équipe`}
+                                  onClick={() => setSuppression(m)}
+                                  className={cn(BOUTON_SECONDAIRE, "text-[#c0392b]")}
+                                >
+                                  <Trash2 className="size-3.5" aria-hidden />
+                                  Retirer
+                                </button>
+                              </>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                      {profilPour === m.id && (
+                        <tr>
+                          <td colSpan={6} className="px-5 pb-4">
+                            <div className="grid gap-3 px-5 pb-4 md:grid-cols-2">
+                              <article className="rounded-card border border-line p-4">
+                                <p className="text-sm text-ink">Détails du profil</p>
+                                <p className="mt-1 text-xs text-ink-muted">
+                                  Informations générales — listing droits d'accès
+                                </p>
+                                <ul className="mt-2 space-y-1 text-xs text-ink-body">
+                                  {m.droits.length === 0 && <li>Aucun droit enregistré.</li>}
+                                  {m.droits.map((id) => (
+                                    <li key={id}>
+                                      {DROITS_CATALOGUE.find((d) => d.id === id)?.titre ?? id}
+                                    </li>
+                                  ))}
+                                </ul>
+                              </article>
+                              <article className="rounded-card border border-line p-4">
+                                <h2 className="text-sm text-ink">Actions en cours</h2>
+                                <p className="mt-1 text-xs text-ink-muted">
+                                  {m.statut === "attente"
+                                    ? "Accès en attente de validation"
+                                    : "Invitations et tâches liées à ce membre"}
+                                </p>
+                                <ul className="mt-2 space-y-1 text-xs text-ink-body">
+                                  {actions.filter((a) =>
+                                    `${a.titre} ${a.detail}`
+                                      .toLowerCase()
+                                      .includes(m.prenom.toLowerCase()),
+                                  ).length === 0 && <li>Aucune action en attente.</li>}
+                                  {actions
+                                    .filter((a) =>
+                                      `${a.titre} ${a.detail}`
+                                        .toLowerCase()
+                                        .includes(m.prenom.toLowerCase()),
+                                    )
+                                    .map((a) => (
+                                      <li key={a.id}>
+                                        {a.titre} · {a.quand}
+                                      </li>
+                                    ))}
+                                </ul>
+                              </article>
+                            </div>
+                          </td>
+                        </tr>
+                      )}
+                      {messagePour === m.id && (
+                        <tr>
+                          <td colSpan={6} className="px-5 pb-4">
+                            <div className="px-5 pb-4">
+                              <CarteMessage
+                                membre={m}
+                                onFermer={() => setMessagePour(null)}
+                                onEnvoyer={(texte) => {
+                                  const convId = `c-team-${m.id}`;
+                                  const heure = new Date().toLocaleTimeString("fr-FR", {
+                                    hour: "2-digit",
+                                    minute: "2-digit",
+                                  });
+                                  modifierSession((e) => {
+                                    const existe = e.conversations.some((c) => c.id === convId);
+                                    return {
+                                      ...e,
+                                      conversations: existe
+                                        ? e.conversations.map((c) =>
+                                            c.id === convId
+                                              ? {
+                                                  ...c,
+                                                  extrait: texte,
+                                                  ilYa: "À l'instant",
+                                                  archivee: false,
+                                                  nonLu: false,
+                                                }
+                                              : c,
+                                          )
+                                        : [
+                                            {
+                                              id: convId,
+                                              section: "team" as const,
+                                              nom: nomComplet(m),
+                                              initiales: m.initiales,
+                                              type: "team" as const,
+                                              badge: "Team",
+                                              extrait: texte,
+                                              ilYa: "À l'instant",
+                                              nonLu: false,
+                                              archivee: false,
+                                            },
+                                            ...e.conversations,
+                                          ],
+                                      messagesFil: [
+                                        ...e.messagesFil,
+                                        {
+                                          id: idNouveau("msg"),
+                                          conversationId: convId,
+                                          kind: "envoye" as const,
+                                          texte,
+                                          heure,
+                                        },
+                                      ],
+                                      messagesDash: [
+                                        {
+                                          id: idNouveau("md"),
+                                          canal: "team" as const,
+                                          auteur: nomComplet(m),
+                                          initiales: m.initiales,
+                                          texte,
+                                          ilYa: "À l'instant",
+                                        },
+                                        ...e.messagesDash,
+                                      ],
+                                    };
+                                  });
+                                  toastOk(`Message envoyé à ${m.prenom}.`);
+                                  setMessagePour(null);
+                                  void navigate({ to: "/messagerie", search: { conv: convId } });
+                                }}
+                              />
+                            </div>
+                          </td>
+                        </tr>
+                      )}
+                    </Fragment>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         )}
-        <ul>
-          {filtres.map((m) => {
-            const badge = BADGE[m.statut];
-            return (
-              <li key={m.id} className="border-b border-surface-soft last:border-b-0">
-                <div className="flex flex-wrap items-center gap-3 px-5 py-3.5">
-                  <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-line text-xs text-ink-body">
-                    {m.initiales}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setProfilPour((id) => (id === m.id ? null : m.id))}
-                        className="text-left text-sm text-ink"
-                      >
-                        {nomComplet(m)}
-                      </button>
-                      <span className={cn("rounded px-2 py-0.5 text-[10px]", badge.classe)}>
-                        {badge.label}
-                      </span>
-                    </div>
-                    <p className="mt-1 flex flex-wrap items-center gap-3 text-[11px] text-ink-subtle">
-                      <span className="inline-flex items-center gap-1">
-                        <Users className="size-2.5" />
-                        {m.role}
-                      </span>
-                      <span className="inline-flex items-center gap-1">
-                        <MapPin className="size-2.5" />
-                        {m.affectation}
-                      </span>
-                      <span>
-                        {m.droits.length} droit{m.droits.length > 1 ? "s" : ""} d'accès
-                      </span>
-                    </p>
-                  </div>
-                  <div className="flex w-full shrink-0 items-center gap-1.5 sm:w-auto sm:justify-end">
-                    <button
-                      type="button"
-                      onClick={() => setMessagePour((id) => (id === m.id ? null : m.id))}
-                      className="inline-flex h-11 items-center gap-1.5 rounded-card border border-line px-3 text-sm font-medium text-ink-body md:h-[30px] md:text-xs"
-                    >
-                      <Mail className="size-2.5" />
-                      Envoyer un message
-                    </button>
-                    {!m.protege && m.statut === "attente" && (
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          try {
-                            await approuverMembre({ data: { userId: m.id } });
-                            toastOk(`Accès validé pour ${m.prenom}.`);
-                            await router.invalidate();
-                          } catch {
-                            toastErreur("Impossible de valider cet accès.");
-                          }
-                        }}
-                        className="inline-flex h-11 items-center gap-1.5 rounded-card border border-line-strong px-3 text-sm font-medium text-ink md:h-[30px] md:text-xs"
-                      >
-                        <Check className="size-2.5" />
-                        Valider l'accès
-                      </button>
-                    )}
-                    {!m.protege && (
-                      <>
-                        <button
-                          type="button"
-                          aria-label="Modifier les droits"
-                          onClick={() => setEdition(m)}
-                          className="flex size-11 items-center justify-center rounded-card border border-line text-ink-body"
-                        >
-                          <Pencil className="size-3" />
-                        </button>
-                        <button
-                          type="button"
-                          aria-label="Supprimer le membre"
-                          onClick={() => setSuppression(m)}
-                          className="flex size-11 items-center justify-center rounded-card border border-line text-ink-body"
-                        >
-                          <Trash2 className="size-3" />
-                        </button>
-                      </>
-                    )}
-                  </div>
-                </div>
-                {profilPour === m.id && (
-                  <div className="grid gap-3 px-5 pb-4 md:grid-cols-2">
-                    <article className="rounded-card border border-line p-4">
-                      <p className="text-sm text-ink">Détails du profil</p>
-                      <p className="mt-1 text-xs text-ink-muted">
-                        Informations générales — listing droits d'accès
-                      </p>
-                      <ul className="mt-2 space-y-1 text-xs text-ink-body">
-                        {m.droits.length === 0 && <li>Aucun droit enregistré.</li>}
-                        {m.droits.map((id) => (
-                          <li key={id}>{DROITS_CATALOGUE.find((d) => d.id === id)?.titre ?? id}</li>
-                        ))}
-                      </ul>
-                    </article>
-                    <article className="rounded-card border border-line p-4">
-                      <p className="text-sm text-ink">Actions en cours</p>
-                      <p className="mt-1 text-xs text-ink-muted">
-                        {m.statut === "attente"
-                          ? "Accès en attente de validation"
-                          : "Invitations et tâches liées à ce membre"}
-                      </p>
-                      <ul className="mt-2 space-y-1 text-xs text-ink-body">
-                        {actions.filter((a) =>
-                          `${a.titre} ${a.detail}`.toLowerCase().includes(m.prenom.toLowerCase()),
-                        ).length === 0 && <li>Aucune action en attente.</li>}
-                        {actions
-                          .filter((a) =>
-                            `${a.titre} ${a.detail}`.toLowerCase().includes(m.prenom.toLowerCase()),
-                          )
-                          .map((a) => (
-                            <li key={a.id}>
-                              {a.titre} · {a.quand}
-                            </li>
-                          ))}
-                      </ul>
-                    </article>
-                  </div>
-                )}
-                {messagePour === m.id && (
-                  <div className="px-5 pb-4">
-                    <CarteMessage
-                      membre={m}
-                      onFermer={() => setMessagePour(null)}
-                      onEnvoyer={(texte) => {
-                        const convId = `c-team-${m.id}`;
-                        const heure = new Date().toLocaleTimeString("fr-FR", {
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        });
-                        modifierSession((e) => {
-                          const existe = e.conversations.some((c) => c.id === convId);
-                          return {
-                            ...e,
-                            conversations: existe
-                              ? e.conversations.map((c) =>
-                                  c.id === convId
-                                    ? {
-                                        ...c,
-                                        extrait: texte,
-                                        ilYa: "À l'instant",
-                                        archivee: false,
-                                        nonLu: false,
-                                      }
-                                    : c,
-                                )
-                              : [
-                                  {
-                                    id: convId,
-                                    section: "team" as const,
-                                    nom: nomComplet(m),
-                                    initiales: m.initiales,
-                                    type: "team" as const,
-                                    badge: "Team",
-                                    extrait: texte,
-                                    ilYa: "À l'instant",
-                                    nonLu: false,
-                                    archivee: false,
-                                  },
-                                  ...e.conversations,
-                                ],
-                            messagesFil: [
-                              ...e.messagesFil,
-                              {
-                                id: idNouveau("msg"),
-                                conversationId: convId,
-                                kind: "envoye" as const,
-                                texte,
-                                heure,
-                              },
-                            ],
-                            messagesDash: [
-                              {
-                                id: idNouveau("md"),
-                                canal: "team" as const,
-                                auteur: nomComplet(m),
-                                initiales: m.initiales,
-                                texte,
-                                ilYa: "À l'instant",
-                              },
-                              ...e.messagesDash,
-                            ],
-                          };
-                        });
-                        toastOk(`Message envoyé à ${m.prenom}.`);
-                        setMessagePour(null);
-                        void navigate({ to: "/messagerie", search: { conv: convId } });
-                      }}
-                    />
-                  </div>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+      </section>
+
+      <section className={cn(CARTE, "overflow-hidden")} aria-labelledby="titre-matrice">
+        <header className="border-b border-[#e3e6ef] px-5 py-4">
+          <h2 id="titre-matrice" className="text-base font-bold text-[#151a33]">
+            Droits d'accès
+          </h2>
+          <p className="mt-0.5 text-sm text-[#646a8a]">
+            Cochez les modules auxquels chaque team mate a accès dans l'application.
+          </p>
+        </header>
+        {editables.length === 0 ? (
+          <p className="px-5 py-8 text-center text-sm text-[#646a8a]">
+            Aucun team mate dont les droits sont modifiables. Les super-administrateurs gardent tous
+            les accès.
+          </p>
+        ) : (
+          <div className="relative overflow-x-auto">
+            <table className="w-full min-w-[560px] text-sm">
+              <thead className="bg-[#f6f7fb] text-xs font-semibold text-[#646a8a]">
+                <tr>
+                  <th scope="col" className="px-5 py-3 text-left">
+                    Module
+                  </th>
+                  {editables.map((m) => (
+                    <th key={m.id} scope="col" className="px-4 py-3 text-center">
+                      {nomComplet(m)}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {DROITS_CATALOGUE.map((d) => (
+                  <tr key={d.id} className="border-t border-[#e3e6ef]">
+                    <th scope="row" className="px-5 py-3 text-left font-medium text-[#151a33]">
+                      {d.titre}
+                      <span className="block text-xs font-normal text-[#646a8a]">{d.groupe}</span>
+                    </th>
+                    {editables.map((m) => {
+                      const modifiable = droitModifiable(m, d.id);
+                      return (
+                        <td key={m.id} className="px-4 py-3 text-center">
+                          <input
+                            type="checkbox"
+                            className="size-4 accent-[#1d2fa0] disabled:opacity-40"
+                            checked={m.droits.includes(d.id)}
+                            disabled={!modifiable || enCours === m.id}
+                            title={
+                              modifiable ? undefined : `Hors du profil « ${m.role} » de ce membre`
+                            }
+                            aria-label={`${d.titre} — ${nomComplet(m)}`}
+                            onChange={(e) => void basculer(m, d.id, e.target.checked)}
+                          />
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </section>
 
       {actions.length > 0 && (
-        <section className="overflow-hidden rounded-card border border-line bg-white">
+        <section className={cn(CARTE, "overflow-hidden")}>
           <header className="flex items-center gap-2.5 border-b border-surface-soft px-5 py-4">
             <span className="flex size-8 items-center justify-center rounded-card border border-line bg-surface">
               <Clock className="size-3.5 text-ink-body" />
             </span>
             <div>
-              <p className="text-sm text-ink">Actions en cours</p>
+              <h2 className="text-sm text-ink">Actions en cours</h2>
               <p className="text-[10px] text-ink-muted">Tâches et invitations en attente</p>
             </div>
           </header>
@@ -387,13 +620,13 @@ export function TeamPage({ membres }: { membres: MembreEquipe[] }) {
       )}
 
       {/* Pas d'overflow-hidden : le menu « + Assigner » doit pouvoir sortir de la carte. */}
-      <section className="rounded-card border border-line bg-white">
+      <section className={CARTE}>
         <header className="flex items-center gap-2.5 border-b border-surface-soft px-5 py-4">
           <span className="flex size-8 shrink-0 items-center justify-center rounded-card border border-line bg-surface">
             <Lock className="size-3.5 text-ink-body" />
           </span>
           <div>
-            <p className="text-sm text-ink">Droits d'accès</p>
+            <h2 className="text-sm text-ink">Droits d'accès personnalisés</h2>
             <p className="text-[10px] text-ink-muted">
               Définissez vos accès personnalisés pour gérer votre équipe
             </p>
@@ -586,17 +819,16 @@ export function TeamPage({ membres }: { membres: MembreEquipe[] }) {
           }
         }}
       />
-      {edition && (
+      {editionAJour && (
         <PanneauDroitsEquipe
-          membre={edition}
+          membre={editionAJour}
           biens={session.biens}
-          onFermer={() => setEdition(null)}
+          onFermer={fermerEdition}
           onEnregistrer={async (id, droits) => {
             try {
-              await enregistrerDroitsMembre({ data: { userId: id, droits } });
+              await enregistrerDroits(id, droits);
               toastOk("Droits enregistrés.");
-              setEdition(null);
-              await router.invalidate();
+              fermerEdition();
             } catch {
               toastErreur("Impossible d'enregistrer ces droits.");
             }
@@ -622,7 +854,7 @@ export function TeamPage({ membres }: { membres: MembreEquipe[] }) {
                 },
               ];
             });
-            toastOk(`${bienNom} ajouté aux accès de ${edition.prenom}.`);
+            toastOk(`${bienNom} ajouté aux accès de ${editionAJour.prenom}.`);
           }}
         />
       )}

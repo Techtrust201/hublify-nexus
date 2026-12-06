@@ -203,7 +203,7 @@ test("gestionnaire : équipe, filtre et invitation", async ({ page }) => {
   await expect(page.getByText(/Aucun membre/)).toBeVisible();
   await page.getByPlaceholder("Rechercher un membre…").fill("");
 
-  await page.getByRole("button", { name: "Inviter un membre" }).click();
+  await page.getByRole("button", { name: "Inviter un team mate" }).click();
   await page.getByPlaceholder("Prénom", { exact: true }).fill(MEMBRE);
   await page.getByPlaceholder("Nom", { exact: true }).fill("Démo");
   await page.getByPlaceholder("email@exemple.com").fill("parcours.equipe@exemple.test");
@@ -215,7 +215,7 @@ test("gestionnaire : équipe, filtre et invitation", async ({ page }) => {
   await page.goto("/team");
   await page.getByPlaceholder("Rechercher un membre…").fill("parcours.equipe@exemple.test");
   await expect(page.getByText("Parcours").first()).toBeVisible();
-  await page.getByRole("button", { name: "Supprimer le membre" }).click();
+  await page.getByRole("button", { name: /^Retirer .* de l'équipe$/ }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Supprimer" }).click();
   await laisserEnregistrer(page);
   await page.reload();

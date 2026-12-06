@@ -1,15 +1,33 @@
 // SOURCE: Hublify V1.0 — Maq V1 Gestionnaire / Analyse, Analyse 2, Analyse 3
 
-import { Download, FileDown } from "lucide-react";
+import {
+  Clock,
+  Download,
+  FileDown,
+  Info,
+  Lightbulb,
+  Moon,
+  MoonStar,
+  Sun,
+  Users,
+} from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { ScrollHint } from "@/components/layout/ScrollHint";
 import {
   GraphiqueCanaux,
   GraphiqueEncaissements,
-  GraphiqueOccupation,
+  GraphiqueOccupationMaquette,
   GraphiqueProgression,
+  GraphiqueProgressionOccupation,
+  GraphiqueRepartition,
 } from "@/components/analyse/graphiques";
+import {
+  dureeEnJours,
+  libelleEvolution,
+  repartitionOccupation,
+  resumeProgression,
+} from "@/lib/analyse-entete";
 import {
   COULEURS_CANAL,
   dateCourte,
@@ -35,105 +53,160 @@ function vide(vue: AnalyseVue) {
   return vue.lignes.length === 0;
 }
 
+const CARTE_MAQUETTE = "rounded-2xl border border-[#e3e6ef] bg-white p-4";
+
+function CarteChiffre({
+  icone,
+  titre,
+  valeur,
+  detail,
+  extra,
+}: {
+  icone: ReactNode;
+  titre: string;
+  valeur: string;
+  detail: string;
+  extra?: string;
+}) {
+  return (
+    <article className={cn(CARTE_MAQUETTE, "flex min-h-[120px] flex-col justify-end")}>
+      <span
+        aria-hidden
+        className="mb-auto flex size-8 items-center justify-center rounded-lg bg-[#f0f3fc] text-[#151a33]"
+      >
+        {icone}
+      </span>
+      <h2 className="mt-3 text-[13px] font-bold text-[#151a33]">{titre}</h2>
+      <p className="text-2xl font-extrabold leading-tight text-[#151a33]">{valeur}</p>
+      <p className="mt-1 flex items-baseline justify-between gap-2 text-xs text-[#646a8a]">
+        <span>{detail}</span>
+        {extra && <span className="shrink-0">{extra}</span>}
+      </p>
+    </article>
+  );
+}
+
 export function EcranOccupation({ vue }: { vue: AnalyseVue }) {
   const k = vue.kpi;
+  const repartition = repartitionOccupation(vue.canaux, k.nuitsBloquees);
+  const aideTaux = `${k.nuitsReservees} nuits réservées sur ${k.nuitsDisponibles} disponibles (nuits bloquées exclues).`;
   return (
-    <div className="space-y-4">
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-        <Carte teinte="menthe" className="min-w-0">
+    <div className="space-y-3">
+      <div className="grid gap-3 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+        <article
+          aria-label="Taux d'occupation"
+          className="min-w-0 rounded-2xl border border-[#c9d3f6] bg-[#e8ecfb] p-4"
+        >
           <div className="flex items-start justify-between gap-3">
             <div>
-              <p className="text-sm text-ink-body">Taux d'occupation</p>
-              <p className="mt-1 text-4xl tracking-tight text-ink">{k.tauxOccupation} %</p>
+              <h2 className="text-[13px] font-bold text-[#151a33]">Taux d'occupation</h2>
+              <p className="mt-2 text-4xl font-extrabold tracking-tight text-[#1d2fa0]">
+                {k.tauxOccupation} %
+              </p>
             </div>
-            <p className="max-w-[14rem] text-right text-xs text-ink-muted">
-              {k.nuitsReservees} nuits occupées sur {k.nuitsDisponibles} disponibles
-              {k.logements > 0 ? ` · ${k.logementsOccupes} logements sur ${k.logements}` : ""}
-            </p>
+            <div className="flex flex-col items-end gap-3">
+              <span title={aideTaux} className="text-[#646a8a]">
+                <Info aria-hidden className="size-4" />
+                <span className="sr-only">{aideTaux}</span>
+              </span>
+              <p className="max-w-[14rem] text-right text-xs text-[#646a8a]">
+                {k.logementsOccupes} occupé{k.logementsOccupes > 1 ? "s" : ""} sur {k.logements}{" "}
+                logement{k.logements > 1 ? "s" : ""}.
+              </p>
+            </div>
           </div>
-          <GraphiqueOccupation mois={vue.mois} />
-        </Carte>
+          <GraphiqueOccupationMaquette mois={vue.mois} />
+        </article>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <Kpi
+          <CarteChiffre
+            icone={<Sun className="size-4" />}
             titre="Nuits disponibles"
             valeur={String(k.nuitsDisponibles)}
             detail="Sur la période sélectionnée"
           />
-          <Kpi
+          <CarteChiffre
+            icone={<Moon className="size-4" />}
             titre="Total de nuits réservées"
             valeur={String(k.nuitsReservees)}
-            detail="Sur la période sélectionnée"
+            detail="sur la période sélectionnée"
             extra={`${k.sejours} séjour${k.sejours > 1 ? "s" : ""}`}
           />
-          <Kpi
+          <CarteChiffre
+            icone={<Users className="size-4" />}
             titre="Nombre de voyageurs"
             valeur={String(k.voyageurs)}
-            detail="Voyageurs accueillis"
+            detail="voyageurs accueillis (séjours de la période)"
           />
-          <Kpi
+          <CarteChiffre
+            icone={<MoonStar className="size-4" />}
             titre="Nuits bloquées"
             valeur={String(k.nuitsBloquees)}
-            detail="Maintenance et privées"
+            detail="maintenance & privées"
           />
         </div>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Carte>
-          <h2 className="text-sm font-medium text-ink">Répartition par canaux</h2>
-          <p className="text-xs text-ink-muted">Distribution des nuits réservées</p>
-          {vue.canaux.length === 0 ? (
-            <p className="py-8 text-center text-sm text-ink-muted">
-              Aucune nuit sur cette période.
-            </p>
-          ) : (
-            <div className="mt-2 flex flex-col items-center gap-4 sm:flex-row sm:items-center">
-              <GraphiqueCanaux canaux={vue.canaux} />
-              <ul className="w-full space-y-2 text-sm">
-                {vue.canaux.map((c, i) => (
-                  <li key={c.canal} className="flex items-center justify-between gap-3">
-                    <span className="flex items-center gap-2 text-ink-body">
-                      <span
-                        className="size-2.5 rounded-full"
-                        style={{ background: COULEURS_CANAL[i % COULEURS_CANAL.length] }}
-                      />
-                      {c.canal}
+      <div className="grid gap-3 lg:grid-cols-2">
+        <article className={CARTE_MAQUETTE}>
+          <h2 className="text-[15px] font-bold text-[#151a33]">Répartition de l'occupation</h2>
+          <p className="text-xs text-[#646a8a]">Distribution des nuits réservées</p>
+          <div className="mt-3 flex flex-col items-center gap-4 sm:flex-row">
+            <GraphiqueRepartition lignes={repartition} />
+            <ul aria-label="Répartition de l'occupation" className="w-full space-y-1.5">
+              {repartition.map((l) => (
+                <li
+                  key={l.id}
+                  className="flex items-center justify-between gap-3 rounded-lg bg-[#f4f5f9] px-3 py-1.5"
+                >
+                  <span className="flex min-w-0 items-center gap-2 text-xs text-[#151a33]">
+                    <span
+                      aria-hidden
+                      className="size-2.5 shrink-0 rounded-full"
+                      style={{ background: l.couleur }}
+                    />
+                    {l.libelle}
+                  </span>
+                  <span className="shrink-0 text-right">
+                    <span className="block text-xs font-bold text-[#151a33]">{l.part} %</span>
+                    <span className="block text-[10px] text-[#646a8a]">
+                      {l.nuits} nuit{l.nuits > 1 ? "s" : ""}
                     </span>
-                    <span className="text-ink">
-                      {c.partNuits} % <span className="text-ink-muted">{c.nuits} nuits</span>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </Carte>
-        <Carte className="min-w-0">
-          <h2 className="text-sm font-medium text-ink">Progression de l'occupation</h2>
-          <p className="text-xs text-ink-muted">
-            Période sélectionnée et même fenêtre, un an plus tôt
-          </p>
-          <GraphiqueProgression
-            mois={vue.mois}
-            serieA="taux"
-            serieB="tauxPrecedent"
-            nomA="Cette période"
-            nomB="Année précédente"
-          />
-          <p className="mt-2 flex items-center gap-2 rounded-card bg-gest-vert px-3 py-2 text-xs text-ink">
-            {k.nuitsReservees} nuits occupées cette période
-            {k.variationEncaisse !== null
-              ? ` · encaissements ${k.variationEncaisse > 0 ? "+" : ""}${k.variationEncaisse} %`
-              : ""}
-          </p>
-          <div className="mt-3 flex items-center justify-between gap-3 rounded-card border border-line px-3 py-3">
-            <p className="text-sm text-ink-body">Durée moyenne de séjour</p>
-            <p className="text-lg text-ink">
-              {k.dureeMoyenne.toLocaleString("fr-FR")}{" "}
-              <span className="text-xs text-ink-muted">nuits, hors bail</span>
-            </p>
+                  </span>
+                </li>
+              ))}
+            </ul>
           </div>
-        </Carte>
+        </article>
+        <div className="flex min-w-0 flex-col gap-3">
+          <article className={cn(CARTE_MAQUETTE, "min-w-0 flex-1")}>
+            <h2 className="text-[15px] font-bold text-[#151a33]">Progression de l'occupation</h2>
+            <p className="text-xs text-[#646a8a]">
+              Comparaison du taux d'occupation de la période sélectionnée par rapport à celle de
+              l'année précédente.
+            </p>
+            <GraphiqueProgressionOccupation mois={vue.mois} />
+            <p className="mt-2 flex items-center gap-2 rounded-lg bg-[#f4f5f9] px-3 py-2 text-xs text-[#646a8a]">
+              <Lightbulb aria-hidden className="size-3.5 shrink-0" />
+              {resumeProgression(k.logementsOccupes, k.logementsOccupesPrecedent)}
+              {k.variationEncaisse !== null
+                ? ` Encaissements ${k.variationEncaisse > 0 ? "+" : ""}${k.variationEncaisse} % sur un an.`
+                : ""}
+            </p>
+          </article>
+          <p
+            className={cn(
+              CARTE_MAQUETTE,
+              "flex flex-wrap items-center gap-2 text-sm text-[#151a33]",
+            )}
+          >
+            <Clock aria-hidden className="size-4 text-[#646a8a]" />
+            Durée moyenne de séjour saisonnier :
+            <strong className="text-2xl font-extrabold text-[#1d2fa0]">
+              {dureeEnJours(k.dureeMoyenne)}
+            </strong>
+            <span className="text-xs text-[#646a8a]">(hors bail)</span>
+          </p>
+        </div>
       </div>
     </div>
   );
@@ -201,24 +274,21 @@ export function EcranRevenus({
   const [montantSaisi, setMontantSaisi] = useState("");
   const [erreurPaiement, setErreurPaiement] = useState("");
   const k = vue.kpi;
-  const variation =
-    k.variationEncaisse === null
-      ? "Pas d'exercice précédent comparable"
-      : `${k.variationEncaisse > 0 ? "+" : ""}${k.variationEncaisse} % par rapport à l'année précédente`;
+  const variation = libelleEvolution(k.variationRevenu);
   return (
     <div className="space-y-4">
       <div className="grid gap-3 lg:grid-cols-3">
         <Kpi
           titre="Loyers attendus"
           valeur={euro(k.loyerAttendu)}
-          detail="Loyers de la période, hors charges refacturées"
+          detail="Loyer des nuits de la période (au prorata), hors charges refacturées"
           extra={variation}
         />
         <Kpi
           teinte="menthe"
           titre="Loyers encaissés"
           valeur={euro(k.loyerEncaisse)}
-          detail="Montant déjà reçu, plafonné au loyer dû"
+          detail="Montant déjà reçu pour ces nuits, plafonné au loyer dû"
         />
         <Kpi
           teinte="sable"
@@ -1224,21 +1294,17 @@ export function EcranAnalyse2({
   onVoir: (id: string) => void;
 }) {
   const k = vue.kpi;
-  const courts = vue.lignes.filter((l) => l.nuits <= 90 && l.canal !== "Bail");
-  const nuits = courts.reduce((n, l) => n + l.nuits, 0);
-  const brut = courts.reduce((n, l) => n + l.ventilation.prixReference, 0);
-  const revenuNuit = nuits > 0 ? Math.round(brut / nuits) : 0;
+  // Tout est au prorata des nuits de la période : un séjour à cheval sur deux années, ou un
+  // bail d'un an, ne pèse que pour ses nuits comprises dans la fenêtre choisie.
+  const nuits = k.nuitsCourteDuree;
+  const revenuNuit = nuits > 0 ? Math.round(k.revenuCourteDuree / nuits) : 0;
   return (
     <div className="space-y-4">
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         <Kpi
           titre="Revenu total"
-          valeur={euro(k.loyerAttendu)}
-          detail={
-            k.variationEncaisse === null
-              ? "Pas de mois précédent comparable"
-              : `${k.variationEncaisse > 0 ? "+" : ""}${k.variationEncaisse} % vs période précédente`
-          }
+          valeur={euro(k.revenuTotal)}
+          detail={libelleEvolution(k.variationRevenu)}
         />
         <Kpi
           titre="Revenu moyen par nuit"
@@ -1248,15 +1314,18 @@ export function EcranAnalyse2({
         />
         <Kpi
           titre="Frais de ménage"
-          valeur={euro(k.fraisGestionHt)}
-          detail="Frais collectés sur les missions"
+          valeur={euro(k.fraisMenageHt)}
+          detail="Missions de ménage de la période, au barème HT"
+          extra={`${k.nbMenages} ménage${k.nbMenages > 1 ? "s" : ""}`}
         />
         <Kpi
           titre="Commissions"
-          valeur={euro(k.commissionsOta)}
+          valeur={euro(k.commissionsOtaPeriode)}
           detail="Plateformes OTA"
           extra={
-            k.loyerAttendu ? formatTaux(k.commissionsOta / k.loyerAttendu) + " moy." : undefined
+            k.revenuTotal
+              ? formatTaux(k.commissionsOtaPeriode / k.revenuTotal) + " moy."
+              : undefined
           }
         />
         <Kpi titre="Autres revenus" valeur={euro(k.upsells)} detail="Services additionnels" />
@@ -1275,8 +1344,16 @@ export function EcranAnalyse2({
       </div>
       <Carte className="min-w-0">
         <h2 className="text-sm font-medium text-ink">Évolution des revenus</h2>
-        <p className="text-xs text-ink-muted">Revenus bruts et nets, après commissions</p>
-        <GraphiqueProgression mois={vue.mois} serieA="net" serieB="brut" nomA="Net" nomB="Brut" />
+        <p className="text-xs text-ink-muted">
+          Revenus bruts et nets, après commissions, répartis par mois sur les nuits du séjour
+        </p>
+        <GraphiqueProgression
+          mois={vue.mois}
+          serieA="revenuNet"
+          serieB="revenuBrut"
+          nomA="Net"
+          nomB="Brut"
+        />
       </Carte>
       <TableauHistorique
         titre="Liste des réservations"
@@ -1319,20 +1396,20 @@ export function EcranAnalyse3({ vue, onVoir }: { vue: AnalyseVue; onVoir: (id: s
       <div className="grid gap-3 sm:grid-cols-3">
         <Kpi
           titre="Revenu total"
-          valeur={euro(k.loyerAttendu)}
+          valeur={euro(k.revenuTotal)}
           detail="Propriétaires et gestionnaires"
         />
         <Kpi
           titre="Revenus validés"
           valeur={euro(k.revenusValides)}
           detail="Montant net des séjours soldés"
-          extra={k.net ? formatTaux(k.revenusValides / Math.max(k.net, 1)) : undefined}
+          extra={k.net > 0 ? `${formatTaux(k.revenusValides / k.net)} du net encaissé` : undefined}
         />
         <Kpi
           titre="Commissions totales"
-          valeur={euro(k.commissionsOta)}
+          valeur={euro(k.commissionsOtaPeriode)}
           detail="Frais et commissions OTA"
-          extra={k.loyerAttendu ? formatTaux(k.commissionsOta / k.loyerAttendu) : undefined}
+          extra={k.revenuTotal ? formatTaux(k.commissionsOtaPeriode / k.revenuTotal) : undefined}
         />
       </div>
       <TableauHistorique

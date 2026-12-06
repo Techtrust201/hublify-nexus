@@ -1,3 +1,4 @@
+import { memeDateAnneePrecedente } from "@/lib/analyse-entete";
 import type { EtatSession } from "@/data/etat-session";
 import type { ReservationMo1 } from "@/data/reservations-mo1";
 import { nuitsEntre } from "@/data/reservations-mo1";
@@ -29,6 +30,9 @@ import {
 } from "@/lib/facturation-missions";
 
 export const NUITS_MAX_COURTE_DUREE = 90;
+
+/** Nature des lignes de frais de gestion issues des missions de ménage (voir `facturation-missions`). */
+const NATURE_MENAGE = "Ménage";
 
 const MOIS = [
   "Jan",
@@ -110,6 +114,10 @@ export type MoisAnalyse = {
   net: number;
   taux: number;
   tauxPrecedent: number;
+  /** Loyer (prix − ajustements) réparti au prorata des nuits du séjour tombées dans ce mois. */
+  revenuBrut: number;
+  /** `revenuBrut` moins la commission OTA, au même prorata : brut − commissions. */
+  revenuNet: number;
 };
 
 export type LigneGestionnaire = {
@@ -180,6 +188,8 @@ export type AnalyseVue = {
   kpi: {
     logements: number;
     logementsOccupes: number;
+    /** Logements occupés au moins une nuit sur la même fenêtre, un an plus tôt. */
+    logementsOccupesPrecedent: number;
     tauxOccupation: number;
     nuitsDisponibles: number;
     nuitsReservees: number;
@@ -187,15 +197,35 @@ export type AnalyseVue = {
     voyageurs: number;
     sejours: number;
     dureeMoyenne: number;
+    /** Loyer attendu de la période : identique à `revenuTotal` (prorata des nuits de la période). */
     loyerAttendu: number;
+    /** Revenu de la période : loyer (prix − ajustements) au prorata des nuits comprises dans
+     *  la période. Un séjour à cheval sur deux périodes se répartit, il ne se compte pas deux fois. */
+    revenuTotal: number;
+    /** Part de `revenuTotal` venant des séjours courts (hors bail, 90 nuits maximum). */
+    revenuCourteDuree: number;
+    /** Nuits de ces séjours courts comprises dans la période. */
+    nuitsCourteDuree: number;
+    /** Commissions OTA au même prorata que `revenuTotal`. */
+    commissionsOtaPeriode: number;
+    /** Part encaissée du loyer, au même prorata que `loyerAttendu` (plafonnée au loyer dû). */
     loyerEncaisse: number;
+    /** `loyerAttendu − loyerEncaisse`, au même prorata. */
     loyerRestant: number;
+    /** Évolution (%) de `revenuTotal` par rapport à la même fenêtre un an plus tôt, calculée
+     *  avec la même règle de prorata des deux côtés. `null` : rien à comparer. */
+    variationRevenu: number | null;
+    /** Même évolution (%) pour `loyerEncaisse`. `null` : rien à comparer. */
     variationEncaisse: number | null;
     cautionEncaissee: number;
     cautionRendue: number;
     cautionRetenue: number;
     upsells: number;
     fraisGestionHt: number;
+    /** Part de `fraisGestionHt` qui vient des missions de ménage (hors linge, check-in/out, travaux). */
+    fraisMenageHt: number;
+    /** Nombre de missions de ménage comptées dans `fraisMenageHt`. */
+    nbMenages: number;
     commissionsOta: number;
     taxes: number;
     commissionAgenceTtc: number;
@@ -251,6 +281,16 @@ export function moisEntre(debut: string, fin: string) {
   return out;
 }
 
+/**
+ * Part d'un séjour qui tombe dans [debut, fin], entre 0 et 1, au prorata des nuits.
+ * Un séjour sans nuit (arrivée = départ) compte en entier s'il arrive dans la fenêtre.
+ */
+export function partDansFenetre(arrivee: string, depart: string, debut: string, fin: string) {
+  const total = nuitsEntre(arrivee, depart);
+  if (total <= 0) return arrivee >= debut && arrivee <= fin ? 1 : 0;
+  return Math.min(1, nuitsChevauchement(arrivee, depart, debut, fin) / total);
+}
+
 function referenceDe(id: string) {
   return id.replace(/^r-/, "").toUpperCase();
 }
@@ -287,6 +327,24 @@ function retenuCaution(r: ReservationMo1) {
   return lignes<{ motif?: string; note?: string; montant: number }>(r.remboursements)
     .filter((x) => /caution|dégât|degat|retenue/i.test(`${x.motif ?? ""} ${x.note ?? ""}`))
     .reduce((n, x) => n + x.montant, 0);
+}
+
+/**
+ * Loyer dû (prix − ajustements) et part déjà encaissée, en centimes, pour le séjour ENTIER.
+ * Source unique : la fenêtre courante et la fenêtre de comparaison s'appuient sur elle.
+ */
+function loyerEtEncaisse(r: ReservationMo1) {
+  const prix = Math.max(0, centimes(r.montant));
+  const ajustements = Math.max(0, centimes(reductionEuros(r)));
+  const loyer = Math.max(0, prix - ajustements);
+  const encaisse = Math.min(Math.max(0, centimes(r.paye)), loyer);
+  return { loyer, encaisse };
+}
+
+/** Évolution en % arrondie à l'entier ; `null` quand la base de comparaison est nulle. */
+export function evolutionPourcent(courant: number, precedent: number): number | null {
+  if (!(precedent > 0)) return null;
+  return Math.round(((courant - precedent) / precedent) * 100);
 }
 
 /**
@@ -339,8 +397,7 @@ export function construireAnalyse(
       montantCentimes: ventilation.prixReference,
       fraisPlateformeCentimes: ventilation.commissionOta,
     });
-    const loyerNet = Math.max(0, ventilation.prixReference - ventilation.ajustements);
-    const encaisse = Math.min(Math.max(0, payeCentimes), loyerNet);
+    const { loyer: loyerNet, encaisse } = loyerEtEncaisse(r);
     lignes.push({
       id: r.id,
       logement: bien?.nom ?? r.bienId,
@@ -366,6 +423,36 @@ export function construireAnalyse(
     });
   }
   lignes.sort((a, b) => a.checkIn.localeCompare(b.checkIn) || a.logement.localeCompare(b.logement));
+
+  // Revenu de chaque séjour au prorata des nuits de la période, arrondi une seule fois par
+  // séjour : les mois, les totaux et le net (brut − commission) s'additionnent alors au centime.
+  const proratas = lignes.map((l) => {
+    const part = partDansFenetre(l.checkIn, l.checkOut, debut, fin);
+    const loyer = Math.max(0, l.ventilation.prixReference - l.ventilation.ajustements);
+    const revenu = Math.round(loyer * part);
+    const commission = Math.round(l.ventilation.commissionOta * part);
+    // Encaissé réparti sur les mêmes nuits que le loyer : attendu = encaissé + restant, ligne par ligne.
+    const encaisse = Math.round(l.encaisse * part);
+    return {
+      ligne: l,
+      revenu,
+      encaisse,
+      commission,
+      nuitsPeriode: nuitsChevauchement(l.checkIn, l.checkOut, debut, fin),
+    };
+  });
+  /** Part d'un montant (déjà arrondi) revenant à [a, b] : cumul arrondi, somme exacte. */
+  const repartir = (p: (typeof proratas)[number], montant: number, a: string, b: string) => {
+    const l = p.ligne;
+    if (p.nuitsPeriode <= 0) return l.checkIn >= a && l.checkIn <= b ? montant : 0;
+    // Nuits de la période écoulées jusqu'à la fin de [a, b] / jusqu'à son début (exclu).
+    const avant = nuitsChevauchement(l.checkIn, l.checkOut, debut, isoAdd(a, -1));
+    const jusque = nuitsChevauchement(l.checkIn, l.checkOut, debut, b);
+    return (
+      Math.round((montant * jusque) / p.nuitsPeriode) -
+      Math.round((montant * avant) / p.nuitsPeriode)
+    );
+  };
 
   const cautions: LigneCautionAnalyse[] = sejours
     .filter((r) => (r.caution ?? 0) > 0)
@@ -431,11 +518,19 @@ export function construireAnalyse(
     const net = duMois.reduce((n, l) => n + l.net, 0);
     const encaise = duMois.reduce((n, l) => n + l.encaisse, 0);
     const restant = duMois.reduce((n, l) => n + l.restant, 0);
+    let revenuBrut = 0;
+    let revenuNet = 0;
+    for (const p of proratas) {
+      const brutMois = repartir(p, p.revenu, borneDebut, borneFin);
+      revenuBrut += brutMois;
+      revenuNet += brutMois - repartir(p, p.commission, borneDebut, borneFin);
+    }
     const capacite = Math.max(1, biens.length) * Math.max(1, joursInclus(borneDebut, borneFin));
     let occ = 0;
     for (const l of lignes) occ += nuitsChevauchement(l.checkIn, l.checkOut, borneDebut, borneFin);
-    const debutPrec = isoAdd(borneDebut, -365);
-    const finPrec = isoAdd(borneFin, -365);
+    const debutPrec = memeDateAnneePrecedente(borneDebut);
+    const finPrec = memeDateAnneePrecedente(borneFin);
+    const capacitePrec = Math.max(1, biens.length) * Math.max(1, joursInclus(debutPrec, finPrec));
     const sejoursPrec = session.reservationsDossier.filter(
       (r) =>
         r.statut !== "Annulé" &&
@@ -452,7 +547,9 @@ export function construireAnalyse(
       brut,
       net,
       taux: Math.min(100, Math.round((occ / capacite) * 100)),
-      tauxPrecedent: Math.min(100, Math.round((occPrec / capacite) * 100)),
+      tauxPrecedent: Math.min(100, Math.round((occPrec / capacitePrec) * 100)),
+      revenuBrut,
+      revenuNet,
     };
   });
 
@@ -651,22 +748,43 @@ export function construireAnalyse(
   const notes = biens.map((b) => b.note).filter((n): n is number => typeof n === "number");
   const courts = lignes.filter((l) => l.nuits <= NUITS_MAX_COURTE_DUREE && l.canal !== "Bail");
   const nuitsCourtes = courts.reduce((n, l) => n + l.nuits, 0);
+  const revenuTotal = proratas.reduce((n, p) => n + p.revenu, 0);
+  const commissionsOtaPeriode = proratas.reduce((n, p) => n + p.commission, 0);
+  // Prix moyen par nuit : seuls comptent les séjours courts qui ont au moins une nuit dans la
+  // période (un séjour sans nuit n'a pas de prix par nuit).
+  const courtsPeriode = proratas.filter(
+    (p) =>
+      p.ligne.nuits <= NUITS_MAX_COURTE_DUREE && p.ligne.canal !== "Bail" && p.nuitsPeriode > 0,
+  );
+  const revenuCourteDuree = courtsPeriode.reduce((n, p) => n + p.revenu, 0);
+  const nuitsCourteDuree = courtsPeriode.reduce((n, p) => n + p.nuitsPeriode, 0);
 
-  const anneePrecDebut = isoAdd(debut, -365);
-  const anneePrecFin = isoAdd(fin, -365);
-  const encaissePrec = session.reservationsDossier
-    .filter(
-      (r) =>
-        r.statut !== "Annulé" &&
-        (!bienId || r.bienId === bienId) &&
-        r.arrivee >= anneePrecDebut &&
-        r.arrivee <= anneePrecFin,
-    )
-    .reduce(
-      (n, r) => n + Math.min(Math.max(0, centimes(r.paye)), Math.max(0, centimes(r.montant))),
-      0,
-    );
-  const encaisseActuel = lignes.reduce((n, l) => n + l.encaisse, 0);
+  const menages = fraisGestion.filter((f) => f.nature === NATURE_MENAGE);
+  const anneePrecDebut = memeDateAnneePrecedente(debut);
+  const anneePrecFin = memeDateAnneePrecedente(fin);
+  // Même métrique, même règle de prorata, sur la même fenêtre un an plus tôt : l'évolution
+  // compare des nuits à des nuits, jamais un séjour entier à un séjour compté par son arrivée.
+  let revenuPrec = 0;
+  let encaissePrec = 0;
+  for (const r of session.reservationsDossier) {
+    if (r.statut === "Annulé" || (bienId && r.bienId !== bienId)) continue;
+    if (!(r.arrivee <= anneePrecFin && r.depart > anneePrecDebut)) continue;
+    const part = partDansFenetre(r.arrivee, r.depart, anneePrecDebut, anneePrecFin);
+    const { loyer, encaisse } = loyerEtEncaisse(r);
+    revenuPrec += Math.round(loyer * part);
+    encaissePrec += Math.round(encaisse * part);
+  }
+  const encaisseActuel = proratas.reduce((n, p) => n + p.encaisse, 0);
+  const logementsOccupesPrecedent = new Set(
+    session.reservationsDossier
+      .filter(
+        (r) =>
+          r.statut !== "Annulé" &&
+          idsBiens.has(r.bienId) &&
+          nuitsChevauchement(r.arrivee, r.depart, anneePrecDebut, anneePrecFin) > 0,
+      )
+      .map((r) => r.bienId),
+  ).size;
 
   return {
     filtre: { debut, fin, bienId: bienId || "tous", aujourdhui },
@@ -687,6 +805,7 @@ export function construireAnalyse(
     kpi: {
       logements: biens.length,
       logementsOccupes,
+      logementsOccupesPrecedent,
       tauxOccupation:
         nuitsDisponibles > 0
           ? Math.min(100, Math.round((nuitsReservees / nuitsDisponibles) * 100))
@@ -701,21 +820,22 @@ export function construireAnalyse(
       sejours: lignes.length,
       dureeMoyenne:
         nuitsCourtes && courts.length ? Math.round((nuitsCourtes / courts.length) * 10) / 10 : 0,
-      loyerAttendu: lignes.reduce(
-        (n, l) => n + l.ventilation.prixReference - l.ventilation.ajustements,
-        0,
-      ),
+      loyerAttendu: revenuTotal,
+      revenuTotal,
+      revenuCourteDuree,
+      nuitsCourteDuree,
+      commissionsOtaPeriode,
       loyerEncaisse: encaisseActuel,
-      loyerRestant: lignes.reduce((n, l) => n + l.restant, 0),
-      variationEncaisse:
-        encaissePrec > 0
-          ? Math.round(((encaisseActuel - encaissePrec) / encaissePrec) * 100)
-          : null,
+      loyerRestant: revenuTotal - encaisseActuel,
+      variationRevenu: evolutionPourcent(revenuTotal, revenuPrec),
+      variationEncaisse: evolutionPourcent(encaisseActuel, encaissePrec),
       cautionEncaissee: cautions.reduce((n, c) => n + c.encaisse, 0),
       cautionRendue: cautions.reduce((n, c) => n + c.rembourse, 0),
       cautionRetenue: cautions.reduce((n, c) => n + c.retenu, 0),
       upsells: lignes.reduce((n, l) => n + l.ventilation.autresServices, 0),
       fraisGestionHt: fraisGestion.reduce((n, f) => n + f.totalHt, 0),
+      fraisMenageHt: menages.reduce((n, f) => n + f.totalHt, 0),
+      nbMenages: menages.reduce((n, f) => n + f.quantite, 0),
       commissionsOta: lignes.reduce((n, l) => n + l.ventilation.commissionOta, 0),
       taxes: lignes.reduce((n, l) => n + l.ventilation.taxeSejour, 0),
       commissionAgenceTtc: lignes.reduce((n, l) => n + l.ventilation.commissionAgenceTtc, 0),
