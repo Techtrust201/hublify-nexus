@@ -1,18 +1,16 @@
+import { teteIndexable } from "@/lib/seo";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PageRessource } from "@/components/marketing/PageRessource";
 import { SitePublic } from "@/components/marque/SitePublic";
 import { MODELES_DOCS } from "@/data/documents-mo1";
 
 export const Route = createFileRoute("/modeles")({
-  head: () => ({
-    meta: [
-      { title: "Modèles de documents — Hublify" },
-      {
-        name: "description",
-        content: "La liste des modèles déjà présents dans l'espace documents Hublify.",
-      },
-    ],
-  }),
+  head: () =>
+    teteIndexable({
+      chemin: "/modeles",
+      titre: "Modèles de documents — Hublify",
+      description: "La liste des modèles déjà présents dans l'espace documents Hublify.",
+    }),
   component: PageModeles,
 });
 

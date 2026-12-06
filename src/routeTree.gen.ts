@@ -28,6 +28,8 @@ import { Route as ParrainageRouteImport } from './routes/parrainage'
 import { Route as PlanningRouteImport } from './routes/planning'
 import { Route as ProfilRouteImport } from './routes/profil'
 import { Route as ReinitialiserMotDePasseRouteImport } from './routes/reinitialiser-mot-de-passe'
+import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as AnalyseIndexRouteImport } from './routes/analyse.index'
 import { Route as DocumentsIndexRouteImport } from './routes/documents.index'
 import { Route as DossiersOccupantIdRouteImport } from './routes/dossiers.$occupantId'
@@ -165,6 +167,16 @@ const ProfilRoute = ProfilRouteImport.update({
 const ReinitialiserMotDePasseRoute = ReinitialiserMotDePasseRouteImport.update({
   id: '/reinitialiser-mot-de-passe',
   path: '/reinitialiser-mot-de-passe',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RobotsDottxtRoute = RobotsDottxtRouteImport.update({
+  id: '/robots.txt',
+  path: '/robots.txt',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AnalyseIndexRoute = AnalyseIndexRouteImport.update({
@@ -404,6 +416,8 @@ export interface FileRoutesByFullPath {
   '/planning': typeof PlanningRoute
   '/profil': typeof ProfilRoute
   '/reinitialiser-mot-de-passe': typeof ReinitialiserMotDePasseRoute
+  '/robots.txt': typeof RobotsDottxtRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/dossiers/$occupantId': typeof DossiersOccupantIdRoute
   '/espace/calendrier': typeof EspaceCalendrierRoute
   '/espace/candidature': typeof EspaceCandidatureRoute
@@ -468,6 +482,8 @@ export interface FileRoutesByTo {
   '/planning': typeof PlanningRoute
   '/profil': typeof ProfilRoute
   '/reinitialiser-mot-de-passe': typeof ReinitialiserMotDePasseRoute
+  '/robots.txt': typeof RobotsDottxtRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/dossiers/$occupantId': typeof DossiersOccupantIdRoute
   '/espace/calendrier': typeof EspaceCalendrierRoute
   '/espace/candidature': typeof EspaceCandidatureRoute
@@ -533,6 +549,8 @@ export interface FileRoutesById {
   '/planning': typeof PlanningRoute
   '/profil': typeof ProfilRoute
   '/reinitialiser-mot-de-passe': typeof ReinitialiserMotDePasseRoute
+  '/robots.txt': typeof RobotsDottxtRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/dossiers/$occupantId': typeof DossiersOccupantIdRoute
   '/espace/calendrier': typeof EspaceCalendrierRoute
   '/espace/candidature': typeof EspaceCandidatureRoute
@@ -599,6 +617,8 @@ export interface FileRouteTypes {
     | '/planning'
     | '/profil'
     | '/reinitialiser-mot-de-passe'
+    | '/robots.txt'
+    | '/sitemap.xml'
     | '/dossiers/$occupantId'
     | '/espace/calendrier'
     | '/espace/candidature'
@@ -663,6 +683,8 @@ export interface FileRouteTypes {
     | '/planning'
     | '/profil'
     | '/reinitialiser-mot-de-passe'
+    | '/robots.txt'
+    | '/sitemap.xml'
     | '/dossiers/$occupantId'
     | '/espace/calendrier'
     | '/espace/candidature'
@@ -727,6 +749,8 @@ export interface FileRouteTypes {
     | '/planning'
     | '/profil'
     | '/reinitialiser-mot-de-passe'
+    | '/robots.txt'
+    | '/sitemap.xml'
     | '/dossiers/$occupantId'
     | '/espace/calendrier'
     | '/espace/candidature'
@@ -792,6 +816,8 @@ export interface RootRouteChildren {
   PlanningRoute: typeof PlanningRoute
   ProfilRoute: typeof ProfilRoute
   ReinitialiserMotDePasseRoute: typeof ReinitialiserMotDePasseRoute
+  RobotsDottxtRoute: typeof RobotsDottxtRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   DossiersOccupantIdRoute: typeof DossiersOccupantIdRoute
   EspaceCalendrierRoute: typeof EspaceCalendrierRoute
   EspaceCandidatureRoute: typeof EspaceCandidatureRoute
@@ -970,6 +996,20 @@ declare module '@tanstack/react-router' {
       path: '/reinitialiser-mot-de-passe'
       fullPath: '/reinitialiser-mot-de-passe'
       preLoaderRoute: typeof ReinitialiserMotDePasseRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/robots.txt': {
+      id: '/robots.txt'
+      path: '/robots.txt'
+      fullPath: '/robots.txt'
+      preLoaderRoute: typeof RobotsDottxtRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/analyse/': {
@@ -1296,6 +1336,8 @@ const rootRouteChildren: RootRouteChildren = {
   PlanningRoute: PlanningRoute,
   ProfilRoute: ProfilRoute,
   ReinitialiserMotDePasseRoute: ReinitialiserMotDePasseRoute,
+  RobotsDottxtRoute: RobotsDottxtRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
   DossiersOccupantIdRoute: DossiersOccupantIdRoute,
   EspaceCalendrierRoute: EspaceCalendrierRoute,
   EspaceCandidatureRoute: EspaceCandidatureRoute,

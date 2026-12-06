@@ -2,6 +2,7 @@
 
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { teteIndexable } from "@/lib/seo";
 import { LandingPage } from "@/components/marketing/LandingPage";
 import { SitePublic } from "@/components/marque/SitePublic";
 import { useDroit } from "@/auth/auth-context";
@@ -35,15 +36,16 @@ import { telechargerQuittanceLoyer } from "@/lib/exports-docs";
 import { paiementViaPlateforme } from "@/data/v1-metier";
 
 export const Route = createFileRoute("/")({
-  head: () => ({
-    meta: [
-      { title: "Hublify — Tous vos biens. Un seul tableau de bord." },
-      {
-        name: "description",
-        content: "Hublify centralise calendriers, loyers, quittances, documents et ménages.",
-      },
-    ],
-  }),
+  // Même adresse pour la vitrine (visiteur) et le tableau de bord (connecté) :
+  // seule la vitrine est référençable, le tableau de bord reste en noindex.
+  head: ({ match }) =>
+    match.context.auth
+      ? { meta: [{ title: "Vue générale — Hublify" }] }
+      : teteIndexable({
+          chemin: "/",
+          titre: "Hublify — Tous vos biens. Un seul tableau de bord.",
+          description: "Hublify centralise calendriers, loyers, quittances, documents et ménages.",
+        }),
   component: PageAccueil,
 });
 
@@ -106,7 +108,9 @@ function VueGenerale() {
       <CarteBienvenue
         onDefinirPeriode={() => {
           setClePeriode((n) => n + 1);
-          document.getElementById("planning")?.scrollIntoView({ behavior: "smooth", block: "start" });
+          document
+            .getElementById("planning")
+            ?.scrollIntoView({ behavior: "smooth", block: "start" });
         }}
       />
       {compteVide && (

@@ -1,6 +1,8 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { libelleDureeLien } from "@/lib/duree-lien-mot-de-passe";
 import type { Mail } from "@/lib/mail";
+import { urlPublique } from "@/lib/origines";
+import { ORIGINES_SITE } from "@/lib/site";
 
 /**
  * Invitation d'un membre : le mail ne contient jamais de mot de passe. Il porte
@@ -91,12 +93,6 @@ export function mailPourJetonMotDePasse(
   });
 }
 
-function urlPublique(hote: string | undefined) {
-  const v = hote?.trim();
-  if (!v) return undefined;
-  return v.startsWith("http://") || v.startsWith("https://") ? v : `https://${v}`;
-}
-
 function origineDe(url: string | undefined) {
   if (!url) return undefined;
   try {
@@ -122,6 +118,9 @@ export function origineInvitation(
     urlPublique(env["VERCEL_PROJECT_PRODUCTION_URL"]),
     "http://localhost:8080",
     "http://127.0.0.1:8080",
+    // Domaine public : accepté comme origine de travail, jamais choisi par défaut
+    // (il vient après les origines configurées et locales).
+    ...ORIGINES_SITE,
   ]
     .map(origineDe)
     .filter((x): x is string => Boolean(x));

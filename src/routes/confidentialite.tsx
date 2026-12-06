@@ -1,14 +1,15 @@
+import { teteIndexable } from "@/lib/seo";
 import { createFileRoute } from "@tanstack/react-router";
 import { PageLegale } from "@/components/marketing/PageLegale";
 import { SitePublic } from "@/components/marque/SitePublic";
 
 export const Route = createFileRoute("/confidentialite")({
-  head: () => ({
-    meta: [
-      { title: "Confidentialité — Hublify" },
-      { name: "description", content: "Informations sur les données traitées par Hublify." },
-    ],
-  }),
+  head: () =>
+    teteIndexable({
+      chemin: "/confidentialite",
+      titre: "Confidentialité — Hublify",
+      description: "Informations sur les données traitées par Hublify.",
+    }),
   component: Page,
 });
 

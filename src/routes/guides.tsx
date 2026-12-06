@@ -1,3 +1,4 @@
+import { teteIndexable } from "@/lib/seo";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArticleRessource, PageRessource } from "@/components/marketing/PageRessource";
 import { SitePublic } from "@/components/marque/SitePublic";
@@ -36,15 +37,12 @@ const GUIDES = [
 ] as const;
 
 export const Route = createFileRoute("/guides")({
-  head: () => ({
-    meta: [
-      { title: "Guides bailleurs — Hublify" },
-      {
-        name: "description",
-        content: "Trois guides courts : ouvrir un espace, un dossier locataire, un loyer.",
-      },
-    ],
-  }),
+  head: () =>
+    teteIndexable({
+      chemin: "/guides",
+      titre: "Guides bailleurs — Hublify",
+      description: "Trois guides courts : ouvrir un espace, un dossier locataire, un loyer.",
+    }),
   component: PageGuides,
 });
 
