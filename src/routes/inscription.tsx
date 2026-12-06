@@ -9,6 +9,7 @@ import { ChampMotDePasse } from "@/components/ui/champ-mot-de-passe";
 import { googleAuthDisponible, inscrireAdherent } from "@/lib/auth.functions";
 import { authClient } from "@/lib/auth-client";
 import { toastErreur, toastOk } from "@/lib/feedback";
+import { CLE_CODE_EN_ATTENTE } from "@/lib/parrainage";
 
 export const Route = createFileRoute("/inscription")({
   validateSearch: lireRechercheInscription,
@@ -41,6 +42,14 @@ function PageInscription() {
   const [mdp, setMdp] = useState("");
   const force = forceMotDePasse(mdp);
   useEffect(() => setPret(true), []);
+  useEffect(() => {
+    if (!recherche.code) return;
+    try {
+      localStorage.setItem(CLE_CODE_EN_ATTENTE, recherche.code);
+    } catch {
+      /* stockage indisponible : le code reste visible ci-dessous */
+    }
+  }, [recherche.code]);
   useEffect(() => {
     void googleAuthDisponible().then((res) => setGoogle(res.actif));
   }, []);
@@ -102,10 +111,17 @@ function PageInscription() {
             : ". Sans carte bancaire."}
         </p>
       ) : null}
-      {recherche.parrainage === "1" ? (
+      {recherche.parrainage === "1" || recherche.code ? (
         <p className="mb-4 rounded-xl bg-surface px-3 py-2 text-sm text-ink-body">
           Vous arrivez par un parrainage. Un mois offert est prévu pour un abonnement annuel. La
           facturation ne le déduit pas toute seule : il reste associé à cette inscription.
+          {recherche.code ? (
+            <>
+              {" "}
+              Code de votre parrain : <b data-code-parrain="">{recherche.code}</b> — il sera proposé
+              dans « Parrainage » une fois votre compte créé.
+            </>
+          ) : null}
         </p>
       ) : null}
       <div className="space-y-4">

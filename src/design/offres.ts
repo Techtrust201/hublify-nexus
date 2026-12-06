@@ -156,6 +156,8 @@ export type RechercheInscription = {
   periode?: PeriodeOffre;
   devis?: "1";
   parrainage?: "1";
+  /** Code personnel du parrain (lien « …/inscription?parrainage=1&code=… »). */
+  code?: string;
 };
 
 export function lireRechercheInscription(search: Record<string, unknown>): RechercheInscription {
@@ -168,6 +170,9 @@ export function lireRechercheInscription(search: Record<string, unknown>): Reche
     ...(periode ? { periode } : {}),
     ...(search["devis"] === "1" ? { devis: "1" as const } : {}),
     ...(search["parrainage"] === "1" ? { parrainage: "1" as const } : {}),
+    ...(typeof search["code"] === "string" && /^[a-z0-9-]{4,40}$/.test(search["code"])
+      ? { code: search["code"] }
+      : {}),
   };
 }
 
