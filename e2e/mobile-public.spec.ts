@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { MESSAGE_ECHEC_ENVOI_RESET, texteLienValable } from "@/lib/duree-lien-mot-de-passe";
 
 const MOT_DE_PASSE = process.env["DEMO_AUTH_PASSWORD"] ?? "";
 
@@ -122,9 +123,39 @@ test.describe("pages publiques", () => {
   test("mot de passe oublié confirme l'envoi", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/mot-de-passe-oublie");
+    await expect(page.getByText(texteLienValable())).toBeVisible();
+    // Adresse inconnue : Better Auth n'appelle pas sendResetPassword, message neutre.
+    await page.getByLabel("Adresse e-mail").fill("inconnu.nexistepas@exemple.test");
+    await page.getByRole("button", { name: "Envoyer le lien de réinitialisation" }).click();
+    await expect(page.getByText(/Si le compte existe/)).toBeVisible();
+    await expect(page.getByText(MESSAGE_ECHEC_ENVOI_RESET)).toHaveCount(0);
+  });
+
+  test("mot de passe oublié reste neutre pour une adresse connue", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/mot-de-passe-oublie");
+    await expect(page.getByText(texteLienValable())).toBeVisible();
+    // Compte seed : même message et pas d'erreur visible, même si l'envoi échoue.
     await page.getByLabel("Adresse e-mail").fill("amelie.dubois@hublify.app");
     await page.getByRole("button", { name: "Envoyer le lien de réinitialisation" }).click();
     await expect(page.getByText(/Si le compte existe/)).toBeVisible();
+    await expect(page.getByText(MESSAGE_ECHEC_ENVOI_RESET)).toHaveCount(0);
+  });
+
+  test("mot de passe oublié affiche une erreur quand l'API échoue", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.route("**/api/auth/request-password-reset", async (route) => {
+      await route.fulfill({
+        status: 500,
+        contentType: "application/json",
+        body: JSON.stringify({ message: MESSAGE_ECHEC_ENVOI_RESET }),
+      });
+    });
+    await page.goto("/mot-de-passe-oublie");
+    await page.getByLabel("Adresse e-mail").fill("amelie.dubois@hublify.app");
+    await page.getByRole("button", { name: "Envoyer le lien de réinitialisation" }).click();
+    await expect(page.getByText(MESSAGE_ECHEC_ENVOI_RESET)).toBeVisible();
+    await expect(page.getByText(/Si le compte existe, un e-mail a été envoyé/)).toHaveCount(0);
   });
 });
 
