@@ -131,6 +131,16 @@ test.describe("pages publiques", () => {
     await expect(page.getByText(MESSAGE_ECHEC_ENVOI_RESET)).toHaveCount(0);
   });
 
+  test("mot de passe oublié reste neutre pour une adresse connue", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/mot-de-passe-oublie");
+    await expect(page.getByText(texteLienValable())).toBeVisible();
+    // Compte seed : même message et pas d'erreur visible, même si l'envoi échoue.
+    await page.getByLabel("Adresse e-mail").fill("amelie.dubois@hublify.app");
+    await page.getByRole("button", { name: "Envoyer le lien de réinitialisation" }).click();
+    await expect(page.getByText(/Si le compte existe/)).toBeVisible();
+    await expect(page.getByText(MESSAGE_ECHEC_ENVOI_RESET)).toHaveCount(0);
+  });
 
   test("mot de passe oublié affiche une erreur quand l'API échoue", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });

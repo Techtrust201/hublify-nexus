@@ -8,7 +8,7 @@ import { envoyerMail } from "@/lib/mail";
 import { RESET_PASSWORD_TOKEN_EXPIRES_IN } from "@/lib/duree-lien-mot-de-passe";
 import {
   preparerSuiviEnvoiReset,
-  reponseSiEnvoiResetAEchoue,
+  terminerDemandeReset,
   transmettreLienMotDePasse,
 } from "@/lib/envoi-lien-mot-de-passe";
 import { invitationEnCours, mailPourJetonMotDePasse } from "@/lib/mail-invitation";
@@ -153,8 +153,8 @@ export const auth = betterAuth({
   },
   hooks: {
     before: createAuthMiddleware(async (ctx) => {
-      // Better Auth avale l'erreur de sendResetPassword : on suit l'envoi
-      // pour faire échouer la requête dans le hook `after`.
+      // On chronomètre la demande pour uniformiser le délai de réponse,
+      // que l'adresse soit connue ou non, et que l'envoi réussisse ou échoue.
       if (ctx.path === "/request-password-reset") {
         preparerSuiviEnvoiReset();
       }
@@ -166,7 +166,8 @@ export const auth = betterAuth({
     }),
     after: createAuthMiddleware(async (ctx) => {
       if (ctx.path !== "/request-password-reset") return;
-      reponseSiEnvoiResetAEchoue(ctx.request);
+      // Pas d'erreur client : même statut et même corps qu'une adresse inconnue.
+      await terminerDemandeReset(ctx.request);
     }),
   },
   plugins: [tanstackStartCookies()],
