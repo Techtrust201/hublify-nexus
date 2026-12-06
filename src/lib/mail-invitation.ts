@@ -1,4 +1,5 @@
 import { AsyncLocalStorage } from "node:async_hooks";
+import { libelleDureeLien } from "@/lib/duree-lien-mot-de-passe";
 import type { Mail } from "@/lib/mail";
 import { urlPublique } from "@/lib/origines";
 import { ORIGINES_SITE } from "@/lib/site";
@@ -6,7 +7,7 @@ import { ORIGINES_SITE } from "@/lib/site";
 /**
  * Invitation d'un membre : le mail ne contient jamais de mot de passe. Il porte
  * un lien de définition du mot de passe, fabriqué par le flux de
- * réinitialisation Better Auth (jeton à usage unique, expiration 1 h).
+ * réinitialisation Better Auth (jeton à usage unique, durée dérivée de RESET_PASSWORD_TOKEN_EXPIRES_IN).
  */
 export type ContexteInvitation = {
   orgNom: string;
@@ -23,7 +24,7 @@ export type ContexteInvitation = {
  */
 export const invitationEnCours = new AsyncLocalStorage<ContexteInvitation>();
 
-export const DUREE_LIEN_INVITATION = "1 heure";
+export const DUREE_LIEN_INVITATION = libelleDureeLien();
 
 function echapper(texte: string) {
   return texte
@@ -71,7 +72,7 @@ export function mailReinitialisation(email: string, url: string): Mail {
   return {
     a: email,
     sujet: "Réinitialiser votre mot de passe Hublify",
-    html: `<p>Réinitialisez votre mot de passe :</p><p><a href="${url}">Choisir un nouveau mot de passe</a></p>`,
+    html: `<p>Réinitialisez votre mot de passe :</p><p><a href="${url}">Choisir un nouveau mot de passe</a></p><p>Ce lien est valable ${libelleDureeLien()}.</p>`,
     sensible: true,
   };
 }
