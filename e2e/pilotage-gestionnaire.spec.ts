@@ -78,7 +78,10 @@ test("le pilotage enregistre prestation, blocage, relance et facture prestataire
   await expect(ligne).toBeVisible({ timeout: 15_000 });
   await page.reload();
   await expect(page.getByRole("row", { name: new RegExp(TITRE) })).toBeVisible({ timeout: 20_000 });
-  await page.getByRole("row", { name: new RegExp(TITRE) }).getByRole("button", { name: "Payer" }).click();
+  await page
+    .getByRole("row", { name: new RegExp(TITRE) })
+    .getByRole("button", { name: "Payer" })
+    .click();
   await expect(page.getByText("Facture prestataire soldée.")).toBeVisible({ timeout: 15_000 });
   await page.reload();
   await expect(page.getByRole("row", { name: new RegExp(TITRE) }).getByText("Payé")).toBeVisible({
@@ -108,7 +111,10 @@ test("le pilotage enregistre prestation, blocage, relance et facture prestataire
   await page.getByLabel("Année").selectOption("2026");
   await page.getByRole("button", { name: "Précédent" }).click();
   await page.getByRole("button", { name: "Précédent" }).click();
-  await page.getByRole("button", { name: /Non assigné/ }).first().click();
+  await page
+    .getByRole("button", { name: /Non assigné/ })
+    .first()
+    .click();
   const demande = page.getByRole("button", { name: /Demander un paiement|Demande envoyée/ });
   await expect(demande).toBeVisible({ timeout: 15_000 });
   await demande.click();
@@ -118,30 +124,42 @@ test("le pilotage enregistre prestation, blocage, relance et facture prestataire
   await page.getByLabel("Année").selectOption("2026");
   await page.getByRole("button", { name: "Précédent" }).click();
   await page.getByRole("button", { name: "Précédent" }).click();
-  await page.getByRole("button", { name: /Non assigné/ }).first().click();
+  await page
+    .getByRole("button", { name: /Non assigné/ })
+    .first()
+    .click();
   await expect(page.getByRole("button", { name: /Demande envoyée le/ })).toBeVisible({
     timeout: 15_000,
   });
 
   await page.goto("/");
-  const ajout = page.getByRole("button", { name: /Ajouter une prestation — Studio Raclette/ }).first();
+  // Le « + » d'un jour ouvre « Nouvelle action » pour ce jour et ce logement ;
+  // le blocage se fait directement depuis la carte « Bloquer des dates ».
+  const ajout = page.getByRole("button", { name: /Nouvelle action — Studio Raclette/ }).first();
+  const fenetre = page.getByRole("dialog", { name: "Nouvelle action" });
   await ajout.click();
-  const choix = page.getByRole("heading", { name: "Que souhaitez-vous faire à cette date ?" });
-  await expect(choix).toBeVisible();
-  const bloquer = page.getByRole("button", { name: "Bloquer cette date" });
+  await expect(fenetre).toBeVisible();
+  const bloquer = fenetre.getByRole("button", { name: /^Bloquer des dates/ });
   if (await bloquer.isVisible()) {
     await bloquer.click();
   } else {
-    await page.getByRole("button", { name: "Retirer le blocage" }).click();
-    await page.getByRole("button", { name: /Ajouter une prestation — Studio Raclette/ }).first().click();
-    await page.getByRole("button", { name: "Bloquer cette date" }).click();
+    await fenetre.getByRole("button", { name: /^Débloquer le/ }).click();
+    await expect(page.getByText("Date rouverte.")).toBeVisible({ timeout: 15_000 });
+    await page
+      .getByRole("button", { name: /Nouvelle action — Studio Raclette/ })
+      .first()
+      .click();
+    await fenetre.getByRole("button", { name: /^Bloquer des dates/ }).click();
   }
   await expect(page.getByText("Date bloquée.")).toBeVisible({ timeout: 15_000 });
   await page.waitForTimeout(900);
   await page.reload();
   await expect(page.getByText("Bloqué", { exact: true }).first()).toBeVisible({ timeout: 20_000 });
-  await page.getByRole("button", { name: /Ajouter une prestation — Studio Raclette/ }).first().click();
-  await page.getByRole("button", { name: "Retirer le blocage" }).click();
+  await page
+    .getByRole("button", { name: /Nouvelle action — Studio Raclette/ })
+    .first()
+    .click();
+  await fenetre.getByRole("button", { name: /^Débloquer le/ }).click();
   await expect(page.getByText("Date rouverte.")).toBeVisible({ timeout: 15_000 });
   await page.waitForTimeout(900);
   await page.reload();
@@ -149,7 +167,10 @@ test("le pilotage enregistre prestation, blocage, relance et facture prestataire
 
   await page.goto("/reservations");
   await expect(page.getByRole("heading", { name: "Réservations" })).toBeVisible();
-  await page.getByRole("group", { name: "Statuts affichés" }).getByRole("button", { name: "Annulé" }).click();
+  await page
+    .getByRole("group", { name: "Statuts affichés" })
+    .getByRole("button", { name: "Annulé" })
+    .click();
   await expect(page.getByText(/Affichage de \d+ réservation/)).toBeVisible();
 
   await page.goto("/tarifs");
@@ -158,5 +179,8 @@ test("le pilotage enregistre prestation, blocage, relance et facture prestataire
   await page.getByRole("button", { name: "Mois", exact: true }).click();
   await expect(page.getByText(/Tarifs affichés/)).toBeVisible();
 
-  expect(erreurs.filter((e) => !e.includes("favicon")), erreurs.join("\n")).toEqual([]);
+  expect(
+    erreurs.filter((e) => !e.includes("favicon")),
+    erreurs.join("\n"),
+  ).toEqual([]);
 });

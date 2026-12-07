@@ -1,7 +1,7 @@
 // SOURCE: Maquette MO1 — Dashboard/Calendar/Missions + Tarifs
 // Textes, montants et noms relevés à l'identique dans les frames Figma.
 
-export type VuePlanning = "3jours" | "5jours" | "mois";
+export type VuePlanning = "3jours" | "5jours" | "14jours" | "mois";
 export type OngletPlanning = "missions" | "reservations" | "tarifs";
 export type VueAffichagePlanning = "missions" | "taches" | "checkout" | "checkin" | "ouverture";
 export type StatutPastille = "a_faire" | "en_cours" | "terminee";

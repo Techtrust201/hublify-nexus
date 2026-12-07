@@ -23,7 +23,8 @@ export type BienCalendrierChrome = {
 /** Les jours gardent une largeur lisible sans imposer de défilement : 3 jours tiennent
  *  sur un téléphone (colonne des biens resserrée) et 5 jours tiennent dès 1 024 px. */
 export function grilleJours(nbJours: number) {
-  const jour = nbJours > 3 ? 108 : 150;
+  // 14 jours : colonnes resserrées pour que la plage entière tienne dans le cadre (1 139 px à 1 440 px).
+  const jour = nbJours >= 14 ? 64 : nbJours > 3 ? 108 : 150;
   const jourMobile = nbJours > 3 ? 96 : 88;
   return {
     className:
@@ -278,10 +279,15 @@ export function BandMissionsJour({
   onAjouter,
   selectedMissionId,
   selectionActive = false,
+  clicZone = true,
+  libelleAjout = "Ajouter une prestation",
 }: {
   bienNom: string;
   date: string;
   dateLabel: string;
+  /** Faux quand la ligne gère elle-même l'appui (sélection d'une plage au glisser). */
+  clicZone?: boolean;
+  libelleAjout?: string;
   missions: MissionMo1[];
   onMission: (m: MissionMo1) => void;
   onAjouter?: ((date: string) => void) | undefined;
@@ -292,7 +298,7 @@ export function BandMissionsJour({
   return (
     <div
       className="relative flex min-h-[56px] flex-1 flex-col gap-1 px-1.5 pb-14 pt-0.5 lg:pb-8"
-      onClick={onAjouter ? () => onAjouter(date) : undefined}
+      onClick={onAjouter && clicZone ? () => onAjouter(date) : undefined}
     >
       {visible ? (
         <PastilleCalendrier
@@ -319,7 +325,7 @@ export function BandMissionsJour({
             onAjouter(date);
           }}
           className="absolute bottom-1 right-1 z-[2] flex size-11 items-center justify-center rounded-md border border-line bg-white text-ink-muted shadow-sm hover:border-ink hover:bg-surface hover:text-ink lg:size-6"
-          aria-label={`Ajouter une prestation — ${bienNom} — ${dateLabel}`}
+          aria-label={`${libelleAjout} — ${bienNom} — ${dateLabel}`}
         >
           <Plus className="size-3.5" />
         </button>
