@@ -203,7 +203,7 @@ export function NavChrome({
           className={cn(item, estActif(pathname, "/profil") && actif, mobile && "min-h-11")}
         >
           <Icone nom="parametres" />
-          Paramètres du compte
+          Mon compte
         </Link>
       </nav>
     </div>

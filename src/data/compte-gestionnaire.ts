@@ -21,7 +21,29 @@ export type CompteEntreprise = {
   titulaireRib: string;
   equipeHote: string;
   equipeQuittee: boolean;
+  /** Fiche société étendue (migration 026). `null` = pas encore répondu. */
+  estSociete: boolean | null;
+  formeJuridique: string;
+  rcs: string;
+  tvaIntra: string;
+  garantieFinanciere: string;
+  assuranceRcp: string;
+  representantLegal: string;
+  telephoneSociete: string;
+  emailSociete: string;
 };
+
+/** Champs texte de la fiche société ajoutés par la migration 026. */
+export const CHAMPS_SOCIETE_ETENDUS = [
+  "formeJuridique",
+  "rcs",
+  "tvaIntra",
+  "garantieFinanciere",
+  "assuranceRcp",
+  "representantLegal",
+  "telephoneSociete",
+  "emailSociete",
+] as const;
 
 export const COMPTE_DEFAUT: CompteEntreprise = {
   offreCommerciale: "Gestion locative",
@@ -34,6 +56,15 @@ export const COMPTE_DEFAUT: CompteEntreprise = {
   titulaireRib: "",
   equipeHote: "THIERRY",
   equipeQuittee: false,
+  estSociete: null,
+  formeJuridique: "",
+  rcs: "",
+  tvaIntra: "",
+  garantieFinanciere: "",
+  assuranceRcp: "",
+  representantLegal: "",
+  telephoneSociete: "",
+  emailSociete: "",
 };
 
 export const CLE_COMPTE_LEGACY = "hublify.compte-entreprise.v1";
@@ -41,9 +72,16 @@ export const CLE_COMPTE_LEGACY = "hublify.compte-entreprise.v1";
 export function normaliserCompte(brut: unknown): CompteEntreprise {
   if (!brut || typeof brut !== "object") return { ...COMPTE_DEFAUT };
   const o = brut as Partial<CompteEntreprise>;
+  const textes: Partial<CompteEntreprise> = {};
+  for (const k of CHAMPS_SOCIETE_ETENDUS) {
+    const v = o[k];
+    textes[k] = typeof v === "string" ? v : "";
+  }
   return {
     ...COMPTE_DEFAUT,
     ...o,
+    ...textes,
+    estSociete: typeof o.estSociete === "boolean" ? o.estSociete : null,
     detenteurCarteT: Boolean(o.detenteurCarteT),
     equipeQuittee: Boolean(o.equipeQuittee),
     equipeHote: o.equipeHote?.trim() || COMPTE_DEFAUT.equipeHote,
@@ -83,7 +121,28 @@ export function profilCarteTVerifie(input: {
   return input.detenteurCarteT && agrement.length >= 5 && input.recto && input.verso;
 }
 
+/** Longueurs maximales, identiques à la contrainte de la migration 026. */
+export const LIMITES_SOCIETE: Record<(typeof CHAMPS_SOCIETE_ETENDUS)[number], number> = {
+  formeJuridique: 160,
+  rcs: 160,
+  tvaIntra: 40,
+  garantieFinanciere: 200,
+  assuranceRcp: 200,
+  representantLegal: 160,
+  telephoneSociete: 40,
+  emailSociete: 200,
+};
+
 export function messageCompte(compte: CompteEntreprise): string | null {
+  for (const k of CHAMPS_SOCIETE_ETENDUS) {
+    if (compte[k].trim().length > LIMITES_SOCIETE[k]) {
+      return `Un champ de la fiche société dépasse ${LIMITES_SOCIETE[k]} caractères.`;
+    }
+  }
+  const mail = compte.emailSociete.trim();
+  if (mail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) {
+    return "L'e-mail de contact de la société n'est pas valide.";
+  }
   if (compte.siret.trim() && !siretValide(compte.siret)) {
     return "Le SIRET doit comporter 14 chiffres et une clé valide.";
   }
@@ -182,6 +241,9 @@ export async function persisterCompteEntreprise(
 
 export function useCompteEntreprise() {
   const [compte, setCompte] = useState<CompteEntreprise>(COMPTE_DEFAUT);
+  /** Vrai quand la migration 026 est appliquée : la fiche société complète est enregistrée. */
+  const [etendu, setEtendu] = useState(false);
+  const [charge, setCharge] = useState(false);
 
   useEffect(() => {
     let actif = true;
@@ -189,7 +251,9 @@ export function useCompteEntreprise() {
     void import("@/data/parametres-remote").then(({ chargerCompteDistant, sauverCompteDistant }) =>
       chargerCompteDistant().then(async (res) => {
         if (!actif) return;
+        setCharge(true);
         if (res.ok) {
+          setEtendu(res.etendu === true);
           const distant = res.data;
           const vide =
             !distant.iban && !distant.raisonSociale && !distant.siret && !distant.titulaireRib;
@@ -214,6 +278,8 @@ export function useCompteEntreprise() {
 
   return {
     compte,
+    etendu,
+    charge,
     async sauver(suivant: CompteEntreprise): Promise<ResultatSauverCompte> {
       const propre = normaliserCompte(suivant);
       setCompte(propre);
