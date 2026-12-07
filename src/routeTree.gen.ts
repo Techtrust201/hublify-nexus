@@ -26,6 +26,7 @@ import { Route as MotDePasseOublieRouteImport } from './routes/mot-de-passe-oubl
 import { Route as NouveautesRouteImport } from './routes/nouveautes'
 import { Route as ParrainageRouteImport } from './routes/parrainage'
 import { Route as PlanningRouteImport } from './routes/planning'
+import { Route as PriseEnMainRouteImport } from './routes/prise-en-main'
 import { Route as ProfilRouteImport } from './routes/profil'
 import { Route as ReinitialiserMotDePasseRouteImport } from './routes/reinitialiser-mot-de-passe'
 import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
@@ -157,6 +158,11 @@ const ParrainageRoute = ParrainageRouteImport.update({
 const PlanningRoute = PlanningRouteImport.update({
   id: '/planning',
   path: '/planning',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PriseEnMainRoute = PriseEnMainRouteImport.update({
+  id: '/prise-en-main',
+  path: '/prise-en-main',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ProfilRoute = ProfilRouteImport.update({
@@ -414,6 +420,7 @@ export interface FileRoutesByFullPath {
   '/nouveautes': typeof NouveautesRoute
   '/parrainage': typeof ParrainageRoute
   '/planning': typeof PlanningRoute
+  '/prise-en-main': typeof PriseEnMainRoute
   '/profil': typeof ProfilRoute
   '/reinitialiser-mot-de-passe': typeof ReinitialiserMotDePasseRoute
   '/robots.txt': typeof RobotsDottxtRoute
@@ -480,6 +487,7 @@ export interface FileRoutesByTo {
   '/nouveautes': typeof NouveautesRoute
   '/parrainage': typeof ParrainageRoute
   '/planning': typeof PlanningRoute
+  '/prise-en-main': typeof PriseEnMainRoute
   '/profil': typeof ProfilRoute
   '/reinitialiser-mot-de-passe': typeof ReinitialiserMotDePasseRoute
   '/robots.txt': typeof RobotsDottxtRoute
@@ -547,6 +555,7 @@ export interface FileRoutesById {
   '/nouveautes': typeof NouveautesRoute
   '/parrainage': typeof ParrainageRoute
   '/planning': typeof PlanningRoute
+  '/prise-en-main': typeof PriseEnMainRoute
   '/profil': typeof ProfilRoute
   '/reinitialiser-mot-de-passe': typeof ReinitialiserMotDePasseRoute
   '/robots.txt': typeof RobotsDottxtRoute
@@ -615,6 +624,7 @@ export interface FileRouteTypes {
     | '/nouveautes'
     | '/parrainage'
     | '/planning'
+    | '/prise-en-main'
     | '/profil'
     | '/reinitialiser-mot-de-passe'
     | '/robots.txt'
@@ -681,6 +691,7 @@ export interface FileRouteTypes {
     | '/nouveautes'
     | '/parrainage'
     | '/planning'
+    | '/prise-en-main'
     | '/profil'
     | '/reinitialiser-mot-de-passe'
     | '/robots.txt'
@@ -747,6 +758,7 @@ export interface FileRouteTypes {
     | '/nouveautes'
     | '/parrainage'
     | '/planning'
+    | '/prise-en-main'
     | '/profil'
     | '/reinitialiser-mot-de-passe'
     | '/robots.txt'
@@ -814,6 +826,7 @@ export interface RootRouteChildren {
   NouveautesRoute: typeof NouveautesRoute
   ParrainageRoute: typeof ParrainageRoute
   PlanningRoute: typeof PlanningRoute
+  PriseEnMainRoute: typeof PriseEnMainRoute
   ProfilRoute: typeof ProfilRoute
   ReinitialiserMotDePasseRoute: typeof ReinitialiserMotDePasseRoute
   RobotsDottxtRoute: typeof RobotsDottxtRoute
@@ -982,6 +995,13 @@ declare module '@tanstack/react-router' {
       path: '/planning'
       fullPath: '/planning'
       preLoaderRoute: typeof PlanningRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/prise-en-main': {
+      id: '/prise-en-main'
+      path: '/prise-en-main'
+      fullPath: '/prise-en-main'
+      preLoaderRoute: typeof PriseEnMainRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/profil': {
@@ -1334,6 +1354,7 @@ const rootRouteChildren: RootRouteChildren = {
   NouveautesRoute: NouveautesRoute,
   ParrainageRoute: ParrainageRoute,
   PlanningRoute: PlanningRoute,
+  PriseEnMainRoute: PriseEnMainRoute,
   ProfilRoute: ProfilRoute,
   ReinitialiserMotDePasseRoute: ReinitialiserMotDePasseRoute,
   RobotsDottxtRoute: RobotsDottxtRoute,

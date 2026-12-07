@@ -94,10 +94,9 @@ test("voir les documents d'un lieu filtre sans ouvrir le dialogue", async ({ pag
 
 test("le lien de parrainage confirme la copie", async ({ page }) => {
   await page.goto("/parrainage");
-  await expect(page.getByRole("heading", { name: "Parrainage boosté" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Parrainage", level: 1 })).toBeVisible();
   await expect(async () => {
-    const bouton = page.getByRole("button", { name: /Proposez votre filleul|Lien copié/ });
-    if ((await bouton.innerText()) !== "Lien copié") await bouton.click();
-    await expect(page.getByRole("button", { name: "Lien copié" })).toBeVisible({ timeout: 3_000 });
+    await page.getByRole("button", { name: "Copier", exact: true }).click();
+    await expect(page.getByText("Lien de parrainage copié.").first()).toBeVisible({ timeout: 3_000 });
   }).toPass({ timeout: 15_000 });
 });

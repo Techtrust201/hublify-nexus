@@ -18,6 +18,7 @@ type Entree = {
     | "/formations/utiliser"
     | "/parrainage"
     | "/outils/debuter"
+    | "/prise-en-main"
     | "/assistance"
     | "/profil"
     | "/team";
@@ -177,10 +178,10 @@ export function NavChrome({
       <nav className="space-y-0.5">
         {peutOperer ? (
           <Link
-            to="/outils/debuter"
+            to="/prise-en-main"
             onClick={onNavigate}
-            data-active={pathname === "/outils/debuter" || undefined}
-            className={cn(item, pathname === "/outils/debuter" && actif, mobile && "min-h-11")}
+            data-active={pathname === "/prise-en-main" || undefined}
+            className={cn(item, pathname === "/prise-en-main" && actif, mobile && "min-h-11")}
           >
             <Icone nom="aide" />
             Prise en main Hüblify

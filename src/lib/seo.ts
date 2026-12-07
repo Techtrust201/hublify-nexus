@@ -37,6 +37,7 @@ export const SEGMENTS_APPLICATION = [
   "patrimoines",
   "planning",
   "precheckin",
+  "prise-en-main",
   "prestataires",
   "profil",
   "reservations",
