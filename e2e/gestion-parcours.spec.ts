@@ -197,12 +197,19 @@ test("paramètres, pré-check-in et compte restent en base", async ({ page }) =>
   await expect(page.getByLabel("Montant (€)")).toHaveValue("275");
 
   await page.goto("/profil");
-  const raison = page.getByPlaceholder("Raison sociale de l'entreprise");
-  await raison.fill(RAISON);
-  await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
-  await expect(page.getByText(/Profil enregistré|Profil vérifié/).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Mon compte", level: 1 })).toBeVisible();
+  await page
+    .getByRole("group", { name: "Société ou auto-entrepreneur" })
+    .getByRole("button", { name: "Oui" })
+    .click();
+  const fiche = page.getByRole("region", { name: "Fiche de la société" });
+  await fiche.getByLabel("Raison sociale").fill(RAISON);
+  await fiche.getByRole("button", { name: "Enregistrer", exact: true }).click();
+  await expect(page.getByText("Fiche de la société enregistrée.").first()).toBeVisible();
   await page.reload();
-  await expect(page.getByPlaceholder("Raison sociale de l'entreprise")).toHaveValue(RAISON);
+  await expect(
+    page.getByRole("region", { name: "Fiche de la société" }).getByLabel("Raison sociale"),
+  ).toHaveValue(RAISON, { timeout: 15_000 });
 });
 
 test("patrimoine : import CSV d'annonce puis rechargement", async ({ page }) => {

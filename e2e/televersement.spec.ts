@@ -41,7 +41,7 @@ test("un téléversement de pièce reste visible après rechargement", async ({ 
   await expect(carte).toHaveAttribute("href", "/analyse?onglet=revenus#paiements-attente");
 
   await page.goto("/profil");
-  await expect(page.getByRole("heading", { name: "Votre profil gestionnaire" })).toBeVisible({
+  await expect(page.getByRole("heading", { name: "Mon compte", level: 1 })).toBeVisible({
     timeout: 20_000,
   });
   const recto = page.locator('input[type="file"][accept="image/*,.pdf"]').first();
