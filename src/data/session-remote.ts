@@ -16,7 +16,9 @@ import {
   type AccesLieu,
   type DepsEtat,
 } from "@/data/etat-distant";
+import { creerBlocageMotif, modifierBlocageMotif } from "@/data/blocage-serveur";
 import { estCollectionMetier, type CollectionMetier, type EtatSession } from "@/data/etat-session";
+import type { SaisieBlocage } from "@/lib/blocage-motif";
 import { sessionDepuisRequete } from "@/lib/session-serveur.server";
 import { getSql } from "@/lib/sql";
 
@@ -128,3 +130,30 @@ export const prendreMissionDistant = createServerFn({ method: "POST" })
     id: typeof input?.id === "string" ? input.id.slice(0, 200) : "",
   }))
   .handler(({ data }) => prendreMission(deps, data.id));
+
+/**
+ * Blocage de dates avec motif (P2a) : saisie transmise telle quelle, la validation
+ * complète (motif, dates, note) est faite côté serveur par `validerBlocage`.
+ */
+function saisieBlocage(input: SaisieBlocage | undefined): SaisieBlocage {
+  const source = input ?? {};
+  return {
+    bienId: source.bienId,
+    debut: source.debut,
+    fin: source.fin,
+    motif: source.motif,
+    note: source.note,
+    debutPrecedent: source.debutPrecedent,
+    finPrecedent: source.finPrecedent,
+  };
+}
+
+/** Planning P2a : créer un blocage de dates avec motif (et note si la 028 est en base). */
+export const creerBlocageMotifDistant = createServerFn({ method: "POST" })
+  .validator((input: SaisieBlocage) => saisieBlocage(input))
+  .handler(({ data }) => creerBlocageMotif(deps, data));
+
+/** Planning P2a : modifier un blocage existant (motif, note, plage). */
+export const modifierBlocageMotifDistant = createServerFn({ method: "POST" })
+  .validator((input: SaisieBlocage) => saisieBlocage(input))
+  .handler(({ data }) => modifierBlocageMotif(deps, data));
