@@ -60,7 +60,7 @@ export type ResultatBlocage =
 
 type ReservationTrouvee = { occupant: string; arrivee: string; depart: string };
 
-async function bienDeLOrg(sql: Sql, orgId: string, bienId: string) {
+export async function bienDeLOrg(sql: Sql, orgId: string, bienId: string) {
   const rows = (await sql.query(
     `select 1 from public.biens where org_id = $1::uuid and id = $2 limit 1`,
     [orgId, bienId],
@@ -74,7 +74,7 @@ async function bienDeLOrg(sql: Sql, orgId: string, bienId: string) {
  * du calendrier n'est ignorée que si elle correspond (même logement, mêmes dates) à une
  * réservation annulée du dossier.
  */
-async function reservationEnConflit(
+export async function reservationEnConflit(
   sql: Sql,
   orgId: string,
   blocage: { bienId: string; debut: string; fin: string },
@@ -194,7 +194,7 @@ async function lireNote(
   return rows[0]?.note ?? null;
 }
 
-async function contexte(
+export async function contexteBlocage(
   deps: DepsEtat,
 ): Promise<
   { ok: true; org: OrgSession; sql: Sql } | { ok: false; raison: RaisonBlocage; message: string }
@@ -220,7 +220,7 @@ async function enregistrer(
   saisie: SaisieBlocage,
   modification: boolean,
 ): Promise<ResultatBlocage> {
-  const ctx = await contexte(deps);
+  const ctx = await contexteBlocage(deps);
   if (!ctx.ok) return ctx;
   const { org, sql } = ctx;
 
