@@ -2,7 +2,6 @@ import type { MissionMo1 } from "@/data/planning-mo1";
 import { emojiMission } from "@/data/v1-metier";
 import {
   JOURS_MAX_PRESTATION,
-  TYPES_PRESTATION,
   ecrireDescription,
   heureAffichee,
   joursPrestation,
@@ -146,10 +145,15 @@ export function fenetreEntreReservations(
     if (s.depart <= debut && (!precedent || s.depart > precedent.depart)) precedent = s;
     if (s.arrivee >= fin && (!suivant || s.arrivee < suivant.arrivee)) suivant = s;
   }
-  const debutLibre = precedent ? precedent.depart : debut;
+  let debutLibre = precedent ? precedent.depart : debut;
   let finLibre = suivant ? suivant.arrivee : fin;
-  const plafond = decalerJour(debutLibre, JOURS_MAX_PRESTATION - 1);
-  if (finLibre > plafond) finLibre = plafond < fin ? fin : plafond; // jamais avant la fin choisie
+  if (nbJoursPeriode(debutLibre, finLibre) > JOURS_MAX_PRESTATION) {
+    // Grand vide : on garde la sélection comme point de départ, plafonnée à 31 jours.
+    debutLibre = debut;
+    const plafond = decalerJour(debut, JOURS_MAX_PRESTATION - 1);
+    finLibre = finLibre < plafond ? finLibre : plafond;
+    if (finLibre < fin) finLibre = fin;
+  }
   return { debut: debutLibre, fin: finLibre, precedent, suivant };
 }
 
@@ -314,7 +318,7 @@ export function construireMissions(
       choixInchange: false,
     },
   );
-  const libelle = sousType || TYPES_PRESTATION.find((t) => t.id === s.type)?.label || s.type;
+  const libelle = sousType || libelleTypeMission(s.type);
   const visible = [s.description.trim(), s.consignes.trim()].filter(Boolean).join("\n\n");
   const commun = {
     type: s.type,
