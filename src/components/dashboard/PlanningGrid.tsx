@@ -26,6 +26,7 @@ import {
 import { CreatePrestationDialog } from "@/components/dashboard/CreatePrestationDialog";
 import { PoigneesPeriode } from "@/components/dashboard/PoigneesPeriode";
 import { BloquerDates } from "@/components/staywise/BloquerDates";
+import { AssistantMission } from "@/components/staywise/AssistantMission";
 import { AssistantPeriode } from "@/components/staywise/AssistantPeriode";
 import { ConfirmationSombre } from "@/components/staywise/ConfirmationSombre";
 import { NouvelleAction } from "@/components/staywise/NouvelleAction";
@@ -218,6 +219,12 @@ export function PlanningGrid({
   } | null>(null);
   /** Fenêtre « Bloquer des dates » (P2b), ouverte depuis « Nouvelle action ». */
   const [blocageDemande, setBlocageDemande] = useState<{
+    bienId: string;
+    debut: string;
+    fin: string;
+  } | null>(null);
+  /** Assistant « Configurer la mission » (P6), ouvert depuis « Nouvelle action › Autre prestation ». */
+  const [missionAssistee, setMissionAssistee] = useState<{
     bienId: string;
     debut: string;
     fin: string;
@@ -1035,6 +1042,7 @@ export function PlanningGrid({
           {...(nouvelleAction?.bienId ? { estBloque: plageBloquee, onBloquer: bloquerPlage } : {})}
           onDemanderBlocage={(choix) => setBlocageDemande(choix)}
           onMission={(choix) => setPrestation(choix)}
+          onAssistantMission={(choix) => setMissionAssistee(choix)}
           onEvenement={(choix) => setEvenementContexte(choix)}
         />
         <BloquerDates
@@ -1068,6 +1076,14 @@ export function PlanningGrid({
           typeInitial={prestation?.type}
           titreInitial={prestation?.titre}
           dateFin={prestation?.dateFin}
+        />
+        <AssistantMission
+          ouvert={Boolean(missionAssistee)}
+          onFermer={() => setMissionAssistee(null)}
+          biens={biens}
+          bienId={missionAssistee?.bienId}
+          debut={missionAssistee?.debut ?? isoJour(ancre)}
+          fin={missionAssistee?.fin}
         />
         <AssistantPeriode
           ouvert={Boolean(periode)}
