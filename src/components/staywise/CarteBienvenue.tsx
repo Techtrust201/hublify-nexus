@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { estMotifOuverture } from "@/lib/blocage-motif";
 import { Check } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useAuth, useDroit } from "@/auth/auth-context";
@@ -77,7 +78,11 @@ export function reafficherCarteBienvenue(userId: string) {
 }
 
 function messagesConfigures(
-  parcours: { id: string; actif: boolean; types: { id: string; actif: boolean; modele: string }[] }[],
+  parcours: {
+    id: string;
+    actif: boolean;
+    types: { id: string; actif: boolean; modele: string }[];
+  }[],
 ) {
   return JSON.stringify(parcours) !== JSON.stringify(parcoursInitiaux());
 }
@@ -118,9 +123,7 @@ export function CarteBienvenue({ onDefinirPeriode }: { onDefinirPeriode: () => v
 
   if (!chargee || masquee) return null;
 
-  const periodeFaite = session.datesBloquees.some(
-    (d) => d.motif === "Ouverture BAIL" || d.motif === "Ouverture",
-  );
+  const periodeFaite = session.datesBloquees.some((d) => estMotifOuverture(d.motif ?? ""));
   const canalFait =
     Object.values(fiches).some((f) => f.ota != null) ||
     session.reservationsDossier.some((r) => r.plateforme !== "Direct");
@@ -162,7 +165,10 @@ export function CarteBienvenue({ onDefinirPeriode }: { onDefinirPeriode: () => v
         </button>
       </div>
       <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-[#eff1f7]" aria-hidden>
-        <div className="h-full rounded-full bg-[#1d2fa0]" style={{ width: `${(compte / 6) * 100}%` }} />
+        <div
+          className="h-full rounded-full bg-[#1d2fa0]"
+          style={{ width: `${(compte / 6) * 100}%` }}
+        />
       </div>
       <ol className="mt-3 divide-y divide-[#e3e6ef]">
         {ETAPES.map((etape, index) => {
@@ -178,13 +184,23 @@ export function CarteBienvenue({ onDefinirPeriode }: { onDefinirPeriode: () => v
                   {index + 1}
                 </span>
               )}
-              <span className={fait ? "min-w-0 flex-1 text-sm text-[#646a8a]" : "min-w-0 flex-1 text-sm font-semibold text-[#151a33]"}>
+              <span
+                className={
+                  fait
+                    ? "min-w-0 flex-1 text-sm text-[#646a8a]"
+                    : "min-w-0 flex-1 text-sm font-semibold text-[#151a33]"
+                }
+              >
                 {etape.titre}
               </span>
               {fait ? (
                 <span className="text-sm font-semibold text-[#1d7a3a]">Terminé</span>
               ) : (
-                <ActionEtape id={etape.id} libelle={etape.action} onDefinirPeriode={onDefinirPeriode} />
+                <ActionEtape
+                  id={etape.id}
+                  libelle={etape.action}
+                  onDefinirPeriode={onDefinirPeriode}
+                />
               )}
             </li>
           );

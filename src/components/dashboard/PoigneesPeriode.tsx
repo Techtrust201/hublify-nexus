@@ -16,6 +16,7 @@ import { afficherConfirmationSombre } from "@/lib/confirmation-sombre";
 import {
   barresDuGenre,
   decalerJour,
+  estOuvertureSaisonniere,
   jourMaquette,
   libelleBarreOuverture,
   limitesPoignee,
@@ -37,6 +38,8 @@ const COULEUR_POIGNEE: Record<GenrePeriode, string> = {
   ouverture: "#3436c9",
   blocage: "#6f7287",
 };
+/** Saisonnier : poignées vertes (maquette, vidéo 1, 02:14–02:25). */
+const COULEUR_SAISON = "#2e9a4b";
 
 export type PeriodeAvecPoignees = {
   /** Clé stable de la barre dans la ligne (genre + début visible). */
@@ -252,7 +255,8 @@ export function PoigneesPeriode({
         const pos = plageVisible(plage, jours);
         if (!pos) return null;
         const ouverture = p.genre === "ouverture";
-        const couleur = COULEUR_POIGNEE[p.genre];
+        const saison = ouverture && estOuvertureSaisonniere(p.motif);
+        const couleur = saison ? COULEUR_SAISON : COULEUR_POIGNEE[p.genre];
         const finVisible = plage.fin <= (jours[n - 1] ?? "");
         const debutVisible = plage.debut >= (jours[0] ?? "");
         const libelleBien = `${bienNom}, ${ouverture ? libelleBarreOuverture(p.motif).toLowerCase() : `blocage ${p.motif}`}`;
@@ -268,6 +272,7 @@ export function PoigneesPeriode({
               data-testid="poignee-periode"
               data-bord={bord}
               data-genre={p.genre}
+              data-type={saison ? "saisonnier" : ouverture ? "bail" : "blocage"}
               data-periode-debut={p.reelle.debut}
               data-periode-fin={p.reelle.fin}
               aria-label={`${bord === "fin" ? "Changer la fin" : "Changer le début"} — ${libelleBien} (${jourMaquette(bord === "fin" ? p.reelle.fin : p.reelle.debut)}). Flèches gauche et droite pour décaler d'un jour.`}
@@ -314,18 +319,25 @@ export function PoigneesPeriode({
               <div
                 data-testid="barre-periode"
                 data-genre="ouverture"
+                data-type={saison ? "saisonnier" : "bail"}
                 data-debut={plage.debut}
                 data-fin={plage.fin}
                 data-motif={p.motif}
                 title={`${libelleBarreOuverture(p.motif)} : ${jourMaquette(p.reelle.debut)} → ${jourMaquette(p.reelle.fin)}`}
                 className={cn(
-                  "pointer-events-none absolute inset-y-1 z-[2] rounded-[7px] border border-dashed border-[#6f73df]",
-                  courant && "bg-[#3436c9]/[0.07]",
+                  "pointer-events-none absolute inset-y-1 z-[2] rounded-[7px] border border-dashed",
+                  saison ? "border-[#4caf6a] bg-[#2e9a4b]/[0.07]" : "border-[#6f73df]",
+                  courant && (saison ? "bg-[#2e9a4b]/[0.12]" : "bg-[#3436c9]/[0.07]"),
                   courant?.bloque && "border-[#d64545]",
                 )}
                 style={{ left: pourcent(pos.premier), width: pourcent(pos.nbJours) }}
               >
-                <span className="absolute bottom-1 right-2 truncate text-[10px] font-semibold text-[#3436c9]">
+                <span
+                  className={cn(
+                    "absolute bottom-1 right-2 truncate text-[10px] font-semibold",
+                    saison ? "text-[#237a3b]" : "text-[#3436c9]",
+                  )}
+                >
                   {libelleBarreOuverture(p.motif)}
                 </span>
               </div>
@@ -350,7 +362,7 @@ export function PoigneesPeriode({
                 role="status"
                 className={cn(
                   "pointer-events-none absolute z-[5] -translate-y-full whitespace-nowrap rounded-[5px] px-1.5 py-[1px] text-[10px] font-bold text-white shadow-sm",
-                  courant.bloque ? "bg-[#d64545]" : "bg-[#3436c9]",
+                  courant.bloque ? "bg-[#d64545]" : saison ? "bg-[#2e9a4b]" : "bg-[#3436c9]",
                   courant.bord === "fin" ? "-translate-x-[2px]" : "-translate-x-[calc(100%-2px)]",
                 )}
                 style={{ left: pourcent(bordAffiche), top: ouverture ? 4 : 6 }}
