@@ -1,0 +1,690 @@
+import type { RegleTarif, ReservationMo1, TypeModifTarif } from "@/data/planning-mo1";
+import { decalerJour, ecartJours, estJourValide } from "@/lib/poignees-periode";
+
+/**
+ * Tarifs T1 : moteur de calcul des prix. Fonctions pures, sans accès base ni horloge.
+ * Plan Hublify, chantier « tarifs » (vidéo 2 de Yannick). Notes : `docs/TARIFS-MOTEUR.md`.
+ *
+ * Pour chaque nuit d'un logement, le moteur donne le prix final, le séjour minimum et le détail
+ * des étapes appliquées (pour l'afficher plus tard). Ordre d'application, toujours le même :
+ *
+ *   1. tarif standard du logement ;
+ *   2. majoration par jour de la semaine (ex. +20 % samedi et dimanche) ;
+ *   3. règle de période (ex. Festival de Cannes) : prix fixe OU pourcentage, séjour minimum propre ;
+ *   4. ajustement ponctuel (−/+ % sur quelques jours) ;
+ *   5. promotion automatique (créneau vacant, nuit isolée, anticipée, dernière minute, durée).
+ *
+ * Conventions (celles du dépôt) :
+ * - montants en **euros entiers** par nuit, comme `baseNuit` et `variation` ; arrondi décrit plus bas ;
+ * - dates `AAAA-MM-JJ` sans fuseau ; tout le calcul de dates passe par `decalerJour` / `ecartJours`
+ *   (midi UTC) : aucun changement d'heure ne décale ni ne double une nuit ;
+ * - « la nuit du 12 » est la nuit qui commence le soir du 12 ; son jour de semaine est celui du 12 ;
+ * - une réservation occupe les nuits `[arrivée, départ[` : le jour du départ est libre ;
+ * - « aujourd'hui » est fourni par l'appelant (`jourParisIso()`), le moteur ne lit jamais l'horloge.
+ *
+ * RÈGLES CHOISIES PAR DÉFAUT (à confirmer par Yannick) :
+ *
+ * Arrondi. Chaque pourcentage s'applique au prix de l'étape précédente, puis le résultat est
+ *   arrondi à l'euro le plus proche, la demi-unité allant vers le haut (192,5 → 193), à chaque
+ *   étape : 198 € à −10 % donne 178,2 → 178 €. Le prix ne descend jamais sous 1 €.
+ *
+ * Priorité des règles de période. Une seule règle de période s'applique à une nuit (les règles ne
+ *   se cumulent pas). Si plusieurs couvrent la nuit : (1) celle ciblée sur ce logement avant celle
+ *   qui vise « tous » ; (2) la plus courte (un festival de 4 nuits l'emporte sur une saison de
+ *   61) ; (3) celle qui commence le plus tard ; (4) l'identifiant le plus grand (ordre alphabétique),
+ *   pour un résultat toujours identique. Les règles inactives sont ignorées.
+ *   Le pourcentage d'une règle de période part du tarif STANDARD (« ajustement en % du standard » :
+ *   la majoration de jour n'est alors pas appliquée sur cette nuit), ou, si la règle le demande
+ *   (`base: "apres_majoration"`), du prix après majoration de jour. Un prix fixe remplace tout ce
+ *   qui précède. Le séjour minimum de la règle REMPLACE le standard (plus haut ou plus bas) ; une
+ *   règle sans séjour minimum laisse le standard.
+ *
+ * Ajustement ponctuel. Une seule par nuit, jamais cumulée : s'il y en a plusieurs, la plus courte,
+ *   puis celle qui commence le plus tard, puis l'identifiant le plus grand. Le pourcentage part du
+ *   prix après les étapes 1 à 3.
+ *
+ * Promotions automatiques. Elles ne se cumulent pas : seule la plus forte s'applique, c'est-à-dire
+ *   la plus grande remise ; à remise égale, l'ordre de `ORDRE_PROMOTIONS`, puis l'identifiant. Une
+ *   promotion est toujours une remise (pourcentage négatif). Les promos sont écartées dans le
+ *   détail (`promotionsEcartees`) pour pouvoir l'expliquer. Créneau vacant et nuit isolée ne
+ *   regardent que les RÉSERVATIONS (un blocage ne ferme pas un créneau) et ne s'appliquent qu'aux
+ *   nuits libres. Délais d'anticipation : en jours calendaires entre `aujourdhui` et l'arrivée ;
+ *   « moins de 48 h » = arrivée aujourd'hui ou demain (délai ≤ 1) ; une nuit passée n'a aucune
+ *   promotion de délai. Sans séjour précis (affichage d'un calendrier), chaque nuit est prise pour
+ *   l'arrivée d'un séjour d'une nuit : la promotion « durée du séjour » ne se déclenche pas.
+ *
+ * Séjour minimum d'un séjour : celui de la nuit d'ARRIVÉE (convention Airbnb).
+ *
+ * Logement sans tarif standard (`tarifStandard: null`) : le prix de la nuit est `null`
+ *   (« non tarifé ») ; seule une règle de période en prix fixe donne un prix, les % et les remises
+ *   n'ont rien sur quoi s'appliquer. Le séjour minimum, lui, est toujours calculé.
+ *
+ * Valeurs invalides : `verifierConfiguration` renvoie la liste des messages (pour les formulaires) ;
+ *   `calculerNuits` / `calculerSejour` lèvent `ErreurTarifs` si elle n'est pas vide.
+ */
+
+// ---------------------------------------------------------------------------------------------
+// Types
+
+export const JOURS_SEMAINE = [
+  "dimanche",
+  "lundi",
+  "mardi",
+  "mercredi",
+  "jeudi",
+  "vendredi",
+  "samedi",
+] as const;
+export type JourSemaine = (typeof JOURS_SEMAINE)[number];
+
+/** Tarif standard, séjour minimum et majorations par jour de la semaine (écran T2). */
+export type ParametrageAnnonce = {
+  /** Euros par nuit, entier > 0 ; `null` : logement sans tarif standard. */
+  tarifStandard: number | null;
+  /** Nuits, entier de 1 à 365. */
+  sejourMinimum: number;
+  /** Pourcentage par jour (ex. `{ samedi: 20, dimanche: 20 }`). Un jour absent : pas de majoration. */
+  majorationsJour: Partial<Record<JourSemaine, number>>;
+};
+
+/** Logements visés : « tous », un identifiant ou une liste d'identifiants. */
+export type CibleBiens = "tous" | string | string[];
+
+export type BasePourcentage = "standard" | "apres_majoration";
+
+export type AjustementPeriode =
+  | { mode: "pourcentage"; pourcentage: number; base?: BasePourcentage }
+  | { mode: "prix_fixe"; prix: number };
+
+/** Règle de période (écran T4) : première et dernière nuit INCLUSES. */
+export type RegleTarifPeriode = {
+  id: string;
+  nom: string;
+  debut: string;
+  fin: string;
+  biens: CibleBiens;
+  ajustement: AjustementPeriode;
+  /** Séjour minimum propre à la période ; absent : on garde le standard. */
+  sejourMinimum?: number;
+  /** `false` : règle désactivée (ensemble inactif). Absent : active. */
+  actif?: boolean;
+};
+
+/** Ajustement ponctuel (écran T3) : −/+ % sur quelques nuits, bornes incluses. */
+export type AjustementPonctuel = {
+  id: string;
+  bienId: string;
+  debut: string;
+  fin: string;
+  pourcentage: number;
+};
+
+export type TypePromotion =
+  | "nuit_isolee"
+  | "creneau_vacant"
+  | "moins_48h"
+  | "derniere_minute"
+  | "tres_anticipee"
+  | "anticipee"
+  | "duree_sejour";
+
+/** Ordre de départage à remise égale (le plus ciblé d'abord). */
+export const ORDRE_PROMOTIONS: readonly TypePromotion[] = [
+  "nuit_isolee",
+  "creneau_vacant",
+  "moins_48h",
+  "derniere_minute",
+  "tres_anticipee",
+  "anticipee",
+  "duree_sejour",
+];
+
+type PromotionBase = {
+  id: string;
+  /** Remise : pourcentage strictement négatif (ex. −15). */
+  pourcentage: number;
+  biens: CibleBiens;
+  /** `false` : promotion désactivée. Absent : active. */
+  actif?: boolean;
+};
+
+/** Promotion automatique (écran T5). */
+export type PromotionAuto = PromotionBase &
+  (
+    | { type: "nuit_isolee" }
+    /** 1 à 3 nuits libres entre deux réservations (`nuitsMax`, 3 par défaut). */
+    | { type: "creneau_vacant"; nuitsMax?: number }
+    | { type: "moins_48h" }
+    /** Arrivée dans `delaiMaxJours` jours ou moins (aujourd'hui compris). */
+    | { type: "derniere_minute"; delaiMaxJours: number }
+    /** Arrivée dans `delaiMinJours` jours ou plus. */
+    | { type: "tres_anticipee"; delaiMinJours: number }
+    | { type: "anticipee"; delaiMinJours: number }
+    /** Séjour d'au moins `nuitsMin` nuits. */
+    | { type: "duree_sejour"; nuitsMin: number }
+  );
+
+/** Ce que le moteur sait des séjours existants du logement (réservations non annulées). */
+export type SejourOccupe = Pick<ReservationMo1, "arrivee" | "depart"> & { bienId?: string };
+
+/** Séjour que l'on est en train de chiffrer (arrivée + nombre de nuits). */
+export type SejourCalcule = { arrivee: string; nuits: number };
+
+/** Tout ce dont le moteur a besoin pour UN logement. */
+export type ConfigurationTarifaire = {
+  bienId: string;
+  parametrage: ParametrageAnnonce;
+  reglesPeriode?: RegleTarifPeriode[];
+  ajustements?: AjustementPonctuel[];
+  promotions?: PromotionAuto[];
+  /** Séjours existants (toutes réservations non annulées ; ceux d'autres logements sont ignorés). */
+  reservations?: SejourOccupe[];
+  /** Jour courant AAAA-MM-JJ (Paris), pour les délais d'anticipation. */
+  aujourdhui: string;
+};
+
+export type EtapeTarif = {
+  etape: "standard" | "majoration_jour" | "periode" | "ajustement_ponctuel" | "promotion";
+  libelle: string;
+  /** Prix avant l'étape (`null` : pas de tarif). */
+  avant: number | null;
+  apres: number | null;
+  pourcentage?: number;
+  /** Règle, ajustement ou promotion à l'origine de l'étape. */
+  origineId?: string;
+};
+
+export type PromotionEcartee = { id: string; type: TypePromotion; pourcentage: number };
+
+export type PrixNuit = {
+  /** Nuit (AAAA-MM-JJ). */
+  jour: string;
+  /** Prix final en euros ; `null` : logement sans tarif standard et sans prix fixe. */
+  prix: number | null;
+  /** Tarif standard (étape 1), pour afficher « 198 € barré ». */
+  prixStandard: number | null;
+  sejourMinimum: number;
+  /** Étapes réellement appliquées, dans l'ordre. */
+  etapes: EtapeTarif[];
+  /** Règle de période retenue, s'il y en a une. */
+  regleId?: string;
+  /** Promotion retenue, s'il y en a une. */
+  promotionId?: string;
+  promotionsEcartees: PromotionEcartee[];
+};
+
+export type PrixSejour = {
+  arrivee: string;
+  nuits: PrixNuit[];
+  /** Somme des nuits ; `null` si une nuit n'a pas de prix. */
+  total: number | null;
+  /** Séjour minimum de la nuit d'arrivée. */
+  sejourMinimum: number;
+  respecteSejourMinimum: boolean;
+};
+
+export class ErreurTarifs extends Error {
+  readonly messages: string[];
+  constructor(messages: string[]) {
+    super(`Configuration tarifaire invalide : ${messages.join(" ; ")}`);
+    this.name = "ErreurTarifs";
+    this.messages = messages;
+  }
+}
+
+/** Plafond de nuits calculées d'un coup (même garde-fou que les périodes du planning). */
+export const NUITS_CALCUL_MAX = 1000;
+/** Prix plancher : une nuit n'est jamais gratuite. */
+export const PRIX_PLANCHER = 1;
+const POURCENTAGE_MAX = 1000;
+const SEJOUR_MINIMUM_MAX = 365;
+const PORTEE_CRENEAU_VACANT = 3;
+
+// ---------------------------------------------------------------------------------------------
+// Briques de calcul
+
+/** Jour de la semaine de la nuit `jour` (midi UTC : insensible au fuseau et à l'heure d'été). */
+export function jourSemaineDe(jour: string): JourSemaine {
+  return JOURS_SEMAINE[new Date(`${jour}T12:00:00Z`).getUTCDay()] as JourSemaine;
+}
+
+/**
+ * Applique un pourcentage à un prix en euros : `prix × (100 + p) / 100`, arrondi à l'euro le plus
+ * proche (demi vers le haut), jamais sous `PRIX_PLANCHER`. Le bruit des flottants est retiré
+ * avant d'arrondir (1,1 × 125 doit donner 137,5 et non 137,50000000000003).
+ */
+export function appliquerPourcentage(prix: number, pourcentage: number): number {
+  const propre = Math.round(prix * (100 + pourcentage) * 1e6) / 1e6;
+  return Math.max(PRIX_PLANCHER, Math.round(propre / 100));
+}
+
+function formaterPourcentage(p: number): string {
+  const texte = String(Math.round(p * 100) / 100).replace(".", ",");
+  return `${p > 0 ? "+" : ""}${texte} %`;
+}
+
+function concerne(cible: CibleBiens, bienId: string): boolean {
+  if (cible === "tous") return true;
+  return Array.isArray(cible) ? cible.includes(bienId) : cible === bienId;
+}
+
+function cibleExplicite(cible: CibleBiens): boolean {
+  return cible !== "tous";
+}
+
+function couvre(r: { debut: string; fin: string }, jour: string): boolean {
+  return r.debut <= jour && jour <= r.fin;
+}
+
+/** Comparateur de priorité commun : plus court, puis début le plus tardif, puis id le plus grand. */
+function departager(
+  a: { id: string; debut: string; fin: string },
+  b: { id: string; debut: string; fin: string },
+): number {
+  const duree = ecartJours(a.debut, a.fin) - ecartJours(b.debut, b.fin);
+  if (duree !== 0) return duree;
+  if (a.debut !== b.debut) return a.debut < b.debut ? 1 : -1;
+  if (a.id === b.id) return 0;
+  return a.id < b.id ? 1 : -1;
+}
+
+/** Règle de période qui l'emporte sur la nuit `jour` (voir les priorités en tête de fichier). */
+export function reglePeriodeRetenue(
+  regles: RegleTarifPeriode[],
+  bienId: string,
+  jour: string,
+): RegleTarifPeriode | undefined {
+  const candidates = regles.filter(
+    (r) => r.actif !== false && concerne(r.biens, bienId) && couvre(r, jour),
+  );
+  return candidates.sort((a, b) => {
+    const cibleA = cibleExplicite(a.biens) ? 0 : 1;
+    const cibleB = cibleExplicite(b.biens) ? 0 : 1;
+    return cibleA !== cibleB ? cibleA - cibleB : departager(a, b);
+  })[0];
+}
+
+/** Ajustement ponctuel qui l'emporte sur la nuit `jour`. */
+export function ajustementRetenu(
+  ajustements: AjustementPonctuel[],
+  bienId: string,
+  jour: string,
+): AjustementPonctuel | undefined {
+  return ajustements.filter((a) => a.bienId === bienId && couvre(a, jour)).sort(departager)[0];
+}
+
+type Occupation = (jour: string) => boolean;
+
+function occupationDe(reservations: SejourOccupe[], bienId: string): Occupation {
+  const siennes = reservations.filter((r) => r.bienId === undefined || r.bienId === bienId);
+  return (jour) => siennes.some((r) => r.arrivee <= jour && jour < r.depart);
+}
+
+/**
+ * Créneau libre qui contient la nuit libre `jour` : nombre de nuits libres consécutives, ou
+ * `null` s'il n'est pas encadré par deux réservations (ou s'il dépasse `portee` nuits).
+ */
+export function creneauVacant(occupee: Occupation, jour: string, portee: number): number | null {
+  if (occupee(jour)) return null;
+  let debut = jour;
+  while (!occupee(decalerJour(debut, -1))) {
+    debut = decalerJour(debut, -1);
+    if (ecartJours(debut, jour) >= portee) return null;
+  }
+  let fin = jour;
+  while (!occupee(decalerJour(fin, 1))) {
+    fin = decalerJour(fin, 1);
+    if (ecartJours(jour, fin) >= portee) return null;
+  }
+  const nuits = ecartJours(debut, fin) + 1;
+  return nuits <= portee ? nuits : null;
+}
+
+type ContexteNuit = {
+  jour: string;
+  occupee: Occupation;
+  aujourdhui: string;
+  sejour: SejourCalcule;
+};
+
+/** Faux ou vrai : la promotion se déclenche-t-elle pour cette nuit ? */
+export function promotionDeclenchee(promo: PromotionAuto, ctx: ContexteNuit): boolean {
+  const delai = ecartJours(ctx.aujourdhui, ctx.sejour.arrivee);
+  switch (promo.type) {
+    case "nuit_isolee":
+      return creneauVacant(ctx.occupee, ctx.jour, 1) === 1;
+    case "creneau_vacant":
+      return creneauVacant(ctx.occupee, ctx.jour, promo.nuitsMax ?? PORTEE_CRENEAU_VACANT) !== null;
+    case "moins_48h":
+      return delai >= 0 && delai <= 1;
+    case "derniere_minute":
+      return delai >= 0 && delai <= promo.delaiMaxJours;
+    case "tres_anticipee":
+    case "anticipee":
+      return delai >= promo.delaiMinJours;
+    case "duree_sejour":
+      return ctx.sejour.nuits >= promo.nuitsMin;
+  }
+}
+
+const LIBELLES_PROMOTION: Record<TypePromotion, string> = {
+  nuit_isolee: "Nuit isolée",
+  creneau_vacant: "Créneau vacant",
+  moins_48h: "Moins de 48 h",
+  derniere_minute: "Dernière minute",
+  tres_anticipee: "Réservation très anticipée",
+  anticipee: "Réservation anticipée",
+  duree_sejour: "Durée du séjour",
+};
+
+/** La plus forte remise d'abord ; à égalité, `ORDRE_PROMOTIONS`, puis l'identifiant. */
+function comparerPromotions(a: PromotionAuto, b: PromotionAuto): number {
+  if (a.pourcentage !== b.pourcentage) return a.pourcentage - b.pourcentage;
+  const ordre = ORDRE_PROMOTIONS.indexOf(a.type) - ORDRE_PROMOTIONS.indexOf(b.type);
+  if (ordre !== 0) return ordre;
+  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Validation
+
+function estEntier(v: unknown, min: number, max: number): v is number {
+  return typeof v === "number" && Number.isInteger(v) && v >= min && v <= max;
+}
+
+function pourcentageValide(v: unknown): v is number {
+  return typeof v === "number" && Number.isFinite(v) && v > -100 && v <= POURCENTAGE_MAX;
+}
+
+function verifierPlage(nom: string, debut: unknown, fin: unknown, erreurs: string[]) {
+  if (!estJourValide(debut) || !estJourValide(fin)) {
+    erreurs.push(`${nom} : dates invalides (AAAA-MM-JJ attendu)`);
+  } else if (fin < debut) {
+    erreurs.push(`${nom} : la fin précède le début`);
+  }
+}
+
+/** Messages d'erreur de la configuration (liste vide : elle est valide). */
+export function verifierConfiguration(config: ConfigurationTarifaire): string[] {
+  const erreurs: string[] = [];
+  const { parametrage: p } = config;
+  if (!config.bienId) erreurs.push("logement : identifiant manquant");
+  if (!estJourValide(config.aujourdhui)) erreurs.push("aujourd'hui : date invalide");
+  if (p.tarifStandard !== null && !estEntier(p.tarifStandard, 1, Number.MAX_SAFE_INTEGER)) {
+    erreurs.push("tarif standard : entier strictement positif (euros) ou absent");
+  }
+  if (!estEntier(p.sejourMinimum, 1, SEJOUR_MINIMUM_MAX)) {
+    erreurs.push(`séjour minimum : entier de 1 à ${SEJOUR_MINIMUM_MAX} nuits`);
+  }
+  for (const [jour, pc] of Object.entries(p.majorationsJour)) {
+    if (!(JOURS_SEMAINE as readonly string[]).includes(jour)) {
+      erreurs.push(`majoration : « ${jour} » n'est pas un jour de la semaine`);
+    } else if (!pourcentageValide(pc)) {
+      erreurs.push(`majoration du ${jour} : pourcentage invalide`);
+    }
+  }
+  for (const r of config.reglesPeriode ?? []) {
+    const nom = `règle « ${r.nom || r.id} »`;
+    verifierPlage(nom, r.debut, r.fin, erreurs);
+    if (r.ajustement.mode === "prix_fixe") {
+      if (!estEntier(r.ajustement.prix, 1, Number.MAX_SAFE_INTEGER)) {
+        erreurs.push(`${nom} : prix fixe entier strictement positif (euros)`);
+      }
+    } else if (!pourcentageValide(r.ajustement.pourcentage)) {
+      erreurs.push(`${nom} : pourcentage invalide`);
+    }
+    if (r.sejourMinimum !== undefined && !estEntier(r.sejourMinimum, 1, SEJOUR_MINIMUM_MAX)) {
+      erreurs.push(`${nom} : séjour minimum de 1 à ${SEJOUR_MINIMUM_MAX} nuits`);
+    }
+  }
+  for (const a of config.ajustements ?? []) {
+    const nom = `ajustement « ${a.id} »`;
+    verifierPlage(nom, a.debut, a.fin, erreurs);
+    if (!pourcentageValide(a.pourcentage)) erreurs.push(`${nom} : pourcentage invalide`);
+  }
+  for (const promo of config.promotions ?? []) {
+    const nom = `promotion « ${promo.id} »`;
+    if (!(
+      typeof promo.pourcentage === "number" &&
+      promo.pourcentage < 0 &&
+      promo.pourcentage > -100
+    )) {
+      erreurs.push(`${nom} : la remise doit être comprise entre −100 % et 0 % (exclus)`);
+    }
+    if (promo.type === "creneau_vacant" && promo.nuitsMax !== undefined) {
+      if (!estEntier(promo.nuitsMax, 1, PORTEE_CRENEAU_VACANT)) {
+        erreurs.push(`${nom} : un créneau vacant compte de 1 à ${PORTEE_CRENEAU_VACANT} nuits`);
+      }
+    }
+    if (promo.type === "derniere_minute" && !estEntier(promo.delaiMaxJours, 0, 365)) {
+      erreurs.push(`${nom} : délai de dernière minute de 0 à 365 jours`);
+    }
+    if (
+      (promo.type === "tres_anticipee" || promo.type === "anticipee") &&
+      !estEntier(promo.delaiMinJours, 1, 730)
+    ) {
+      erreurs.push(`${nom} : délai d'anticipation de 1 à 730 jours`);
+    }
+    if (promo.type === "duree_sejour" && !estEntier(promo.nuitsMin, 2, 365)) {
+      erreurs.push(`${nom} : durée minimale de 2 à 365 nuits`);
+    }
+  }
+  return erreurs;
+}
+
+function exigerValide(config: ConfigurationTarifaire) {
+  const erreurs = verifierConfiguration(config);
+  if (erreurs.length > 0) throw new ErreurTarifs(erreurs);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Calcul
+
+function calculerUneNuit(
+  config: ConfigurationTarifaire,
+  occupee: Occupation,
+  jour: string,
+  sejour: SejourCalcule,
+): PrixNuit {
+  const { parametrage } = config;
+  const etapes: EtapeTarif[] = [];
+  const standard = parametrage.tarifStandard;
+  let prix: number | null = standard;
+  let sejourMinimum = parametrage.sejourMinimum;
+
+  // 1. Tarif standard.
+  etapes.push({
+    etape: "standard",
+    libelle: standard === null ? "Pas de tarif standard" : "Tarif standard",
+    avant: null,
+    apres: standard,
+  });
+
+  // 2. Majoration par jour de la semaine.
+  const semaine = jourSemaineDe(jour);
+  const majoration = parametrage.majorationsJour[semaine];
+  let prixMajore = standard;
+  if (majoration !== undefined && majoration !== 0 && standard !== null) {
+    prixMajore = appliquerPourcentage(standard, majoration);
+    etapes.push({
+      etape: "majoration_jour",
+      libelle: `Majoration du ${semaine} (${formaterPourcentage(majoration)})`,
+      avant: standard,
+      apres: prixMajore,
+      pourcentage: majoration,
+    });
+  }
+  prix = prixMajore;
+
+  // 3. Règle de période.
+  const regle = reglePeriodeRetenue(config.reglesPeriode ?? [], config.bienId, jour);
+  if (regle) {
+    if (regle.sejourMinimum !== undefined) sejourMinimum = regle.sejourMinimum;
+    const avant = prix;
+    if (regle.ajustement.mode === "prix_fixe") {
+      prix = regle.ajustement.prix;
+      etapes.push({
+        etape: "periode",
+        libelle: `${regle.nom} (prix fixe)`,
+        avant,
+        apres: prix,
+        origineId: regle.id,
+      });
+    } else {
+      const partDe = regle.ajustement.base === "apres_majoration" ? prixMajore : standard;
+      const pc = regle.ajustement.pourcentage;
+      prix = partDe === null ? null : appliquerPourcentage(partDe, pc);
+      etapes.push({
+        etape: "periode",
+        libelle: `${regle.nom} (${formaterPourcentage(pc)})`,
+        avant,
+        apres: prix,
+        pourcentage: pc,
+        origineId: regle.id,
+      });
+    }
+  }
+
+  // 4. Ajustement ponctuel.
+  const ajustement = ajustementRetenu(config.ajustements ?? [], config.bienId, jour);
+  if (ajustement && prix !== null) {
+    const avant = prix;
+    prix = appliquerPourcentage(prix, ajustement.pourcentage);
+    etapes.push({
+      etape: "ajustement_ponctuel",
+      libelle: `Ajustement ponctuel (${formaterPourcentage(ajustement.pourcentage)})`,
+      avant,
+      apres: prix,
+      pourcentage: ajustement.pourcentage,
+      origineId: ajustement.id,
+    });
+  }
+
+  // 5. Promotion automatique : seule la plus forte.
+  const ctx: ContexteNuit = { jour, occupee, aujourdhui: config.aujourdhui, sejour };
+  const declenchees = (prix === null ? [] : (config.promotions ?? []))
+    .filter((p) => p.actif !== false && concerne(p.biens, config.bienId))
+    .filter((p) => promotionDeclenchee(p, ctx))
+    .sort(comparerPromotions);
+  const [retenue, ...ecartees] = declenchees;
+  if (retenue && prix !== null) {
+    const avant = prix;
+    prix = appliquerPourcentage(prix, retenue.pourcentage);
+    etapes.push({
+      etape: "promotion",
+      libelle: `${LIBELLES_PROMOTION[retenue.type]} (${formaterPourcentage(retenue.pourcentage)})`,
+      avant,
+      apres: prix,
+      pourcentage: retenue.pourcentage,
+      origineId: retenue.id,
+    });
+  }
+
+  return {
+    jour,
+    prix,
+    prixStandard: standard,
+    sejourMinimum,
+    etapes,
+    ...(regle ? { regleId: regle.id } : {}),
+    ...(retenue ? { promotionId: retenue.id } : {}),
+    promotionsEcartees: ecartees.map((p) => ({
+      id: p.id,
+      type: p.type,
+      pourcentage: p.pourcentage,
+    })),
+  };
+}
+
+/**
+ * Prix et séjour minimum de chaque nuit de `debut` à `fin` (incluses), pour l'affichage d'un
+ * calendrier : chaque nuit est chiffrée comme l'arrivée d'un séjour d'une nuit.
+ */
+export function calculerNuits(
+  config: ConfigurationTarifaire,
+  debut: string,
+  fin: string,
+): PrixNuit[] {
+  exigerValide(config);
+  const erreurs: string[] = [];
+  verifierPlage("période demandée", debut, fin, erreurs);
+  if (erreurs.length === 0 && ecartJours(debut, fin) + 1 > NUITS_CALCUL_MAX) {
+    erreurs.push(`période demandée : au plus ${NUITS_CALCUL_MAX} nuits`);
+  }
+  if (erreurs.length > 0) throw new ErreurTarifs(erreurs);
+  const occupee = occupationDe(config.reservations ?? [], config.bienId);
+  const nombre = ecartJours(debut, fin) + 1;
+  return Array.from({ length: nombre }, (_, i) => {
+    const jour = decalerJour(debut, i);
+    return calculerUneNuit(config, occupee, jour, { arrivee: jour, nuits: 1 });
+  });
+}
+
+/** Prix d'un séjour précis : chaque nuit connaît l'arrivée et la durée (promos d'anticipation et de durée). */
+export function calculerSejour(
+  config: ConfigurationTarifaire,
+  arrivee: string,
+  nuits: number,
+): PrixSejour {
+  exigerValide(config);
+  const erreurs: string[] = [];
+  if (!estJourValide(arrivee)) erreurs.push("arrivée : date invalide (AAAA-MM-JJ attendu)");
+  if (!estEntier(nuits, 1, NUITS_CALCUL_MAX)) {
+    erreurs.push(`séjour : de 1 à ${NUITS_CALCUL_MAX} nuits`);
+  }
+  if (erreurs.length > 0) throw new ErreurTarifs(erreurs);
+  const occupee = occupationDe(config.reservations ?? [], config.bienId);
+  const detail = Array.from({ length: nuits }, (_, i) =>
+    calculerUneNuit(config, occupee, decalerJour(arrivee, i), { arrivee, nuits }),
+  );
+  const prixNuits = detail.map((n) => n.prix);
+  const total = prixNuits.some((p) => p === null)
+    ? null
+    : prixNuits.reduce<number>((s, p) => s + (p ?? 0), 0);
+  const sejourMinimum = (detail[0] as PrixNuit).sejourMinimum;
+  return {
+    arrivee,
+    nuits: detail,
+    total,
+    sejourMinimum,
+    respecteSejourMinimum: nuits >= sejourMinimum,
+  };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Passerelle avec les règles existantes (`public.regles`, onglet Tarifs actuel)
+
+/** Règle enregistrée aujourd'hui, avec les champs que T4 ajoutera (dans le `payload`, sans migration). */
+export type RegleTarifEtendue = RegleTarif & {
+  modif?: TypeModifTarif;
+  prixFixe?: number;
+  sejourMinimum?: number;
+};
+
+/**
+ * Convertit une règle existante : `fin` y est EXCLUE (« Week-end mars » du 6 au 8 = 2 nuits), le
+ * moteur l'inclut, donc `fin − 1 jour`. Comme `prixDuJour`, une règle est inactive si son
+ * ensemble est inactif ou introuvable. Renvoie `null` quand la règle ne couvre aucune nuit
+ * (`debut >= fin` : c'est le cas d'une règle créée avec début = fin, que `prixDuJour` ne voit jamais).
+ */
+export function regleDepuisRegleTarif(
+  regle: RegleTarifEtendue,
+  ensemblesActifs: ReadonlySet<string>,
+): RegleTarifPeriode | null {
+  if (!estJourValide(regle.debut) || !estJourValide(regle.fin) || regle.debut >= regle.fin) {
+    return null;
+  }
+  const fixe = regle.modif === "fixe" && typeof regle.prixFixe === "number" && regle.prixFixe > 0;
+  return {
+    id: regle.id,
+    nom: regle.nom,
+    debut: regle.debut,
+    fin: decalerJour(regle.fin, -1),
+    biens: regle.biens,
+    ajustement: fixe
+      ? { mode: "prix_fixe", prix: regle.prixFixe as number }
+      : { mode: "pourcentage", pourcentage: regle.variation },
+    ...(regle.sejourMinimum !== undefined ? { sejourMinimum: regle.sejourMinimum } : {}),
+    actif: ensemblesActifs.has(regle.ensembleId),
+  };
+}
