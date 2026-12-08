@@ -102,7 +102,13 @@ describe("validerBlocage — motif", () => {
   });
 
   it("refuse les motifs réservés aux périodes de bail, quelle que soit la casse", () => {
-    for (const motif of ["Ouverture", "ouverture", " OUVERTURE ", "Ouverture BAIL", "ouverture  bail"]) {
+    for (const motif of [
+      "Ouverture",
+      "ouverture",
+      " OUVERTURE ",
+      "Ouverture BAIL",
+      "ouverture  bail",
+    ]) {
       expect(erreur({ ...BASE, motif })).toMatch(/réservé aux périodes de bail/);
     }
   });
