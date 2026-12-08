@@ -11,9 +11,11 @@ async function preparer(page: Page) {
   });
   expect(reponse.ok(), "connexion gestionnaire").toBeTruthy();
   await page.goto("/");
-  await page.getByRole("button", { name: "14 jours", exact: true }).first().click();
+  await page.getByRole("button", { name: "Mois", exact: true }).first().click();
   const ligne = page.locator("[data-ligne-planning]").first();
-  await expect(ligne.locator("[data-jour]")).toHaveCount(14);
+  const n = await ligne.locator("[data-jour]").count();
+  expect(n).toBeGreaterThanOrEqual(28);
+  expect(n).toBeLessThanOrEqual(31);
   return ligne;
 }
 
@@ -27,7 +29,15 @@ async function pointLibre(page: Page, index: number) {
       if (!c) return null;
       const r = c.getBoundingClientRect();
       const x = r.left + r.width / 2;
-      for (let y = r.bottom - 4; y > r.top + 4; y -= 4) {
+      // On part du milieu de la case : le bas est occupé par le bouton « + » (24 px),
+      // qui dans la frise du mois (colonnes d’environ 30 px) couvre presque toute la largeur.
+      const milieu = (r.top + r.bottom) / 2;
+      const ys: number[] = [];
+      for (let dy = 0; milieu + dy < r.bottom - 2 || milieu - dy > r.top + 2; dy += 4) {
+        ys.push(milieu + dy, milieu - dy);
+      }
+      for (const y of ys) {
+        if (y <= r.top + 2 || y >= r.bottom - 2) continue;
         const cible = document.elementFromPoint(x, y);
         if (cible && c.contains(cible) && !cible.closest("button, a")) return { x, y };
       }

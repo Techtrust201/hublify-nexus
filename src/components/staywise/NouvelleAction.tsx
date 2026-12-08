@@ -65,8 +65,9 @@ export function NouvelleAction({
    */
   onBloquer?: (choix: { bienId: string; debut: string; fin: string; debloquer: boolean }) => void;
   /**
-   * « Créer une note ou un événement » (ancien choix par case du planning).
-   * Sans ce rappel, la carte n'est pas affichée.
+   * Carte « Note avec alerte » de la maquette : ouvre la création d'une note ou
+   * d'un événement (ancien choix par case du planning), dates et logement pré-remplis.
+   * Sans ce rappel, la carte ouvre une mission « Note », comme avant.
    */
   onEvenement?: (choix: { bienId: string; debut: string; fin: string }) => void;
   onMission: (choix: {
@@ -239,28 +240,20 @@ export function NouvelleAction({
                 />
               ))}
             </Groupe>
-            <Groupe titre="Note et alerte" colonnes={onEvenement ? 2 : 1}>
+            <Groupe titre="Note et alerte" colonnes={1}>
               <Carte
                 icone={<FileText className="size-[18px]" strokeWidth={1.8} />}
                 label="Note avec alerte"
                 detail="Une action à planifier, rappelée à la date choisie et partagée avec un team mate."
-                onClick={() => mission("Maintenance", "Note")}
-              />
-              {onEvenement ? (
-                <Carte
-                  icone={<CalendarDays className="size-[18px]" strokeWidth={1.8} />}
-                  label="Créer une note ou un événement"
-                  detail={
-                    plusieurs
-                      ? `Note ou événement du ${jourCourt(debut)} au ${jourCourt(fin)}.`
-                      : `Note ou événement le ${jourCourt(debut)}.`
-                  }
-                  onClick={() => {
+                onClick={() => {
+                  if (onEvenement) {
                     onFermer();
                     onEvenement({ bienId: logement, debut, fin });
-                  }}
-                />
-              ) : null}
+                    return;
+                  }
+                  mission("Maintenance", "Note");
+                }}
+              />
             </Groupe>
           </>
         ) : null}

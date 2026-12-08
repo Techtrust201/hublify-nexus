@@ -12,7 +12,6 @@ import {
   ColonneBienCalendrier,
   EnteteJoursCalendrier,
   grilleJours,
-  PastilleCalendrier,
   type BienCalendrierChrome,
 } from "@/components/dashboard/CalendrierLigne";
 import { CreatePrestationDialog } from "@/components/dashboard/CreatePrestationDialog";
@@ -22,7 +21,6 @@ import {
   CreateRegleDialog,
   GererReglesPanel,
   MissionInfoDialog,
-  MissionsPlusPopover,
 } from "@/components/dashboard/DashboardDialogs";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import {
@@ -228,11 +226,18 @@ export function PlanningGrid({
     setFinPeriode(jour);
   }, [clePeriode]);
 
-  const nbJours = vue === "3jours" ? 3 : vue === "5jours" ? 5 : vue === "14jours" ? 14 : 0;
+  const nbJours = vue === "3jours" ? 3 : vue === "5jours" ? 5 : 0;
   const jours = useMemo(
     () => (nbJours ? Array.from({ length: nbJours }, (_, i) => ajouterJours(ancre, i)) : []),
     [ancre, nbJours],
   );
+
+  /** Frise du mois complet (maquette PC) : du 1er au dernier jour du mois de l'ancre. */
+  const joursFriseMois = useMemo(() => {
+    const debut = new Date(ancre.getFullYear(), ancre.getMonth(), 1);
+    const n = new Date(ancre.getFullYear(), ancre.getMonth() + 1, 0).getDate();
+    return Array.from({ length: n }, (_, i) => ajouterJours(debut, i));
+  }, [ancre]);
 
   const joursMois = useMemo(() => {
     const debut = new Date(ancre.getFullYear(), ancre.getMonth(), 1);
@@ -687,7 +692,6 @@ export function PlanningGrid({
                 [
                   ["3jours", "3 jours"],
                   ["5jours", "5 jours"],
-                    ["14jours", "14 jours"],
                   ["mois", "Mois"],
                 ] as const
               ).map(([id, label]) => (
@@ -747,7 +751,6 @@ export function PlanningGrid({
                 [
                   ["3jours", "3 jours"],
                   ["5jours", "5 jours"],
-                  ["14jours", "14 jours"],
                   ["mois", "Mois"],
                 ] as const
               ).map(([id, label]) => (
@@ -879,9 +882,10 @@ export function PlanningGrid({
             />
           )
         ) : vue === "mois" ? (
-          <MoisMissions
-            jours={joursMois}
-            ancre={ancre}
+          <JoursMissions
+            jours={joursFriseMois}
+            friseMois
+            evenements={evenementsLocaux ? session.evenements : []}
             biens={biensFiltres}
             missions={missionsFiltrees}
             sejours={sejoursAffiches}
@@ -890,12 +894,11 @@ export function PlanningGrid({
             selectedMissionId={selectedMissionId}
             selectedResaId={selectedResaId}
             selectionActive={selectionActive}
-            {...(montrerMissions && peutAgirDate
-              ? {
-                  onAjouter: (date: string) =>
-                    ouvrirSelection(biensFiltres[0]?.id ?? biens[0]?.id ?? "", date, date),
-                }
-              : {})}
+            onReservation={(sejour) => {
+              const id = idDossierPourCalendrier(sejour, session.reservationsDossier);
+              if (id) onReservation?.(id);
+            }}
+            {...(montrerMissions && peutAgirDate ? { onSelectionPlage: ouvrirSelection } : {})}
           />
         ) : (
           <JoursMissions
@@ -1220,6 +1223,7 @@ function JoursMissions({
   selectedMissionId,
   selectionActive,
   evenements = [],
+  friseMois = false,
 }: {
   jours: Date[];
   biens: (BienMo1 & BienCalendrierChrome)[];
@@ -1227,6 +1231,8 @@ function JoursMissions({
   sejours: ReservationMo1[];
   datesBloquees: DateBloqueeMo1[];
   evenements?: EvenementMo1[];
+  /** Frise du mois complet de la maquette PC (colonnes de 40 px, en-têtes « L 01 »). */
+  friseMois?: boolean;
   onMission: (m: MissionMo1) => void;
   onReservation?: (r: ReservationMo1) => void;
   /** Glisser (ou clic simple) sur la ligne d'un logement : début et fin inclus, dans l'ordre. */
@@ -1237,8 +1243,13 @@ function JoursMissions({
 }) {
   return (
     <CadreGrilleCalendrier>
-      <div {...grilleJours(jours.length)}>
-        <EnteteJoursCalendrier jours={jours} aujourdHui={AUJOURD_HUI_MO1} isoJour={isoJour} />
+      <div {...grilleJours(jours.length, friseMois)}>
+        <EnteteJoursCalendrier
+          jours={jours}
+          aujourdHui={AUJOURD_HUI_MO1}
+          isoJour={isoJour}
+          friseMois={friseMois}
+        />
         {biens.map((bien) => (
           <LigneBien
             key={bien.id}
@@ -1570,142 +1581,6 @@ function LigneBien({
         })}
       </div>
     </div>
-  );
-}
-
-function MoisMissions({
-  jours,
-  ancre,
-  biens,
-  missions,
-  sejours,
-  datesBloquees,
-  onMission,
-  onAjouter,
-  selectedMissionId,
-  selectedResaId,
-  selectionActive = false,
-}: {
-  jours: Date[];
-  ancre: Date;
-  biens: BienMo1[];
-  missions: MissionMo1[];
-  sejours: ReservationMo1[];
-  datesBloquees: DateBloqueeMo1[];
-  onMission: (m: MissionMo1) => void;
-  onAjouter?: (date: string) => void;
-  selectedMissionId?: string | null | undefined;
-  selectedResaId?: string | null | undefined;
-  selectionActive?: boolean | undefined;
-}) {
-  return (
-    <CadreGrilleCalendrier>
-      <div className="sticky top-0 z-[10] grid grid-cols-7 border-b border-line bg-white">
-        {JOURS_SEM.map((j) => (
-          <div
-            key={j}
-            className="whitespace-nowrap px-0.5 py-2 text-center text-[10px] uppercase text-ink-muted sm:px-2 sm:text-xs"
-          >
-            {j}
-          </div>
-        ))}
-      </div>
-      <div className="grid grid-cols-7">
-        {jours.map((d) => {
-          const key = isoJour(d);
-          const list = missions.filter((m) => m.date === key);
-          const hors = d.getMonth() !== ancre.getMonth();
-          const synthese = syntheseBlocagesJour(
-            datesBloquees,
-            biens.map((bien) => bien.id),
-            key,
-          );
-          const sejoursJour = sejours.filter((r) => reservationCouvre(r, key));
-          const mention = synthese.toutFerme
-            ? "Bloqué"
-            : synthese.fermes > 0
-              ? `${synthese.fermes} bloqué${synthese.fermes > 1 ? "s" : ""}`
-              : synthese.toutOuvert
-                ? "Ouverture"
-                : synthese.ouvertures > 0
-                  ? `${synthese.ouvertures} ouverture${synthese.ouvertures > 1 ? "s" : ""}`
-                  : "";
-          return (
-            <div
-              key={key}
-              className={cn(
-                "group relative min-h-28 border-b border-r border-line p-1.5 pb-14 lg:min-h-24 lg:pb-8",
-                onAjouter && "cursor-pointer",
-                hors && "bg-surface",
-                key === AUJOURD_HUI_MO1 && "bg-surface",
-                synthese.toutFerme &&
-                  "bg-[repeating-linear-gradient(-45deg,var(--surface-soft),var(--surface-soft)_4px,var(--surface-elevated)_4px,var(--surface-elevated)_8px)]",
-                synthese.toutOuvert &&
-                  !synthese.toutFerme &&
-                  "bg-[color-mix(in_srgb,var(--accent-teal)_12%,white)]",
-              )}
-              onClick={onAjouter ? () => onAjouter(key) : undefined}
-            >
-              <div className="mb-1 flex items-center justify-between">
-                <p className="text-center text-xs text-ink-body">{d.getDate()}</p>
-                {mention ? <span className="text-[9px] text-ink-muted">{mention}</span> : null}
-              </div>
-              <div className="space-y-1">
-                {sejoursJour.slice(0, 1).map((r) => (
-                  <p
-                    key={r.id}
-                    className={cn(
-                      "truncate rounded border px-1 py-0.5 text-[10px] text-ink-subtle",
-                      r.id === selectedResaId
-                        ? "border-ink bg-[#cce8f3]"
-                        : "border-gest-barre-bord bg-[#cce8f3]",
-                      selectionActive && r.id !== selectedResaId && "opacity-45",
-                    )}
-                  >
-                    {r.voyageur}
-                  </p>
-                ))}
-                {list.slice(0, 2).map((m) => (
-                  <PastilleCalendrier
-                    key={m.id}
-                    mission={m}
-                    onClick={() => onMission(m)}
-                    selectionnee={m.id === selectedMissionId}
-                    attenuee={selectionActive}
-                  />
-                ))}
-                {list.length > 2 && (
-                  <MissionsPlusPopover
-                    bienNom="Toutes propriétés"
-                    dateLabel={d.toLocaleDateString("fr-FR", {
-                      weekday: "long",
-                      day: "numeric",
-                      month: "long",
-                    })}
-                    missions={list}
-                    onChoisir={onMission}
-                    {...(onAjouter ? { onAjouter: () => onAjouter(key) } : {})}
-                  />
-                )}
-              </div>
-              {onAjouter ? (
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onAjouter(key);
-                  }}
-                  className="absolute bottom-1.5 right-1.5 z-[2] flex size-11 items-center justify-center rounded-md border border-line bg-white text-ink-muted shadow-sm hover:border-ink hover:bg-white hover:text-ink lg:size-6"
-                  aria-label={`Ajouter une prestation le ${key}`}
-                >
-                  <Plus className="size-3.5" />
-                </button>
-              ) : null}
-            </div>
-          );
-        })}
-      </div>
-    </CadreGrilleCalendrier>
   );
 }
 

@@ -22,18 +22,22 @@ export type BienCalendrierChrome = {
 
 /** Les jours gardent une largeur lisible sans imposer de défilement : 3 jours tiennent
  *  sur un téléphone (colonne des biens resserrée) et 5 jours tiennent dès 1 024 px. */
-export function grilleJours(nbJours: number) {
-  // 14 jours : colonnes resserrées pour que la plage entière tienne dans le cadre (1 139 px à 1 440 px).
-  const jour = nbJours >= 14 ? 64 : nbJours > 3 ? 108 : 150;
-  const jourMobile = nbJours > 3 ? 96 : 88;
+export function grilleJours(nbJours: number, friseMois = false) {
+  // Frise du mois (maquette PC) : colonne des logements de 200 px, puis les 28 à 31 jours
+  // du mois se partagent la largeur restante, pour que le mois entier tienne dans le cadre
+  // comme dans la maquette. Colonnes de 26 px au minimum : sous environ 1 000 px de cadre, la frise défile.
+  const jour = friseMois ? 26 : nbJours > 3 ? 108 : 150;
+  const jourMobile = friseMois ? 26 : nbJours > 3 ? 96 : 88;
+  const logement = friseMois ? 200 : 136;
+  const logementMobile = friseMois ? 140 : 88;
   return {
     className:
       "grid min-w-[var(--grille-min-mobile)] [grid-template-columns:var(--grille-cols-mobile)] sm:min-w-[var(--grille-min)] sm:[grid-template-columns:var(--grille-cols)]",
     style: {
-      "--grille-cols": `136px repeat(${nbJours}, minmax(${jour}px, 1fr))`,
-      "--grille-min": `${136 + nbJours * jour}px`,
-      "--grille-cols-mobile": `88px repeat(${nbJours}, minmax(${jourMobile}px, 1fr))`,
-      "--grille-min-mobile": `${88 + nbJours * jourMobile}px`,
+      "--grille-cols": `${logement}px repeat(${nbJours}, minmax(${jour}px, 1fr))`,
+      "--grille-min": `${logement + nbJours * jour}px`,
+      "--grille-cols-mobile": `${logementMobile}px repeat(${nbJours}, minmax(${jourMobile}px, 1fr))`,
+      "--grille-min-mobile": `${logementMobile + nbJours * jourMobile}px`,
     } as CSSProperties,
   };
 }
@@ -334,14 +338,19 @@ export function BandMissionsJour({
   );
 }
 
+const INITIALES_JOURS = ["D", "L", "M", "M", "J", "V", "S"] as const;
+
 export function EnteteJoursCalendrier({
   jours,
   aujourdHui,
   isoJour,
+  friseMois = false,
 }: {
   jours: Date[];
   aujourdHui: string;
   isoJour: (d: Date) => string;
+  /** Frise du mois (maquette PC) : initiale du jour au-dessus du numéro sur deux chiffres. */
+  friseMois?: boolean;
 }) {
   return (
     <>
@@ -357,11 +366,19 @@ export function EnteteJoursCalendrier({
               auj && "bg-[#f8f8f8]",
             )}
           >
-            <p className="text-xs uppercase text-ink-muted">
-              {d.toLocaleDateString("fr-FR", { weekday: "short" }).replace(".", "")}
+            <p className="text-[11px] uppercase leading-tight text-ink-muted">
+              {friseMois
+                ? INITIALES_JOURS[d.getDay()]
+                : d.toLocaleDateString("fr-FR", { weekday: "short" }).replace(".", "")}
             </p>
-            <p className={cn("text-sm text-ink-body", auj && "font-semibold text-ink")}>
-              {d.getDate()}
+            <p
+              className={cn(
+                friseMois ? "text-[13px] font-semibold text-ink" : "text-sm text-ink-body",
+                auj && "font-semibold text-ink",
+                friseMois && auj && "rounded-md bg-[#1d2fa0] px-1 text-white",
+              )}
+            >
+              {friseMois ? String(d.getDate()).padStart(2, "0") : d.getDate()}
             </p>
           </div>
         );
