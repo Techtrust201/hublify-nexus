@@ -153,8 +153,10 @@ export function AssistantPeriode({
         setListeLogements(false);
       }
     };
-    document.addEventListener("mousedown", fermer);
-    return () => document.removeEventListener("mousedown", fermer);
+    // « click » (et non « mousedown ») : la liste ne se replie pas avant que le clic sur
+    // « Valider et continuer » ait atteint son bouton.
+    document.addEventListener("click", fermer);
+    return () => document.removeEventListener("click", fermer);
   }, [listeLogements]);
 
   const periodesParBien = useMemo(() => {
@@ -209,6 +211,7 @@ export function AssistantPeriode({
       return;
     }
     setErreur(null);
+    setListeLogements(false);
     setValides((v) => new Set(v).add(e));
     if (e < 4) setEtape((e + 1) as Etape);
   };
@@ -300,7 +303,7 @@ export function AssistantPeriode({
               role="listbox"
               aria-multiselectable
               aria-label="Choisir les logements"
-              className="absolute left-0 right-0 top-[calc(100%+4px)] z-30 max-h-60 overflow-y-auto rounded-[10px] border border-[#e3e4ea] bg-white py-1 shadow-[0_10px_30px_rgba(0,0,0,0.15)]"
+              className="mt-1 max-h-56 overflow-y-auto rounded-[10px] border border-[#e3e4ea] bg-white py-1 shadow-[0_10px_30px_rgba(0,0,0,0.15)]"
             >
               <li role="option" aria-selected={tous}>
                 <button
