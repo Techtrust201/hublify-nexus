@@ -63,6 +63,7 @@ import {
   joursDeLaPlage,
   plageDepuisIndices,
 } from "@/lib/selection-plage";
+import { barresBlocage, libelleBarreBlocage, titreBarreBlocage } from "@/lib/blocage-barres";
 import { confirmer, toastOk } from "@/lib/feedback";
 import { evenementCouvreJour } from "@/lib/periode-demo";
 import { idDossierPourCalendrier } from "@/data/v1-metier";
@@ -1341,6 +1342,8 @@ function LigneBien({
   const { couloirs, nombre } = couloirsSejours(visibles);
   const bandeau = 6 + nombre * 44 + 2;
   const cles = jours.map(isoJour);
+  // Vue Mois (P2c) : une barre « Bloqué · <motif> » par suite de nuits bloquées de même motif.
+  const barresBloquees = friseMois ? barresBlocage(cles, datesBloquees) : [];
   const grille = useRef<HTMLDivElement>(null);
   // Glissement en cours : jour d'appui et jour sous le pointeur. Le ref suit
   // l'état pour que pointerup lise la dernière position même avant le rendu.
@@ -1514,6 +1517,8 @@ function LigneBien({
             const duJour = missions.filter((m) => m.date === key);
             const bloc = datesBloquees.find((b) => b.date === key);
             const ouverture = bloc?.motif === "Ouverture" || bloc?.motif === "Ouverture BAIL";
+            // Vue Mois : le blocage est dessiné en une seule barre (plus bas), plus case par case.
+            const blocCase = bloc && !(friseMois && !ouverture);
             const dateLabel = d.toLocaleDateString("fr-FR", {
               weekday: "long",
               day: "numeric",
@@ -1543,14 +1548,14 @@ function LigneBien({
                     onSelectionPlage &&
                     "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#1d2fa0]",
                   key === AUJOURD_HUI_MO1 && "bg-[#f8f8f8]",
-                  bloc &&
+                  blocCase &&
                     (ouverture
                       ? "bg-[color-mix(in_srgb,var(--accent-teal)_12%,white)]"
                       : "bg-[repeating-linear-gradient(-45deg,var(--surface-soft),var(--surface-soft)_4px,var(--surface-elevated)_4px,var(--surface-elevated)_8px)]"),
                 )}
               >
                 <div className="shrink-0" style={{ height: bandeau }} />
-                {bloc ? (
+                {blocCase ? (
                   <p className="px-1.5 text-[10px] font-medium text-ink-muted">
                     {ouverture ? "Ouverture" : "Bloqué"}
                   </p>
@@ -1576,6 +1581,26 @@ function LigneBien({
               </div>
             );
           })}
+          {barresBloquees.map((barre) => (
+            <div
+              key={`blocage-${barre.debut}`}
+              data-testid="barre-blocage"
+              data-debut={barre.debut}
+              data-fin={barre.fin}
+              data-motif={barre.motif}
+              title={titreBarreBlocage(barre)}
+              className="absolute z-[1] flex h-[26px] items-center overflow-hidden rounded-[6px] border border-[#dfe1ea] bg-[repeating-linear-gradient(-45deg,#e6e7ee,#e6e7ee_5px,#f3f4f8_5px,#f3f4f8_10px)] px-2"
+              style={{
+                top: 6,
+                left: `calc(${(barre.premier / jours.length) * 100}% + 3px)`,
+                width: `calc(${(barre.nbJours / jours.length) * 100}% - 6px)`,
+              }}
+            >
+              <span className="truncate text-[12px] font-semibold text-[#5f6278]">
+                {libelleBarreBlocage(barre.motif)}
+              </span>
+            </div>
+          ))}
           {plage ? (
             <div
               aria-hidden
