@@ -9,12 +9,14 @@ import {
 } from "@/components/ui/dialog";
 import { creerBlocageMotifDistant } from "@/data/session-remote";
 import { rechargerSessionDistante } from "@/data/session";
+import { messageConfirmationBlocage, suggestionsMotif } from "@/lib/blocage-affichage";
 import {
-  messageConfirmationBlocage,
-  motifDepuisSaisie,
-  suggestionsMotif,
-} from "@/lib/blocage-affichage";
-import { MOTIFS_BLOCAGE, NOTE_BLOCAGE_MAX, type MotifBlocage } from "@/lib/blocage-motif";
+  MOTIFS_BLOCAGE,
+  MOTIF_BLOCAGE_MAX,
+  NOTE_BLOCAGE_MAX,
+  validerBlocage,
+  type MotifBlocage,
+} from "@/lib/blocage-motif";
 import { afficherConfirmationSombre } from "@/components/staywise/ConfirmationSombre";
 
 const CHAMP =
@@ -91,7 +93,7 @@ export function BloquerDates({
   }, [listeMotifs, listeLogements]);
 
   const logement = biens.find((b) => b.id === bienId);
-  const motifChoisi = motifDepuisSaisie(motifTexte);
+  const motifNormalise = motifTexte.trim().toLowerCase();
   const suggestions = suggestionsMotif(motifTexte);
 
   const choisirMotif = (m: MotifBlocage) => {
@@ -102,15 +104,17 @@ export function BloquerDates({
 
   const enregistrer = async () => {
     if (envoi) return;
-    if (!motifChoisi) {
-      setErreur(`Choisissez un motif : ${MOTIFS_BLOCAGE.join(", ")}.`);
+    // Motif libre (maquette : « peinture ») : non vide, 60 caractères max, pas un motif de bail.
+    const controle = validerBlocage({ bienId, debut, fin, motif: motifTexte, note });
+    if (!controle.ok) {
+      setErreur(controle.message);
       return;
     }
     setEnvoi(true);
     setErreur(null);
     try {
       const r = await creerBlocageMotifDistant({
-        data: { bienId, debut, fin, motif: motifChoisi, note },
+        data: { bienId, debut, fin, motif: controle.valeur.motif, note },
       });
       if (!r.ok) {
         setErreur(r.message);
@@ -243,6 +247,7 @@ export function BloquerDates({
               type="text"
               role="combobox"
               autoComplete="off"
+              maxLength={MOTIF_BLOCAGE_MAX}
               aria-expanded={listeMotifs}
               aria-controls={`${idMotif}-liste`}
               aria-autocomplete="list"
@@ -261,9 +266,8 @@ export function BloquerDates({
                   setListeMotifs(false);
                 } else if (e.key === "Enter") {
                   e.preventDefault();
-                  const exact = motifDepuisSaisie(motifTexte);
-                  if (exact) choisirMotif(exact);
-                  else if (suggestions.length === 1 && suggestions[0]) choisirMotif(suggestions[0]);
+                  // Entrée ne remplace jamais un motif libre (« peinture ») : on ferme juste la liste.
+                  setListeMotifs(false);
                 }
               }}
               className={`${CHAMP} pr-11 ${listeMotifs ? "border-[#2c45d1] ring-2 ring-[#2c45d1]/25" : ""}`}
@@ -285,13 +289,15 @@ export function BloquerDates({
                 className="absolute left-0 right-0 top-[calc(100%+4px)] z-20 rounded-[10px] border border-[#e3e4ea] bg-white py-1 shadow-[0_10px_30px_rgba(0,0,0,0.15)]"
               >
                 {suggestions.map((m) => (
-                  <li key={m} role="option" aria-selected={m === motifChoisi}>
+                  <li key={m} role="option" aria-selected={m.toLowerCase() === motifNormalise}>
                     <button
                       type="button"
                       onMouseDown={(e) => e.preventDefault()}
                       onClick={() => choisirMotif(m)}
                       className={`block w-full px-3 py-2 text-left text-[14px] hover:bg-[#f2f3f8] ${
-                        m === motifChoisi ? "font-semibold text-[#2c3aa8]" : "text-[#151a33]"
+                        m.toLowerCase() === motifNormalise
+                          ? "font-semibold text-[#2c3aa8]"
+                          : "text-[#151a33]"
                       }`}
                     >
                       {m}
@@ -303,7 +309,7 @@ export function BloquerDates({
           </div>
           <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Motifs proposés">
             {MOTIFS_BLOCAGE.map((m) => {
-              const actif = m === motifChoisi;
+              const actif = m.toLowerCase() === motifNormalise;
               return (
                 <button
                   key={m}

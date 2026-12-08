@@ -21,6 +21,8 @@ export type MotifBlocage = (typeof MOTIFS_BLOCAGE)[number];
 /** Motifs historiques qui marquent une ouverture (période de bail), pas un blocage. */
 export const MOTIFS_OUVERTURE = ["Ouverture", "Ouverture BAIL"] as const;
 
+/** Motif libre (maquette : Yannick tape « peinture »), 60 caractères maximum après trim. */
+export const MOTIF_BLOCAGE_MAX = 60;
 export const NOTE_BLOCAGE_MAX = 500;
 /** Garde-fou : une plage ne peut pas dépasser 400 nuits (même limite que `joursDeLaPlage`). */
 export const NUITS_BLOCAGE_MAX = 400;
@@ -40,7 +42,8 @@ export type BlocageValide = {
   bienId: string;
   debut: string;
   fin: string;
-  motif: MotifBlocage;
+  /** Texte libre, nettoyé (trim), 1 à 60 caractères, jamais un motif d'ouverture. */
+  motif: string;
   /** `undefined` = note non transmise (on garde celle en base) ; `null` = note effacée. */
   note: string | null | undefined;
   precedent: { debut: string; fin: string } | null;
@@ -51,6 +54,16 @@ export type ValidationBlocage =
 
 export function estMotifBlocage(valeur: unknown): valeur is MotifBlocage {
   return typeof valeur === "string" && (MOTIFS_BLOCAGE as readonly string[]).includes(valeur);
+}
+
+function normaliserMotif(valeur: string) {
+  return valeur.trim().replace(/\s+/g, " ").toLowerCase();
+}
+
+/** « Ouverture » ou « Ouverture BAIL », casse et espaces multiples ignorés. */
+export function estMotifOuverture(valeur: string): boolean {
+  const n = normaliserMotif(valeur);
+  return MOTIFS_OUVERTURE.some((m) => normaliserMotif(m) === n);
 }
 
 /** « 2027-05-06 » est une date réelle (refuse « 2027-02-30 »). */
@@ -137,10 +150,20 @@ export function validerBlocage(
     return { ok: false, message: `Un blocage ne peut pas dépasser ${NUITS_BLOCAGE_MAX} nuits.` };
   }
 
-  if (!estMotifBlocage(saisie.motif)) {
+  const motif = typeof saisie.motif === "string" ? saisie.motif.trim() : "";
+  if (!motif) {
+    return { ok: false, message: "Indiquez un motif." };
+  }
+  if (motif.length > MOTIF_BLOCAGE_MAX) {
     return {
       ok: false,
-      message: `Choisissez un motif : ${MOTIFS_BLOCAGE.join(", ")}.`,
+      message: `Le motif ne peut pas dépasser ${MOTIF_BLOCAGE_MAX} caractères.`,
+    };
+  }
+  if (estMotifOuverture(motif)) {
+    return {
+      ok: false,
+      message: `« ${motif} » est réservé aux périodes de bail : choisissez un autre motif.`,
     };
   }
 
@@ -172,5 +195,5 @@ export function validerBlocage(
     precedent = { debut: dp, fin: fp };
   }
 
-  return { ok: true, valeur: { bienId, debut, fin, motif: saisie.motif, note, precedent } };
+  return { ok: true, valeur: { bienId, debut, fin, motif, note, precedent } };
 }

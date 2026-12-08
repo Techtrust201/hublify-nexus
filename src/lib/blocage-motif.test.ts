@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   MOTIFS_BLOCAGE,
+  MOTIF_BLOCAGE_MAX,
   NOTE_BLOCAGE_MAX,
   NUITS_BLOCAGE_MAX,
   blocageChevaucheReservation,
@@ -76,15 +77,33 @@ describe("validerBlocage — saisie valide", () => {
 });
 
 describe("validerBlocage — motif", () => {
-  it("refuse un motif hors liste", () => {
-    expect(erreur({ ...BASE, motif: "Vacances" })).toBe(
-      `Choisissez un motif : ${MOTIFS_BLOCAGE.join(", ")}.`,
+  it("accepte un motif libre, comme « peinture » dans la maquette", () => {
+    for (const motif of ["peinture", "Bloqué", "Maintenance", "travaux"]) {
+      const r = validerBlocage({ ...BASE, motif });
+      expect(r.ok && r.valeur.motif).toBe(motif);
+    }
+  });
+
+  it("nettoie les espaces autour du motif", () => {
+    const r = validerBlocage({ ...BASE, motif: "  peinture  " });
+    expect(r.ok && r.valeur.motif).toBe("peinture");
+  });
+
+  it("accepte 60 caractères et refuse 61", () => {
+    expect(validerBlocage({ ...BASE, motif: "a".repeat(MOTIF_BLOCAGE_MAX) }).ok).toBe(true);
+    expect(erreur({ ...BASE, motif: "a".repeat(MOTIF_BLOCAGE_MAX + 1) })).toBe(
+      `Le motif ne peut pas dépasser ${MOTIF_BLOCAGE_MAX} caractères.`,
     );
   });
 
-  it("refuse un motif historique ou d'ouverture", () => {
-    for (const motif of ["Bloqué", "Maintenance", "Ouverture", "Ouverture BAIL", "travaux"]) {
-      expect(validerBlocage({ ...BASE, motif }).ok).toBe(false);
+  it("refuse un motif vide", () => {
+    expect(erreur({ ...BASE, motif: "" })).toBe("Indiquez un motif.");
+    expect(erreur({ ...BASE, motif: "   " })).toBe("Indiquez un motif.");
+  });
+
+  it("refuse les motifs réservés aux périodes de bail, quelle que soit la casse", () => {
+    for (const motif of ["Ouverture", "ouverture", " OUVERTURE ", "Ouverture BAIL", "ouverture  bail"]) {
+      expect(erreur({ ...BASE, motif })).toMatch(/réservé aux périodes de bail/);
     }
   });
 
