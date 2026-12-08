@@ -1655,8 +1655,10 @@ function LigneBien({
               className="absolute z-[1] flex h-[26px] items-center overflow-hidden rounded-[6px] border border-[#dfe1ea] bg-[repeating-linear-gradient(-45deg,#e6e7ee,#e6e7ee_5px,#f3f4f8_5px,#f3f4f8_10px)] px-1"
               style={{
                 top: 6,
-                left: `calc(${(barre.premier / jours.length) * 100}% + 3px)`,
-                width: `calc(${(barre.nbJours / jours.length) * 100}% - 6px)`,
+                // Pas de retrait latéral : la barre va du début de la première nuit bloquée
+                // à la fin de la dernière, collée aux limites des nuits comme la maquette.
+                left: `${(barre.premier / jours.length) * 100}%`,
+                width: `${(barre.nbJours / jours.length) * 100}%`,
               }}
             >
               <LibelleBarreBlocage motif={barre.motif} />
