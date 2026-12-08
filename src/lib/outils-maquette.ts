@@ -49,13 +49,7 @@ export type OngletOutil = {
 
 const ONGLETS: ReadonlyArray<OngletOutil & { droit: keyof DroitsOutils | "tous" }> = [
   { id: "inventaire", titre: "Inventaire", vers: "/outils", droit: "voirBiens" },
-  {
-    id: "evenements",
-    titre: "Événements spéciaux",
-    vers: "/",
-    hash: "evenements",
-    droit: "tous",
-  },
+  { id: "evenements", titre: "Événements spéciaux", vers: "/outils/evenements", droit: "tous" },
   { id: "upsells", titre: "Upsells", vers: "/outils/upsells", droit: "parametrer" },
   { id: "livrets", titre: "Livrets d'accueil, Visuels", vers: "/outils/livret", droit: "voirDocs" },
   {

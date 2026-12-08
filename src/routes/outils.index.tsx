@@ -14,6 +14,7 @@ import {
 import { useMemo, useState } from "react";
 import { useDroit } from "@/auth/auth-context";
 import { AppShell } from "@/components/layout/AppShell";
+import { OngletsOutilsNav } from "@/components/outils/OngletsOutilsNav";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { useSession, poserCollection } from "@/data/session";
 import { toastOk } from "@/lib/feedback";
@@ -145,33 +146,7 @@ function PageOutils() {
       </div>
 
       <section aria-label="Outils de gestion" className={`${CARTE} p-3 sm:p-4`}>
-        <nav
-          aria-label="Outils"
-          // Défilement horizontal seulement : overflow-x-auto passerait sinon overflow-y en auto
-          // et afficherait des flèches de défilement vertical à grande largeur.
-          className="flex min-w-0 gap-1 overflow-x-auto overflow-y-hidden shadow-[inset_0_-1px_0_#e3e6ef]"
-        >
-          {onglets.map((o) => {
-            const actif = o.id === "inventaire";
-            return (
-              <Link
-                key={o.id}
-                to={o.vers}
-                {...(o.hash ? { hash: o.hash } : {})}
-                {...(o.search ? { search: o.search } : {})}
-                aria-current={actif ? "page" : undefined}
-                className={cn(
-                  "inline-flex min-h-11 shrink-0 items-center border-b-2 px-2.5 text-[13px]",
-                  actif
-                    ? "border-[#151a33] font-bold text-[#151a33]"
-                    : "border-transparent font-semibold text-[#646a8a] hover:text-[#151a33]",
-                )}
-              >
-                {o.titre}
-              </Link>
-            );
-          })}
-        </nav>
+        <OngletsOutilsNav actif="inventaire" />
 
         {voirBiens ? (
           <div className="mt-3">
