@@ -20,25 +20,74 @@ export type BienCalendrierChrome = {
   statut?: string | undefined;
 };
 
+/** Frise du mois : largeur minimale d'un jour (px), en dessous de laquelle la frise défile. */
+const JOUR_MIN_FRISE_MOIS = 28;
+
 /** Les jours gardent une largeur lisible sans imposer de défilement : 3 jours tiennent
  *  sur un téléphone (colonne des biens resserrée) et 5 jours tiennent dès 1 024 px. */
-export function grilleJours(nbJours: number) {
-  const jour = nbJours > 3 ? 108 : 150;
-  const jourMobile = nbJours > 3 ? 96 : 88;
+export function grilleJours(nbJours: number, friseMois = false) {
+  // Frise du mois (maquette PC) : colonne des logements de 200 px, puis des jours fluides.
+  // Largeur d'un jour = max(28 px, (largeur disponible − colonne des logements) / nbJours).
+  // Les 31 jours du mois tiennent ainsi dans le cadre dès 1 440 px d'écran ; sur un écran
+  // plus étroit, la frise défile horizontalement et la colonne des logements reste fixe
+  // (sticky).
+  const jour = friseMois ? JOUR_MIN_FRISE_MOIS : nbJours > 3 ? 108 : 150;
+  const jourMobile = friseMois ? JOUR_MIN_FRISE_MOIS : nbJours > 3 ? 96 : 88;
+  const logement = friseMois ? 200 : 136;
+  const logementMobile = friseMois ? 200 : 88;
+  const colonneJour = (px: number) => `minmax(${px}px, 1fr)`;
   return {
     className:
       "grid min-w-[var(--grille-min-mobile)] [grid-template-columns:var(--grille-cols-mobile)] sm:min-w-[var(--grille-min)] sm:[grid-template-columns:var(--grille-cols)]",
     style: {
-      "--grille-cols": `136px repeat(${nbJours}, minmax(${jour}px, 1fr))`,
-      "--grille-min": `${136 + nbJours * jour}px`,
-      "--grille-cols-mobile": `88px repeat(${nbJours}, minmax(${jourMobile}px, 1fr))`,
-      "--grille-min-mobile": `${88 + nbJours * jourMobile}px`,
+      "--grille-cols": `${logement}px repeat(${nbJours}, ${colonneJour(jour)})`,
+      "--grille-min": `${logement + nbJours * jour}px`,
+      "--grille-cols-mobile": `${logementMobile}px repeat(${nbJours}, ${colonneJour(jourMobile)})`,
+      "--grille-min-mobile": `${logementMobile + nbJours * jourMobile}px`,
     } as CSSProperties,
   };
 }
 
-export function ColonneBienCalendrier({ bien }: { bien: BienCalendrierChrome }) {
+export function ColonneBienCalendrier({
+  bien,
+  friseMois = false,
+}: {
+  bien: BienCalendrierChrome;
+  /** Frise du mois (maquette PC) : petite photo à gauche, puis nom et type à droite. */
+  friseMois?: boolean;
+}) {
   const enLigne = bienEnLigne(bien);
+  if (friseMois) {
+    // Pas de « Période N » ni de nombre de voyageurs : ces données n'existent pas
+    // pour les logements, on affiche donc seulement le nom et le type.
+    return (
+      <div className="sticky left-0 z-[5] flex min-w-0 items-center gap-2.5 border-b border-r border-line bg-white px-3 py-2 text-left">
+        <div className="size-10 shrink-0 overflow-hidden rounded-[10px] bg-surface-soft">
+          <img
+            src={PHOTO_BIEN}
+            alt=""
+            className="size-full object-cover"
+            style={{ objectPosition: positionPhotoBien(bien.id) }}
+          />
+        </div>
+        <div className="flex min-w-0 flex-1 flex-col">
+          <p
+            className="truncate text-[14px] font-semibold leading-5 text-ink"
+            title={bien.nom}
+            data-nom-bien={bien.nom}
+          >
+            {nomCourtBien(bien.nom)}
+          </p>
+          <p
+            className="truncate text-[12px] leading-4 text-ink-muted"
+            title={bien.typologie || "Appartement"}
+          >
+            {bien.typologie || "Appartement"}
+          </p>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="sticky left-0 z-[5] flex min-w-0 flex-col items-center border-b border-r border-line bg-white px-1 py-2 text-center sm:px-2">
       <p className="max-w-full truncate text-[10px] italic leading-4 text-ink-muted">
@@ -278,21 +327,32 @@ export function BandMissionsJour({
   onAjouter,
   selectedMissionId,
   selectionActive = false,
+  clicZone = true,
+  libelleAjout = "Ajouter une prestation",
+  masquerBoutonAjout = false,
 }: {
   bienNom: string;
   date: string;
   dateLabel: string;
+  /** Faux quand la ligne gère elle-même l'appui (sélection d'une plage au glisser). */
+  clicZone?: boolean;
+  libelleAjout?: string;
   missions: MissionMo1[];
   onMission: (m: MissionMo1) => void;
   onAjouter?: ((date: string) => void) | undefined;
   selectedMissionId?: string | null | undefined;
   selectionActive?: boolean | undefined;
+  /** Frise du mois : pas de bouton « + » dans la case (le clic, le glisser ou Entrée suffisent). */
+  masquerBoutonAjout?: boolean | undefined;
 }) {
   const visible = missions[0];
   return (
     <div
-      className="relative flex min-h-[56px] flex-1 flex-col gap-1 px-1.5 pb-14 pt-0.5 lg:pb-8"
-      onClick={onAjouter ? () => onAjouter(date) : undefined}
+      className={cn(
+        "relative flex flex-1 flex-col gap-1 px-1.5 pt-0.5",
+        masquerBoutonAjout ? "min-h-0 pb-1.5" : "min-h-[56px] pb-14 lg:pb-8",
+      )}
+      onClick={onAjouter && clicZone ? () => onAjouter(date) : undefined}
     >
       {visible ? (
         <PastilleCalendrier
@@ -311,7 +371,7 @@ export function BandMissionsJour({
           {...(onAjouter ? { onAjouter: () => onAjouter(date) } : {})}
         />
       )}
-      {onAjouter ? (
+      {onAjouter && !masquerBoutonAjout ? (
         <button
           type="button"
           onClick={(e) => {
@@ -319,7 +379,7 @@ export function BandMissionsJour({
             onAjouter(date);
           }}
           className="absolute bottom-1 right-1 z-[2] flex size-11 items-center justify-center rounded-md border border-line bg-white text-ink-muted shadow-sm hover:border-ink hover:bg-surface hover:text-ink lg:size-6"
-          aria-label={`Ajouter une prestation — ${bienNom} — ${dateLabel}`}
+          aria-label={`${libelleAjout} — ${bienNom} — ${dateLabel}`}
         >
           <Plus className="size-3.5" />
         </button>
@@ -328,18 +388,48 @@ export function BandMissionsJour({
   );
 }
 
+const INITIALES_JOURS = ["D", "L", "M", "M", "J", "V", "S"] as const;
+
 export function EnteteJoursCalendrier({
   jours,
   aujourdHui,
   isoJour,
+  friseMois = false,
+  nbLieux,
+  tri,
 }: {
   jours: Date[];
   aujourdHui: string;
   isoJour: (d: Date) => string;
+  /** Frise du mois (maquette PC) : initiale du jour et numéro sur deux chiffres côte à côte (« S 01 »). */
+  friseMois?: boolean;
+  /** Frise du mois : nombre de logements affiché dans l'en-tête « LIEUX · N ». */
+  nbLieux?: number | undefined;
+  /** Frise du mois : tri A–Z des logements, placé à droite de « LIEUX · N » comme la maquette PC. */
+  tri?: { actif: boolean; basculer: () => void } | undefined;
 }) {
   return (
     <>
-      <div className="sticky left-0 top-0 z-[15] border-b border-r border-line bg-white" />
+      <div className="sticky left-0 top-0 z-[15] flex items-center justify-between gap-2 border-b border-r border-line bg-white px-3">
+        {friseMois && nbLieux !== undefined ? (
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+            Lieux · {nbLieux}
+          </p>
+        ) : null}
+        {friseMois && tri ? (
+          <button
+            type="button"
+            aria-pressed={tri.actif}
+            onClick={tri.basculer}
+            className={cn(
+              "ml-auto rounded-md px-1 text-[12px] font-bold text-[#1d2fa0] hover:bg-surface",
+              tri.actif && "bg-[#eff1f7] underline underline-offset-2",
+            )}
+          >
+            A–Z
+          </button>
+        ) : null}
+      </div>
       {jours.map((d) => {
         const key = isoJour(d);
         const auj = key === aujourdHui;
@@ -348,15 +438,37 @@ export function EnteteJoursCalendrier({
             key={key}
             className={cn(
               "sticky top-0 z-[10] snap-start border-b border-r border-line bg-white py-2 text-center",
+              // Frise du mois : la case est un conteneur, pour masquer l'initiale du jour
+              // quand la colonne devient étroite (jours fluides).
+              friseMois && "@container min-w-0",
               auj && "bg-[#f8f8f8]",
             )}
           >
-            <p className="text-xs uppercase text-ink-muted">
-              {d.toLocaleDateString("fr-FR", { weekday: "short" }).replace(".", "")}
-            </p>
-            <p className={cn("text-sm text-ink-body", auj && "font-semibold text-ink")}>
-              {d.getDate()}
-            </p>
+            {friseMois ? (
+              // Maquette PC : initiale et numéro côte à côte sur une seule ligne (« S 01 »).
+              <p className="flex items-baseline justify-center gap-0.5 whitespace-nowrap leading-tight @min-[42px]:gap-1">
+                <span className="hidden text-[9px] uppercase text-ink-muted @min-[29px]:inline @min-[42px]:text-[11px]">
+                  {INITIALES_JOURS[d.getDay()]}
+                </span>
+                <span
+                  className={cn(
+                    "text-[11px] font-semibold text-ink @min-[42px]:text-[13px]",
+                    auj && "rounded-md bg-[#1d2fa0] px-0.5 text-white @min-[42px]:px-1",
+                  )}
+                >
+                  {String(d.getDate()).padStart(2, "0")}
+                </span>
+              </p>
+            ) : (
+              <>
+                <p className="text-[11px] uppercase leading-tight text-ink-muted">
+                  {d.toLocaleDateString("fr-FR", { weekday: "short" }).replace(".", "")}
+                </p>
+                <p className={cn("text-sm text-ink-body", auj && "font-semibold text-ink")}>
+                  {d.getDate()}
+                </p>
+              </>
+            )}
           </div>
         );
       })}

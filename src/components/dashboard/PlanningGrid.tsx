@@ -2,7 +2,7 @@
 
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight, Plus, SlidersHorizontal, Tag } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { useAuth, useDroit } from "@/auth/auth-context";
 import {
   BandMissionsJour,
@@ -12,18 +12,15 @@ import {
   ColonneBienCalendrier,
   EnteteJoursCalendrier,
   grilleJours,
-  PastilleCalendrier,
   type BienCalendrierChrome,
 } from "@/components/dashboard/CalendrierLigne";
 import { CreatePrestationDialog } from "@/components/dashboard/CreatePrestationDialog";
 import { NouvelleAction } from "@/components/staywise/NouvelleAction";
-import { DialogueActionDate } from "@/components/dashboard/DialogueActionDate";
 import {
   CreateEventDialog,
   CreateRegleDialog,
   GererReglesPanel,
   MissionInfoDialog,
-  MissionsPlusPopover,
 } from "@/components/dashboard/DashboardDialogs";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import {
@@ -57,11 +54,13 @@ import {
   retirerMission,
   useSession,
 } from "@/data/session";
+import { actionsDateAutorisees, syntheseBlocagesJour } from "@/lib/gestionnaire-planning";
 import {
-  actionsDateAutorisees,
-  syntheseBlocagesJour,
-  type ActionDate,
-} from "@/lib/gestionnaire-planning";
+  indexDepuisPosition,
+  jourCourt,
+  joursDeLaPlage,
+  plageDepuisIndices,
+} from "@/lib/selection-plage";
 import { confirmer, toastOk } from "@/lib/feedback";
 import { evenementCouvreJour } from "@/lib/periode-demo";
 import { idDossierPourCalendrier } from "@/data/v1-metier";
@@ -178,12 +177,19 @@ export function PlanningGrid({
     titre?: string;
     dateFin?: string;
   } | null>(null);
-  const [nouvelleAction, setNouvelleAction] = useState(false);
-  const [actionDate, setActionDate] = useState<{ bienId: string; date: string } | null>(null);
-  const [creerEvent, setCreerEvent] = useState(false);
-  const [eventContexte, setEventContexte] = useState<{
+  /**
+   * Fenêtre « Nouvelle action ». `bienId` + plage quand elle vient d'une
+   * sélection sur la grille ; sans `bienId`, c'est le bouton « + Nouvelle action ».
+   */
+  const [nouvelleAction, setNouvelleAction] = useState<{
+    bienId?: string;
     debut: string;
+    fin: string;
+  } | null>(null);
+  const [evenementContexte, setEvenementContexte] = useState<{
     bienId: string;
+    debut: string;
+    fin: string;
   } | null>(null);
   const [prestationsSeules, setPrestationsSeules] = useState(false);
   const ensembles = session.ensembles;
@@ -225,6 +231,13 @@ export function PlanningGrid({
     () => (nbJours ? Array.from({ length: nbJours }, (_, i) => ajouterJours(ancre, i)) : []),
     [ancre, nbJours],
   );
+
+  /** Frise du mois complet (maquette PC) : du 1er au dernier jour du mois de l'ancre. */
+  const joursFriseMois = useMemo(() => {
+    const debut = new Date(ancre.getFullYear(), ancre.getMonth(), 1);
+    const n = new Date(ancre.getFullYear(), ancre.getMonth() + 1, 0).getDate();
+    return Array.from({ length: n }, (_, i) => ajouterJours(debut, i));
+  }, [ancre]);
 
   const joursMois = useMemo(() => {
     const debut = new Date(ancre.getFullYear(), ancre.getMonth(), 1);
@@ -315,38 +328,63 @@ export function PlanningGrid({
     else setMissionOuverte(m);
   };
 
-  const choisirActionDate = (action: ActionDate, bienChoisi: string, jour: string) => {
-    if (action === "prestation") {
-      setPrestation({ bienId: bienChoisi, date: jour });
-      return;
-    }
-    if (action === "reservation") {
-      void navigate({ to: "/reservations/nouveau", search: { bien: bienChoisi, arrivee: jour } });
-      return;
-    }
-    if (action === "evenement") {
-      setEventContexte({ debut: jour, bienId: bienChoisi });
-      setCreerEvent(true);
-      return;
-    }
-    const blocage = session.datesBloquees.find(
-      (d) =>
-        d.bienId === bienChoisi &&
-        d.date === jour &&
-        d.motif !== "Ouverture" &&
-        d.motif !== "Ouverture BAIL",
+  const ouvrirSelection = (bienId: string, debut: string, fin: string) =>
+    setNouvelleAction({ bienId, debut, fin });
+
+  const estBlocage = (d: DateBloqueeMo1) => d.motif !== "Ouverture" && d.motif !== "Ouverture BAIL";
+
+  const plageBloquee = (bienId: string, debut: string, fin: string) => {
+    const jours = joursDeLaPlage({ debut, fin });
+    return (
+      jours.length > 0 &&
+      jours.every((jour) =>
+        session.datesBloquees.some((d) => d.bienId === bienId && d.date === jour && estBlocage(d)),
+      )
     );
-    modifierSession((e) => ({
-      ...e,
-      datesBloquees:
-        action === "debloquer" || blocage
-          ? e.datesBloquees.filter((d) => d.id !== blocage?.id)
-          : [
-              ...e.datesBloquees,
-              { id: `blk-${bienChoisi}-${jour}`, bienId: bienChoisi, date: jour, motif: "Bloqué" },
-            ],
-    }));
-    toastOk(action === "debloquer" || blocage ? "Date rouverte." : "Date bloquée.");
+  };
+
+  /** Bloque (ou rouvre) chaque jour de la plage sur ce logement, comme l'ancien choix par case. */
+  const bloquerPlage = ({
+    bienId,
+    debut,
+    fin,
+    debloquer,
+  }: {
+    bienId: string;
+    debut: string;
+    fin: string;
+    debloquer: boolean;
+  }) => {
+    const jours = new Set(joursDeLaPlage({ debut, fin }));
+    if (jours.size === 0) return;
+    modifierSession((e) => {
+      const autres = e.datesBloquees.filter(
+        (d) => !(d.bienId === bienId && jours.has(d.date) && estBlocage(d)),
+      );
+      if (debloquer) return { ...e, datesBloquees: autres };
+      return {
+        ...e,
+        datesBloquees: [
+          ...autres,
+          ...[...jours].map((jour) => ({
+            id: `blk-${bienId}-${jour}`,
+            bienId,
+            date: jour,
+            motif: "Bloqué",
+          })),
+        ],
+      };
+    });
+    const n = jours.size;
+    toastOk(
+      debloquer
+        ? n > 1
+          ? `${n} dates rouvertes.`
+          : "Date rouverte."
+        : n > 1
+          ? `${n} dates bloquées.`
+          : "Date bloquée.",
+    );
   };
 
   const biensTarif =
@@ -383,7 +421,7 @@ export function PlanningGrid({
           {peutMissions ? (
             <button
               type="button"
-              onClick={() => setNouvelleAction(true)}
+              onClick={() => setNouvelleAction({ debut: isoJour(ancre), fin: isoJour(ancre) })}
               className="inline-flex h-11 shrink-0 items-center justify-center rounded-[10px] bg-[#1d2fa0] px-4 text-[15px] font-bold text-white hover:bg-[#2c45d1]"
             >
               + Nouvelle action
@@ -624,14 +662,17 @@ export function PlanningGrid({
               </label>
             </div>
             <div className="flex flex-wrap items-center justify-end gap-1.5 px-3 pb-2">
-              <button
-                type="button"
-                aria-pressed={triAZ}
-                onClick={() => setTriAZ((v) => !v)}
-                className="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full border border-line bg-white px-3 text-xs text-ink"
-              >
-                A–Z
-              </button>
+                {/* Vue Mois : le tri A–Z est dans l'en-tête de la colonne des logements (maquette PC). */}
+                {vue === "mois" && onglet !== "tarifs" ? null : (
+                  <button
+                    type="button"
+                    aria-pressed={triAZ}
+                    onClick={() => setTriAZ((v) => !v)}
+                    className="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full border border-line bg-white px-3 text-xs text-ink"
+                  >
+                    A–Z
+                  </button>
+                )}
               {onglet !== "tarifs" ? (
                 <button
                   type="button"
@@ -844,9 +885,11 @@ export function PlanningGrid({
             />
           )
         ) : vue === "mois" ? (
-          <MoisMissions
-            jours={joursMois}
-            ancre={ancre}
+          <JoursMissions
+            jours={joursFriseMois}
+            friseMois
+            triEntete={{ actif: triAZ, basculer: () => setTriAZ((v) => !v) }}
+            evenements={evenementsLocaux ? session.evenements : []}
             biens={biensFiltres}
             missions={missionsFiltrees}
             sejours={sejoursAffiches}
@@ -855,15 +898,11 @@ export function PlanningGrid({
             selectedMissionId={selectedMissionId}
             selectedResaId={selectedResaId}
             selectionActive={selectionActive}
-            {...(montrerMissions && peutAgirDate
-              ? {
-                  onAjouter: (date: string) =>
-                    setActionDate({
-                      bienId: biensFiltres[0]?.id ?? biens[0]?.id ?? "",
-                      date,
-                    }),
-                }
-              : {})}
+            onReservation={(sejour) => {
+              const id = idDossierPourCalendrier(sejour, session.reservationsDossier);
+              if (id) onReservation?.(id);
+            }}
+            {...(montrerMissions && peutAgirDate ? { onSelectionPlage: ouvrirSelection } : {})}
           />
         ) : (
           <JoursMissions
@@ -883,8 +922,7 @@ export function PlanningGrid({
             }}
             {...(montrerMissions && peutAgirDate
               ? {
-                  onAjouterPrestation: (bienId: string, date: string) =>
-                    setActionDate({ bienId, date }),
+                  onSelectionPlage: ouvrirSelection,
                 }
               : {})}
           />
@@ -942,11 +980,29 @@ export function PlanningGrid({
             : {})}
         />
         <NouvelleAction
-          ouvert={nouvelleAction}
-          onFermer={() => setNouvelleAction(false)}
+          ouvert={Boolean(nouvelleAction)}
+          onFermer={() => setNouvelleAction(null)}
           biens={biens}
-          date={isoJour(ancre)}
+          date={nouvelleAction?.debut ?? isoJour(ancre)}
+          dateFin={nouvelleAction?.fin}
+          bienId={nouvelleAction?.bienId}
+          droits={{ reservations: peutReserver, missions: peutMissions }}
+          {...(nouvelleAction?.bienId ? { estBloque: plageBloquee, onBloquer: bloquerPlage } : {})}
           onMission={(choix) => setPrestation(choix)}
+          onEvenement={(choix) => setEvenementContexte(choix)}
+        />
+        <CreateEventDialog
+          ouvert={Boolean(evenementContexte)}
+          debutInitial={evenementContexte?.debut}
+          finInitiale={evenementContexte?.fin}
+          bienInitial={biens.find((b) => b.id === evenementContexte?.bienId)?.nom}
+          onFermer={() => setEvenementContexte(null)}
+          onCreer={(e) => {
+            ajouterEvenement(e);
+            ajouterNotif({ titre: "Événement ajouté", detail: e.titre, href: "/" });
+            toastOk("Note ou événement ajouté au calendrier.");
+            setEvenementContexte(null);
+          }}
         />
         <CreatePrestationDialog
           ouvert={Boolean(prestation)}
@@ -957,64 +1013,6 @@ export function PlanningGrid({
           typeInitial={prestation?.type}
           titreInitial={prestation?.titre}
           dateFin={prestation?.dateFin}
-        />
-        <DialogueActionDate
-          ouvert={Boolean(actionDate)}
-          bienNom={biens.find((b) => b.id === actionDate?.bienId)?.nom ?? ""}
-          dateLabel={
-            actionDate
-              ? new Date(`${actionDate.date}T12:00:00`).toLocaleDateString("fr-FR", {
-                  weekday: "long",
-                  day: "numeric",
-                  month: "long",
-                })
-              : ""
-          }
-          bloque={Boolean(
-            actionDate &&
-            session.datesBloquees.some(
-              (d) =>
-                d.bienId === actionDate.bienId &&
-                d.date === actionDate.date &&
-                d.motif !== "Ouverture" &&
-                d.motif !== "Ouverture BAIL",
-            ),
-          )}
-          actions={actionsDateAutorisees(
-            Boolean(
-              actionDate &&
-              session.datesBloquees.some(
-                (d) =>
-                  d.bienId === actionDate.bienId &&
-                  d.date === actionDate.date &&
-                  d.motif !== "Ouverture" &&
-                  d.motif !== "Ouverture BAIL",
-              ),
-            ),
-            droitsDate,
-          )}
-          onFermer={() => setActionDate(null)}
-          onChoisir={(action) => {
-            if (!actionDate) return;
-            choisirActionDate(action, actionDate.bienId, actionDate.date);
-            setActionDate(null);
-          }}
-        />
-        <CreateEventDialog
-          ouvert={creerEvent}
-          debutInitial={eventContexte?.debut}
-          bienInitial={biens.find((b) => b.id === eventContexte?.bienId)?.nom}
-          onFermer={() => {
-            setCreerEvent(false);
-            setEventContexte(null);
-          }}
-          onCreer={(e) => {
-            ajouterEvenement(e);
-            ajouterNotif({ titre: "Événement ajouté", detail: e.titre, href: "/" });
-            toastOk("Note ou événement ajouté au calendrier.");
-            setCreerEvent(false);
-            setEventContexte(null);
-          }}
         />
         <Dialog
           open={Boolean(periode)}
@@ -1224,11 +1222,13 @@ function JoursMissions({
   datesBloquees,
   onMission,
   onReservation,
-  onAjouterPrestation,
+  onSelectionPlage,
   selectedResaId,
   selectedMissionId,
   selectionActive,
   evenements = [],
+  friseMois = false,
+  triEntete,
 }: {
   jours: Date[];
   biens: (BienMo1 & BienCalendrierChrome)[];
@@ -1236,17 +1236,29 @@ function JoursMissions({
   sejours: ReservationMo1[];
   datesBloquees: DateBloqueeMo1[];
   evenements?: EvenementMo1[];
+  /** Frise du mois complet de la maquette PC (colonnes de 40 px, en-têtes « L 01 »). */
+  friseMois?: boolean;
+  /** Frise du mois : tri A–Z placé dans l'en-tête de la colonne des logements. */
+  triEntete?: { actif: boolean; basculer: () => void } | undefined;
   onMission: (m: MissionMo1) => void;
   onReservation?: (r: ReservationMo1) => void;
-  onAjouterPrestation?: (bienId: string, date: string) => void;
+  /** Glisser (ou clic simple) sur la ligne d'un logement : début et fin inclus, dans l'ordre. */
+  onSelectionPlage?: (bienId: string, debut: string, fin: string) => void;
   selectedResaId?: string | null | undefined;
   selectedMissionId?: string | null | undefined;
   selectionActive?: boolean | undefined;
 }) {
   return (
     <CadreGrilleCalendrier>
-      <div {...grilleJours(jours.length)}>
-        <EnteteJoursCalendrier jours={jours} aujourdHui={AUJOURD_HUI_MO1} isoJour={isoJour} />
+      <div {...grilleJours(jours.length, friseMois)}>
+        <EnteteJoursCalendrier
+          jours={jours}
+          aujourdHui={AUJOURD_HUI_MO1}
+          isoJour={isoJour}
+          friseMois={friseMois}
+          nbLieux={biens.length}
+          {...(triEntete ? { tri: triEntete } : {})}
+        />
         {biens.map((bien) => (
           <LigneBien
             key={bien.id}
@@ -1256,18 +1268,26 @@ function JoursMissions({
             sejours={sejours.filter((r) => r.bienId === bien.id)}
             datesBloquees={datesBloquees.filter((d) => d.bienId === bien.id)}
             evenements={evenements}
+            friseMois={friseMois}
             onMission={onMission}
             selectedResaId={selectedResaId}
             selectedMissionId={selectedMissionId}
             selectionActive={selectionActive}
             {...(onReservation ? { onReservation } : {})}
-            {...(onAjouterPrestation ? { onAjouterPrestation } : {})}
+            {...(onSelectionPlage ? { onSelectionPlage } : {})}
           />
         ))}
       </div>
     </CadreGrilleCalendrier>
   );
 }
+
+type Glisse = { ancre: number; courant: number; pointeur: number; tactile: boolean };
+
+/** Appui long au doigt avant que la sélection d'une plage démarre (ms). */
+const DELAI_APPUI_LONG_MS = 300;
+/** Mouvement toléré pendant l'appui long : au-delà, c'est un défilement (px). */
+const TOLERANCE_APPUI_LONG_PX = 10;
 
 function LigneBien({
   bien,
@@ -1277,11 +1297,12 @@ function LigneBien({
   datesBloquees,
   onMission,
   onReservation,
-  onAjouterPrestation,
+  onSelectionPlage,
   selectedResaId,
   selectedMissionId,
   selectionActive = false,
   evenements = [],
+  friseMois = false,
 }: {
   bien: BienMo1 & BienCalendrierChrome;
   jours: Date[];
@@ -1289,9 +1310,11 @@ function LigneBien({
   sejours: ReservationMo1[];
   datesBloquees: DateBloqueeMo1[];
   evenements?: EvenementMo1[];
+  /** Frise du mois (maquette PC) : colonne des logements horizontale, cases sans bouton « + ». */
+  friseMois?: boolean;
   onMission: (m: MissionMo1) => void;
   onReservation?: (r: ReservationMo1) => void;
-  onAjouterPrestation?: (bienId: string, date: string) => void;
+  onSelectionPlage?: (bienId: string, debut: string, fin: string) => void;
   selectedResaId?: string | null | undefined;
   selectedMissionId?: string | null | undefined;
   selectionActive?: boolean | undefined;
@@ -1299,38 +1322,214 @@ function LigneBien({
   const visibles = sejours.filter((r) => styleBarreResa(r, jours));
   const { couloirs, nombre } = couloirsSejours(visibles);
   const bandeau = 6 + nombre * 44 + 2;
+  const cles = jours.map(isoJour);
+  const grille = useRef<HTMLDivElement>(null);
+  // Glissement en cours : jour d'appui et jour sous le pointeur. Le ref suit
+  // l'état pour que pointerup lise la dernière position même avant le rendu.
+  const glisseRef = useRef<Glisse | null>(null);
+  const [glisse, setGlisse] = useState<{ ancre: number; courant: number } | null>(null);
+  const plage = glisse ? plageDepuisIndices(cles, glisse.ancre, glisse.courant) : null;
+
+  const majGlisse = (next: Glisse | null) => {
+    glisseRef.current = next;
+    setGlisse(next ? { ancre: next.ancre, courant: next.courant } : null);
+  };
+
+  // Au doigt : appui en attente de l'appui long, tant que la sélection n'a pas démarré.
+  const attenteRef = useRef<{
+    pointeur: number;
+    ancre: number;
+    x: number;
+    y: number;
+    minuteur: ReturnType<typeof setTimeout>;
+  } | null>(null);
+  const annulerAttente = () => {
+    if (attenteRef.current) clearTimeout(attenteRef.current.minuteur);
+    attenteRef.current = null;
+  };
+  useEffect(() => () => annulerAttente(), []);
+
+  // Une sélection au doigt vient d'être validée : on neutralise le clic qui suit.
+  const ignorerClicRef = useRef(false);
+  useEffect(() => {
+    const el = grille.current;
+    if (!el) return;
+    const clic = (e: MouseEvent) => {
+      if (!ignorerClicRef.current) return;
+      ignorerClicRef.current = false;
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    // Une fois la sélection lancée au doigt (appui long sans bouger), le défilement
+    // n'a pas encore commencé : bloquer touchmove l'empêche de démarrer. Avant l'appui
+    // long, rien n'est bloqué, donc un glissement immédiat fait défiler la grille.
+    const toucher = (e: TouchEvent) => {
+      if (glisseRef.current?.tactile && e.cancelable) e.preventDefault();
+    };
+    el.addEventListener("click", clic, true);
+    el.addEventListener("touchmove", toucher, { passive: false });
+    return () => {
+      el.removeEventListener("click", clic, true);
+      el.removeEventListener("touchmove", toucher);
+    };
+  }, []);
+
+  const demarrerAuDoigt = (pointeur: number) => {
+    const attente = attenteRef.current;
+    if (!attente || attente.pointeur !== pointeur) return;
+    attenteRef.current = null;
+    grille.current?.setPointerCapture(pointeur);
+    majGlisse({ ancre: attente.ancre, courant: attente.ancre, pointeur, tactile: true });
+  };
+
+  useEffect(() => {
+    if (!glisse) return;
+    const annuler = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      const en = glisseRef.current;
+      if (en && grille.current?.hasPointerCapture(en.pointeur)) {
+        grille.current.releasePointerCapture(en.pointeur);
+      }
+      if (en?.tactile) ignorerClicRef.current = true;
+      majGlisse(null);
+    };
+    window.addEventListener("keydown", annuler);
+    return () => window.removeEventListener("keydown", annuler);
+  }, [glisse]);
+
+  const indexSous = (x: number) => {
+    const r = grille.current?.getBoundingClientRect();
+    return r ? indexDepuisPosition(x, r.left, r.width, jours.length) : 0;
+  };
+
+  const appui = (e: PointerEvent<HTMLDivElement>) => {
+    if (!onSelectionPlage || e.button !== 0) return;
+    // Les pastilles de mission, le bouton « + » et les liens gardent leur clic.
+    if ((e.target as HTMLElement).closest("button, a, input, select, textarea")) return;
+    ignorerClicRef.current = false;
+    const i = indexSous(e.clientX);
+    if (e.pointerType === "touch" || e.pointerType === "pen") {
+      // Au doigt, un glissement immédiat fait défiler la grille ; la sélection
+      // ne démarre qu'après un appui long d'environ 300 ms sans bouger.
+      annulerAttente();
+      const pointeur = e.pointerId;
+      attenteRef.current = {
+        pointeur,
+        ancre: i,
+        x: e.clientX,
+        y: e.clientY,
+        minuteur: setTimeout(() => demarrerAuDoigt(pointeur), DELAI_APPUI_LONG_MS),
+      };
+      return;
+    }
+    e.preventDefault();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    majGlisse({ ancre: i, courant: i, pointeur: e.pointerId, tactile: false });
+  };
+
+  const deplacement = (e: PointerEvent<HTMLDivElement>) => {
+    const attente = attenteRef.current;
+    if (attente && attente.pointeur === e.pointerId) {
+      if (Math.hypot(e.clientX - attente.x, e.clientY - attente.y) > TOLERANCE_APPUI_LONG_PX) {
+        annulerAttente();
+      }
+      return;
+    }
+    const en = glisseRef.current;
+    if (!en || en.pointeur !== e.pointerId) return;
+    const i = indexSous(e.clientX);
+    if (i !== en.courant) majGlisse({ ...en, courant: i });
+  };
+
+  const relache = (e: PointerEvent<HTMLDivElement>) => {
+    if (attenteRef.current?.pointeur === e.pointerId) {
+      annulerAttente();
+      // Toucher bref au doigt : même effet qu'un clic simple (un seul jour).
+      const choix = plageDepuisIndices(cles, indexSous(e.clientX), indexSous(e.clientX));
+      if (choix && onSelectionPlage) onSelectionPlage(bien.id, choix.debut, choix.fin);
+      return;
+    }
+    const en = glisseRef.current;
+    if (!en || en.pointeur !== e.pointerId) return;
+    const choix = plageDepuisIndices(cles, en.ancre, indexSous(e.clientX));
+    if (en.tactile) ignorerClicRef.current = true;
+    majGlisse(null);
+    if (choix && onSelectionPlage) onSelectionPlage(bien.id, choix.debut, choix.fin);
+  };
+
+  const abandon = (e: PointerEvent<HTMLDivElement>) => {
+    if (attenteRef.current?.pointeur === e.pointerId) annulerAttente();
+    if (glisseRef.current?.pointeur === e.pointerId) majGlisse(null);
+  };
+
   return (
     <div className="contents">
-      <ColonneBienCalendrier bien={bien} />
+      <ColonneBienCalendrier bien={bien} friseMois={friseMois} />
       <div
         className="relative flex flex-col border-b border-line"
         style={{
           gridColumn: `2 / span ${jours.length}`,
-          minHeight: Math.max(148, bandeau + 96),
+          // Frise du mois : lignes d'environ 76 px comme la maquette PC (plus de place
+          // réservée au bouton « + »), en gardant la place des séjours empilés.
+          minHeight: friseMois ? Math.max(76, bandeau + 24) : Math.max(148, bandeau + 96),
         }}
       >
         <div
-          className="grid flex-1"
+          ref={grille}
+          data-ligne-planning={bien.id}
+          className={cn(
+            "relative grid flex-1",
+            onSelectionPlage && "select-none [-webkit-touch-callout:none]",
+          )}
           style={{ gridTemplateColumns: `repeat(${jours.length}, minmax(0, 1fr))` }}
+          onPointerDown={appui}
+          onPointerMove={deplacement}
+          onPointerUp={relache}
+          onPointerCancel={abandon}
+          onContextMenu={(e) => {
+            // Pas de menu contextuel après un appui long au doigt.
+            if (glisseRef.current?.tactile || attenteRef.current) e.preventDefault();
+          }}
         >
           {jours.map((d) => {
             const key = isoJour(d);
             const duJour = missions.filter((m) => m.date === key);
             const bloc = datesBloquees.find((b) => b.date === key);
             const ouverture = bloc?.motif === "Ouverture" || bloc?.motif === "Ouverture BAIL";
+            const dateLabel = d.toLocaleDateString("fr-FR", {
+              weekday: "long",
+              day: "numeric",
+              month: "long",
+            });
             return (
               <div
                 key={key}
+                data-jour={key}
+                // Frise du mois : la case est focusable et Entrée ouvre « Nouvelle action »
+                // pour ce jour, à la place du bouton « + » retiré.
+                {...(friseMois && onSelectionPlage
+                  ? {
+                      tabIndex: 0,
+                      "aria-label": `Nouvelle action — ${bien.nom} — ${dateLabel}`,
+                      onKeyDown: (e: KeyboardEvent<HTMLDivElement>) => {
+                        if (e.key !== "Enter" || e.target !== e.currentTarget) return;
+                        e.preventDefault();
+                        onSelectionPlage(bien.id, key, key);
+                      },
+                    }
+                  : {})}
                 className={cn(
                   "flex flex-col border-r border-line",
-                  onAjouterPrestation && "cursor-pointer",
+                  onSelectionPlage && "cursor-cell",
+                  friseMois &&
+                    onSelectionPlage &&
+                    "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#1d2fa0]",
                   key === AUJOURD_HUI_MO1 && "bg-[#f8f8f8]",
                   bloc &&
                     (ouverture
                       ? "bg-[color-mix(in_srgb,var(--accent-teal)_12%,white)]"
                       : "bg-[repeating-linear-gradient(-45deg,var(--surface-soft),var(--surface-soft)_4px,var(--surface-elevated)_4px,var(--surface-elevated)_8px)]"),
                 )}
-                onClick={onAjouterPrestation ? () => onAjouterPrestation(bien.id, key) : undefined}
               >
                 <div className="shrink-0" style={{ height: bandeau }} />
                 {bloc ? (
@@ -1344,22 +1543,40 @@ function LigneBien({
                 <BandMissionsJour
                   bienNom={bien.nom}
                   date={key}
-                  dateLabel={d.toLocaleDateString("fr-FR", {
-                    weekday: "long",
-                    day: "numeric",
-                    month: "long",
-                  })}
+                  dateLabel={dateLabel}
                   missions={duJour}
                   onMission={onMission}
                   selectedMissionId={selectedMissionId}
                   selectionActive={selectionActive}
-                  {...(onAjouterPrestation
-                    ? { onAjouter: (date: string) => onAjouterPrestation(bien.id, date) }
+                  clicZone={false}
+                  libelleAjout="Nouvelle action"
+                  masquerBoutonAjout={friseMois}
+                  {...(onSelectionPlage
+                    ? { onAjouter: (date: string) => onSelectionPlage(bien.id, date, date) }
                     : {})}
                 />
               </div>
             );
           })}
+          {plage ? (
+            <div
+              aria-hidden
+              data-testid="selection-plage"
+              data-debut={plage.debut}
+              data-fin={plage.fin}
+              className="pointer-events-none absolute inset-y-1 z-[3] rounded-lg border-2 border-[#1d2fa0] bg-[#1d2fa0]/10"
+              style={{
+                left: `${(plage.premier / jours.length) * 100}%`,
+                width: `${(plage.nbJours / jours.length) * 100}%`,
+              }}
+            >
+              <span className="absolute left-1.5 top-1.5 rounded-full bg-[#1d2fa0] px-2 py-0.5 text-[10px] font-bold text-white">
+                {plage.nbJours > 1
+                  ? `${jourCourt(plage.debut)} → ${jourCourt(plage.fin)} · ${plage.nbJours} jours`
+                  : jourCourt(plage.debut)}
+              </span>
+            </div>
+          ) : null}
         </div>
 
         {visibles.map((r) => {
@@ -1396,142 +1613,6 @@ function LigneBien({
         })}
       </div>
     </div>
-  );
-}
-
-function MoisMissions({
-  jours,
-  ancre,
-  biens,
-  missions,
-  sejours,
-  datesBloquees,
-  onMission,
-  onAjouter,
-  selectedMissionId,
-  selectedResaId,
-  selectionActive = false,
-}: {
-  jours: Date[];
-  ancre: Date;
-  biens: BienMo1[];
-  missions: MissionMo1[];
-  sejours: ReservationMo1[];
-  datesBloquees: DateBloqueeMo1[];
-  onMission: (m: MissionMo1) => void;
-  onAjouter?: (date: string) => void;
-  selectedMissionId?: string | null | undefined;
-  selectedResaId?: string | null | undefined;
-  selectionActive?: boolean | undefined;
-}) {
-  return (
-    <CadreGrilleCalendrier>
-      <div className="sticky top-0 z-[10] grid grid-cols-7 border-b border-line bg-white">
-        {JOURS_SEM.map((j) => (
-          <div
-            key={j}
-            className="whitespace-nowrap px-0.5 py-2 text-center text-[10px] uppercase text-ink-muted sm:px-2 sm:text-xs"
-          >
-            {j}
-          </div>
-        ))}
-      </div>
-      <div className="grid grid-cols-7">
-        {jours.map((d) => {
-          const key = isoJour(d);
-          const list = missions.filter((m) => m.date === key);
-          const hors = d.getMonth() !== ancre.getMonth();
-          const synthese = syntheseBlocagesJour(
-            datesBloquees,
-            biens.map((bien) => bien.id),
-            key,
-          );
-          const sejoursJour = sejours.filter((r) => reservationCouvre(r, key));
-          const mention = synthese.toutFerme
-            ? "Bloqué"
-            : synthese.fermes > 0
-              ? `${synthese.fermes} bloqué${synthese.fermes > 1 ? "s" : ""}`
-              : synthese.toutOuvert
-                ? "Ouverture"
-                : synthese.ouvertures > 0
-                  ? `${synthese.ouvertures} ouverture${synthese.ouvertures > 1 ? "s" : ""}`
-                  : "";
-          return (
-            <div
-              key={key}
-              className={cn(
-                "group relative min-h-28 border-b border-r border-line p-1.5 pb-14 lg:min-h-24 lg:pb-8",
-                onAjouter && "cursor-pointer",
-                hors && "bg-surface",
-                key === AUJOURD_HUI_MO1 && "bg-surface",
-                synthese.toutFerme &&
-                  "bg-[repeating-linear-gradient(-45deg,var(--surface-soft),var(--surface-soft)_4px,var(--surface-elevated)_4px,var(--surface-elevated)_8px)]",
-                synthese.toutOuvert &&
-                  !synthese.toutFerme &&
-                  "bg-[color-mix(in_srgb,var(--accent-teal)_12%,white)]",
-              )}
-              onClick={onAjouter ? () => onAjouter(key) : undefined}
-            >
-              <div className="mb-1 flex items-center justify-between">
-                <p className="text-center text-xs text-ink-body">{d.getDate()}</p>
-                {mention ? <span className="text-[9px] text-ink-muted">{mention}</span> : null}
-              </div>
-              <div className="space-y-1">
-                {sejoursJour.slice(0, 1).map((r) => (
-                  <p
-                    key={r.id}
-                    className={cn(
-                      "truncate rounded border px-1 py-0.5 text-[10px] text-ink-subtle",
-                      r.id === selectedResaId
-                        ? "border-ink bg-[#cce8f3]"
-                        : "border-gest-barre-bord bg-[#cce8f3]",
-                      selectionActive && r.id !== selectedResaId && "opacity-45",
-                    )}
-                  >
-                    {r.voyageur}
-                  </p>
-                ))}
-                {list.slice(0, 2).map((m) => (
-                  <PastilleCalendrier
-                    key={m.id}
-                    mission={m}
-                    onClick={() => onMission(m)}
-                    selectionnee={m.id === selectedMissionId}
-                    attenuee={selectionActive}
-                  />
-                ))}
-                {list.length > 2 && (
-                  <MissionsPlusPopover
-                    bienNom="Toutes propriétés"
-                    dateLabel={d.toLocaleDateString("fr-FR", {
-                      weekday: "long",
-                      day: "numeric",
-                      month: "long",
-                    })}
-                    missions={list}
-                    onChoisir={onMission}
-                    {...(onAjouter ? { onAjouter: () => onAjouter(key) } : {})}
-                  />
-                )}
-              </div>
-              {onAjouter ? (
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onAjouter(key);
-                  }}
-                  className="absolute bottom-1.5 right-1.5 z-[2] flex size-11 items-center justify-center rounded-md border border-line bg-white text-ink-muted shadow-sm hover:border-ink hover:bg-white hover:text-ink lg:size-6"
-                  aria-label={`Ajouter une prestation le ${key}`}
-                >
-                  <Plus className="size-3.5" />
-                </button>
-              ) : null}
-            </div>
-          );
-        })}
-      </div>
-    </CadreGrilleCalendrier>
   );
 }
 

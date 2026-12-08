@@ -547,12 +547,15 @@ export function CreateEventDialog({
   onFermer,
   onCreer,
   debutInitial,
+  finInitiale,
   bienInitial,
 }: {
   ouvert: boolean;
   onFermer: () => void;
   onCreer: (e: EvenementMo1) => void;
   debutInitial?: string | undefined;
+  /** Dernier jour d'une plage sélectionnée (inclus). Par défaut, le jour de début. */
+  finInitiale?: string | undefined;
   bienInitial?: string | undefined;
 }) {
   const session = useSession();
@@ -568,10 +571,10 @@ export function CreateEventDialog({
     if (!ouvert) return;
     if (debutInitial) {
       setDebut(debutInitial);
-      setFin((f) => f || debutInitial);
+      setFin(finInitiale && finInitiale >= debutInitial ? finInitiale : debutInitial);
     }
     if (bienInitial) setBiens([bienInitial]);
-  }, [ouvert, debutInitial, bienInitial]);
+  }, [ouvert, debutInitial, finInitiale, bienInitial]);
 
   const reset = () => {
     setNom("");

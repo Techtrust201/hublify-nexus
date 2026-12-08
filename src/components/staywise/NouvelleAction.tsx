@@ -3,6 +3,7 @@ import { CalendarDays, CalendarOff, FileText, KeyRound } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Dialog, DialogClose, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import type { MissionMo1 } from "@/data/planning-mo1";
+import { jourCourt, nbJoursPlage } from "@/lib/selection-plage";
 
 const MISSIONS: Array<{
   label: string;
@@ -19,21 +20,56 @@ const MISSIONS: Array<{
   { label: "Autre prestation", type: "Maintenance", fond: "#fde3df" },
 ];
 
+/** Lendemain d'une date ISO : la nuit du dernier jour sélectionné se termine le matin suivant. */
+function lendemain(iso: string) {
+  const d = new Date(`${iso}T12:00:00Z`);
+  if (Number.isNaN(d.getTime())) return iso;
+  d.setUTCDate(d.getUTCDate() + 1);
+  return d.toISOString().slice(0, 10);
+}
+
 /**
  * Menu « + Nouvelle action » de la maquette. Chaque entrée ouvre une création
  * déjà réelle : réservation, baux, blocage de dates, ou la fenêtre de mission.
+ *
+ * Ouvert depuis une sélection du planning, il reçoit le logement et la plage
+ * (début et fin inclus) : rien n'est à ressaisir.
  */
 export function NouvelleAction({
   ouvert,
   onFermer,
   biens,
   date,
+  dateFin,
+  bienId: bienInitial,
+  droits = { reservations: true, missions: true },
+  estBloque,
+  onBloquer,
+  onEvenement,
   onMission,
 }: {
   ouvert: boolean;
   onFermer: () => void;
   biens: Array<{ id: string; nom: string }>;
   date: string;
+  /** Dernier jour sélectionné (inclus). Par défaut, le même jour que `date`. */
+  dateFin?: string | undefined;
+  /** Logement de la ligne sélectionnée. Par défaut, le premier logement. */
+  bienId?: string | undefined;
+  droits?: { reservations: boolean; missions: boolean };
+  /** Vrai si tous les jours de la plage sont déjà bloqués pour ce logement. */
+  estBloque?: (bienId: string, debut: string, fin: string) => boolean;
+  /**
+   * Blocage direct sur le planning (comme l'ancien choix par case). Sans ce
+   * rappel, « Bloquer des dates » mène à la vue annuelle, comme avant.
+   */
+  onBloquer?: (choix: { bienId: string; debut: string; fin: string; debloquer: boolean }) => void;
+  /**
+   * Carte « Note avec alerte » de la maquette : ouvre la création d'une note ou
+   * d'un événement (ancien choix par case du planning), dates et logement pré-remplis.
+   * Sans ce rappel, la carte ouvre une mission « Note », comme avant.
+   */
+  onEvenement?: (choix: { bienId: string; debut: string; fin: string }) => void;
   onMission: (choix: {
     bienId: string;
     date: string;
@@ -43,22 +79,31 @@ export function NouvelleAction({
   }) => void;
 }) {
   const navigate = useNavigate();
-  const [bienId, setBienId] = useState(biens[0]?.id ?? "");
-  const [du, setDu] = useState(date);
-  const [au, setAu] = useState(date);
   const premier = biens[0]?.id ?? "";
+  const initial = bienInitial && biens.some((b) => b.id === bienInitial) ? bienInitial : premier;
+  const finInitiale = dateFin && dateFin >= date ? dateFin : date;
+  const [bienId, setBienId] = useState(initial);
+  const [du, setDu] = useState(date);
+  const [au, setAu] = useState(finInitiale);
   const logement = bienId || premier;
 
   useEffect(() => {
     if (!ouvert) return;
-    setBienId(premier);
+    setBienId(initial);
     setDu(date);
-    setAu(date);
-  }, [ouvert, date, premier]);
+    setAu(finInitiale);
+  }, [ouvert, date, finInitiale, initial]);
+
+  const debut = du || date;
+  const fin = au && au >= debut ? au : debut;
+  const plage = { debut, fin };
+  const nbJours = nbJoursPlage(plage);
+  const plusieurs = nbJours > 1;
+  const bloque = Boolean(onBloquer && estBloque?.(logement, debut, fin));
 
   const mission = (type: MissionMo1["type"], titre = "") => {
     onFermer();
-    onMission({ bienId: logement, date: du || date, dateFin: au || du || date, type, titre });
+    onMission({ bienId: logement, date: debut, dateFin: fin, type, titre });
   };
 
   return (
@@ -96,7 +141,10 @@ export function NouvelleAction({
             <input
               type="date"
               value={du}
-              onChange={(e) => setDu(e.target.value)}
+              onChange={(e) => {
+                setDu(e.target.value);
+                if (au && e.target.value && au < e.target.value) setAu(e.target.value);
+              }}
               className="mt-1 h-10 rounded-[10px] border border-[#e3e6ef] px-2 text-sm"
             />
           </label>
@@ -105,68 +153,109 @@ export function NouvelleAction({
             <input
               type="date"
               value={au}
+              min={du || undefined}
               onChange={(e) => setAu(e.target.value)}
               className="mt-1 h-10 rounded-[10px] border border-[#e3e6ef] px-2 text-sm"
             />
           </label>
         </div>
-        <Groupe titre="Location" colonnes={2}>
-          <Carte
-            pri
-            icone={<CalendarDays className="size-[18px]" strokeWidth={1.8} />}
-            label="Réservation"
-            detail="Séjour courte durée, à partir du 1 déc.."
-            onClick={() => {
-              onFermer();
-              void navigate({
-                to: "/reservations/nouveau",
-                search: {
-                  ...(logement ? { bien: logement } : {}),
-                  ...(du ? { arrivee: du } : {}),
-                },
-              });
-            }}
-          />
-          <Carte
-            pri
-            icone={<KeyRound className="size-[18px]" strokeWidth={1.8} />}
-            label="Bail"
-            detail="Location longue durée pour un locataire."
-            onClick={() => {
-              onFermer();
-              void navigate({ to: "/outils/baux" });
-            }}
-          />
-        </Groupe>
-        <Groupe titre="Disponibilité" colonnes={1}>
-          <Carte
-            icone={<CalendarOff className="size-[18px]" strokeWidth={1.8} />}
-            label="Bloquer des dates"
-            detail="Usage du propriétaire, travaux…"
-            onClick={() => {
-              onFermer();
-              void navigate({ to: "/outils/vue-annuelle" });
-            }}
-          />
-        </Groupe>
-        <Groupe titre="Mission">
-          {MISSIONS.map((m) => (
-            <Pastille
-              key={m.label}
-              label={m.label}
-              fond={m.fond}
-              onClick={() => mission(m.type, m.titre ?? "")}
-            />
-          ))}
-        </Groupe>
-        <Groupe titre="Note et alerte" colonnes={1}>
-          <Carte
-            icone={<FileText className="size-[18px]" strokeWidth={1.8} />}
-            label="Note avec alerte"
-            detail="Une action à planifier, rappelée à la date choisie et partagée avec un team mate."
-            onClick={() => mission("Maintenance", "Note")}
-          />
-        </Groupe>
+        {plusieurs ? (
+          <p
+            data-testid="nouvelle-action-periode"
+            className="mt-2 inline-flex w-fit rounded-full bg-[#e8ebff] px-2.5 py-1 text-[11px] font-semibold text-[#1d2fa0]"
+          >
+            Période de {nbJours} jours sélectionnée
+          </p>
+        ) : null}
+        {droits.reservations ? (
+          <>
+            <Groupe titre="Location" colonnes={2}>
+              <Carte
+                pri
+                icone={<CalendarDays className="size-[18px]" strokeWidth={1.8} />}
+                label="Réservation"
+                detail={
+                  plusieurs
+                    ? `Séjour du ${jourCourt(debut)} au ${jourCourt(lendemain(fin))} (${nbJours} nuits).`
+                    : `Séjour courte durée, à partir du ${jourCourt(debut)}.`
+                }
+                onClick={() => {
+                  onFermer();
+                  void navigate({
+                    to: "/reservations/nouveau",
+                    search: {
+                      ...(logement ? { bien: logement } : {}),
+                      ...(debut ? { arrivee: debut } : {}),
+                    },
+                  });
+                }}
+              />
+              <Carte
+                icone={<KeyRound className="size-[18px]" strokeWidth={1.8} />}
+                label="Bail"
+                detail="Location longue durée pour un locataire."
+                onClick={() => {
+                  onFermer();
+                  void navigate({ to: "/outils/baux" });
+                }}
+              />
+            </Groupe>
+            <Groupe titre="Disponibilité" colonnes={1}>
+              <Carte
+                icone={<CalendarOff className="size-[18px]" strokeWidth={1.8} />}
+                label={
+                  bloque
+                    ? plusieurs
+                      ? `Débloquer du ${jourCourt(debut)} au ${jourCourt(fin)}`
+                      : `Débloquer le ${jourCourt(debut)}`
+                    : plusieurs
+                      ? `Bloquer du ${jourCourt(debut)} au ${jourCourt(fin)}`
+                      : "Bloquer des dates"
+                }
+                detail={
+                  bloque ? "Les dates redeviennent réservables." : "Usage du propriétaire, travaux…"
+                }
+                onClick={() => {
+                  onFermer();
+                  if (onBloquer) {
+                    onBloquer({ bienId: logement, debut, fin, debloquer: bloque });
+                    return;
+                  }
+                  void navigate({ to: "/outils/vue-annuelle" });
+                }}
+              />
+            </Groupe>
+          </>
+        ) : null}
+        {droits.missions ? (
+          <>
+            <Groupe titre="Mission">
+              {MISSIONS.map((m) => (
+                <Pastille
+                  key={m.label}
+                  label={m.label}
+                  fond={m.fond}
+                  onClick={() => mission(m.type, m.titre ?? "")}
+                />
+              ))}
+            </Groupe>
+            <Groupe titre="Note et alerte" colonnes={1}>
+              <Carte
+                icone={<FileText className="size-[18px]" strokeWidth={1.8} />}
+                label="Note avec alerte"
+                detail="Une action à planifier, rappelée à la date choisie et partagée avec un team mate."
+                onClick={() => {
+                  if (onEvenement) {
+                    onFermer();
+                    onEvenement({ bienId: logement, debut, fin });
+                    return;
+                  }
+                  mission("Maintenance", "Note");
+                }}
+              />
+            </Groupe>
+          </>
+        ) : null}
       </DialogContent>
     </Dialog>
   );
