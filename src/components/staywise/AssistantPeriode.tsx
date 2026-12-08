@@ -466,7 +466,7 @@ export function AssistantPeriode({
     ),
     4: (
       <div>
-        <p className="text-[12.5px] text-[#4a4e69]">
+        <p className="border-t border-[#eef0f5] pt-3 text-[12.5px] text-[#4a4e69]">
           Temps de préparation à chaque changement entre bail et saisonnier
         </p>
         <div className="mt-2 flex items-center gap-2.5">
@@ -483,7 +483,7 @@ export function AssistantPeriode({
               setPreparationTouchee(true);
               setErreur(null);
             }}
-            className={`${CHAMP} w-[64px] px-2.5`}
+            className="h-[40px] w-[68px] rounded-[10px] border border-[#e3e4ea] bg-[#f2f3f8] px-2.5 text-[14px] text-[#151a33] outline-none focus:border-[#2c45d1] focus:ring-2 focus:ring-[#2c45d1]/25"
           />
           <span className="text-[13.5px] font-semibold text-[#151a33]">jours</span>
           <span className="text-[12px] text-[#6b6f8a]">
