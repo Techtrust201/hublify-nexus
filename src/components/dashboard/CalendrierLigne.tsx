@@ -397,9 +397,12 @@ export function EnteteJoursCalendrier({
   friseMois = false,
   nbLieux,
   tri,
+  joursEvenement,
 }: {
   jours: Date[];
   aujourdHui: string;
+  /** Jours (AAAA-MM-JJ) couverts par un événement spécial actif : soulignés en rouge. */
+  joursEvenement?: ReadonlySet<string> | undefined;
   isoJour: (d: Date) => string;
   /** Frise du mois (maquette PC) : initiale du jour et numéro sur deux chiffres côte à côte (« S 01 »). */
   friseMois?: boolean;
@@ -444,6 +447,13 @@ export function EnteteJoursCalendrier({
               auj && "bg-[#f8f8f8]",
             )}
           >
+            {joursEvenement?.has(key) ? (
+              <span
+                aria-hidden
+                data-testid="entete-evenement"
+                className="absolute inset-x-0 bottom-0 h-0.5 bg-[#a63a2f]"
+              />
+            ) : null}
             {friseMois ? (
               // Maquette PC : initiale et numéro côte à côte sur une seule ligne (« S 01 »).
               <p className="flex items-baseline justify-center gap-0.5 whitespace-nowrap leading-tight @min-[42px]:gap-1">

@@ -52,7 +52,6 @@ import {
   type MissionMo1,
   type OngletPlanning,
   type RegleTarif,
-  type EvenementMo1,
   type ReservationMo1,
   type VueAffichagePlanning,
   type VuePlanning,
@@ -79,7 +78,15 @@ import {
   titreBarreBlocage,
 } from "@/lib/blocage-barres";
 import { confirmer, toastOk } from "@/lib/feedback";
-import { evenementCouvreJour } from "@/lib/periode-demo";
+import { useChoixEvenements } from "@/data/evenements-speciaux-client";
+import {
+  evenementsDuJour,
+  evenementsPourPlanning,
+  joursAvecEvenement,
+  listeEvenementsSpeciaux,
+  traitsEvenements,
+  type EvenementPlanning,
+} from "@/lib/evenements-speciaux";
 import { genreDuMotif } from "@/lib/poignees-periode";
 import { idDossierPourCalendrier } from "@/data/v1-metier";
 import { cn } from "@/lib/utils";
@@ -236,6 +243,20 @@ export function PlanningGrid({
   const [periode, setPeriode] = useState<{ bienId: string; debut: string } | null>(null);
   const [finPeriode, setFinPeriode] = useState("");
   const [evenementsLocaux, setEvenementsLocaux] = useState(true);
+  const { choix: choixEvenements } = useChoixEvenements();
+  // P5 : seuls les événements activés dans Outils > Événements spéciaux, rattachés à leurs logements.
+  const evenementsActifs = useMemo(
+    () =>
+      evenementsLocaux
+        ? evenementsPourPlanning(
+            listeEvenementsSpeciaux(session.evenements),
+            choixEvenements,
+            session.biens,
+            session.immeubles,
+          )
+        : [],
+    [evenementsLocaux, session.evenements, choixEvenements, session.biens, session.immeubles],
+  );
   const [vacancesScolaires, setVacancesScolaires] = useState(false);
   const [joursFeries, setJoursFeries] = useState(false);
 
@@ -897,7 +918,7 @@ export function PlanningGrid({
               ensembles={ensembles}
               regles={regles}
               sejours={sejoursCal}
-              evenements={evenementsLocaux ? session.evenements : []}
+              evenements={evenementsActifs}
               edition={peutFinances}
               onCreerRegle={(bienId, date) => {
                 if (!peutFinances) return;
@@ -911,7 +932,7 @@ export function PlanningGrid({
             jours={joursFriseMois}
             friseMois
             triEntete={{ actif: triAZ, basculer: () => setTriAZ((v) => !v) }}
-            evenements={evenementsLocaux ? session.evenements : []}
+            evenements={evenementsActifs}
             biens={biensFiltres}
             missions={missionsFiltrees}
             sejours={sejoursAffiches}
@@ -931,7 +952,7 @@ export function PlanningGrid({
         ) : (
           <JoursMissions
             jours={jours}
-            evenements={evenementsLocaux ? session.evenements : []}
+            evenements={evenementsActifs}
             biens={biensFiltres}
             missions={missionsFiltrees}
             sejours={sejoursAffiches}
@@ -1104,17 +1125,7 @@ export function PlanningGrid({
   );
 }
 
-function evenementsDuBien(evenements: EvenementMo1[], bienNom: string, jour: string) {
-  const cible = bienNom.toLowerCase();
-  const court = cible.split(" ").pop() ?? cible;
-  return evenements.filter(
-    (e) =>
-      evenementCouvreJour(e.dates, jour) &&
-      (e.lieu.toLowerCase().includes(court) || e.lieu.toLowerCase().includes(cible)),
-  );
-}
-
-function BarreEvenement({ evenement }: { evenement: EvenementMo1 }) {
+function BarreEvenement({ evenement }: { evenement: EvenementPlanning }) {
   const vert = evenement.impact === "Fort impact";
   return (
     <span
@@ -1159,7 +1170,7 @@ function JoursMissions({
   /** Vue Mois : poignées aux bouts des périodes de bail et des blocages (P3). */
   poignees?: boolean;
   datesBloquees: DateBloqueeMo1[];
-  evenements?: EvenementMo1[];
+  evenements?: EvenementPlanning[];
   /** Frise du mois complet de la maquette PC (colonnes de 40 px, en-têtes « L 01 »). */
   friseMois?: boolean;
   /** Frise du mois : tri A–Z placé dans l'en-tête de la colonne des logements. */
@@ -1181,6 +1192,9 @@ function JoursMissions({
           isoJour={isoJour}
           friseMois={friseMois}
           nbLieux={biens.length}
+          {...(friseMois
+            ? { joursEvenement: joursAvecEvenement(evenements, jours.map(isoJour)) }
+            : {})}
           {...(triEntete ? { tri: triEntete } : {})}
         />
         {biens.map((bien) => (
@@ -1289,7 +1303,7 @@ function LigneBien({
   sejoursGardes?: ReservationMo1[];
   poignees?: boolean;
   datesBloquees: DateBloqueeMo1[];
-  evenements?: EvenementMo1[];
+  evenements?: EvenementPlanning[];
   /** Frise du mois (maquette PC) : colonne des logements horizontale, cases sans bouton « + ». */
   friseMois?: boolean;
   onMission: (m: MissionMo1) => void;
@@ -1305,6 +1319,8 @@ function LigneBien({
   const cles = jours.map(isoJour);
   // Vue Mois (P2c) : une barre « Bloqué · <motif> » par suite de nuits bloquées de même motif.
   const barresBloquees = friseMois ? barresBlocage(cles, datesBloquees) : [];
+  // P5 : traits rouges des événements spéciaux actifs de la ville du logement (vue Mois).
+  const traitsEvt = friseMois ? traitsEvenements(evenements, bien.id, cles) : [];
   const grille = useRef<HTMLDivElement>(null);
   // P3 : barre de blocage en cours de glisser (masquée, l'aperçu la remplace).
   const [periodeActive, setPeriodeActive] = useState<string | null>(null);
@@ -1526,9 +1542,11 @@ function LigneBien({
                     {ouverture ? "Ouverture" : "Bloqué"}
                   </p>
                 ) : null}
-                {evenementsDuBien(evenements, bien.nom, key).map((e) => (
-                  <BarreEvenement key={e.id} evenement={e} />
-                ))}
+                {friseMois
+                  ? null
+                  : evenementsDuJour(evenements, bien.id, key).map((e) => (
+                      <BarreEvenement key={e.id} evenement={e} />
+                    ))}
                 <BandMissionsJour
                   bienNom={bien.nom}
                   date={key}
@@ -1603,6 +1621,21 @@ function LigneBien({
           ) : null}
         </div>
 
+        {traitsEvt.map((t) => (
+          <div
+            key={`evt-${t.id}-${t.debut}`}
+            aria-hidden
+            data-testid="trait-evenement"
+            data-evenement={t.id}
+            title={t.titre}
+            className="pointer-events-none absolute bottom-1.5 z-[2] h-0.5 rounded-full bg-[#a63a2f]"
+            style={{
+              left: `${(t.debut / jours.length) * 100}%`,
+              width: `${((t.fin - t.debut + 1) / jours.length) * 100}%`,
+            }}
+          />
+        ))}
+
         {visibles.map((r) => {
           const barre = styleBarreResa(r, jours);
           if (!barre) return null;
@@ -1655,7 +1688,7 @@ function TarifsJours({
   ensembles: EnsembleRegles[];
   regles: RegleTarif[];
   sejours: ReservationMo1[];
-  evenements?: EvenementMo1[];
+  evenements?: EvenementPlanning[];
   edition?: boolean;
   onCreerRegle: (bienId: string, date: string) => void;
 }) {
@@ -1711,7 +1744,7 @@ function TarifsJours({
                   {variation !== 0 && (
                     <span className="block text-[9px] text-ink-muted line-through">{base}€</span>
                   )}
-                  {evenementsDuBien(evenements, bien.nom, key).map((e) => (
+                  {evenementsDuJour(evenements, bien.id, key).map((e) => (
                     <BarreEvenement key={e.id} evenement={e} />
                   ))}
                   {regle && (

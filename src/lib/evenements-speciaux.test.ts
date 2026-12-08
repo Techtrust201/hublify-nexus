@@ -1,0 +1,314 @@
+import { describe, expect, it } from "vitest";
+import type { EvenementMo1 } from "@/data/planning-mo1";
+import {
+  CATALOGUE_EVENEMENTS_SPECIAUX,
+  ID_EVENEMENT_MAX,
+  categoriesDe,
+  depuisEvenementCompte,
+  estActif,
+  evenementsDuJour,
+  evenementsPourPlanning,
+  filtrerEvenements,
+  joursAvecEvenement,
+  libellePeriode,
+  listeEvenementsSpeciaux,
+  logementsConcernes,
+  nombreDeJours,
+  reservationsSurPeriode,
+  sejoursNonAnnules,
+  traitsEvenements,
+  validerChoix,
+  villeDepuisLieu,
+  villesDe,
+  type EvenementPlanning,
+  type EvenementSpecial,
+} from "@/lib/evenements-speciaux";
+
+const cannes = CATALOGUE_EVENEMENTS_SPECIAUX.find((e) => e.id === "spe-festival-cannes-2027")!;
+const antibes = CATALOGUE_EVENEMENTS_SPECIAUX.find((e) => e.id === "spe-saint-pierre-2027")!;
+
+const BIENS = [
+  { id: "b1", nom: "Studio Croisette", adresse: "12 boulevard de la Croisette, 06400 Cannes" },
+  { id: "b2", nom: "Loft Vieil Antibes", adresse: "3 rue Sade, 06600 Antibes" },
+  { id: "b3", nom: "Appart Lyon", adresse: "5 rue Mercière, 69002 Lyon", immeubleId: "i1" },
+  { id: "b4", nom: "Duplex Cannes-la-Bocca", adresse: "8 avenue Francis Tonner", immeubleId: "i2" },
+];
+const IMMEUBLES = [
+  { id: "i1", adresse: "5 rue Mercière, Lyon" },
+  { id: "i2", adresse: "Cannes La Bocca" },
+];
+
+describe("catalogue", () => {
+  it("a des identifiants uniques, des dates cohérentes et des identifiants acceptés par la base", () => {
+    const ids = CATALOGUE_EVENEMENTS_SPECIAUX.map((e) => e.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const e of CATALOGUE_EVENEMENTS_SPECIAUX) {
+      expect(e.debut <= e.fin).toBe(true);
+      expect(e.id.length).toBeLessThanOrEqual(ID_EVENEMENT_MAX);
+      expect(e.source).toBe("catalogue");
+    }
+    expect(CATALOGUE_EVENEMENTS_SPECIAUX).toHaveLength(10);
+  });
+});
+
+describe("estActif", () => {
+  it("un événement sans choix enregistré est actif", () => {
+    expect(estActif({}, "x")).toBe(true);
+    expect(estActif({ x: true }, "x")).toBe(true);
+    expect(estActif({ x: false }, "x")).toBe(false);
+  });
+});
+
+describe("listeEvenementsSpeciaux", () => {
+  const compte: EvenementMo1[] = [
+    {
+      id: "ev-1",
+      titre: "Salon du vin",
+      lieu: "Lyon Centre · à 500 m",
+      dates: "10 - 12 mars 2027",
+      impact: "Fort impact",
+      description: "",
+    },
+    {
+      id: "ev-illisible",
+      titre: "Sans date",
+      lieu: "Paris",
+      dates: "bientôt",
+      impact: "Impact modéré",
+      description: "",
+    },
+    {
+      id: cannes.id,
+      titre: "Doublon du catalogue",
+      lieu: "Cannes",
+      dates: "11 - 22 mai 2027",
+      impact: "Fort impact",
+      description: "",
+    },
+  ];
+
+  it("fusionne le catalogue et les événements du compte, triés par début", () => {
+    const liste = listeEvenementsSpeciaux(compte);
+    expect(liste).toHaveLength(CATALOGUE_EVENEMENTS_SPECIAUX.length + 1);
+    const ajoute = liste.find((e) => e.id === "ev-1")!;
+    expect(ajoute).toMatchObject({
+      categorie: "Ajouté",
+      source: "compte",
+      ville: "Lyon Centre",
+      debut: "2027-03-10",
+      fin: "2027-03-12",
+    });
+    const debuts = liste.map((e) => e.debut);
+    expect([...debuts].sort()).toEqual(debuts);
+  });
+
+  it("ignore les dates illisibles et ne double pas un identifiant du catalogue", () => {
+    const liste = listeEvenementsSpeciaux(compte);
+    expect(liste.find((e) => e.id === "ev-illisible")).toBeUndefined();
+    expect(liste.filter((e) => e.id === cannes.id)).toHaveLength(1);
+    expect(liste.find((e) => e.id === cannes.id)?.source).toBe("catalogue");
+  });
+
+  it("depuisEvenementCompte renvoie null si les dates sont illisibles", () => {
+    expect(depuisEvenementCompte(compte[1]!)).toBeNull();
+  });
+
+  it("villeDepuisLieu prend le début de la localisation", () => {
+    expect(villeDepuisLieu("Cannes, Palais")).toBe("Cannes");
+    expect(villeDepuisLieu("")).toBe("—");
+  });
+});
+
+describe("logementsConcernes", () => {
+  it("catalogue : la ville figure dans l'adresse du logement ou de son immeuble", () => {
+    expect(logementsConcernes(cannes, BIENS, IMMEUBLES).map((b) => b.id)).toEqual(["b1", "b4"]);
+    expect(logementsConcernes(antibes, BIENS, IMMEUBLES).map((b) => b.id)).toEqual(["b2"]);
+  });
+
+  it("catalogue : ignore les accents et la casse, et exige un mot entier", () => {
+    const ev: EvenementSpecial = { ...cannes, ville: "Mêlée" };
+    expect(
+      logementsConcernes(ev, [{ id: "x", nom: "X", adresse: "1 rue de la MELEE" }]),
+    ).toHaveLength(1);
+    const court: EvenementSpecial = { ...cannes, ville: "Can" };
+    expect(logementsConcernes(court, BIENS, IMMEUBLES)).toEqual([]);
+  });
+
+  it("événement du compte : le nom (ou le dernier mot) du logement figure dans le lieu", () => {
+    const ev: EvenementSpecial = {
+      ...cannes,
+      source: "compte",
+      lieu: "Vieux port · près du Antibes",
+    };
+    expect(logementsConcernes(ev, BIENS).map((b) => b.id)).toEqual(["b2"]);
+  });
+
+  it("aucun logement : liste vide", () => {
+    expect(logementsConcernes(cannes, [])).toEqual([]);
+  });
+});
+
+describe("evenementsPourPlanning", () => {
+  const liste = listeEvenementsSpeciaux([]);
+
+  it("ne garde que les événements actifs, avec leurs logements", () => {
+    const tous = evenementsPourPlanning(liste, {}, BIENS, IMMEUBLES);
+    expect(tous).toHaveLength(liste.length);
+    expect(tous.find((e) => e.id === cannes.id)?.bienIds).toEqual(["b1", "b4"]);
+
+    const sans = evenementsPourPlanning(liste, { [cannes.id]: false }, BIENS, IMMEUBLES);
+    expect(sans.find((e) => e.id === cannes.id)).toBeUndefined();
+    expect(sans).toHaveLength(liste.length - 1);
+  });
+});
+
+describe("planning : jours, traits, en-têtes", () => {
+  const ev: EvenementPlanning = {
+    id: "e",
+    titre: "Festival",
+    impact: "Fort impact",
+    debut: "2027-05-11",
+    fin: "2027-05-13",
+    bienIds: ["b1"],
+  };
+  const cles = ["2027-05-09", "2027-05-10", "2027-05-11", "2027-05-12", "2027-05-13", "2027-05-14"];
+
+  it("evenementsDuJour filtre par jour et par logement", () => {
+    expect(evenementsDuJour([ev], "b1", "2027-05-12")).toHaveLength(1);
+    expect(evenementsDuJour([ev], "b1", "2027-05-14")).toHaveLength(0);
+    expect(evenementsDuJour([ev], "b2", "2027-05-12")).toHaveLength(0);
+  });
+
+  it("traitsEvenements donne le trait continu sur les jours visibles", () => {
+    expect(traitsEvenements([ev], "b1", cles)).toEqual([
+      { id: "e", titre: "Festival", debut: 2, fin: 4 },
+    ]);
+    expect(traitsEvenements([ev], "b2", cles)).toEqual([]);
+  });
+
+  it("traitsEvenements coupe aux bords de la fenêtre visible", () => {
+    expect(traitsEvenements([ev], "b1", cles.slice(3))).toEqual([
+      { id: "e", titre: "Festival", debut: 0, fin: 1 },
+    ]);
+    expect(traitsEvenements([ev], "b1", cles.slice(0, 3))).toEqual([
+      { id: "e", titre: "Festival", debut: 2, fin: 2 },
+    ]);
+    expect(traitsEvenements([ev], "b1", ["2027-06-01"])).toEqual([]);
+  });
+
+  it("joursAvecEvenement ignore un événement sans logement concerné", () => {
+    expect([...joursAvecEvenement([ev], cles)]).toEqual(["2027-05-11", "2027-05-12", "2027-05-13"]);
+    expect(joursAvecEvenement([{ ...ev, bienIds: [] }], cles).size).toBe(0);
+  });
+});
+
+describe("filtres de la liste", () => {
+  const liste = listeEvenementsSpeciaux([]);
+  const base = {
+    recherche: "",
+    ville: "",
+    categorie: "",
+    horizon: "tout" as const,
+    aujourdhui: "2027-05-01",
+  };
+
+  it("recherche sans accent ni casse, sur titre, ville et catégorie", () => {
+    expect(filtrerEvenements(liste, { ...base, recherche: "FESTIVAL" }).map((e) => e.id)).toContain(
+      cannes.id,
+    );
+    expect(
+      filtrerEvenements(liste, { ...base, recherche: "salon / congres" }).length,
+    ).toBeGreaterThan(0);
+    expect(filtrerEvenements(liste, { ...base, recherche: "zzz" })).toEqual([]);
+  });
+
+  it("filtre par ville et par catégorie", () => {
+    const v = filtrerEvenements(liste, { ...base, ville: "Antibes" });
+    expect(v.length).toBeGreaterThan(0);
+    expect(v.every((e) => e.ville === "Antibes")).toBe(true);
+    const c = filtrerEvenements(liste, { ...base, categorie: "Sport" });
+    expect(c.every((e) => e.categorie === "Sport")).toBe(true);
+  });
+
+  it("l'horizon 12 mois exclut le passé et le trop lointain", () => {
+    const r = filtrerEvenements(liste, { ...base, horizon: "12-mois" });
+    expect(r.find((e) => e.fin < "2027-05-01")).toBeUndefined();
+    expect(r.find((e) => e.id === cannes.id)).toBeDefined();
+    const loin = filtrerEvenements(liste, {
+      ...base,
+      horizon: "12-mois",
+      aujourdhui: "2025-01-01",
+    });
+    expect(loin).toEqual([]);
+  });
+
+  it("villesDe et categoriesDe sont triées et sans doublon", () => {
+    expect(villesDe(liste)).toEqual(["Antibes", "Cannes"]);
+    const cats = categoriesDe(liste);
+    expect(new Set(cats).size).toBe(cats.length);
+    expect([...cats].sort((a, b) => a.localeCompare(b, "fr"))).toEqual(cats);
+  });
+});
+
+describe("libellés et comptages", () => {
+  it("libellePeriode", () => {
+    expect(libellePeriode("2026-12-05", "2026-12-06")).toBe("5 déc. → 6 déc. 2026");
+    expect(libellePeriode("2027-05-03", "2027-05-03")).toBe("3 mai 2027");
+    expect(libellePeriode("2026-12-30", "2027-01-02")).toBe("30 déc. 2026 → 2 janv. 2027");
+  });
+
+  it("nombreDeJours inclut les deux bornes", () => {
+    expect(nombreDeJours("2027-05-11", "2027-05-22")).toBe(12);
+    expect(nombreDeJours("2027-05-11", "2027-05-11")).toBe(1);
+    expect(nombreDeJours("2027-02-27", "2027-03-01")).toBe(3);
+  });
+
+  it("reservationsSurPeriode compte les séjours qui chevauchent, sur les bons logements", () => {
+    const sejours = [
+      { bienId: "b1", arrivee: "2027-05-10", depart: "2027-05-12" },
+      { bienId: "b1", arrivee: "2027-05-22", depart: "2027-05-25" },
+      { bienId: "b1", arrivee: "2027-05-05", depart: "2027-05-11" },
+      { bienId: "b2", arrivee: "2027-05-12", depart: "2027-05-14" },
+    ];
+    expect(reservationsSurPeriode(cannes, ["b1"], sejours)).toBe(2);
+    expect(reservationsSurPeriode(cannes, [], sejours)).toBe(0);
+  });
+
+  it("sejoursNonAnnules écarte les annulés et les doublons", () => {
+    const s = (statut: string, bienId = "b1") => ({
+      bienId,
+      arrivee: "2027-01-01",
+      depart: "2027-01-03",
+      statut,
+    });
+    const r = sejoursNonAnnules(
+      [s("Confirmé"), s("Annulé", "b2")],
+      [
+        { bienId: "b1", arrivee: "2027-01-01", depart: "2027-01-03" },
+        { bienId: "b2", arrivee: "2027-01-01", depart: "2027-01-03" },
+        { bienId: "b3", arrivee: "2027-01-01", depart: "2027-01-03" },
+      ],
+    );
+    expect(r.map((x) => x.bienId)).toEqual(["b1", "b3"]);
+  });
+});
+
+describe("validerChoix", () => {
+  it("accepte un lot valide et retire les espaces", () => {
+    expect(validerChoix([{ id: " a ", actif: false }])).toEqual([{ id: "a", actif: false }]);
+  });
+
+  it("refuse les entrées invalides", () => {
+    expect(validerChoix(null)).toBeNull();
+    expect(validerChoix([])).toBeNull();
+    expect(validerChoix("x")).toBeNull();
+    expect(validerChoix([null])).toBeNull();
+    expect(validerChoix([{ id: "a", actif: "oui" }])).toBeNull();
+    expect(validerChoix([{ id: 3, actif: true }])).toBeNull();
+    expect(validerChoix([{ id: "  ", actif: true }])).toBeNull();
+    expect(validerChoix([{ id: "x".repeat(ID_EVENEMENT_MAX + 1), actif: true }])).toBeNull();
+    expect(
+      validerChoix(Array.from({ length: 501 }, (_, i) => ({ id: `e${i}`, actif: true }))),
+    ).toBeNull();
+  });
+});

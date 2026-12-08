@@ -19,10 +19,15 @@ import {
 import { creerBlocageMotif, modifierBlocageMotif } from "@/data/blocage-serveur";
 import { redimensionnerPeriode } from "@/data/periode-serveur";
 import { appliquerAssistantPeriode, lireJoursPreparation } from "@/data/assistant-periode-serveur";
+import {
+  enregistrerChoixEvenements,
+  lireChoixEvenements,
+} from "@/data/evenements-speciaux-serveur";
 import { estCollectionMetier, type CollectionMetier, type EtatSession } from "@/data/etat-session";
 import type { SaisieBlocage } from "@/lib/blocage-motif";
 import type { SaisieRedimension } from "@/lib/poignees-periode";
 import type { SaisieAssistant } from "@/lib/assistant-periode";
+import { validerChoix } from "@/lib/evenements-speciaux";
 import { sessionDepuisRequete } from "@/lib/session-serveur.server";
 import { getSql } from "@/lib/sql";
 
@@ -203,3 +208,16 @@ export const appliquerAssistantPeriodeDistant = createServerFn({ method: "POST" 
 export const lireJoursPreparationDistant = createServerFn({ method: "GET" }).handler(() =>
   lireJoursPreparation(deps),
 );
+
+/** Planning P5 : événements spéciaux actifs / inactifs du compte (migration 030). */
+export const lireChoixEvenementsDistant = createServerFn({ method: "GET" }).handler(() =>
+  lireChoixEvenements(deps),
+);
+
+export const enregistrerChoixEvenementsDistant = createServerFn({ method: "POST" })
+  .validator((input: { choix?: unknown }) => {
+    const choix = validerChoix(input?.choix);
+    if (!choix) throw new Error("Choix d'événements invalides");
+    return { choix };
+  })
+  .handler(({ data }) => enregistrerChoixEvenements(deps, data.choix));
