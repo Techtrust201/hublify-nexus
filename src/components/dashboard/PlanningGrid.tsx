@@ -277,9 +277,7 @@ export function PlanningGrid({
         if (r.occupant.toLowerCase().includes(q)) idsLies.add(r.bienId);
       }
       for (const m of missions) {
-        if (
-          m.assigne.toLowerCase().includes(q) || m.titre.toLowerCase().includes(q)
-        ) {
+        if (m.assigne.toLowerCase().includes(q) || m.titre.toLowerCase().includes(q)) {
           idsLies.add(m.bienId);
         }
       }
@@ -566,126 +564,126 @@ export function PlanningGrid({
                 ) : null}
               </div>
             </div>
-          <div data-barre-outils="planning" className="border-b border-surface-soft">
-            <div className="flex flex-wrap items-center gap-1.5 px-3 py-2">
-              <button
-                type="button"
-                aria-label="Précédent"
-                className="flex size-8 shrink-0 items-center justify-center rounded-full text-ink-body hover:bg-surface"
-                onClick={() => decaler(-1)}
-              >
-                <ChevronLeft className="size-4" />
-              </button>
-              <select
-                aria-label="Mois"
-                value={ancre.getMonth()}
-                onChange={(e) =>
-                  setAncre((d) => new Date(d.getFullYear(), Number(e.target.value), d.getDate()))
-                }
-                className="h-8 shrink-0 whitespace-nowrap rounded-full border border-line bg-white px-3 text-xs uppercase text-ink"
-              >
-                {MOIS_FR.map((nom, i) => (
-                  <option key={nom} value={i}>
-                    {nom.charAt(0).toUpperCase() + nom.slice(1)}
-                  </option>
-                ))}
-              </select>
-              <select
-                aria-label="Année"
-                value={ancre.getFullYear()}
-                onChange={(e) =>
-                  setAncre((d) => new Date(Number(e.target.value), d.getMonth(), d.getDate()))
-                }
-                className="h-8 shrink-0 whitespace-nowrap rounded-full border border-line bg-white px-3 text-xs text-ink"
-              >
-                {[...new Set([2025, 2026, 2027, ancre.getFullYear()])]
-                  .sort((a, b) => a - b)
-                  .map((annee) => (
-                    <option key={annee} value={annee}>
-                      {annee}
+            <div data-barre-outils="planning" className="border-b border-surface-soft">
+              <div className="flex flex-wrap items-center gap-1.5 px-3 py-2">
+                <button
+                  type="button"
+                  aria-label="Précédent"
+                  className="flex size-8 shrink-0 items-center justify-center rounded-full text-ink-body hover:bg-surface"
+                  onClick={() => decaler(-1)}
+                >
+                  <ChevronLeft className="size-4" />
+                </button>
+                <select
+                  aria-label="Mois"
+                  value={ancre.getMonth()}
+                  onChange={(e) =>
+                    setAncre((d) => new Date(d.getFullYear(), Number(e.target.value), d.getDate()))
+                  }
+                  className="h-8 shrink-0 whitespace-nowrap rounded-full border border-line bg-white px-3 text-xs uppercase text-ink"
+                >
+                  {MOIS_FR.map((nom, i) => (
+                    <option key={nom} value={i}>
+                      {nom.charAt(0).toUpperCase() + nom.slice(1)}
                     </option>
                   ))}
-              </select>
-              <button
-                type="button"
-                aria-label="Suivant"
-                className="flex size-8 shrink-0 items-center justify-center rounded-full text-ink-body hover:bg-surface"
-                onClick={() => decaler(1)}
-              >
-                <ChevronRight className="size-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setAncre(new Date())}
-                className="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full border border-line bg-white px-3 text-xs text-ink"
-              >
-                Aujourd'hui
-              </button>
-              {onglet !== "tarifs" ? (
-                <>
-                  {(
-                    [
-                      ["checkin", "Check-in"],
-                      ["checkout", "Check-out"],
-                      ["taches", "Tâches"],
-                    ] as const
-                  ).map(([id, label]) => (
-                    <button
-                      key={id}
-                      type="button"
-                      role="checkbox"
-                      aria-checked={filtres.has(id)}
-                      onClick={() => basculerFiltre(id)}
-                      className={cn(
-                        "inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full border px-3 text-xs",
-                        filtres.has(id)
-                          ? "border-[#1d2fa0] bg-[#1d2fa0] font-bold text-white"
-                          : "border-line bg-white text-ink-body",
-                      )}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                  {(
-                    [
-                      ["locaux", "Événements locaux", evenementsLocaux, setEvenementsLocaux],
-                      ["vacances", "Vacances scolaires", vacancesScolaires, setVacancesScolaires],
-                      ["feries", "Jours fériés", joursFeries, setJoursFeries],
-                    ] as const
-                  ).map(([id, label, actif, basculer]) => (
-                    <button
-                      key={id}
-                      type="button"
-                      aria-pressed={actif}
-                      onClick={() => basculer((v) => !v)}
-                      className={
-                        actif
-                          ? "inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full bg-[#eff1f7] px-3 text-xs font-semibold text-[#1d2fa0]"
-                          : "inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full border border-[#e3e6ef] bg-white px-3 text-xs text-[#646a8a]"
-                      }
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </>
-              ) : null}
-              <label className="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full border border-line bg-white px-2 text-xs text-ink">
-                <span className="sr-only">Canal</span>
-                <select
-                  aria-label="Canal"
-                  value={canal}
-                  onChange={(e) => setCanal(e.target.value as typeof canal)}
-                  className="bg-transparent text-xs outline-none"
-                >
-                  <option value="tous">Canal · Tous</option>
-                  <option value="airbnb">Canal · Airbnb</option>
-                  <option value="booking">Canal · Booking</option>
-                  <option value="expedia">Canal · Expedia</option>
-                  <option value="direct">Canal · Site direct</option>
                 </select>
-              </label>
-            </div>
-            <div className="flex flex-wrap items-center justify-end gap-1.5 px-3 pb-2">
+                <select
+                  aria-label="Année"
+                  value={ancre.getFullYear()}
+                  onChange={(e) =>
+                    setAncre((d) => new Date(Number(e.target.value), d.getMonth(), d.getDate()))
+                  }
+                  className="h-8 shrink-0 whitespace-nowrap rounded-full border border-line bg-white px-3 text-xs text-ink"
+                >
+                  {[...new Set([2025, 2026, 2027, ancre.getFullYear()])]
+                    .sort((a, b) => a - b)
+                    .map((annee) => (
+                      <option key={annee} value={annee}>
+                        {annee}
+                      </option>
+                    ))}
+                </select>
+                <button
+                  type="button"
+                  aria-label="Suivant"
+                  className="flex size-8 shrink-0 items-center justify-center rounded-full text-ink-body hover:bg-surface"
+                  onClick={() => decaler(1)}
+                >
+                  <ChevronRight className="size-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAncre(new Date())}
+                  className="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full border border-line bg-white px-3 text-xs text-ink"
+                >
+                  Aujourd'hui
+                </button>
+                {onglet !== "tarifs" ? (
+                  <>
+                    {(
+                      [
+                        ["checkin", "Check-in"],
+                        ["checkout", "Check-out"],
+                        ["taches", "Tâches"],
+                      ] as const
+                    ).map(([id, label]) => (
+                      <button
+                        key={id}
+                        type="button"
+                        role="checkbox"
+                        aria-checked={filtres.has(id)}
+                        onClick={() => basculerFiltre(id)}
+                        className={cn(
+                          "inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full border px-3 text-xs",
+                          filtres.has(id)
+                            ? "border-[#1d2fa0] bg-[#1d2fa0] font-bold text-white"
+                            : "border-line bg-white text-ink-body",
+                        )}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                    {(
+                      [
+                        ["locaux", "Événements locaux", evenementsLocaux, setEvenementsLocaux],
+                        ["vacances", "Vacances scolaires", vacancesScolaires, setVacancesScolaires],
+                        ["feries", "Jours fériés", joursFeries, setJoursFeries],
+                      ] as const
+                    ).map(([id, label, actif, basculer]) => (
+                      <button
+                        key={id}
+                        type="button"
+                        aria-pressed={actif}
+                        onClick={() => basculer((v) => !v)}
+                        className={
+                          actif
+                            ? "inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full bg-[#eff1f7] px-3 text-xs font-semibold text-[#1d2fa0]"
+                            : "inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full border border-[#e3e6ef] bg-white px-3 text-xs text-[#646a8a]"
+                        }
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </>
+                ) : null}
+                <label className="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full border border-line bg-white px-2 text-xs text-ink">
+                  <span className="sr-only">Canal</span>
+                  <select
+                    aria-label="Canal"
+                    value={canal}
+                    onChange={(e) => setCanal(e.target.value as typeof canal)}
+                    className="bg-transparent text-xs outline-none"
+                  >
+                    <option value="tous">Canal · Tous</option>
+                    <option value="airbnb">Canal · Airbnb</option>
+                    <option value="booking">Canal · Booking</option>
+                    <option value="expedia">Canal · Expedia</option>
+                    <option value="direct">Canal · Site direct</option>
+                  </select>
+                </label>
+              </div>
+              <div className="flex flex-wrap items-center justify-end gap-1.5 px-3 pb-2">
                 {/* Vue Mois : le tri A–Z est dans l'en-tête de la colonne des logements (maquette PC). */}
                 {vue === "mois" && onglet !== "tarifs" ? null : (
                   <button
@@ -697,45 +695,47 @@ export function PlanningGrid({
                     A–Z
                   </button>
                 )}
-              {onglet !== "tarifs" ? (
-                <button
-                  type="button"
-                  aria-pressed={affichage === "ouverture"}
-                  onClick={() => setAffichage((v) => (v === "ouverture" ? "missions" : "ouverture"))}
-                  className="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full border border-line bg-white px-3 text-xs text-ink-muted"
-                >
-                  Ouverture
-                </button>
-              ) : null}
-              {onglet !== "tarifs" && filtres.has("taches") ? (
-                <span
-                  role="status"
-                  className="inline-flex h-8 shrink-0 items-center whitespace-nowrap text-xs font-medium text-ink"
-                >
-                  Interventions affichées
-                </span>
-              ) : null}
-              {(
-                [
-                  ["3jours", "3 jours"],
-                  ["5jours", "5 jours"],
-                  ["mois", "Mois"],
-                ] as const
-              ).map(([id, label]) => (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => setVue(id)}
-                  className={cn(
-                    "inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full px-3 text-xs",
-                    vue === id ? "bg-surface-soft font-medium text-ink" : "text-ink-muted",
-                  )}
-                >
-                  {label}
-                </button>
-              ))}
+                {onglet !== "tarifs" ? (
+                  <button
+                    type="button"
+                    aria-pressed={affichage === "ouverture"}
+                    onClick={() =>
+                      setAffichage((v) => (v === "ouverture" ? "missions" : "ouverture"))
+                    }
+                    className="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full border border-line bg-white px-3 text-xs text-ink-muted"
+                  >
+                    Ouverture
+                  </button>
+                ) : null}
+                {onglet !== "tarifs" && filtres.has("taches") ? (
+                  <span
+                    role="status"
+                    className="inline-flex h-8 shrink-0 items-center whitespace-nowrap text-xs font-medium text-ink"
+                  >
+                    Interventions affichées
+                  </span>
+                ) : null}
+                {(
+                  [
+                    ["3jours", "3 jours"],
+                    ["5jours", "5 jours"],
+                    ["mois", "Mois"],
+                  ] as const
+                ).map(([id, label]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => setVue(id)}
+                    className={cn(
+                      "inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full px-3 text-xs",
+                      vue === id ? "bg-surface-soft font-medium text-ink" : "text-ink-muted",
+                    )}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
           </>
         ) : (
           <div className="flex flex-wrap items-center gap-3 border-b border-surface-soft bg-surface/50 px-4 py-2">
@@ -1671,25 +1671,25 @@ function LigneBien({
           {barresBloquees
             .filter((barre) => periodeActive !== `blocage-${barre.debut}`)
             .map((barre) => (
-            <div
-              key={`blocage-${barre.debut}`}
-              data-testid="barre-blocage"
-              data-debut={barre.debut}
-              data-fin={barre.fin}
-              data-motif={barre.motif}
-              title={titreBarreBlocage(barre)}
-              className="absolute z-[1] flex h-[26px] items-center overflow-hidden rounded-[6px] border border-[#dfe1ea] bg-[repeating-linear-gradient(-45deg,#e6e7ee,#e6e7ee_5px,#f3f4f8_5px,#f3f4f8_10px)] px-1"
-              style={{
-                top: 6,
-                // Pas de retrait latéral : la barre va du début de la première nuit bloquée
-                // à la fin de la dernière, collée aux limites des nuits comme la maquette.
-                left: `${(barre.premier / jours.length) * 100}%`,
-                width: `${(barre.nbJours / jours.length) * 100}%`,
-              }}
-            >
-              <LibelleBarreBlocage motif={barre.motif} />
-            </div>
-          ))}
+              <div
+                key={`blocage-${barre.debut}`}
+                data-testid="barre-blocage"
+                data-debut={barre.debut}
+                data-fin={barre.fin}
+                data-motif={barre.motif}
+                title={titreBarreBlocage(barre)}
+                className="absolute z-[1] flex h-[26px] items-center overflow-hidden rounded-[6px] border border-[#dfe1ea] bg-[repeating-linear-gradient(-45deg,#e6e7ee,#e6e7ee_5px,#f3f4f8_5px,#f3f4f8_10px)] px-1"
+                style={{
+                  top: 6,
+                  // Pas de retrait latéral : la barre va du début de la première nuit bloquée
+                  // à la fin de la dernière, collée aux limites des nuits comme la maquette.
+                  left: `${(barre.premier / jours.length) * 100}%`,
+                  width: `${(barre.nbJours / jours.length) * 100}%`,
+                }}
+              >
+                <LibelleBarreBlocage motif={barre.motif} />
+              </div>
+            ))}
           {friseMois ? (
             <PoigneesPeriode
               grille={grille}
