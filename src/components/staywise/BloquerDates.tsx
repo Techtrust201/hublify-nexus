@@ -1,0 +1,368 @@
+import { ChevronDown } from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { creerBlocageMotifDistant } from "@/data/session-remote";
+import { rechargerSessionDistante } from "@/data/session";
+import {
+  messageConfirmationBlocage,
+  motifDepuisSaisie,
+  suggestionsMotif,
+} from "@/lib/blocage-affichage";
+import { MOTIFS_BLOCAGE, NOTE_BLOCAGE_MAX, type MotifBlocage } from "@/lib/blocage-motif";
+import { afficherConfirmationSombre } from "@/components/staywise/ConfirmationSombre";
+
+const CHAMP =
+  "h-[42px] w-full rounded-[10px] border border-[#e3e4ea] bg-[#f2f3f8] px-3 text-[15px] text-[#151a33] outline-none focus:border-[#2c45d1] focus:ring-2 focus:ring-[#2c45d1]/25";
+const LABEL = "block text-[13px] font-semibold text-[#6b6f8a]";
+
+/**
+ * Fenêtre « Bloquer des dates » (Planning P2b), d'après la maquette Yannick
+ * (vidéo 1, 04:20–04:50). Ouverte depuis la carte « Bloquer du … au … » de
+ * « Nouvelle action », pré-remplie avec le logement et les dates de la sélection.
+ *
+ * Les deux bornes sont des nuits : « Du (première nuit bloquée) » et
+ * « Au (dernière nuit bloquée) », bornes incluses.
+ */
+export function BloquerDates({
+  ouvert,
+  onFermer,
+  biens,
+  bienId: bienInitial,
+  debut: debutInitial,
+  fin: finInitial,
+  onEnregistre,
+}: {
+  ouvert: boolean;
+  onFermer: () => void;
+  biens: Array<{ id: string; nom: string }>;
+  bienId?: string | undefined;
+  debut: string;
+  fin: string;
+  /** Appelé après un enregistrement réussi (rafraîchir la sélection, etc.). */
+  onEnregistre?: (() => void) | undefined;
+}) {
+  const premier = biens[0]?.id ?? "";
+  const initial = bienInitial && biens.some((b) => b.id === bienInitial) ? bienInitial : premier;
+  const [bienId, setBienId] = useState(initial);
+  const [debut, setDebut] = useState(debutInitial);
+  const [fin, setFin] = useState(finInitial);
+  const [motifTexte, setMotifTexte] = useState<string>(MOTIFS_BLOCAGE[0]);
+  const [note, setNote] = useState("");
+  const [erreur, setErreur] = useState<string | null>(null);
+  const [envoi, setEnvoi] = useState(false);
+  const [listeMotifs, setListeMotifs] = useState(false);
+  const [listeLogements, setListeLogements] = useState(false);
+  const zoneMotif = useRef<HTMLDivElement>(null);
+  const zoneLogements = useRef<HTMLDivElement>(null);
+  const idMotif = useId();
+
+  useEffect(() => {
+    if (!ouvert) return;
+    setBienId(initial);
+    setDebut(debutInitial);
+    setFin(finInitial && finInitial >= debutInitial ? finInitial : debutInitial);
+    setMotifTexte(MOTIFS_BLOCAGE[0]);
+    setNote("");
+    setErreur(null);
+    setEnvoi(false);
+    setListeMotifs(false);
+    setListeLogements(false);
+  }, [ouvert, initial, debutInitial, finInitial]);
+
+  useEffect(() => {
+    if (!listeMotifs && !listeLogements) return;
+    const fermer = (e: MouseEvent) => {
+      const cible = e.target as Node;
+      if (listeMotifs && zoneMotif.current && !zoneMotif.current.contains(cible)) {
+        setListeMotifs(false);
+      }
+      if (listeLogements && zoneLogements.current && !zoneLogements.current.contains(cible)) {
+        setListeLogements(false);
+      }
+    };
+    document.addEventListener("mousedown", fermer);
+    return () => document.removeEventListener("mousedown", fermer);
+  }, [listeMotifs, listeLogements]);
+
+  const logement = biens.find((b) => b.id === bienId);
+  const motifChoisi = motifDepuisSaisie(motifTexte);
+  const suggestions = suggestionsMotif(motifTexte);
+
+  const choisirMotif = (m: MotifBlocage) => {
+    setMotifTexte(m);
+    setListeMotifs(false);
+    setErreur(null);
+  };
+
+  const enregistrer = async () => {
+    if (envoi) return;
+    if (!motifChoisi) {
+      setErreur(`Choisissez un motif : ${MOTIFS_BLOCAGE.join(", ")}.`);
+      return;
+    }
+    setEnvoi(true);
+    setErreur(null);
+    try {
+      const r = await creerBlocageMotifDistant({
+        data: { bienId, debut, fin, motif: motifChoisi, note },
+      });
+      if (!r.ok) {
+        setErreur(r.message);
+        return;
+      }
+      rechargerSessionDistante();
+      afficherConfirmationSombre(
+        messageConfirmationBlocage({
+          debut: r.debut,
+          fin: r.fin,
+          nuits: r.nuits,
+          logement: logement?.nom ?? "",
+        }),
+      );
+      onEnregistre?.();
+      onFermer();
+    } catch {
+      setErreur("Impossible d'enregistrer le blocage. Vérifiez votre connexion et réessayez.");
+    } finally {
+      setEnvoi(false);
+    }
+  };
+
+  return (
+    <Dialog open={ouvert} onOpenChange={(o) => !o && onFermer()}>
+      <DialogContent
+        masquerFermeture
+        data-testid="bloquer-dates"
+        className="max-w-[560px] gap-0 rounded-[18px] border-0 bg-white p-[22px] shadow-[0_20px_60px_rgba(0,0,0,0.3)]"
+      >
+        <DialogClose
+          aria-label="Fermer"
+          className="absolute right-3 top-3 grid size-10 place-items-center rounded-[10px] bg-[#eff1f7] text-[20px] leading-none text-[#151a33]"
+        >
+          ×
+        </DialogClose>
+        <DialogTitle className="pr-12 text-[22px] font-bold text-[#151a33]">
+          Bloquer des dates
+        </DialogTitle>
+        <DialogDescription className="mt-2 pr-6 text-[14px] leading-[1.5] text-[#6b6f8a]">
+          Le logement ne pourra pas être réservé sur ces dates, ni sur les plateformes ni en direct.
+        </DialogDescription>
+
+        {/* Logements : un seul logement pour l'instant (compteur « 1/N » de la maquette). */}
+        <div className="mt-5" ref={zoneLogements}>
+          <p className={LABEL}>Logements</p>
+          <div className="relative mt-1.5">
+            <button
+              type="button"
+              aria-haspopup="listbox"
+              aria-expanded={listeLogements}
+              aria-label="Logements"
+              onClick={() => setListeLogements((v) => !v)}
+              className={`${CHAMP} flex items-center justify-between gap-2 text-left`}
+            >
+              <span className="inline-flex max-w-[70%] truncate rounded-[6px] bg-[#e3e7f6] px-2.5 py-1 text-[13px] font-semibold text-[#2c3aa8]">
+                {logement?.nom ?? "—"}
+              </span>
+              <span className="flex items-center gap-2 text-[13px] font-semibold text-[#3f9b57]">
+                {logement ? 1 : 0}/{biens.length}
+                <ChevronDown className="size-4 text-[#151a33]" strokeWidth={2.5} aria-hidden />
+              </span>
+            </button>
+            {listeLogements ? (
+              <ul
+                role="listbox"
+                aria-label="Choisir un logement"
+                className="absolute left-0 right-0 top-[calc(100%+4px)] z-20 max-h-56 overflow-y-auto rounded-[10px] border border-[#e3e4ea] bg-white py-1 shadow-[0_10px_30px_rgba(0,0,0,0.15)]"
+              >
+                {biens.map((b) => (
+                  <li key={b.id} role="option" aria-selected={b.id === bienId}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setBienId(b.id);
+                        setListeLogements(false);
+                        setErreur(null);
+                      }}
+                      className={`block w-full px-3 py-2 text-left text-[14px] hover:bg-[#f2f3f8] ${
+                        b.id === bienId ? "font-semibold text-[#2c3aa8]" : "text-[#151a33]"
+                      }`}
+                    >
+                      {b.nom}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
+        </div>
+
+        <div className="mt-4 grid grid-cols-2 gap-3">
+          <label className={LABEL}>
+            Du (première nuit bloquée)
+            <input
+              type="date"
+              value={debut}
+              onChange={(e) => {
+                const v = e.target.value;
+                setDebut(v);
+                if (v && fin && fin < v) setFin(v);
+                setErreur(null);
+              }}
+              className={`${CHAMP} mt-1.5`}
+            />
+          </label>
+          <label className={LABEL}>
+            Au (dernière nuit bloquée)
+            <input
+              type="date"
+              value={fin}
+              min={debut || undefined}
+              onChange={(e) => {
+                setFin(e.target.value);
+                setErreur(null);
+              }}
+              className={`${CHAMP} mt-1.5`}
+            />
+          </label>
+        </div>
+
+        {/* Motif : champ avec liste déroulante + 4 pastilles, toujours synchronisés. */}
+        <div className="mt-4" ref={zoneMotif}>
+          <label htmlFor={idMotif} className={LABEL}>
+            Motif affiché dans le planning
+          </label>
+          <div className="relative mt-1.5">
+            <input
+              id={idMotif}
+              type="text"
+              role="combobox"
+              autoComplete="off"
+              aria-expanded={listeMotifs}
+              aria-controls={`${idMotif}-liste`}
+              aria-autocomplete="list"
+              value={motifTexte}
+              onChange={(e) => {
+                setMotifTexte(e.target.value);
+                setListeMotifs(true);
+                setErreur(null);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "ArrowDown") {
+                  e.preventDefault();
+                  setListeMotifs(true);
+                } else if (e.key === "Escape" && listeMotifs) {
+                  e.stopPropagation();
+                  setListeMotifs(false);
+                } else if (e.key === "Enter") {
+                  e.preventDefault();
+                  const exact = motifDepuisSaisie(motifTexte);
+                  if (exact) choisirMotif(exact);
+                  else if (suggestions.length === 1 && suggestions[0]) choisirMotif(suggestions[0]);
+                }
+              }}
+              className={`${CHAMP} pr-11 ${listeMotifs ? "border-[#2c45d1] ring-2 ring-[#2c45d1]/25" : ""}`}
+            />
+            <button
+              type="button"
+              aria-label="Afficher la liste des motifs"
+              tabIndex={-1}
+              onClick={() => setListeMotifs((v) => !v)}
+              className="absolute right-1 top-1/2 grid size-9 -translate-y-1/2 place-items-center text-[#151a33]"
+            >
+              <ChevronDown className="size-5 fill-current" strokeWidth={2} aria-hidden />
+            </button>
+            {listeMotifs ? (
+              <ul
+                id={`${idMotif}-liste`}
+                role="listbox"
+                aria-label="Motifs"
+                className="absolute left-0 right-0 top-[calc(100%+4px)] z-20 rounded-[10px] border border-[#e3e4ea] bg-white py-1 shadow-[0_10px_30px_rgba(0,0,0,0.15)]"
+              >
+                {suggestions.map((m) => (
+                  <li key={m} role="option" aria-selected={m === motifChoisi}>
+                    <button
+                      type="button"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => choisirMotif(m)}
+                      className={`block w-full px-3 py-2 text-left text-[14px] hover:bg-[#f2f3f8] ${
+                        m === motifChoisi ? "font-semibold text-[#2c3aa8]" : "text-[#151a33]"
+                      }`}
+                    >
+                      {m}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
+          <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Motifs proposés">
+            {MOTIFS_BLOCAGE.map((m) => {
+              const actif = m === motifChoisi;
+              return (
+                <button
+                  key={m}
+                  type="button"
+                  aria-pressed={actif}
+                  onClick={() => choisirMotif(m)}
+                  className={
+                    actif
+                      ? "rounded-full border-[1.5px] border-[#4a55c8] bg-[#e3e7f6] px-3.5 py-[7px] text-[13px] font-semibold text-[#2c3aa8]"
+                      : "rounded-full border border-[#e3e4ea] bg-white px-3.5 py-[7px] text-[13px] font-medium text-[#4b4f6b] hover:border-[#b9bedb]"
+                  }
+                >
+                  {m}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <label className={`${LABEL} mt-4`}>
+          Note (facultatif)
+          <input
+            type="text"
+            value={note}
+            maxLength={NOTE_BLOCAGE_MAX}
+            placeholder="ex. Séjour de la famille du propriétaire"
+            onChange={(e) => setNote(e.target.value)}
+            className={`${CHAMP} mt-1.5 placeholder:text-[#8a8ea6]`}
+          />
+        </label>
+
+        {erreur ? (
+          <p
+            role="alert"
+            data-testid="bloquer-dates-erreur"
+            className="mt-3 rounded-[10px] border border-[#f3c2c2] bg-[#fdf1f1] px-3 py-2 text-[13px] text-[#a3221f]"
+          >
+            {erreur}
+          </p>
+        ) : null}
+
+        <div className="mt-9 grid grid-cols-[auto_1fr] gap-2.5">
+          <button
+            type="button"
+            onClick={onFermer}
+            className="h-11 rounded-[10px] border border-[#e3e4ea] bg-white px-5 text-[15px] font-semibold text-[#151a33] hover:bg-[#f6f7fb]"
+          >
+            Annuler
+          </button>
+          <button
+            type="button"
+            onClick={() => void enregistrer()}
+            disabled={envoi}
+            className="h-11 rounded-[10px] bg-[#1f279b] text-[15px] font-bold text-white hover:bg-[#2a33b8] disabled:opacity-60"
+          >
+            {envoi ? "Enregistrement…" : "Bloquer"}
+          </button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}

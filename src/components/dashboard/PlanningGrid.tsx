@@ -15,6 +15,8 @@ import {
   type BienCalendrierChrome,
 } from "@/components/dashboard/CalendrierLigne";
 import { CreatePrestationDialog } from "@/components/dashboard/CreatePrestationDialog";
+import { BloquerDates } from "@/components/staywise/BloquerDates";
+import { ConfirmationSombre } from "@/components/staywise/ConfirmationSombre";
 import { NouvelleAction } from "@/components/staywise/NouvelleAction";
 import {
   CreateEventDialog,
@@ -187,6 +189,12 @@ export function PlanningGrid({
     fin: string;
   } | null>(null);
   const [evenementContexte, setEvenementContexte] = useState<{
+    bienId: string;
+    debut: string;
+    fin: string;
+  } | null>(null);
+  /** Fenêtre « Bloquer des dates » (P2b), ouverte depuis « Nouvelle action ». */
+  const [blocageDemande, setBlocageDemande] = useState<{
     bienId: string;
     debut: string;
     fin: string;
@@ -988,9 +996,19 @@ export function PlanningGrid({
           bienId={nouvelleAction?.bienId}
           droits={{ reservations: peutReserver, missions: peutMissions }}
           {...(nouvelleAction?.bienId ? { estBloque: plageBloquee, onBloquer: bloquerPlage } : {})}
+          onDemanderBlocage={(choix) => setBlocageDemande(choix)}
           onMission={(choix) => setPrestation(choix)}
           onEvenement={(choix) => setEvenementContexte(choix)}
         />
+        <BloquerDates
+          ouvert={Boolean(blocageDemande)}
+          onFermer={() => setBlocageDemande(null)}
+          biens={biens}
+          bienId={blocageDemande?.bienId}
+          debut={blocageDemande?.debut ?? isoJour(ancre)}
+          fin={blocageDemande?.fin ?? isoJour(ancre)}
+        />
+        <ConfirmationSombre />
         <CreateEventDialog
           ouvert={Boolean(evenementContexte)}
           debutInitial={evenementContexte?.debut}
