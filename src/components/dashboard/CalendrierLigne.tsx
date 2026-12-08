@@ -73,7 +73,10 @@ export function ColonneBienCalendrier({
           >
             {nomCourtBien(bien.nom)}
           </p>
-          <p className="truncate text-[12px] leading-4 text-ink-muted">
+          <p
+            className="truncate text-[12px] leading-4 text-ink-muted"
+            title={bien.typologie || "Appartement"}
+          >
             {bien.typologie || "Appartement"}
           </p>
         </div>

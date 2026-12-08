@@ -662,17 +662,17 @@ export function PlanningGrid({
               </label>
             </div>
             <div className="flex flex-wrap items-center justify-end gap-1.5 px-3 pb-2">
-              {/* Vue Mois : le tri A–Z est dans l'en-tête de la colonne des logements (maquette PC). */}
-              {vue === "mois" && onglet !== "tarifs" ? null : (
-                <button
-                  type="button"
-                  aria-pressed={triAZ}
-                  onClick={() => setTriAZ((v) => !v)}
-                  className="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full border border-line bg-white px-3 text-xs text-ink"
-                >
-                  A–Z
-                </button>
-              )}
+                {/* Vue Mois : le tri A–Z est dans l'en-tête de la colonne des logements (maquette PC). */}
+                {vue === "mois" && onglet !== "tarifs" ? null : (
+                  <button
+                    type="button"
+                    aria-pressed={triAZ}
+                    onClick={() => setTriAZ((v) => !v)}
+                    className="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full border border-line bg-white px-3 text-xs text-ink"
+                  >
+                    A–Z
+                  </button>
+                )}
               {onglet !== "tarifs" ? (
                 <button
                   type="button"
