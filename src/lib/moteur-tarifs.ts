@@ -637,10 +637,9 @@ export function calculerSejour(
   const detail = Array.from({ length: nuits }, (_, i) =>
     calculerUneNuit(config, occupee, decalerJour(arrivee, i), { arrivee, nuits }),
   );
-  const prixNuits = detail.map((n) => n.prix);
-  const total = prixNuits.some((p) => p === null)
-    ? null
-    : prixNuits.reduce<number>((s, p) => s + (p ?? 0), 0);
+  const prixConnus = detail.map((n) => n.prix).filter((p): p is number => p !== null);
+  const total =
+    prixConnus.length === detail.length ? prixConnus.reduce((somme, p) => somme + p, 0) : null;
   const sejourMinimum = (detail[0] as PrixNuit).sejourMinimum;
   return {
     arrivee,
