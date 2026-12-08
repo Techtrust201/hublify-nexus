@@ -17,8 +17,18 @@ const MISSIONS: Array<{
   { label: "Check-in", type: "Check-in", fond: "#e3f6e7" },
   { label: "Check-out", type: "Check-out", fond: "#fff1d6" },
   { label: "État des lieux", type: "Inventaire", fond: "#e0e7ff" },
-  { label: "Inventaire logement", type: "Inventaire", titre: "Inventaire logement", fond: "#e6f0f2" },
-  { label: "Inventaire mobilier", type: "Inventaire", titre: "Inventaire mobilier", fond: "#efece6" },
+  {
+    label: "Inventaire logement",
+    type: "Inventaire",
+    titre: "Inventaire logement",
+    fond: "#e6f0f2",
+  },
+  {
+    label: "Inventaire mobilier",
+    type: "Inventaire",
+    titre: "Inventaire mobilier",
+    fond: "#efece6",
+  },
   { label: "Autre prestation", type: "Maintenance", fond: "#fde3df", assistant: true },
 ];
 
@@ -349,15 +359,7 @@ function Carte({
   );
 }
 
-function Pastille({
-  label,
-  fond,
-  onClick,
-}: {
-  label: string;
-  fond: string;
-  onClick: () => void;
-}) {
+function Pastille({ label, fond, onClick }: { label: string; fond: string; onClick: () => void }) {
   return (
     <button
       type="button"
