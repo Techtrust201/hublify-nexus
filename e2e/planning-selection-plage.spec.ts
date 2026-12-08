@@ -51,6 +51,11 @@ async function ouvrirPlanningMois(page: Page) {
   await page.getByRole("button", { name: "Mois", exact: true }).first().click();
   const ligne = page.locator("[data-ligne-planning]").first();
   await expect(ligne).toBeVisible({ timeout: 20_000 });
+  // La carte « Bienvenue sur Hublify » pousse la grille sous une fenêtre de 900 px.
+  // Selon que son étape « période de location » est faite ou non (4 px d'écart), le clic
+  // sur « Mois » centre le bouton (grille visible) ou défile à peine (grille hors écran).
+  // On amène donc la ligne dans la fenêtre avant de chercher un point libre.
+  await ligne.scrollIntoViewIfNeeded();
   const n = await ligne.locator("[data-jour]").count();
   expect(n).toBeGreaterThanOrEqual(28);
   expect(n).toBeLessThanOrEqual(31);
