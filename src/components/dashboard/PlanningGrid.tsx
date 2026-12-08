@@ -23,6 +23,7 @@ import {
   type BienCalendrierChrome,
 } from "@/components/dashboard/CalendrierLigne";
 import { CreatePrestationDialog } from "@/components/dashboard/CreatePrestationDialog";
+import { PoigneesPeriode } from "@/components/dashboard/PoigneesPeriode";
 import { BloquerDates } from "@/components/staywise/BloquerDates";
 import { ConfirmationSombre } from "@/components/staywise/ConfirmationSombre";
 import { NouvelleAction } from "@/components/staywise/NouvelleAction";
@@ -79,6 +80,7 @@ import {
 } from "@/lib/blocage-barres";
 import { confirmer, toastOk } from "@/lib/feedback";
 import { evenementCouvreJour } from "@/lib/periode-demo";
+import { genreDuMotif } from "@/lib/poignees-periode";
 import { idDossierPourCalendrier } from "@/data/v1-metier";
 import { cn } from "@/lib/utils";
 
@@ -916,6 +918,8 @@ export function PlanningGrid({
             missions={missionsFiltrees}
             sejours={sejoursAffiches}
             datesBloquees={datesBloquees}
+            sejoursGardes={sejoursCal}
+            poignees={peutReserver}
             onMission={choisirMission}
             selectedMissionId={selectedMissionId}
             selectedResaId={selectedResaId}
@@ -1261,11 +1265,20 @@ function JoursMissions({
   evenements = [],
   friseMois = false,
   triEntete,
+  sejoursGardes,
+  poignees = false,
 }: {
   jours: Date[];
   biens: (BienMo1 & BienCalendrierChrome)[];
   missions: MissionMo1[];
   sejours: ReservationMo1[];
+  /**
+   * Toutes les réservations non annulées (sans filtre de canal) : une poignée ne peut jamais
+   * amener une période sur l'une d'elles (P3).
+   */
+  sejoursGardes?: ReservationMo1[] | undefined;
+  /** Vue Mois : poignées aux bouts des périodes de bail et des blocages (P3). */
+  poignees?: boolean;
   datesBloquees: DateBloqueeMo1[];
   evenements?: EvenementMo1[];
   /** Frise du mois complet de la maquette PC (colonnes de 40 px, en-têtes « L 01 »). */
@@ -1299,6 +1312,8 @@ function JoursMissions({
             missions={missions.filter((m) => m.bienId === bien.id)}
             sejours={sejours.filter((r) => r.bienId === bien.id)}
             datesBloquees={datesBloquees.filter((d) => d.bienId === bien.id)}
+            sejoursGardes={(sejoursGardes ?? sejours).filter((r) => r.bienId === bien.id)}
+            poignees={poignees && friseMois}
             evenements={evenements}
             friseMois={friseMois}
             onMission={onMission}
@@ -1385,11 +1400,15 @@ function LigneBien({
   selectionActive = false,
   evenements = [],
   friseMois = false,
+  sejoursGardes = [],
+  poignees = false,
 }: {
   bien: BienMo1 & BienCalendrierChrome;
   jours: Date[];
   missions: MissionMo1[];
   sejours: ReservationMo1[];
+  sejoursGardes?: ReservationMo1[];
+  poignees?: boolean;
   datesBloquees: DateBloqueeMo1[];
   evenements?: EvenementMo1[];
   /** Frise du mois (maquette PC) : colonne des logements horizontale, cases sans bouton « + ». */
@@ -1408,6 +1427,8 @@ function LigneBien({
   // Vue Mois (P2c) : une barre « Bloqué · <motif> » par suite de nuits bloquées de même motif.
   const barresBloquees = friseMois ? barresBlocage(cles, datesBloquees) : [];
   const grille = useRef<HTMLDivElement>(null);
+  // P3 : barre de blocage en cours de glisser (masquée, l'aperçu la remplace).
+  const [periodeActive, setPeriodeActive] = useState<string | null>(null);
   // Glissement en cours : jour d'appui et jour sous le pointeur. Le ref suit
   // l'état pour que pointerup lise la dernière position même avant le rendu.
   const glisseRef = useRef<Glisse | null>(null);
@@ -1579,9 +1600,11 @@ function LigneBien({
             const key = isoJour(d);
             const duJour = missions.filter((m) => m.date === key);
             const bloc = datesBloquees.find((b) => b.date === key);
-            const ouverture = bloc?.motif === "Ouverture" || bloc?.motif === "Ouverture BAIL";
-            // Vue Mois : le blocage est dessiné en une seule barre (plus bas), plus case par case.
-            const blocCase = bloc && !(friseMois && !ouverture);
+            const ouverture = bloc ? genreDuMotif(bloc.motif) === "ouverture" : false;
+            // Vue Mois : blocages et périodes de bail sont dessinés en barres (plus bas), plus
+            // case par case. Les cases d'une période de bail gardent seulement leur fond.
+            const blocCase = bloc && !friseMois;
+            const fondOuverture = friseMois && ouverture;
             const dateLabel = d.toLocaleDateString("fr-FR", {
               weekday: "long",
               day: "numeric",
@@ -1611,6 +1634,7 @@ function LigneBien({
                     onSelectionPlage &&
                     "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#1d2fa0]",
                   key === AUJOURD_HUI_MO1 && "bg-[#f8f8f8]",
+                  fondOuverture && "bg-[#eef0fc]",
                   blocCase &&
                     (ouverture
                       ? "bg-[color-mix(in_srgb,var(--accent-teal)_12%,white)]"
@@ -1644,7 +1668,9 @@ function LigneBien({
               </div>
             );
           })}
-          {barresBloquees.map((barre) => (
+          {barresBloquees
+            .filter((barre) => periodeActive !== `blocage-${barre.debut}`)
+            .map((barre) => (
             <div
               key={`blocage-${barre.debut}`}
               data-testid="barre-blocage"
@@ -1664,6 +1690,19 @@ function LigneBien({
               <LibelleBarreBlocage motif={barre.motif} />
             </div>
           ))}
+          {friseMois ? (
+            <PoigneesPeriode
+              grille={grille}
+              jours={cles}
+              bienId={bien.id}
+              bienNom={bien.nom}
+              datesBloquees={datesBloquees}
+              reservations={sejoursGardes}
+              blocages={barresBloquees}
+              editable={poignees}
+              onPeriodeActive={setPeriodeActive}
+            />
+          ) : null}
           {plage ? (
             <div
               aria-hidden

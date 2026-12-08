@@ -448,3 +448,20 @@ export function messageObstacle(o: ObstaclePoignee): string {
   }
   return `Impossible : le ${jourMaquette(o.jour)} fait déjà partie d'une autre période (${nomPeriode(genreDuMotif(o.motif), o.motif)}).`;
 }
+
+/** Position d'une plage dans les jours affichés (null si elle n'y est pas du tout). */
+export function plageVisible(
+  plage: PlagePeriode,
+  jours: readonly string[],
+): { premier: number; nbJours: number } | null {
+  const premierJour = jours[0];
+  const dernierJour = jours[jours.length - 1];
+  if (!premierJour || !dernierJour) return null;
+  if (plage.fin < premierJour || plage.debut > dernierJour) return null;
+  const debut = plage.debut < premierJour ? premierJour : plage.debut;
+  const fin = plage.fin > dernierJour ? dernierJour : plage.fin;
+  const premier = jours.indexOf(debut);
+  const dernier = jours.indexOf(fin);
+  if (premier < 0 || dernier < premier) return null;
+  return { premier, nbJours: dernier - premier + 1 };
+}

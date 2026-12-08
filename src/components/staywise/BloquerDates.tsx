@@ -120,7 +120,7 @@ export function BloquerDates({
         setErreur(r.message);
         return;
       }
-      rechargerSessionDistante();
+      void rechargerSessionDistante();
       afficherConfirmationSombre(
         messageConfirmationBlocage({
           debut: r.debut,

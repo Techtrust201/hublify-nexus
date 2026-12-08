@@ -84,7 +84,11 @@ export async function redimensionnerPeriode(
   const ctx = await contexteBlocage(deps);
   if (!ctx.ok) {
     return ctx.raison === "interdit"
-      ? { ok: false, raison: "interdit", message: "Vous n'avez pas le droit de modifier ces dates." }
+      ? {
+          ok: false,
+          raison: "interdit",
+          message: "Vous n'avez pas le droit de modifier ces dates.",
+        }
       : ctx;
   }
   const { org, sql } = ctx;

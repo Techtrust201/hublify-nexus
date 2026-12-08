@@ -330,9 +330,9 @@ export function hydraterSession(userId?: string | null) {
 }
 
 /** Relit l'état du serveur (après une prise sur la marketplace, par exemple). */
-export function rechargerSessionDistante() {
-  if (typeof window === "undefined" || !userIdCourant) return;
-  void hydraterDistant();
+export function rechargerSessionDistante(): Promise<void> {
+  if (typeof window === "undefined" || !userIdCourant) return Promise.resolve();
+  return hydraterDistant();
 }
 
 export function reessayerSync() {
