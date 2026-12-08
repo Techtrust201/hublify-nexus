@@ -2,7 +2,15 @@
 
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight, Plus, SlidersHorizontal, Tag } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type PointerEvent,
+} from "react";
 import { useAuth, useDroit } from "@/auth/auth-context";
 import {
   BandMissionsJour,
@@ -63,7 +71,12 @@ import {
   joursDeLaPlage,
   plageDepuisIndices,
 } from "@/lib/selection-plage";
-import { barresBlocage, libelleBarreBlocage, titreBarreBlocage } from "@/lib/blocage-barres";
+import {
+  barresBlocage,
+  libelleBarreBlocage,
+  motifSeulBarreBlocage,
+  titreBarreBlocage,
+} from "@/lib/blocage-barres";
 import { confirmer, toastOk } from "@/lib/feedback";
 import { evenementCouvreJour } from "@/lib/periode-demo";
 import { idDossierPourCalendrier } from "@/data/v1-metier";
@@ -1308,6 +1321,56 @@ const DELAI_APPUI_LONG_MS = 300;
 /** Mouvement toléré pendant l'appui long : au-delà, c'est un défilement (px). */
 const TOLERANCE_APPUI_LONG_PX = 10;
 
+/**
+ * Texte de la barre « Bloqué · <motif> » (P2c) : police 11 px, marges de 4 px (px-1 de la barre).
+ * Un ResizeObserver mesure la place disponible : si le libellé complet ne tient pas, on affiche
+ * seulement le motif ; s'il ne tient toujours pas, les points de suspension sont acceptés.
+ */
+let canvasMesureTexte: HTMLCanvasElement | null = null;
+
+function LibelleBarreBlocage({ motif }: { motif: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const complet = libelleBarreBlocage(motif);
+  const seul = motifSeulBarreBlocage(motif);
+  const [court, setCourt] = useState(false);
+
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || complet === seul) return;
+    const mesurer = () => {
+      const style = getComputedStyle(el);
+      const canvas = (canvasMesureTexte ??= document.createElement("canvas"));
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+      ctx.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+      const dispo = el.clientWidth;
+      setCourt(ctx.measureText(complet).width > dispo);
+    };
+    mesurer();
+    // La police web peut arriver après le premier rendu : on remesure une fois chargée.
+    let actif = true;
+    void document.fonts?.ready.then(() => {
+      if (actif) mesurer();
+    });
+    const observateur = new ResizeObserver(mesurer);
+    observateur.observe(el);
+    return () => {
+      actif = false;
+      observateur.disconnect();
+    };
+  }, [complet, seul]);
+
+  return (
+    <span
+      ref={ref}
+      data-libelle={court ? "motif" : "complet"}
+      className="block min-w-0 flex-1 truncate text-[11px] font-semibold text-[#5f6278]"
+    >
+      {court ? seul : complet}
+    </span>
+  );
+}
+
 function LigneBien({
   bien,
   jours,
@@ -1589,16 +1652,14 @@ function LigneBien({
               data-fin={barre.fin}
               data-motif={barre.motif}
               title={titreBarreBlocage(barre)}
-              className="absolute z-[1] flex h-[26px] items-center overflow-hidden rounded-[6px] border border-[#dfe1ea] bg-[repeating-linear-gradient(-45deg,#e6e7ee,#e6e7ee_5px,#f3f4f8_5px,#f3f4f8_10px)] px-2"
+              className="absolute z-[1] flex h-[26px] items-center overflow-hidden rounded-[6px] border border-[#dfe1ea] bg-[repeating-linear-gradient(-45deg,#e6e7ee,#e6e7ee_5px,#f3f4f8_5px,#f3f4f8_10px)] px-1"
               style={{
                 top: 6,
                 left: `calc(${(barre.premier / jours.length) * 100}% + 3px)`,
                 width: `calc(${(barre.nbJours / jours.length) * 100}% - 6px)`,
               }}
             >
-              <span className="truncate text-[12px] font-semibold text-[#5f6278]">
-                {libelleBarreBlocage(barre.motif)}
-              </span>
+              <LibelleBarreBlocage motif={barre.motif} />
             </div>
           ))}
           {plage ? (

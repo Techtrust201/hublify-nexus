@@ -3,6 +3,7 @@ import {
   barresBlocage,
   estBlocageAffiche,
   libelleBarreBlocage,
+  motifSeulBarreBlocage,
   titreBarreBlocage,
 } from "@/lib/blocage-barres";
 
@@ -80,5 +81,17 @@ describe("libellés", () => {
       "Bloqué · Travaux — Peinture du salon",
     );
     expect(titreBarreBlocage({ motif: "Travaux", notes: [] })).toBe("Bloqué · Travaux");
+  });
+});
+
+describe("motifSeulBarreBlocage", () => {
+  it("renvoie le motif seul", () => {
+    expect(motifSeulBarreBlocage("Travaux")).toBe("Travaux");
+    expect(motifSeulBarreBlocage(" peinture ")).toBe("peinture");
+  });
+
+  it("renvoie « Bloqué » pour un motif vide ou « Bloqué »", () => {
+    expect(motifSeulBarreBlocage("")).toBe("Bloqué");
+    expect(motifSeulBarreBlocage("Bloqué")).toBe("Bloqué");
   });
 });

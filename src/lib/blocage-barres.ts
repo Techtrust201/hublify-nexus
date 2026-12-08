@@ -43,6 +43,16 @@ export function libelleBarreBlocage(motif: string): string {
   return `Bloqué · ${m}`;
 }
 
+/**
+ * Motif seul, affiché quand « Bloqué · <motif> » ne tient pas dans la barre (P2c, 3 jours
+ * ≈ 90 px à 1 440 px). Même repli que `libelleBarreBlocage` si le motif est vide ou « Bloqué ».
+ */
+export function motifSeulBarreBlocage(motif: string): string {
+  const m = (motif ?? "").trim().replace(/\s+/g, " ");
+  if (!m || normaliser(m) === "bloque") return "Bloqué";
+  return m;
+}
+
 /** Texte du survol : le libellé, puis la ou les notes. */
 export function titreBarreBlocage(barre: Pick<BarreBlocage, "motif" | "notes">): string {
   const libelle = libelleBarreBlocage(barre.motif);
