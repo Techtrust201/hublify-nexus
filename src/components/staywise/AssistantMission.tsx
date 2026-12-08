@@ -178,7 +178,11 @@ export function AssistantMission({
   const bien = session.biens.find((b) => b.id === bienId);
   const nomBien = biens.find((b) => b.id === bienId)?.nom ?? bien?.nom ?? "";
   const sousTitre = [nomBien, bien?.adresse].filter(Boolean).join(" · ");
-  const fenetre = fenetreEntreReservations(sejours, bienId, debut, fin);
+  // Fenêtre libre autour des dates saisies ; si elles recouvrent déjà un séjour, autour de la
+  // sélection de départ, pour que le bouton serve justement à se remettre entre deux réservations.
+  const fenetre =
+    fenetreEntreReservations(sejours, bienId, debut, fin) ??
+    fenetreEntreReservations(sejours, bienId, debutInitial, finInitiale ?? debutInitial);
   const limites = sejoursEnLimite(sejours, bienId, debut, fin);
   const conflit = erreurEtape(2, saisie(false), contexte);
   const tarifTexte = tarifSaisi(tarif);

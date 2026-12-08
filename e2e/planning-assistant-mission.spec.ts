@@ -64,6 +64,13 @@ function sql(requete: string) {
   }).trim();
 }
 
+const ORG = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1";
+
+function nettoyer() {
+  sql(`delete from public.missions where org_id = '${ORG}' and description like '%e2e-p6%'`);
+  sql(`delete from public.reservations_dossier where org_id = '${ORG}' and id like 'e2e-p6-%'`);
+}
+
 test("Autre prestation ouvre l'assistant mission avec logement et dates repris de la sélection", async ({
   page,
 }) => {
@@ -79,13 +86,17 @@ test("Autre prestation ouvre l'assistant mission avec logement et dates repris d
     .click();
   const assistant = page.getByTestId("assistant-mission");
   await expect(assistant).toBeVisible();
-  await expect(assistant.getByRole("heading", { name: "Configurer la mission · Maintenance" })).toBeVisible();
+  await expect(
+    assistant.getByRole("heading", { name: "Configurer la mission · Maintenance" }),
+  ).toBeVisible();
   await expect(assistant.getByTestId("mission-etape-1")).toHaveAttribute("data-etat", "active");
 
   // Étape 1 : type, sous-type, description.
   await assistant.getByLabel("Sous-type").selectOption("Plomberie");
-  await expect(assistant.getByRole("heading", { name: "Configurer la mission · Plomberie" })).toBeVisible();
-  await assistant.getByLabel("Description").fill("fuite sous l'évier");
+  await expect(
+    assistant.getByRole("heading", { name: "Configurer la mission · Plomberie" }),
+  ).toBeVisible();
+  await assistant.getByLabel("Description").fill("e2e-p6 fuite sous l'évier");
   await page.screenshot({ path: "/workspace/hublify-p6/captures/app-1-logement.png" });
   await assistant.getByRole("button", { name: /Valider et continuer/ }).click();
 
@@ -110,17 +121,101 @@ test("Autre prestation ouvre l'assistant mission avec logement et dates repris d
   await expect(assistant).toHaveCount(0);
 
   // La mission est écrite en base, un jour à la fois, avec la bonne méta.
-  await expect
-    .poll(() =>
+  const requete = `select jour::text || '|' || titre || '|' || type_mission || '|' || ouverte || '|' || porteur || '|' || (description like '%"typeLibre":"Plomberie"%') from public.missions where org_id = '${ORG}' and description like '%e2e-p6 fuite%' order by jour`;
+  try {
+    await expect.poll(() => sql(requete).split("\n").length, { timeout: 20_000 }).toBe(2);
+    expect(sql(requete).split("\n")).toEqual([
+      `${plage.debut}|Plomberie|Maintenance|false|prestataire|true`,
+      `${plage.fin}|Plomberie|Maintenance|false|prestataire|true`,
+    ]);
+    expect(
       sql(
-        `select count(*) from missions where titre = 'Plomberie' and jour in ('${plage.debut}','${plage.fin}') and description like '%fuite sous l''évier%'`,
+        `select count(*) from public.missions where org_id = '${ORG}' and description like 'e2e-p6 fuite sous l''évier%clé chez la gardienne%'`,
       ),
-    { timeout: 20_000 })
-    .not.toBe("0");
-  const lignes = sql(
-    `select jour::text, titre, type_mission, assigne, ouverte, porteur, left(description, 120) from missions where titre = 'Plomberie' and description like '%fuite sous l''évier%' order by jour`,
-  );
-  console.log(lignes);
+    ).toBe("2");
+    await page.screenshot({ path: "/workspace/hublify-p6/captures/app-5-planning.png" });
+  } finally {
+    nettoyer();
+  }
   expect(erreurs, erreurs.join("\n")).toEqual([]);
-  await page.screenshot({ path: "/workspace/hublify-p6/captures/app-5-planning.png" });
+});
+
+test("signale un chevauchement avec une réservation, puis propose la mission sur le marketplace", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  nettoyer();
+  try {
+    const ligne = await ouvrirPlanningMois(page);
+    const bienId = (await ligne.getAttribute("data-ligne-planning"))!;
+    // Deux séjours : du 10 au 14 décembre 2026 et du 16 au 18 (nuits), libre ensuite.
+    for (const [id, arrivee, depart] of [
+      ["e2e-p6-a", "2026-12-10", "2026-12-14"],
+      ["e2e-p6-b", "2026-12-16", "2026-12-18"],
+    ] as const) {
+      sql(
+        `insert into public.reservations_dossier (org_id, id, bien_id, occupant, arrivee, depart) values ('${ORG}', '${id}', '${bienId}', 'Voyageur ${id}', '${arrivee}', '${depart}')`,
+      );
+    }
+    await page.reload();
+    await page.getByRole("button", { name: "Mois", exact: true }).first().click();
+    const ligne2 = page.locator(`[data-ligne-planning="${bienId}"]`);
+    await expect(ligne2).toBeVisible({ timeout: 20_000 });
+    await ligne2.scrollIntoViewIfNeeded();
+    const plage = await selectionner(page, ligne2, 20, 21);
+    expect(plage).toEqual({ debut: "2026-12-21", fin: "2026-12-22" });
+
+    await page
+      .getByRole("dialog", { name: "Nouvelle action" })
+      .getByRole("button", { name: "Autre prestation" })
+      .click();
+    const assistant = page.getByTestId("assistant-mission");
+    await assistant.getByLabel("Description").fill("e2e-p6 ampoule");
+    await assistant.getByRole("button", { name: /Valider et continuer/ }).click();
+
+    // « Entre les deux réservations » : du départ du dernier séjour à la fin de la sélection.
+    await assistant.getByTestId("mission-entre-reservations").click();
+    await expect(assistant.getByLabel("Début de la période")).toHaveValue("2026-12-18");
+    await expect(assistant.getByLabel("Fin de la période")).toHaveValue("2026-12-22");
+
+    // Début le 17 : recouvre le séjour du 16 au 18, on ne peut pas continuer.
+    await assistant.getByLabel("Début de la période").fill("2026-12-17");
+    await expect(assistant.getByTestId("mission-conflit")).toContainText("Voyageur e2e-p6-b");
+    await assistant.getByRole("button", { name: /Valider et continuer/ }).click();
+    await expect(assistant.getByTestId("mission-etape-2")).toHaveAttribute("data-etat", "active");
+    await expect(assistant.getByRole("alert").first()).toContainText("recouvre");
+    await page.screenshot({ path: "/workspace/hublify-p6/captures/app-conflit.png" });
+
+    // On revient entre les réservations, tarif de 80 €, proposé sur le marketplace.
+    await assistant.getByTestId("mission-entre-reservations").click();
+    await expect(assistant.getByLabel("Début de la période")).toHaveValue("2026-12-18");
+    await assistant.getByRole("button", { name: /Valider et continuer/ }).click();
+    await assistant.getByLabel("Tarif indicatif").fill("80");
+    await assistant.getByRole("button", { name: /Valider et continuer/ }).click();
+    await assistant.getByLabel("Consignes pour le prestataire").fill("e2e-p6 consignes");
+    await assistant.getByTestId("mission-marketplace").click();
+    await expect(assistant).toHaveCount(0);
+
+    await expect
+      .poll(
+        () =>
+          sql(
+            `select count(*) from public.missions where org_id = '${ORG}' and description like '%e2e-p6 ampoule%'`,
+          ),
+        { timeout: 20_000 },
+      )
+      .toBe("5");
+    const lignes = sql(
+      `select jour::text || '|' || ouverte || '|' || assigne || '|' || coalesce(tarif_manuel_centimes::text, '-') from public.missions where org_id = '${ORG}' and description like '%e2e-p6 ampoule%' order by jour`,
+    ).split("\n");
+    expect(lignes).toEqual([
+      "2026-12-18|true|Non assigné|8000",
+      "2026-12-19|true|Non assigné|8000",
+      "2026-12-20|true|Non assigné|8000",
+      "2026-12-21|true|Non assigné|8000",
+      "2026-12-22|true|Non assigné|8000",
+    ]);
+  } finally {
+    nettoyer();
+  }
 });
