@@ -46,7 +46,8 @@ test("vue générale et missions 3 jours / mois suivent le dashboard", async ({ 
   await page.goto("/missions");
   await expect(page.getByRole("tab", { name: "Missions" })).toBeVisible();
   await page.getByRole("button", { name: "Mois", exact: true }).click();
-  await expect(page.getByText("lun", { exact: true })).toBeVisible();
+  // La vue Mois est une frise (en-tête « LIEUX · N » + jours « S 01 »), sans noms de jours.
+  await expect(page.getByText(/^Lieux · \d+/)).toBeVisible();
   await page.screenshot({ path: "test-results/frame-missions-mois-1577.png", fullPage: false });
   await page.getByRole("button", { name: "3 jours", exact: true }).click();
   await expect(page.getByRole("button", { name: "+ Nouvelle action" })).toBeVisible();
