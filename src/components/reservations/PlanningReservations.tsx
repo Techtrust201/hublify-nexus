@@ -29,14 +29,9 @@ import {
 } from "@/data/reservations-mo1";
 import { couloirsSejours, styleBarreResa, teinteBarreCalendrier } from "@/data/planning-mo1";
 import { CreateEventDialog } from "@/components/dashboard/DashboardDialogs";
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import {
-  ajouterEvenement,
-  ajouterNotif,
-  modifierSession,
-  poserOuverturesBail,
-  useSession,
-} from "@/data/session";
+import { AssistantPeriode } from "@/components/staywise/AssistantPeriode";
+import { ConfirmationSombre } from "@/components/staywise/ConfirmationSombre";
+import { ajouterEvenement, ajouterNotif, modifierSession, useSession } from "@/data/session";
 import { toastOk } from "@/lib/feedback";
 import { cn } from "@/lib/utils";
 
@@ -74,12 +69,6 @@ export function PlanningReservations({
   const [finPeriode, setFinPeriode] = useState("");
   const [note, setNote] = useState<{ date: string; bienNom: string } | null>(null);
   const [rechercheCal, setRechercheCal] = useState("");
-
-  const poserOuverture = (bienId: string, debut: string, fin: string) => {
-    const n = poserOuverturesBail(bienId, debut, fin);
-    setVoirBloquees(true);
-    toastOk(`Période d'ouverture type bail posée (${n} jour${n > 1 ? "s" : ""}).`);
-  };
 
   const nbJours = vue === "3jours" ? 3 : vue === "5jours" ? 5 : 0;
   const jours = useMemo(
@@ -339,60 +328,17 @@ export function PlanningReservations({
           onBloquer={bloquerJour}
         />
       )}
-      <Dialog
-        open={Boolean(periode)}
-        onOpenChange={(o) => {
-          if (!o) setPeriode(null);
-        }}
-      >
-        <DialogContent className="max-w-md rounded-card border border-line bg-white p-5">
-          <DialogTitle className="text-sm font-medium text-ink">
-            Période d'ouverture type bail
-          </DialogTitle>
-          <DialogDescription className="text-xs text-ink-muted">
-            Fenêtre type bail : les jours sont marqués sur le calendrier et alignent les
-            réservations.
-          </DialogDescription>
-          <label className="mt-3 block text-xs text-ink-muted">
-            Début
-            <input
-              type="date"
-              value={periode?.debut ?? ""}
-              onChange={(e) => setPeriode((p) => (p ? { ...p, debut: e.target.value } : p))}
-              className="mt-1 h-10 w-full rounded-card border border-line px-3 text-sm"
-            />
-          </label>
-          <label className="mt-3 block text-xs text-ink-muted">
-            Fin
-            <input
-              type="date"
-              value={finPeriode}
-              onChange={(e) => setFinPeriode(e.target.value)}
-              className="mt-1 h-10 w-full rounded-card border border-line px-3 text-sm"
-            />
-          </label>
-          <div className="mt-4 flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={() => setPeriode(null)}
-              className="h-9 rounded-card border border-line px-3 text-xs"
-            >
-              Annuler
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                if (!periode?.debut || !finPeriode) return;
-                poserOuverture(periode.bienId, periode.debut, finPeriode);
-                setPeriode(null);
-              }}
-              className="h-9 rounded-card bg-ink px-3 text-xs font-medium text-white"
-            >
-              Enregistrer
-            </button>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <AssistantPeriode
+        ouvert={Boolean(periode)}
+        onFermer={() => setPeriode(null)}
+        biens={biens}
+        bienId={periode?.bienId}
+        debut={periode?.debut ?? isoJour(ancre)}
+        fin={finPeriode}
+        datesBloquees={datesBloquees}
+        onApplique={() => setVoirBloquees(true)}
+      />
+      <ConfirmationSombre />
       <CreateEventDialog
         ouvert={Boolean(note)}
         onFermer={() => setNote(null)}

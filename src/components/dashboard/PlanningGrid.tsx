@@ -26,6 +26,7 @@ import {
 import { CreatePrestationDialog } from "@/components/dashboard/CreatePrestationDialog";
 import { PoigneesPeriode } from "@/components/dashboard/PoigneesPeriode";
 import { BloquerDates } from "@/components/staywise/BloquerDates";
+import { AssistantPeriode } from "@/components/staywise/AssistantPeriode";
 import { ConfirmationSombre } from "@/components/staywise/ConfirmationSombre";
 import { NouvelleAction } from "@/components/staywise/NouvelleAction";
 import {
@@ -34,7 +35,6 @@ import {
   GererReglesPanel,
   MissionInfoDialog,
 } from "@/components/dashboard/DashboardDialogs";
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import {
   ANCRE_MO1,
   AUJOURD_HUI_MO1,
@@ -62,7 +62,6 @@ import {
   ajouterEvenement,
   ajouterNotif,
   modifierSession,
-  poserOuverturesBail,
   retirerMission,
   useSession,
 } from "@/data/session";
@@ -236,8 +235,6 @@ export function PlanningGrid({
   const [filtreBienTarif, setFiltreBienTarif] = useState<string>("tous");
   const [periode, setPeriode] = useState<{ bienId: string; debut: string } | null>(null);
   const [finPeriode, setFinPeriode] = useState("");
-  const [typeLocation, setTypeLocation] = useState<"bail" | "saisonnier">("bail");
-  const [periodesScolaires, setPeriodesScolaires] = useState(false);
   const [evenementsLocaux, setEvenementsLocaux] = useState(true);
   const [vacancesScolaires, setVacancesScolaires] = useState(false);
   const [joursFeries, setJoursFeries] = useState(false);
@@ -1051,134 +1048,15 @@ export function PlanningGrid({
           titreInitial={prestation?.titre}
           dateFin={prestation?.dateFin}
         />
-        <Dialog
-          open={Boolean(periode)}
-          onOpenChange={(o) => {
-            if (!o) setPeriode(null);
-          }}
-        >
-          <DialogContent className="max-w-md rounded-card border border-line bg-white p-5">
-            <DialogTitle className="font-display text-lg font-semibold text-ink">
-              Définir période de location
-            </DialogTitle>
-            <DialogDescription className="text-sm text-ink-muted">
-              Choisissez les périodes pour chaque type de location.
-            </DialogDescription>
-            <p className="mt-3 text-xs font-medium text-ink">Type de location</p>
-            <div className="mt-2 grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                aria-pressed={typeLocation === "bail"}
-                onClick={() => setTypeLocation("bail")}
-                className={cn(
-                  "h-9 rounded-lg border px-2 text-xs",
-                  typeLocation === "bail"
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "border-line bg-white text-ink",
-                )}
-              >
-                Bail (tout type)
-              </button>
-              <button
-                type="button"
-                aria-pressed={typeLocation === "saisonnier"}
-                onClick={() => setTypeLocation("saisonnier")}
-                className={cn(
-                  "h-9 rounded-lg border px-2 text-xs",
-                  typeLocation === "saisonnier"
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "border-line bg-white text-ink",
-                )}
-              >
-                Saisonnier
-              </button>
-            </div>
-            <p className="mt-2 text-xs text-ink-muted">
-              {typeLocation === "bail"
-                ? "La période est ouverte à la location sur le calendrier Hublify."
-                : "Aucune plateforme n'est connectée. La période saisonnière est enregistrée seulement dans le calendrier Hublify."}
-            </p>
-            <label className="mt-3 block text-xs text-ink-muted">
-              Annonces concernées
-              <select
-                aria-label="Annonces concernées"
-                value={periode?.bienId ?? ""}
-                onChange={(e) => setPeriode((p) => (p ? { ...p, bienId: e.target.value } : p))}
-                className="mt-1 h-10 w-full rounded-card border border-line px-3 text-sm"
-              >
-                {biens.map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {b.nom}
-                  </option>
-                ))}
-              </select>
-              <span className="mt-1 block">
-                {biens.length === 0 ? "0 sélectionné" : "1 sélectionné"}
-              </span>
-            </label>
-            <fieldset className="mt-3 rounded-lg border border-line p-3">
-              <legend className="px-1 text-xs text-ink">Période :</legend>
-              <label className="mt-1 block text-xs text-ink-muted">
-                à partir du :
-                <input
-                  type="date"
-                  aria-label="à partir du"
-                  value={periode?.debut ?? ""}
-                  onChange={(e) => setPeriode((p) => (p ? { ...p, debut: e.target.value } : p))}
-                  className="mt-1 h-10 w-full rounded-card border border-line px-3 text-sm"
-                />
-              </label>
-              <label className="mt-2 block text-xs text-ink-muted">
-                au :
-                <input
-                  type="date"
-                  aria-label="au"
-                  value={finPeriode}
-                  onChange={(e) => setFinPeriode(e.target.value)}
-                  className="mt-1 h-10 w-full rounded-card border border-line px-3 text-sm"
-                />
-              </label>
-            </fieldset>
-            <label className="mt-3 flex items-start gap-2 text-xs text-ink">
-              <input
-                type="checkbox"
-                checked={periodesScolaires}
-                onChange={(e) => setPeriodesScolaires(e.target.checked)}
-                className="mt-0.5"
-              />
-              Editer automatiquement en fonction des périodes scolaires.
-            </label>
-            <p className="mt-1 text-[0.7rem] text-ink-muted">
-              Aucun calendrier scolaire n'est branché : la case est mémorisée pour cette saisie,
-              sans date inventée.
-            </p>
-            <div className="mt-4 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setPeriode(null)}
-                className="h-9 rounded-lg border border-line px-3 text-sm"
-              >
-                Annuler
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  if (!periode?.bienId || !periode.debut || !finPeriode) return;
-                  const n = poserOuverturesBail(periode.bienId, periode.debut, finPeriode);
-                  setPeriode(null);
-                  toastOk(
-                    typeLocation === "bail"
-                      ? `Période d'ouverture type bail posée (${n} jour${n > 1 ? "s" : ""}).`
-                      : `Période saisonnière enregistrée dans Hublify (${n} jour${n > 1 ? "s" : ""}).`,
-                  );
-                }}
-                className="h-9 rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground"
-              >
-                Enregistrer
-              </button>
-            </div>
-          </DialogContent>
-        </Dialog>
+        <AssistantPeriode
+          ouvert={Boolean(periode)}
+          onFermer={() => setPeriode(null)}
+          biens={biens}
+          bienId={periode?.bienId}
+          debut={periode?.debut ?? isoJour(ancre)}
+          fin={finPeriode}
+          datesBloquees={datesBloquees}
+        />
         <CreateRegleDialog
           ouvert={creerRegle}
           onFermer={() => {

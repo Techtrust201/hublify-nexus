@@ -21,12 +21,13 @@ test("les panneaux Staywise ouvrent les textes du prototype", async ({ page }) =
   await page.getByRole("button", { name: "Définir période de location" }).click();
   const periode = page.getByRole("dialog");
   await expect(periode.getByRole("heading", { name: "Définir période de location" })).toBeVisible();
-  await expect(periode.getByText("Choisissez les périodes pour chaque type de location.")).toBeVisible();
-  await expect(periode.getByRole("button", { name: "Bail (tout type)" })).toBeVisible();
-  await expect(periode.getByRole("button", { name: "Saisonnier" })).toBeVisible();
-  await expect(periode.getByLabel("Annonces concernées")).toBeVisible();
-  await expect(periode.getByLabel("à partir du")).toBeVisible();
-  await expect(periode.getByText("Editer automatiquement en fonction des périodes scolaires.")).toBeVisible();
+  await expect(
+    periode.getByText("Choisissez une période de bail ou de location saisonnière"),
+  ).toBeVisible();
+  await expect(periode.getByText("Étape 1 sur 4")).toBeVisible();
+  await expect(periode.getByLabel("Logements concernés")).toBeVisible();
+  await expect(periode.getByRole("button", { name: "Valider et continuer →" })).toBeVisible();
+  await expect(periode.getByText("Périodes des logements sélectionnés")).toBeVisible();
   await page.keyboard.press("Escape");
 
   await page.goto("/gestion");
