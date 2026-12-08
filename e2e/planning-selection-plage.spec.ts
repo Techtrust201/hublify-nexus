@@ -142,7 +142,7 @@ test("Échap annule le glissement sans rien ouvrir", async ({ page }) => {
   await expect(page.getByRole("dialog", { name: "Nouvelle action" })).toHaveCount(0);
 });
 
-/** Fait défiler la frise du mois jusqu'au bout à droite (à 1 440 px, la fin du mois est hors cadre). */
+/** Fait défiler la frise du mois jusqu'au bout à droite (utile quand la fenêtre est étroite, p. ex. 1 024 px). */
 async function defilerJusquAuBout(ligne: Locator) {
   return ligne.evaluate((el) => {
     let sc: HTMLElement | null = el.parentElement;
@@ -158,8 +158,8 @@ test("après un défilement horizontal, glisser sur 10 jours en fin de mois donn
   page,
 }) => {
   const ligne = await ouvrirPlanningMois(page);
-  // Jours de 48 px : 200 + 31 × 48 = 1 688 px, donc la frise défile horizontalement
-  // même à 1 440 px. On réduit à 1 024 px pour un défilement plus marqué.
+  // Jours fluides (28 px minimum) : à 1 440 px, les 31 jours du mois tiennent dans le cadre.
+  // On réduit la fenêtre à 1 024 px pour que la frise défile horizontalement.
   await page.setViewportSize({ width: 1024, height: 900 });
   await page.waitForTimeout(500);
   const jours = await joursDeLaLigne(ligne);

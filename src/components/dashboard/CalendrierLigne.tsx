@@ -20,17 +20,22 @@ export type BienCalendrierChrome = {
   statut?: string | undefined;
 };
 
+/** Frise du mois : largeur minimale d'un jour (px), en dessous de laquelle la frise défile. */
+const JOUR_MIN_FRISE_MOIS = 28;
+
 /** Les jours gardent une largeur lisible sans imposer de défilement : 3 jours tiennent
  *  sur un téléphone (colonne des biens resserrée) et 5 jours tiennent dès 1 024 px. */
 export function grilleJours(nbJours: number, friseMois = false) {
-  // Frise du mois (maquette PC) : colonne des logements de 200 px, puis des jours de 48 px
-  // chacun. Dès que le cadre est plus étroit que 200 + 48 × nbJours, la frise défile
-  // horizontalement et la colonne des logements reste fixe (sticky).
-  const jour = friseMois ? 48 : nbJours > 3 ? 108 : 150;
-  const jourMobile = friseMois ? 48 : nbJours > 3 ? 96 : 88;
+  // Frise du mois (maquette PC) : colonne des logements de 200 px, puis des jours fluides.
+  // Largeur d'un jour = max(28 px, (largeur disponible − colonne des logements) / nbJours).
+  // Les 31 jours du mois tiennent ainsi dans le cadre dès 1 440 px d'écran ; sur un écran
+  // plus étroit, la frise défile horizontalement et la colonne des logements reste fixe
+  // (sticky).
+  const jour = friseMois ? JOUR_MIN_FRISE_MOIS : nbJours > 3 ? 108 : 150;
+  const jourMobile = friseMois ? JOUR_MIN_FRISE_MOIS : nbJours > 3 ? 96 : 88;
   const logement = friseMois ? 200 : 136;
   const logementMobile = friseMois ? 200 : 88;
-  const colonneJour = (px: number) => (friseMois ? `${px}px` : `minmax(${px}px, 1fr)`);
+  const colonneJour = (px: number) => `minmax(${px}px, 1fr)`;
   return {
     className:
       "grid min-w-[var(--grille-min-mobile)] [grid-template-columns:var(--grille-cols-mobile)] sm:min-w-[var(--grille-min)] sm:[grid-template-columns:var(--grille-cols)]",
@@ -433,19 +438,22 @@ export function EnteteJoursCalendrier({
             key={key}
             className={cn(
               "sticky top-0 z-[10] snap-start border-b border-r border-line bg-white py-2 text-center",
+              // Frise du mois : la case est un conteneur, pour masquer l'initiale du jour
+              // quand la colonne devient étroite (jours fluides).
+              friseMois && "@container min-w-0",
               auj && "bg-[#f8f8f8]",
             )}
           >
             {friseMois ? (
               // Maquette PC : initiale et numéro côte à côte sur une seule ligne (« S 01 »).
-              <p className="flex items-baseline justify-center gap-1 whitespace-nowrap leading-tight">
-                <span className="text-[11px] uppercase text-ink-muted">
+              <p className="flex items-baseline justify-center gap-0.5 whitespace-nowrap leading-tight @min-[42px]:gap-1">
+                <span className="hidden text-[9px] uppercase text-ink-muted @min-[29px]:inline @min-[42px]:text-[11px]">
                   {INITIALES_JOURS[d.getDay()]}
                 </span>
                 <span
                   className={cn(
-                    "text-[13px] font-semibold text-ink",
-                    auj && "rounded-md bg-[#1d2fa0] px-1 text-white",
+                    "text-[11px] font-semibold text-ink @min-[42px]:text-[13px]",
+                    auj && "rounded-md bg-[#1d2fa0] px-0.5 text-white @min-[42px]:px-1",
                   )}
                 >
                   {String(d.getDate()).padStart(2, "0")}

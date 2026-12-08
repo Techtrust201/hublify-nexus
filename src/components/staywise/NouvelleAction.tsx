@@ -191,7 +191,6 @@ export function NouvelleAction({
                 }}
               />
               <Carte
-                pri
                 icone={<KeyRound className="size-[18px]" strokeWidth={1.8} />}
                 label="Bail"
                 detail="Location longue durée pour un locataire."
