@@ -17,7 +17,7 @@ import {
   validerBlocage,
   type MotifBlocage,
 } from "@/lib/blocage-motif";
-import { afficherConfirmationSombre } from "@/components/staywise/ConfirmationSombre";
+import { afficherConfirmationSombre } from "@/lib/confirmation-sombre";
 
 const CHAMP =
   "h-[42px] w-full rounded-[10px] border border-[#e3e4ea] bg-[#f2f3f8] px-3 text-[15px] text-[#151a33] outline-none focus:border-[#2c45d1] focus:ring-2 focus:ring-[#2c45d1]/25";

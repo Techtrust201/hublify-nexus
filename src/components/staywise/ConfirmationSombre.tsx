@@ -1,40 +1,30 @@
 import { useEffect, useState } from "react";
+import {
+  abonnerConfirmationSombre,
+  effacerConfirmationSombre,
+  lireConfirmationSombre,
+} from "@/lib/confirmation-sombre";
 
 /**
  * Confirmation sombre en bas au centre, comme la maquette Yannick (vidéo 1, 04:44) :
  * « Dates bloquées : 6 mai → 7 mai (2 nuits) · Californie. »
  * (Le Toaster global est clair ; celui-ci reprend la pastille sombre de la maquette.)
+ * Pour l'afficher : `afficherConfirmationSombre` depuis `@/lib/confirmation-sombre`.
  */
 
-let messageCourant: { id: number; texte: string } | null = null;
-const abonnes = new Set<() => void>();
-let compteur = 0;
-
-export function afficherConfirmationSombre(texte: string) {
-  compteur += 1;
-  messageCourant = { id: compteur, texte };
-  abonnes.forEach((fn) => fn());
-}
-
 export function ConfirmationSombre({ duree = 4500 }: { duree?: number }) {
-  const [message, setMessage] = useState(messageCourant);
+  const [message, setMessage] = useState(lireConfirmationSombre);
 
   useEffect(() => {
-    const maj = () => setMessage(messageCourant);
-    abonnes.add(maj);
-    return () => {
-      abonnes.delete(maj);
-    };
+    const maj = () => setMessage(lireConfirmationSombre());
+    const desabonner = abonnerConfirmationSombre(maj);
+    maj();
+    return desabonner;
   }, []);
 
   useEffect(() => {
     if (!message) return;
-    const t = setTimeout(() => {
-      if (messageCourant?.id === message.id) {
-        messageCourant = null;
-        abonnes.forEach((fn) => fn());
-      }
-    }, duree);
+    const t = setTimeout(() => effacerConfirmationSombre(message.id), duree);
     return () => clearTimeout(t);
   }, [message, duree]);
 
