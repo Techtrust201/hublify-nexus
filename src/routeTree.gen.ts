@@ -55,6 +55,7 @@ import { Route as OutilsIndexRouteImport } from './routes/outils.index'
 import { Route as OutilsBauxRouteImport } from './routes/outils.baux'
 import { Route as OutilsDebuterRouteImport } from './routes/outils.debuter'
 import { Route as OutilsEtatsDesLieuxRouteImport } from './routes/outils.etats-des-lieux'
+import { Route as OutilsEvenementsRouteImport } from './routes/outils.evenements'
 import { Route as OutilsLivretRouteImport } from './routes/outils.livret'
 import { Route as OutilsModelesRouteImport } from './routes/outils.modeles'
 import { Route as OutilsPriceLabRouteImport } from './routes/outils.price-lab'
@@ -305,6 +306,11 @@ const OutilsEtatsDesLieuxRoute = OutilsEtatsDesLieuxRouteImport.update({
   path: '/outils/etats-des-lieux',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OutilsEvenementsRoute = OutilsEvenementsRouteImport.update({
+  id: '/outils/evenements',
+  path: '/outils/evenements',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const OutilsLivretRoute = OutilsLivretRouteImport.update({
   id: '/outils/livret',
   path: '/outils/livret',
@@ -441,6 +447,7 @@ export interface FileRoutesByFullPath {
   '/outils/baux': typeof OutilsBauxRoute
   '/outils/debuter': typeof OutilsDebuterRoute
   '/outils/etats-des-lieux': typeof OutilsEtatsDesLieuxRoute
+  '/outils/evenements': typeof OutilsEvenementsRoute
   '/outils/livret': typeof OutilsLivretRoute
   '/outils/modeles': typeof OutilsModelesRoute
   '/outils/price-lab': typeof OutilsPriceLabRoute
@@ -508,6 +515,7 @@ export interface FileRoutesByTo {
   '/outils/baux': typeof OutilsBauxRoute
   '/outils/debuter': typeof OutilsDebuterRoute
   '/outils/etats-des-lieux': typeof OutilsEtatsDesLieuxRoute
+  '/outils/evenements': typeof OutilsEvenementsRoute
   '/outils/livret': typeof OutilsLivretRoute
   '/outils/modeles': typeof OutilsModelesRoute
   '/outils/price-lab': typeof OutilsPriceLabRoute
@@ -576,6 +584,7 @@ export interface FileRoutesById {
   '/outils/baux': typeof OutilsBauxRoute
   '/outils/debuter': typeof OutilsDebuterRoute
   '/outils/etats-des-lieux': typeof OutilsEtatsDesLieuxRoute
+  '/outils/evenements': typeof OutilsEvenementsRoute
   '/outils/livret': typeof OutilsLivretRoute
   '/outils/modeles': typeof OutilsModelesRoute
   '/outils/price-lab': typeof OutilsPriceLabRoute
@@ -645,6 +654,7 @@ export interface FileRouteTypes {
     | '/outils/baux'
     | '/outils/debuter'
     | '/outils/etats-des-lieux'
+    | '/outils/evenements'
     | '/outils/livret'
     | '/outils/modeles'
     | '/outils/price-lab'
@@ -712,6 +722,7 @@ export interface FileRouteTypes {
     | '/outils/baux'
     | '/outils/debuter'
     | '/outils/etats-des-lieux'
+    | '/outils/evenements'
     | '/outils/livret'
     | '/outils/modeles'
     | '/outils/price-lab'
@@ -779,6 +790,7 @@ export interface FileRouteTypes {
     | '/outils/baux'
     | '/outils/debuter'
     | '/outils/etats-des-lieux'
+    | '/outils/evenements'
     | '/outils/livret'
     | '/outils/modeles'
     | '/outils/price-lab'
@@ -847,6 +859,7 @@ export interface RootRouteChildren {
   OutilsBauxRoute: typeof OutilsBauxRoute
   OutilsDebuterRoute: typeof OutilsDebuterRoute
   OutilsEtatsDesLieuxRoute: typeof OutilsEtatsDesLieuxRoute
+  OutilsEvenementsRoute: typeof OutilsEvenementsRoute
   OutilsLivretRoute: typeof OutilsLivretRoute
   OutilsModelesRoute: typeof OutilsModelesRoute
   OutilsPriceLabRoute: typeof OutilsPriceLabRoute
@@ -1200,6 +1213,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OutilsEtatsDesLieuxRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/outils/evenements': {
+      id: '/outils/evenements'
+      path: '/outils/evenements'
+      fullPath: '/outils/evenements'
+      preLoaderRoute: typeof OutilsEvenementsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/outils/livret': {
       id: '/outils/livret'
       path: '/outils/livret'
@@ -1375,6 +1395,7 @@ const rootRouteChildren: RootRouteChildren = {
   OutilsBauxRoute: OutilsBauxRoute,
   OutilsDebuterRoute: OutilsDebuterRoute,
   OutilsEtatsDesLieuxRoute: OutilsEtatsDesLieuxRoute,
+  OutilsEvenementsRoute: OutilsEvenementsRoute,
   OutilsLivretRoute: OutilsLivretRoute,
   OutilsModelesRoute: OutilsModelesRoute,
   OutilsPriceLabRoute: OutilsPriceLabRoute,
