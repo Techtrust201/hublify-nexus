@@ -2,7 +2,7 @@
 
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight, Plus, SlidersHorizontal, Tag } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { useAuth, useDroit } from "@/auth/auth-context";
 import {
   BandMissionsJour,
@@ -1249,6 +1249,7 @@ function JoursMissions({
           aujourdHui={AUJOURD_HUI_MO1}
           isoJour={isoJour}
           friseMois={friseMois}
+          nbLieux={biens.length}
         />
         {biens.map((bien) => (
           <LigneBien
@@ -1259,6 +1260,7 @@ function JoursMissions({
             sejours={sejours.filter((r) => r.bienId === bien.id)}
             datesBloquees={datesBloquees.filter((d) => d.bienId === bien.id)}
             evenements={evenements}
+            friseMois={friseMois}
             onMission={onMission}
             selectedResaId={selectedResaId}
             selectedMissionId={selectedMissionId}
@@ -1292,6 +1294,7 @@ function LigneBien({
   selectedMissionId,
   selectionActive = false,
   evenements = [],
+  friseMois = false,
 }: {
   bien: BienMo1 & BienCalendrierChrome;
   jours: Date[];
@@ -1299,6 +1302,8 @@ function LigneBien({
   sejours: ReservationMo1[];
   datesBloquees: DateBloqueeMo1[];
   evenements?: EvenementMo1[];
+  /** Frise du mois (maquette PC) : colonne des logements horizontale, cases sans bouton « + ». */
+  friseMois?: boolean;
   onMission: (m: MissionMo1) => void;
   onReservation?: (r: ReservationMo1) => void;
   onSelectionPlage?: (bienId: string, debut: string, fin: string) => void;
@@ -1451,12 +1456,14 @@ function LigneBien({
 
   return (
     <div className="contents">
-      <ColonneBienCalendrier bien={bien} />
+      <ColonneBienCalendrier bien={bien} friseMois={friseMois} />
       <div
         className="relative flex flex-col border-b border-line"
         style={{
           gridColumn: `2 / span ${jours.length}`,
-          minHeight: Math.max(148, bandeau + 96),
+          // Frise du mois : lignes d'environ 76 px comme la maquette PC (plus de place
+          // réservée au bouton « + »), en gardant la place des séjours empilés.
+          minHeight: friseMois ? Math.max(76, bandeau + 24) : Math.max(148, bandeau + 96),
         }}
       >
         <div
@@ -1490,9 +1497,25 @@ function LigneBien({
               <div
                 key={key}
                 data-jour={key}
+                // Frise du mois : la case est focusable et Entrée ouvre « Nouvelle action »
+                // pour ce jour, à la place du bouton « + » retiré.
+                {...(friseMois && onSelectionPlage
+                  ? {
+                      tabIndex: 0,
+                      "aria-label": `Nouvelle action — ${bien.nom} — ${dateLabel}`,
+                      onKeyDown: (e: KeyboardEvent<HTMLDivElement>) => {
+                        if (e.key !== "Enter" || e.target !== e.currentTarget) return;
+                        e.preventDefault();
+                        onSelectionPlage(bien.id, key, key);
+                      },
+                    }
+                  : {})}
                 className={cn(
                   "flex flex-col border-r border-line",
                   onSelectionPlage && "cursor-cell",
+                  friseMois &&
+                    onSelectionPlage &&
+                    "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#1d2fa0]",
                   key === AUJOURD_HUI_MO1 && "bg-[#f8f8f8]",
                   bloc &&
                     (ouverture
@@ -1519,6 +1542,7 @@ function LigneBien({
                   selectionActive={selectionActive}
                   clicZone={false}
                   libelleAjout="Nouvelle action"
+                  masquerBoutonAjout={friseMois}
                   {...(onSelectionPlage
                     ? { onAjouter: (date: string) => onSelectionPlage(bien.id, date, date) }
                     : {})}
