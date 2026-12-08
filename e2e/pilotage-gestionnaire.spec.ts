@@ -134,7 +134,9 @@ test("le pilotage enregistre prestation, blocage, relance et facture prestataire
 
   await page.goto("/");
   // Le « + » d'un jour ouvre « Nouvelle action » pour ce jour et ce logement ;
-  // le blocage se fait directement depuis la carte « Bloquer des dates ».
+  // depuis P2b, la carte « Bloquer des dates » ouvre la fenêtre « Bloquer des dates »
+  // (motif pré-rempli) ; on valide avec son bouton « Bloquer », puis la confirmation
+  // sombre « Dates bloquées : … » s'affiche.
   const ajout = page.getByRole("button", { name: /Nouvelle action — Studio Raclette/ }).first();
   const fenetre = page.getByRole("dialog", { name: "Nouvelle action" });
   await ajout.click();
@@ -151,7 +153,12 @@ test("le pilotage enregistre prestation, blocage, relance et facture prestataire
       .click();
     await fenetre.getByRole("button", { name: /^Bloquer des dates/ }).click();
   }
-  await expect(page.getByText("Date bloquée.")).toBeVisible({ timeout: 15_000 });
+  const blocage = page.getByTestId("bloquer-dates");
+  await expect(blocage).toBeVisible();
+  await blocage.getByRole("button", { name: "Bloquer", exact: true }).click();
+  const confirmation = page.getByTestId("confirmation-sombre");
+  await expect(confirmation).toBeVisible({ timeout: 15_000 });
+  await expect(confirmation).toContainText("Dates bloquées :");
   await page.waitForTimeout(900);
   await page.reload();
   await expect(page.getByText("Bloqué", { exact: true }).first()).toBeVisible({ timeout: 20_000 });

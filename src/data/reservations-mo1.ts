@@ -94,6 +94,11 @@ export type DateBloqueeMo1 = {
   bienId: string;
   date: string;
   motif: string;
+  /**
+   * Note facultative du blocage (migration 028). Lue seulement quand la 028 est en base ;
+   * absente si aucune note.
+   */
+  note?: string;
 };
 
 export type OccupantMo1 = {

@@ -14,6 +14,7 @@ import {
 } from "@/data/etat-session";
 import { fusionnerParametrage, type ParametrageSession } from "@/data/parametrage-mo1";
 import { missionsPourGestionnaire } from "@/data/missions-serveur";
+import { schemaNoteBlocagePret } from "@/data/blocage-serveur";
 import { schemaFournisseurPret } from "@/data/inventaire-fournisseur-serveur";
 import type { Sql } from "@/lib/sql";
 import type { OrgType } from "@/lib/orgs";
@@ -347,6 +348,8 @@ const CHAMPS_MIGRES: Partial<
 > = {
   // Migration 025.
   inventaire: { champs: [["fournisseur", "fournisseur"]], pret: schemaFournisseurPret },
+  // Migration 028 : note facultative du blocage de dates avec motif.
+  datesBloquees: { champs: [["note", "note"]], pret: schemaNoteBlocagePret },
 };
 
 async function champsMigres(sql: Sql, collection: CollectionMetier): Promise<Champs> {

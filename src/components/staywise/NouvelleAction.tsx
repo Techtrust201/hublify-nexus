@@ -45,6 +45,7 @@ export function NouvelleAction({
   droits = { reservations: true, missions: true },
   estBloque,
   onBloquer,
+  onDemanderBlocage,
   onEvenement,
   onMission,
 }: {
@@ -60,10 +61,15 @@ export function NouvelleAction({
   /** Vrai si tous les jours de la plage sont déjà bloqués pour ce logement. */
   estBloque?: (bienId: string, debut: string, fin: string) => boolean;
   /**
-   * Blocage direct sur le planning (comme l'ancien choix par case). Sans ce
-   * rappel, « Bloquer des dates » mène à la vue annuelle, comme avant.
+   * Déblocage direct sur le planning (comme l'ancien choix par case), quand toute
+   * la plage est déjà bloquée. La carte « Bloquer … » n'utilise plus ce rappel.
    */
   onBloquer?: (choix: { bienId: string; debut: string; fin: string; debloquer: boolean }) => void;
+  /**
+   * Carte « Bloquer du … au … » (P2b) : ouvre la fenêtre « Bloquer des dates »,
+   * pré-remplie avec le logement et les dates. Elle ne mène plus à la vue annuelle.
+   */
+  onDemanderBlocage?: (choix: { bienId: string; debut: string; fin: string }) => void;
   /**
    * Carte « Note avec alerte » de la maquette : ouvre la création d'une note ou
    * d'un événement (ancien choix par case du planning), dates et logement pré-remplis.
@@ -217,11 +223,11 @@ export function NouvelleAction({
                 }
                 onClick={() => {
                   onFermer();
-                  if (onBloquer) {
-                    onBloquer({ bienId: logement, debut, fin, debloquer: bloque });
+                  if (bloque && onBloquer) {
+                    onBloquer({ bienId: logement, debut, fin, debloquer: true });
                     return;
                   }
-                  void navigate({ to: "/outils/vue-annuelle" });
+                  onDemanderBlocage?.({ bienId: logement, debut, fin });
                 }}
               />
             </Groupe>

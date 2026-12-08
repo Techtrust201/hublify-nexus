@@ -2,7 +2,15 @@
 
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight, Plus, SlidersHorizontal, Tag } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type PointerEvent,
+} from "react";
 import { useAuth, useDroit } from "@/auth/auth-context";
 import {
   BandMissionsJour,
@@ -15,6 +23,8 @@ import {
   type BienCalendrierChrome,
 } from "@/components/dashboard/CalendrierLigne";
 import { CreatePrestationDialog } from "@/components/dashboard/CreatePrestationDialog";
+import { BloquerDates } from "@/components/staywise/BloquerDates";
+import { ConfirmationSombre } from "@/components/staywise/ConfirmationSombre";
 import { NouvelleAction } from "@/components/staywise/NouvelleAction";
 import {
   CreateEventDialog,
@@ -61,6 +71,12 @@ import {
   joursDeLaPlage,
   plageDepuisIndices,
 } from "@/lib/selection-plage";
+import {
+  barresBlocage,
+  libelleBarreBlocage,
+  motifSeulBarreBlocage,
+  titreBarreBlocage,
+} from "@/lib/blocage-barres";
 import { confirmer, toastOk } from "@/lib/feedback";
 import { evenementCouvreJour } from "@/lib/periode-demo";
 import { idDossierPourCalendrier } from "@/data/v1-metier";
@@ -187,6 +203,12 @@ export function PlanningGrid({
     fin: string;
   } | null>(null);
   const [evenementContexte, setEvenementContexte] = useState<{
+    bienId: string;
+    debut: string;
+    fin: string;
+  } | null>(null);
+  /** Fenêtre « Bloquer des dates » (P2b), ouverte depuis « Nouvelle action ». */
+  const [blocageDemande, setBlocageDemande] = useState<{
     bienId: string;
     debut: string;
     fin: string;
@@ -988,9 +1010,19 @@ export function PlanningGrid({
           bienId={nouvelleAction?.bienId}
           droits={{ reservations: peutReserver, missions: peutMissions }}
           {...(nouvelleAction?.bienId ? { estBloque: plageBloquee, onBloquer: bloquerPlage } : {})}
+          onDemanderBlocage={(choix) => setBlocageDemande(choix)}
           onMission={(choix) => setPrestation(choix)}
           onEvenement={(choix) => setEvenementContexte(choix)}
         />
+        <BloquerDates
+          ouvert={Boolean(blocageDemande)}
+          onFermer={() => setBlocageDemande(null)}
+          biens={biens}
+          bienId={blocageDemande?.bienId}
+          debut={blocageDemande?.debut ?? isoJour(ancre)}
+          fin={blocageDemande?.fin ?? isoJour(ancre)}
+        />
+        <ConfirmationSombre />
         <CreateEventDialog
           ouvert={Boolean(evenementContexte)}
           debutInitial={evenementContexte?.debut}
@@ -1289,6 +1321,56 @@ const DELAI_APPUI_LONG_MS = 300;
 /** Mouvement toléré pendant l'appui long : au-delà, c'est un défilement (px). */
 const TOLERANCE_APPUI_LONG_PX = 10;
 
+/**
+ * Texte de la barre « Bloqué · <motif> » (P2c) : police 11 px, marges de 4 px (px-1 de la barre).
+ * Un ResizeObserver mesure la place disponible : si le libellé complet ne tient pas, on affiche
+ * seulement le motif ; s'il ne tient toujours pas, les points de suspension sont acceptés.
+ */
+let canvasMesureTexte: HTMLCanvasElement | null = null;
+
+function LibelleBarreBlocage({ motif }: { motif: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const complet = libelleBarreBlocage(motif);
+  const seul = motifSeulBarreBlocage(motif);
+  const [court, setCourt] = useState(false);
+
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || complet === seul) return;
+    const mesurer = () => {
+      const style = getComputedStyle(el);
+      const canvas = (canvasMesureTexte ??= document.createElement("canvas"));
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+      ctx.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+      const dispo = el.clientWidth;
+      setCourt(ctx.measureText(complet).width > dispo);
+    };
+    mesurer();
+    // La police web peut arriver après le premier rendu : on remesure une fois chargée.
+    let actif = true;
+    void document.fonts?.ready.then(() => {
+      if (actif) mesurer();
+    });
+    const observateur = new ResizeObserver(mesurer);
+    observateur.observe(el);
+    return () => {
+      actif = false;
+      observateur.disconnect();
+    };
+  }, [complet, seul]);
+
+  return (
+    <span
+      ref={ref}
+      data-libelle={court ? "motif" : "complet"}
+      className="block min-w-0 flex-1 truncate text-[11px] font-semibold text-[#5f6278]"
+    >
+      {court ? seul : complet}
+    </span>
+  );
+}
+
 function LigneBien({
   bien,
   jours,
@@ -1323,6 +1405,8 @@ function LigneBien({
   const { couloirs, nombre } = couloirsSejours(visibles);
   const bandeau = 6 + nombre * 44 + 2;
   const cles = jours.map(isoJour);
+  // Vue Mois (P2c) : une barre « Bloqué · <motif> » par suite de nuits bloquées de même motif.
+  const barresBloquees = friseMois ? barresBlocage(cles, datesBloquees) : [];
   const grille = useRef<HTMLDivElement>(null);
   // Glissement en cours : jour d'appui et jour sous le pointeur. Le ref suit
   // l'état pour que pointerup lise la dernière position même avant le rendu.
@@ -1496,6 +1580,8 @@ function LigneBien({
             const duJour = missions.filter((m) => m.date === key);
             const bloc = datesBloquees.find((b) => b.date === key);
             const ouverture = bloc?.motif === "Ouverture" || bloc?.motif === "Ouverture BAIL";
+            // Vue Mois : le blocage est dessiné en une seule barre (plus bas), plus case par case.
+            const blocCase = bloc && !(friseMois && !ouverture);
             const dateLabel = d.toLocaleDateString("fr-FR", {
               weekday: "long",
               day: "numeric",
@@ -1525,14 +1611,14 @@ function LigneBien({
                     onSelectionPlage &&
                     "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#1d2fa0]",
                   key === AUJOURD_HUI_MO1 && "bg-[#f8f8f8]",
-                  bloc &&
+                  blocCase &&
                     (ouverture
                       ? "bg-[color-mix(in_srgb,var(--accent-teal)_12%,white)]"
                       : "bg-[repeating-linear-gradient(-45deg,var(--surface-soft),var(--surface-soft)_4px,var(--surface-elevated)_4px,var(--surface-elevated)_8px)]"),
                 )}
               >
                 <div className="shrink-0" style={{ height: bandeau }} />
-                {bloc ? (
+                {blocCase ? (
                   <p className="px-1.5 text-[10px] font-medium text-ink-muted">
                     {ouverture ? "Ouverture" : "Bloqué"}
                   </p>
@@ -1558,6 +1644,26 @@ function LigneBien({
               </div>
             );
           })}
+          {barresBloquees.map((barre) => (
+            <div
+              key={`blocage-${barre.debut}`}
+              data-testid="barre-blocage"
+              data-debut={barre.debut}
+              data-fin={barre.fin}
+              data-motif={barre.motif}
+              title={titreBarreBlocage(barre)}
+              className="absolute z-[1] flex h-[26px] items-center overflow-hidden rounded-[6px] border border-[#dfe1ea] bg-[repeating-linear-gradient(-45deg,#e6e7ee,#e6e7ee_5px,#f3f4f8_5px,#f3f4f8_10px)] px-1"
+              style={{
+                top: 6,
+                // Pas de retrait latéral : la barre va du début de la première nuit bloquée
+                // à la fin de la dernière, collée aux limites des nuits comme la maquette.
+                left: `${(barre.premier / jours.length) * 100}%`,
+                width: `${(barre.nbJours / jours.length) * 100}%`,
+              }}
+            >
+              <LibelleBarreBlocage motif={barre.motif} />
+            </div>
+          ))}
           {plage ? (
             <div
               aria-hidden
