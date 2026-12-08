@@ -48,6 +48,13 @@ const cannesFixe: RegleTarifPeriode = {
   sejourMinimum: 5,
 };
 
+/** La règle de Cannes sans séjour minimum propre. */
+const cannesSansMinimum: RegleTarifPeriode = (() => {
+  const copie = { ...cannesFixe };
+  delete copie.sejourMinimum;
+  return copie;
+})();
+
 function promo<T extends PromotionAuto["type"]>(
   type: T,
   pourcentage: number,
@@ -173,10 +180,9 @@ describe("règle de période : Festival de Cannes", () => {
 
   it("un pourcentage négatif baisse le prix (basse saison −20 %)", () => {
     const regle: RegleTarifPeriode = {
-      ...cannesFixe,
+      ...cannesSansMinimum,
       nom: "Basse saison",
       ajustement: { mode: "pourcentage", pourcentage: -20 },
-      sejourMinimum: undefined,
     };
     const n = prix(config({ reglesPeriode: [regle] }), "2027-05-12");
     expect(n).toMatchObject({ prix: 120, sejourMinimum: 2 });
@@ -450,7 +456,17 @@ describe("promotions automatiques", () => {
       reservations: [],
     });
     expect(prix(c, "2026-12-30").prix).toBe(100);
-    expect(prix({ ...c, reservations: undefined }, "2026-12-30").prix).toBe(100);
+    expect(
+      prix(
+        {
+          bienId: c.bienId,
+          parametrage: c.parametrage,
+          aujourdhui: c.aujourdhui,
+          promotions: c.promotions ?? [],
+        },
+        "2026-12-30",
+      ).prix,
+    ).toBe(100);
   });
 
   it("réservation anticipée et très anticipée (arrivée dans 64 jours, aujourd'hui = 8 décembre)", () => {
@@ -553,9 +569,8 @@ describe("promotions automatiques", () => {
     const c = config({
       reglesPeriode: [
         {
-          ...cannesFixe,
+          ...cannesSansMinimum,
           ajustement: { mode: "pourcentage", pourcentage: 50, base: "apres_majoration" },
-          sejourMinimum: undefined,
         },
       ],
       ajustements: [
@@ -637,10 +652,9 @@ describe("changement d'heure : aucune nuit perdue ni doublée", () => {
 
   it("une règle de période qui enjambe le changement d'heure garde toutes ses nuits", () => {
     const regle: RegleTarifPeriode = {
-      ...cannesFixe,
+      ...cannesSansMinimum,
       debut: "2027-03-27",
       fin: "2027-03-29",
-      sejourMinimum: undefined,
     };
     const n = calculerNuits(config({ reglesPeriode: [regle] }), "2027-03-26", "2027-03-30");
     expect(n.map((x) => x.prix)).toEqual([150, 280, 280, 280, 150]);
@@ -717,7 +731,7 @@ describe("logement sans tarif standard", () => {
     });
     const n = prix(c, "2027-05-12");
     expect(n).toMatchObject({ prix: 252, promotionId: "p-derniere_minute" }); // 280 − 10 %
-    const nu = prix(sans({ promotions: c.promotions }), "2027-05-13");
+    const nu = prix(sans({ promotions: c.promotions ?? [] }), "2027-05-13");
     expect(nu).toMatchObject({ prix: null, promotionsEcartees: [] });
     expect(nu.promotionId).toBeUndefined();
     expect(calculerSejour(c, "2027-05-12", 2).total).toBeNull();
@@ -884,6 +898,13 @@ describe("passerelle avec les règles existantes (prixDuJour)", () => {
     expect(nuits.find((n) => n.jour === "2026-04-11")!.prix).toBe(120);
     expect(nuits.find((n) => n.jour === "2026-03-06")!.prix).toBe(150);
     expect(nuits.find((n) => n.jour === "2026-03-08")!.prix).toBe(120);
+  });
+
+  it("écart assumé : l'ancien calcul se trompait d'un euro sur certaines demi-unités (flottants)", () => {
+    // 25 € à −34 % = 16,5 € exactement. L'ancien `Math.round(25 * (1 + -34 / 100))` donne 16 ;
+    // le moteur arrondit la demi-unité vers le haut, comme documenté : 17. Voir docs/TARIFS-MOTEUR.md.
+    expect(Math.round(25 * (1 + -34 / 100))).toBe(16);
+    expect(appliquerPourcentage(25, -34)).toBe(17);
   });
 
   it("une règle d'un ensemble inactif ou inconnu est inactive", () => {
