@@ -97,7 +97,6 @@ test("Autre prestation ouvre l'assistant mission avec logement et dates repris d
     assistant.getByRole("heading", { name: "Configurer la mission · Plomberie" }),
   ).toBeVisible();
   await assistant.getByLabel("Description").fill("e2e-p6 fuite sous l'évier");
-  await page.screenshot({ path: "/workspace/hublify-p6/captures/app-1-logement.png" });
   await assistant.getByRole("button", { name: /Valider et continuer/ }).click();
 
   // Étape 2 : dates reprises de la sélection.
@@ -105,18 +104,15 @@ test("Autre prestation ouvre l'assistant mission avec logement et dates repris d
   await expect(assistant.getByLabel("Début de la période")).toHaveValue(plage.debut);
   await expect(assistant.getByLabel("Fin de la période")).toHaveValue(plage.fin);
   await expect(assistant.getByTestId("mission-resume-periode")).toContainText("Période de 2 jours");
-  await page.screenshot({ path: "/workspace/hublify-p6/captures/app-2-periode.png" });
   await assistant.getByRole("button", { name: /Valider et continuer/ }).click();
 
   // Étape 3 : pas de tarif.
   await expect(assistant.getByText("Pas de tarif proposé")).toBeVisible();
-  await page.screenshot({ path: "/workspace/hublify-p6/captures/app-3-paiement.png" });
   await assistant.getByRole("button", { name: /Valider et continuer/ }).click();
 
   // Étape 4 : consignes et création.
   await assistant.getByLabel("Consignes pour le prestataire").fill("clé chez la gardienne");
   await expect(assistant.getByTestId("mission-recap-type")).toHaveText("Maintenance · Plomberie");
-  await page.screenshot({ path: "/workspace/hublify-p6/captures/app-4-consignes.png" });
   await assistant.getByTestId("mission-creer").click();
   await expect(assistant).toHaveCount(0);
 
@@ -133,7 +129,6 @@ test("Autre prestation ouvre l'assistant mission avec logement et dates repris d
         `select count(*) from public.missions where org_id = '${ORG}' and description like 'e2e-p6 fuite sous l''évier%clé chez la gardienne%'`,
       ),
     ).toBe("2");
-    await page.screenshot({ path: "/workspace/hublify-p6/captures/app-5-planning.png" });
   } finally {
     nettoyer();
   }
@@ -184,7 +179,6 @@ test("signale un chevauchement avec une réservation, puis propose la mission su
     await assistant.getByRole("button", { name: /Valider et continuer/ }).click();
     await expect(assistant.getByTestId("mission-etape-2")).toHaveAttribute("data-etat", "active");
     await expect(assistant.getByRole("alert").first()).toContainText("recouvre");
-    await page.screenshot({ path: "/workspace/hublify-p6/captures/app-conflit.png" });
 
     // On revient entre les réservations, tarif de 80 €, proposé sur le marketplace.
     await assistant.getByTestId("mission-entre-reservations").click();
