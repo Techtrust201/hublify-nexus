@@ -151,7 +151,7 @@ export function BloquerDates({
         >
           ×
         </DialogClose>
-        <DialogTitle className="pr-12 text-[22px] font-bold text-[#151a33]">
+        <DialogTitle className="pr-12 text-[22px] font-bold leading-[26px] text-[#151a33]">
           Bloquer des dates
         </DialogTitle>
         <DialogDescription className="mt-2 pr-6 text-[14px] leading-[1.5] text-[#6b6f8a]">
@@ -159,7 +159,7 @@ export function BloquerDates({
         </DialogDescription>
 
         {/* Logements : un seul logement pour l'instant (compteur « 1/N » de la maquette). */}
-        <div className="mt-5" ref={zoneLogements}>
+        <div className="mt-2.5" ref={zoneLogements}>
           <p className={LABEL}>Logements</p>
           <div className="relative mt-1.5">
             <button
@@ -206,7 +206,7 @@ export function BloquerDates({
           </div>
         </div>
 
-        <div className="mt-4 grid grid-cols-2 gap-3">
+        <div className="mt-3 grid grid-cols-2 gap-3">
           <label className={LABEL}>
             Du (première nuit bloquée)
             <input
@@ -237,7 +237,7 @@ export function BloquerDates({
         </div>
 
         {/* Motif : champ avec liste déroulante + 4 pastilles, toujours synchronisés. */}
-        <div className="mt-4" ref={zoneMotif}>
+        <div className="mt-3" ref={zoneMotif}>
           <label htmlFor={idMotif} className={LABEL}>
             Motif affiché dans le planning
           </label>
@@ -307,7 +307,7 @@ export function BloquerDates({
               </ul>
             ) : null}
           </div>
-          <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Motifs proposés">
+          <div className="mt-2.5 flex flex-wrap gap-1.5" role="group" aria-label="Motifs proposés">
             {MOTIFS_BLOCAGE.map((m) => {
               const actif = m.toLowerCase() === motifNormalise;
               return (
@@ -318,8 +318,8 @@ export function BloquerDates({
                   onClick={() => choisirMotif(m)}
                   className={
                     actif
-                      ? "rounded-full border-[1.5px] border-[#4a55c8] bg-[#e3e7f6] px-3.5 py-[7px] text-[13px] font-semibold text-[#2c3aa8]"
-                      : "rounded-full border border-[#e3e4ea] bg-white px-3.5 py-[7px] text-[13px] font-medium text-[#4b4f6b] hover:border-[#b9bedb]"
+                      ? "rounded-full border-[1.5px] border-[#4a55c8] bg-[#e3e7f6] px-3.5 py-[5px] text-[13px] font-semibold text-[#2c3aa8]"
+                      : "rounded-full border border-[#e3e4ea] bg-white px-3.5 py-[5px] text-[13px] font-medium text-[#4b4f6b] hover:border-[#b9bedb]"
                   }
                 >
                   {m}
@@ -329,7 +329,7 @@ export function BloquerDates({
           </div>
         </div>
 
-        <label className={`${LABEL} mt-4`}>
+        <label className={`${LABEL} mt-3`}>
           Note (facultatif)
           <input
             type="text"
