@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { estMotifOuverture } from "@/lib/blocage-motif";
 import { Check } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useAuth, useDroit } from "@/auth/auth-context";
@@ -119,7 +120,7 @@ export function CarteBienvenue({ onDefinirPeriode }: { onDefinirPeriode: () => v
   if (!chargee || masquee) return null;
 
   const periodeFaite = session.datesBloquees.some(
-    (d) => d.motif === "Ouverture BAIL" || d.motif === "Ouverture",
+    (d) => estMotifOuverture(d.motif ?? ""),
   );
   const canalFait =
     Object.values(fiches).some((f) => f.ota != null) ||

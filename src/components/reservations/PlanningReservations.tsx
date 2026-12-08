@@ -1,4 +1,5 @@
 import { Link, useNavigate } from "@tanstack/react-router";
+import { estMotifOuverture } from "@/lib/blocage-motif";
 import { useDroit } from "@/auth/auth-context";
 import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Home, Plus } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -564,7 +565,7 @@ function LigneBien({
             const occupe = sejours.some((r) => reservationCouvre(r, key));
             const bloc = bloquees.find((b) => b.date === key);
             const bloquee = Boolean(bloc);
-            const ouverture = bloc?.motif === "Ouverture" || bloc?.motif === "Ouverture BAIL";
+            const ouverture = Boolean(bloc && estMotifOuverture(bloc.motif ?? ""));
             return (
               <div
                 key={key}

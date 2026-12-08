@@ -108,8 +108,16 @@ describe("validerBlocage — motif", () => {
       " OUVERTURE ",
       "Ouverture BAIL",
       "ouverture  bail",
+      "Ouverture SAISON",
+      "ouverture saison",
     ]) {
-      expect(erreur({ ...BASE, motif })).toMatch(/réservé aux périodes de bail/);
+      expect(erreur({ ...BASE, motif })).toMatch(/réservé aux périodes de bail et saisonnières/);
+    }
+  });
+
+  it("refuse « Préparation », réservé à l'assistant de période", () => {
+    for (const motif of ["Préparation", "preparation", " PRÉPARATION "]) {
+      expect(erreur({ ...BASE, motif })).toMatch(/réservé au temps de préparation/);
     }
   });
 

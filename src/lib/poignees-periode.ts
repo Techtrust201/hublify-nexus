@@ -8,8 +8,8 @@ import { MOTIFS_OUVERTURE } from "@/lib/blocage-motif";
  * Logique pure, sans DOM ni base : calcul des dates, bornes de glissement, garde-fous.
  *
  * Stockage (existant, pas de migration) : `dates_bloquees`, une ligne par logement et par nuit.
- * - Période de bail / saisonnière : motif « Ouverture BAIL » (ou « Ouverture », historique).
- *   La fenêtre « Définir période location » écrit « Ouverture BAIL » pour les deux types.
+ * - Période de bail : motif « Ouverture BAIL » (ou « Ouverture », historique).
+ * - Période saisonnière : motif « Ouverture SAISON » (assistant P4) ; barre et poignées vertes.
  * - Blocage : tout autre motif (« Travaux », « peinture »…).
  * Une période couvre ses nuits de la première à la dernière, bornes incluses. Une réservation
  * couvre les nuits [arrivée, départ[ : le jour du départ est libre.
@@ -30,9 +30,14 @@ function normaliser(texte: string) {
 
 const OUVERTURES = new Set(MOTIFS_OUVERTURE.map((m) => normaliser(m)));
 
-/** « Ouverture » / « Ouverture BAIL » → ouverture ; tout autre motif → blocage. */
+/** « Ouverture », « Ouverture BAIL », « Ouverture SAISON » → ouverture ; tout autre motif → blocage. */
 export function genreDuMotif(motif: string | null | undefined): GenrePeriode {
   return OUVERTURES.has(normaliser(motif ?? "")) ? "ouverture" : "blocage";
+}
+
+/** Une ouverture saisonnière (« Ouverture SAISON ») ? Sinon, une ouverture est un bail. */
+export function estOuvertureSaisonniere(motif: string | null | undefined): boolean {
+  return normaliser(motif ?? "") === "ouverture saison";
 }
 
 /** Clé de regroupement : deux nuits voisines de même clé forment une seule période. */
@@ -114,7 +119,7 @@ export type BarrePeriode = {
 
 /**
  * Barres de périodes d'ouverture (bail / saisonnière) sur les jours affichés : une barre par
- * suite de nuits « Ouverture BAIL » (ou « Ouverture ») consécutives de même motif.
+ * suite de nuits d'ouverture consécutives de même motif (bail et saisonnier séparés).
  */
 export function barresOuverture(
   jours: readonly string[],
@@ -410,6 +415,7 @@ export function jourMaquette(iso: string): string {
 /** Nom de la période dans les messages : « Période de bail », « Bloqué · Travaux ». */
 export function nomPeriode(genre: GenrePeriode, motif: string): string {
   if (genre === "ouverture") {
+    if (estOuvertureSaisonniere(motif)) return "Période saisonnière";
     return clePeriode(motif) === "ouverture bail" ? "Période de bail" : "Période d'ouverture";
   }
   const m = motif.trim();
@@ -418,6 +424,7 @@ export function nomPeriode(genre: GenrePeriode, motif: string): string {
 
 /** Libellé court de la barre d'ouverture (maquette : « Période bail ✎ »). */
 export function libelleBarreOuverture(motif: string): string {
+  if (estOuvertureSaisonniere(motif)) return "Période saisonnière";
   return clePeriode(motif) === "ouverture bail" ? "Période bail" : "Période d'ouverture";
 }
 

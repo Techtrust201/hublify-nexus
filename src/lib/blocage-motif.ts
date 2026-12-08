@@ -18,8 +18,15 @@ export const MOTIFS_BLOCAGE = [
 
 export type MotifBlocage = (typeof MOTIFS_BLOCAGE)[number];
 
-/** Motifs historiques qui marquent une ouverture (période de bail), pas un blocage. */
-export const MOTIFS_OUVERTURE = ["Ouverture", "Ouverture BAIL"] as const;
+/**
+ * Motifs qui marquent une ouverture à la location, pas un blocage :
+ * « Ouverture » (historique) et « Ouverture BAIL » = bail ; « Ouverture SAISON » = saisonnier
+ * (assistant « Définir période de location », P4).
+ */
+export const MOTIFS_OUVERTURE = ["Ouverture", "Ouverture BAIL", "Ouverture SAISON"] as const;
+
+/** Nuits de préparation posées par l'assistant après une période (blocage réservé, P4). */
+export const MOTIF_PREPARATION = "Préparation";
 
 /** Motif libre (maquette : Yannick tape « peinture »), 60 caractères maximum après trim. */
 export const MOTIF_BLOCAGE_MAX = 60;
@@ -57,10 +64,15 @@ export function estMotifBlocage(valeur: unknown): valeur is MotifBlocage {
 }
 
 function normaliserMotif(valeur: string) {
-  return valeur.trim().replace(/\s+/g, " ").toLowerCase();
+  return valeur.normalize("NFD").replace(/\p{M}/gu, "").trim().replace(/\s+/g, " ").toLowerCase();
 }
 
-/** « Ouverture » ou « Ouverture BAIL », casse et espaces multiples ignorés. */
+/** « Préparation » (accents, casse et espaces ignorés) : réservé à l'assistant de période. */
+export function estMotifPreparationReserve(valeur: string): boolean {
+  return normaliserMotif(valeur) === normaliserMotif(MOTIF_PREPARATION);
+}
+
+/** « Ouverture », « Ouverture BAIL » ou « Ouverture SAISON », casse et espaces multiples ignorés. */
 export function estMotifOuverture(valeur: string): boolean {
   const n = normaliserMotif(valeur);
   return MOTIFS_OUVERTURE.some((m) => normaliserMotif(m) === n);
@@ -163,7 +175,13 @@ export function validerBlocage(
   if (estMotifOuverture(motif)) {
     return {
       ok: false,
-      message: `« ${motif} » est réservé aux périodes de bail : choisissez un autre motif.`,
+      message: `« ${motif} » est réservé aux périodes de bail et saisonnières : choisissez un autre motif.`,
+    };
+  }
+  if (estMotifPreparationReserve(motif)) {
+    return {
+      ok: false,
+      message: `« ${motif} » est réservé au temps de préparation de l'assistant de période : choisissez un autre motif.`,
     };
   }
 

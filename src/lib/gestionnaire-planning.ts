@@ -2,6 +2,7 @@
 // Annotations Yannick Ratti (notes.md + commentaires Figma).
 
 import type { DroitId, RoleId } from "@/auth/permissions";
+import { estMotifOuverture } from "@/lib/blocage-motif";
 import { ACCES_RESTREINT, DROITS_PAR_ROLE, estDroitId } from "@/auth/permissions";
 import type { MissionMo1 } from "@/data/planning-mo1";
 import { joursPlage } from "@/data/v1-metier";
@@ -95,8 +96,6 @@ export function conserverReglementPrestation(
   return { ...saisie, payePrestataire: precedente.payePrestataire };
 }
 
-const MOTIFS_OUVERTURE = new Set(["Ouverture", "Ouverture BAIL"]);
-
 /** La vue mois n'a pas une colonne par logement : un blocage partiel ne ferme pas la case. */
 export function syntheseBlocagesJour(
   dates: ReadonlyArray<{ bienId: string; date: string; motif: string }>,
@@ -106,10 +105,10 @@ export function syntheseBlocagesJour(
   const visibles = new Set(bienIds);
   const duJour = dates.filter((date) => date.date === jour && visibles.has(date.bienId));
   const fermes = new Set(
-    duJour.filter((date) => !MOTIFS_OUVERTURE.has(date.motif)).map((date) => date.bienId),
+    duJour.filter((date) => !estMotifOuverture(date.motif)).map((date) => date.bienId),
   );
   const ouvertures = new Set(
-    duJour.filter((date) => MOTIFS_OUVERTURE.has(date.motif)).map((date) => date.bienId),
+    duJour.filter((date) => estMotifOuverture(date.motif)).map((date) => date.bienId),
   );
   const toutFerme = bienIds.length > 0 && bienIds.every((id) => fermes.has(id));
   const toutOuvert = bienIds.length > 0 && bienIds.every((id) => ouvertures.has(id));

@@ -18,9 +18,11 @@ import {
 } from "@/data/etat-distant";
 import { creerBlocageMotif, modifierBlocageMotif } from "@/data/blocage-serveur";
 import { redimensionnerPeriode } from "@/data/periode-serveur";
+import { appliquerAssistantPeriode, lireJoursPreparation } from "@/data/assistant-periode-serveur";
 import { estCollectionMetier, type CollectionMetier, type EtatSession } from "@/data/etat-session";
 import type { SaisieBlocage } from "@/lib/blocage-motif";
 import type { SaisieRedimension } from "@/lib/poignees-periode";
+import type { SaisieAssistant } from "@/lib/assistant-periode";
 import { sessionDepuisRequete } from "@/lib/session-serveur.server";
 import { getSql } from "@/lib/sql";
 
@@ -178,3 +180,26 @@ export const redimensionnerPeriodeDistant = createServerFn({ method: "POST" })
     } satisfies SaisieRedimension;
   })
   .handler(({ data }) => redimensionnerPeriode(deps, data));
+
+/**
+ * Planning P4 : appliquer l'assistant « Définir période de location » (logements, période,
+ * reste de l'année, temps de préparation). Validé côté serveur par `validerAssistant`.
+ */
+export const appliquerAssistantPeriodeDistant = createServerFn({ method: "POST" })
+  .validator((input: SaisieAssistant) => {
+    const s = input ?? {};
+    return {
+      bienIds: s.bienIds,
+      type: s.type,
+      debut: s.debut,
+      fin: s.fin,
+      reste: s.reste,
+      preparation: s.preparation,
+    } satisfies SaisieAssistant;
+  })
+  .handler(({ data }) => appliquerAssistantPeriode(deps, data));
+
+/** Planning P4 : temps de préparation mémorisé par logement (migration 029). */
+export const lireJoursPreparationDistant = createServerFn({ method: "GET" }).handler(() =>
+  lireJoursPreparation(deps),
+);

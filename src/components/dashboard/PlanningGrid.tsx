@@ -1,6 +1,7 @@
 // SOURCE: Maquette MO1 — grille biens × jours (Missions / Tarifs, 3 jours / 5 jours / mois)
 
 import { Link, useNavigate } from "@tanstack/react-router";
+import { estMotifOuverture } from "@/lib/blocage-motif";
 import { ChevronLeft, ChevronRight, Plus, SlidersHorizontal, Tag } from "lucide-react";
 import {
   useEffect,
@@ -353,7 +354,7 @@ export function PlanningGrid({
   const ouvrirSelection = (bienId: string, debut: string, fin: string) =>
     setNouvelleAction({ bienId, debut, fin });
 
-  const estBlocage = (d: DateBloqueeMo1) => d.motif !== "Ouverture" && d.motif !== "Ouverture BAIL";
+  const estBlocage = (d: DateBloqueeMo1) => !estMotifOuverture(d.motif ?? "");
 
   const plageBloquee = (bienId: string, debut: string, fin: string) => {
     const jours = joursDeLaPlage({ debut, fin });
