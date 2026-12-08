@@ -47,7 +47,7 @@ describe("ongletsOutils", () => {
   it("pointe vers les écrans existants", () => {
     const par = Object.fromEntries(ongletsOutils(TOUS).map((o) => [o.id, o]));
     expect(par["inventaire"]?.vers).toBe("/outils");
-    expect(par["evenements"]).toMatchObject({ vers: "/", hash: "evenements" });
+    expect(par["evenements"]?.vers).toBe("/outils/evenements");
     expect(par["automatisation"]).toMatchObject({
       vers: "/messagerie",
       search: { vue: "automatiques" },

@@ -24,7 +24,6 @@ import {
   alertesStock,
   lieuxRelies,
   lignesInventaire,
-  ongletsOutils,
   slugInventaire,
   voyageursAttendus,
   type IdInventaire,
@@ -84,14 +83,7 @@ function PageOutils() {
   const voirDocs = useDroit("voir-documents");
   const voirCal = useDroit("voir-calendrier");
   const voirBiens = useDroit("voir-biens");
-  const messagerie = useDroit("messagerie");
 
-  const onglets = ongletsOutils({
-    voirBiens,
-    parametrer: peutParametrer,
-    voirDocs,
-    messagerie,
-  });
   const autres = AUTRES_OUTILS.filter((o) => {
     if (o.droit === "docs") return voirDocs;
     if (o.droit === "cal") return voirCal;

@@ -157,8 +157,7 @@ test("Outils : inventaires, recherche, alerte stock et liens", async ({ page }) 
 
   await ouvrirOutils(page);
   await onglets(page).getByRole("link", { name: "Événements spéciaux" }).click();
-  await expect(page).toHaveURL(/\/#evenements$/);
-  await expect(page.locator("#evenements")).toBeInViewport({ timeout: 20_000 });
+  await expect(page).toHaveURL(/\/outils\/evenements/);
 
   await ouvrirOutils(page);
   await onglets(page).getByRole("link", { name: "Price Lab" }).click();

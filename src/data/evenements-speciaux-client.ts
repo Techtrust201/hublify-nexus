@@ -21,9 +21,7 @@ export type Distant = {
   ecrire: (choix: { id: string; actif: boolean }[]) => Promise<ResultatChoix>;
 };
 
-export type Retour =
-  | { ok: true }
-  | { ok: false; localSeulement: boolean; message: string };
+export type Retour = { ok: true } | { ok: false; localSeulement: boolean; message: string };
 
 export function creerMagasinChoix(distant: Distant) {
   let etat: EtatChoix = { choix: {}, charge: false, enregistrable: false };
@@ -133,4 +131,3 @@ export function useChoixEvenements(): EtatChoix {
 export function basculerEvenements(ids: readonly string[], actif: boolean): Promise<Retour> {
   return magasinPartage().basculer(ids, actif);
 }
-
