@@ -158,8 +158,8 @@ test("après un défilement horizontal, glisser sur 10 jours en fin de mois donn
   page,
 }) => {
   const ligne = await ouvrirPlanningMois(page);
-  // À 1 440 px, le mois entier tient dans le cadre (comme la maquette) ; à 1 024 px,
-  // les colonnes atteignent leur minimum de 26 px et la frise défile horizontalement.
+  // Jours de 48 px : 200 + 31 × 48 = 1 688 px, donc la frise défile horizontalement
+  // même à 1 440 px. On réduit à 1 024 px pour un défilement plus marqué.
   await page.setViewportSize({ width: 1024, height: 900 });
   await page.waitForTimeout(500);
   const jours = await joursDeLaLigne(ligne);
@@ -190,10 +190,15 @@ test("« Note avec alerte » ouvre la création de note ou d'événement, dates 
 }) => {
   const ligne = await ouvrirPlanningMois(page);
   const jours = await joursDeLaLigne(ligne);
-  const nomBien = await ligne.evaluate((el) => {
-    const colonne = el.parentElement?.previousElementSibling;
-    return colonne?.querySelectorAll("p")[1]?.textContent?.trim() ?? "";
-  });
+  // Frise du mois : nom complet du logement porté par la colonne (attribut data-nom-bien),
+  // même si l'affichage est tronqué avec des points de suspension.
+  const nomBien = await ligne.evaluate(
+    (el) =>
+      el.parentElement?.previousElementSibling
+        ?.querySelector<HTMLElement>("[data-nom-bien]")
+        ?.dataset["nomBien"] ?? "",
+  );
+  expect(nomBien, "nom du logement de la ligne").not.toBe("");
   const depart = await pointLibre(ligne, 2);
   const arrivee = await pointLibre(ligne, 11);
   await page.mouse.move(depart.x, depart.y);

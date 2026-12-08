@@ -662,14 +662,17 @@ export function PlanningGrid({
               </label>
             </div>
             <div className="flex flex-wrap items-center justify-end gap-1.5 px-3 pb-2">
-              <button
-                type="button"
-                aria-pressed={triAZ}
-                onClick={() => setTriAZ((v) => !v)}
-                className="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full border border-line bg-white px-3 text-xs text-ink"
-              >
-                A–Z
-              </button>
+              {/* Vue Mois : le tri A–Z est dans l'en-tête de la colonne des logements (maquette PC). */}
+              {vue === "mois" && onglet !== "tarifs" ? null : (
+                <button
+                  type="button"
+                  aria-pressed={triAZ}
+                  onClick={() => setTriAZ((v) => !v)}
+                  className="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full border border-line bg-white px-3 text-xs text-ink"
+                >
+                  A–Z
+                </button>
+              )}
               {onglet !== "tarifs" ? (
                 <button
                   type="button"
@@ -885,6 +888,7 @@ export function PlanningGrid({
           <JoursMissions
             jours={joursFriseMois}
             friseMois
+            triEntete={{ actif: triAZ, basculer: () => setTriAZ((v) => !v) }}
             evenements={evenementsLocaux ? session.evenements : []}
             biens={biensFiltres}
             missions={missionsFiltrees}
@@ -1224,6 +1228,7 @@ function JoursMissions({
   selectionActive,
   evenements = [],
   friseMois = false,
+  triEntete,
 }: {
   jours: Date[];
   biens: (BienMo1 & BienCalendrierChrome)[];
@@ -1233,6 +1238,8 @@ function JoursMissions({
   evenements?: EvenementMo1[];
   /** Frise du mois complet de la maquette PC (colonnes de 40 px, en-têtes « L 01 »). */
   friseMois?: boolean;
+  /** Frise du mois : tri A–Z placé dans l'en-tête de la colonne des logements. */
+  triEntete?: { actif: boolean; basculer: () => void } | undefined;
   onMission: (m: MissionMo1) => void;
   onReservation?: (r: ReservationMo1) => void;
   /** Glisser (ou clic simple) sur la ligne d'un logement : début et fin inclus, dans l'ordre. */
@@ -1250,6 +1257,7 @@ function JoursMissions({
           isoJour={isoJour}
           friseMois={friseMois}
           nbLieux={biens.length}
+          {...(triEntete ? { tri: triEntete } : {})}
         />
         {biens.map((bien) => (
           <LigneBien

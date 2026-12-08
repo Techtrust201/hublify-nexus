@@ -65,8 +65,12 @@ export function ColonneBienCalendrier({
             style={{ objectPosition: positionPhotoBien(bien.id) }}
           />
         </div>
-        <div className="flex min-w-0 flex-col">
-          <p className="truncate text-[14px] font-semibold leading-5 text-ink">
+        <div className="flex min-w-0 flex-1 flex-col">
+          <p
+            className="truncate text-[14px] font-semibold leading-5 text-ink"
+            title={bien.nom}
+            data-nom-bien={bien.nom}
+          >
             {nomCourtBien(bien.nom)}
           </p>
           <p className="truncate text-[12px] leading-4 text-ink-muted">
@@ -384,22 +388,38 @@ export function EnteteJoursCalendrier({
   isoJour,
   friseMois = false,
   nbLieux,
+  tri,
 }: {
   jours: Date[];
   aujourdHui: string;
   isoJour: (d: Date) => string;
-  /** Frise du mois (maquette PC) : initiale du jour au-dessus du numéro sur deux chiffres. */
+  /** Frise du mois (maquette PC) : initiale du jour et numéro sur deux chiffres côte à côte (« S 01 »). */
   friseMois?: boolean;
   /** Frise du mois : nombre de logements affiché dans l'en-tête « LIEUX · N ». */
   nbLieux?: number | undefined;
+  /** Frise du mois : tri A–Z des logements, placé à droite de « LIEUX · N » comme la maquette PC. */
+  tri?: { actif: boolean; basculer: () => void } | undefined;
 }) {
   return (
     <>
-      <div className="sticky left-0 top-0 z-[15] flex items-center border-b border-r border-line bg-white px-3">
+      <div className="sticky left-0 top-0 z-[15] flex items-center justify-between gap-2 border-b border-r border-line bg-white px-3">
         {friseMois && nbLieux !== undefined ? (
           <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
             Lieux · {nbLieux}
           </p>
+        ) : null}
+        {friseMois && tri ? (
+          <button
+            type="button"
+            aria-pressed={tri.actif}
+            onClick={tri.basculer}
+            className={cn(
+              "ml-auto rounded-md px-1 text-[12px] font-bold text-[#1d2fa0] hover:bg-surface",
+              tri.actif && "bg-[#eff1f7] underline underline-offset-2",
+            )}
+          >
+            A–Z
+          </button>
         ) : null}
       </div>
       {jours.map((d) => {
@@ -413,20 +433,31 @@ export function EnteteJoursCalendrier({
               auj && "bg-[#f8f8f8]",
             )}
           >
-            <p className="text-[11px] uppercase leading-tight text-ink-muted">
-              {friseMois
-                ? INITIALES_JOURS[d.getDay()]
-                : d.toLocaleDateString("fr-FR", { weekday: "short" }).replace(".", "")}
-            </p>
-            <p
-              className={cn(
-                friseMois ? "text-[13px] font-semibold text-ink" : "text-sm text-ink-body",
-                auj && "font-semibold text-ink",
-                friseMois && auj && "rounded-md bg-[#1d2fa0] px-1 text-white",
-              )}
-            >
-              {friseMois ? String(d.getDate()).padStart(2, "0") : d.getDate()}
-            </p>
+            {friseMois ? (
+              // Maquette PC : initiale et numéro côte à côte sur une seule ligne (« S 01 »).
+              <p className="flex items-baseline justify-center gap-1 whitespace-nowrap leading-tight">
+                <span className="text-[11px] uppercase text-ink-muted">
+                  {INITIALES_JOURS[d.getDay()]}
+                </span>
+                <span
+                  className={cn(
+                    "text-[13px] font-semibold text-ink",
+                    auj && "rounded-md bg-[#1d2fa0] px-1 text-white",
+                  )}
+                >
+                  {String(d.getDate()).padStart(2, "0")}
+                </span>
+              </p>
+            ) : (
+              <>
+                <p className="text-[11px] uppercase leading-tight text-ink-muted">
+                  {d.toLocaleDateString("fr-FR", { weekday: "short" }).replace(".", "")}
+                </p>
+                <p className={cn("text-sm text-ink-body", auj && "font-semibold text-ink")}>
+                  {d.getDate()}
+                </p>
+              </>
+            )}
           </div>
         );
       })}
