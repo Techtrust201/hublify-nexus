@@ -23,11 +23,16 @@ import {
   enregistrerChoixEvenements,
   lireChoixEvenements,
 } from "@/data/evenements-speciaux-serveur";
+import {
+  enregistrerParametrageAnnonce,
+  lireParametragesAnnonce,
+} from "@/data/parametrage-annonce-serveur";
 import { estCollectionMetier, type CollectionMetier, type EtatSession } from "@/data/etat-session";
 import type { SaisieBlocage } from "@/lib/blocage-motif";
 import type { SaisieRedimension } from "@/lib/poignees-periode";
 import type { SaisieAssistant } from "@/lib/assistant-periode";
 import { validerChoix } from "@/lib/evenements-speciaux";
+import { validerSaisieParametrage } from "@/lib/parametrage-annonce";
 import { sessionDepuisRequete } from "@/lib/session-serveur.server";
 import { getSql } from "@/lib/sql";
 
@@ -221,3 +226,17 @@ export const enregistrerChoixEvenementsDistant = createServerFn({ method: "POST"
     return { choix };
   })
   .handler(({ data }) => enregistrerChoixEvenements(deps, data.choix));
+
+/** Tarifs T2 : séjour minimum et majorations par jour des logements (migration 031). */
+export const lireParametragesAnnonceDistant = createServerFn({ method: "GET" }).handler(() =>
+  lireParametragesAnnonce(deps),
+);
+
+/** Tarifs T2 : un changement du paramétrage de l'annonce, pour les logements cochés. */
+export const enregistrerParametrageAnnonceDistant = createServerFn({ method: "POST" })
+  .validator((input: unknown) => {
+    const v = validerSaisieParametrage(input);
+    if (!v.ok) throw new Error(v.message);
+    return v.valeur;
+  })
+  .handler(({ data }) => enregistrerParametrageAnnonce(deps, data));
