@@ -17,8 +17,10 @@ import {
   type DepsEtat,
 } from "@/data/etat-distant";
 import { creerBlocageMotif, modifierBlocageMotif } from "@/data/blocage-serveur";
+import { redimensionnerPeriode } from "@/data/periode-serveur";
 import { estCollectionMetier, type CollectionMetier, type EtatSession } from "@/data/etat-session";
 import type { SaisieBlocage } from "@/lib/blocage-motif";
+import type { SaisieRedimension } from "@/lib/poignees-periode";
 import { sessionDepuisRequete } from "@/lib/session-serveur.server";
 import { getSql } from "@/lib/sql";
 
@@ -157,3 +159,22 @@ export const creerBlocageMotifDistant = createServerFn({ method: "POST" })
 export const modifierBlocageMotifDistant = createServerFn({ method: "POST" })
   .validator((input: SaisieBlocage) => saisieBlocage(input))
   .handler(({ data }) => modifierBlocageMotif(deps, data));
+
+/**
+ * Planning P3 : allonger ou raccourcir une période (bail, saisonnière, blocage) avec une
+ * poignée. Saisie transmise telle quelle, validée côté serveur par `validerRedimension`.
+ */
+export const redimensionnerPeriodeDistant = createServerFn({ method: "POST" })
+  .validator((input: SaisieRedimension) => {
+    const s = input ?? {};
+    return {
+      bienId: s.bienId,
+      genre: s.genre,
+      motif: s.motif,
+      debutPrecedent: s.debutPrecedent,
+      finPrecedent: s.finPrecedent,
+      debut: s.debut,
+      fin: s.fin,
+    } satisfies SaisieRedimension;
+  })
+  .handler(({ data }) => redimensionnerPeriode(deps, data));

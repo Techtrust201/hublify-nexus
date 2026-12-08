@@ -85,7 +85,7 @@ function MissionsOuvertes() {
       const r = await prendreMissionDistant({ data: { id } });
       if (r.ok) {
         toastOk("Mission prise : elle est dans votre liste.");
-        rechargerSessionDistante();
+        void rechargerSessionDistante();
       } else {
         toastErreur(
           r.raison === "indisponible"

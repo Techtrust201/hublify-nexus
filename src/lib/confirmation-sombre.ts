@@ -5,15 +5,32 @@
  * n'exporte que des composants (règle react-refresh/only-export-components).
  */
 
-export type MessageConfirmationSombre = { id: number; texte: string } | null;
+/** Bouton facultatif de la confirmation (P3 : « Annuler » après un glisser de poignée). */
+export type ActionConfirmationSombre = { libelle: string; onClick: () => void };
+
+export type MessageConfirmationSombre = {
+  id: number;
+  texte: string;
+  action?: ActionConfirmationSombre;
+  /** Durée d'affichage propre au message (ms), sinon celle du composant. */
+  duree?: number;
+} | null;
 
 let messageCourant: MessageConfirmationSombre = null;
 const abonnes = new Set<() => void>();
 let compteur = 0;
 
-export function afficherConfirmationSombre(texte: string) {
+export function afficherConfirmationSombre(
+  texte: string,
+  options: { action?: ActionConfirmationSombre; duree?: number } = {},
+) {
   compteur += 1;
-  messageCourant = { id: compteur, texte };
+  messageCourant = {
+    id: compteur,
+    texte,
+    ...(options.action ? { action: options.action } : {}),
+    ...(options.duree ? { duree: options.duree } : {}),
+  };
   abonnes.forEach((fn) => fn());
 }
 
