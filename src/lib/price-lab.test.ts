@@ -172,6 +172,57 @@ describe("occupation = nuits réservées / nuits disponibles", () => {
     expect(r.lignes[0]).toMatchObject({ bienId: "b1", nuitsDisponibles: 0, statut: "insuffisant" });
     expect(r.lignes[1]).toMatchObject({ bienId: "b2", nuitsDisponibles: 30 });
   });
+  it("compte avec périodes, aucune période ouverte ce mois-ci pour le logement : texte clair", () => {
+    const r = calculerPriceLab(
+      entrees({
+        biens: [
+          { id: "b1", nom: "A", prixStandard: 100 },
+          { id: "b2", nom: "B", prixStandard: 100 },
+        ],
+        // b2 est ouvert tout le mois ; b1 n'a aucune période ce mois-ci (seulement en décembre).
+        sejours: [sejour("b2", 1, 3)],
+        nuitsBloquees: [
+          ...NOV.map((date) => ({ bienId: "b2", date, motif: "Ouverture SAISON" })),
+          { bienId: "b1", date: "2026-12-03", motif: "Ouverture SAISON" },
+        ],
+      }),
+    );
+    expect(r.lignes[0]).toMatchObject({
+      bienId: "b1",
+      nuitsDisponibles: 0,
+      statut: "insuffisant",
+      raison: "Aucune période ouverte ce mois-ci : rien à analyser",
+    });
+    expect(r.lignes[1]?.raison ?? "").not.toContain("Aucune période");
+  });
+  it("0 nuit disponible pour une autre raison : « Données insuffisantes » est conservé", () => {
+    // Compte sans périodes : tout le mois est bloqué (travaux).
+    const travaux = calculerPriceLab(
+      entrees({
+        biens: [
+          { id: "b1", nom: "A", prixStandard: 100 },
+          { id: "b2", nom: "B", prixStandard: 100 },
+        ],
+        sejours: [sejour("b2", 10, 2)],
+        nuitsBloquees: NOV.map((date) => ({ bienId: "b1", date, motif: "Travaux" })),
+      }),
+    );
+    expect(travaux.lignes[0]?.nuitsDisponibles).toBe(0);
+    expect(travaux.lignes[0]?.raison).toMatch(/^Données insuffisantes : 0 nuit disponible/);
+    // Compte avec périodes : le logement est en bail tout le mois, une période le couvre.
+    const bail = calculerPriceLab(
+      entrees({
+        biens: [
+          { id: "b1", nom: "A", prixStandard: 100 },
+          { id: "b2", nom: "B", prixStandard: 100 },
+        ],
+        sejours: [sejour("b2", 10, 2)],
+        nuitsBloquees: NOV.map((date) => ({ bienId: "b1", date, motif: "Ouverture BAIL" })),
+      }),
+    );
+    expect(bail.lignes[0]?.nuitsDisponibles).toBe(0);
+    expect(bail.lignes[0]?.raison).toMatch(/^Données insuffisantes : 0 nuit disponible/);
+  });
   it("organisation sans aucune période : rien ne change", () => {
     // Seul un blocage « Travaux » : aucune période définie, les nuits libres restent disponibles.
     const r = calculerPriceLab(

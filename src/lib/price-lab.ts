@@ -215,6 +215,13 @@ export function calculerPriceLab(e: EntreesPriceLab): ResultatPriceLab {
       }
     }
     const nuitsDisponibles = e.nuits.length - indisponibles;
+    // Aucune période (ouverture saisonnière ou bail) de ce logement ne couvre le mois analysé.
+    const nuitsDuMoisSet = new Set(e.nuits);
+    const periodeSurLeMois = e.nuitsBloquees.some(
+      (n) =>
+        n.bienId === bien.id && nuitsDuMoisSet.has(n.date) && genreDuMotif(n.motif) === "ouverture",
+    );
+    const aucunePeriodeOuverte = orgAvecPeriodes && nuitsDisponibles === 0 && !periodeSurLeMois;
     const base = {
       bienId: bien.id,
       nom: bien.nom,
@@ -229,7 +236,9 @@ export function calculerPriceLab(e: EntreesPriceLab): ResultatPriceLab {
         statut: "insuffisant" as const,
         variation: null,
         prixRecommande: null,
-        raison: `Données insuffisantes : ${nuitsDisponibles} nuit${nuitsDisponibles > 1 ? "s" : ""} disponible${nuitsDisponibles > 1 ? "s" : ""} sur la période (minimum ${e.reglages.nuitsMin}).`,
+        raison: aucunePeriodeOuverte
+          ? "Aucune période ouverte ce mois-ci : rien à analyser"
+          : `Données insuffisantes : ${nuitsDisponibles} nuit${nuitsDisponibles > 1 ? "s" : ""} disponible${nuitsDisponibles > 1 ? "s" : ""} sur la période (minimum ${e.reglages.nuitsMin}).`,
       };
     }
     const occupation = Math.round((reservees.size / nuitsDisponibles) * 1000) / 10;

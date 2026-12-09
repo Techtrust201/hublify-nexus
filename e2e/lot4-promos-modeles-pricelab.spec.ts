@@ -202,6 +202,59 @@ test("promotion configurable : seuil en heures, heure d'arrivée lue dans la fic
     ]);
 });
 
+async function verifierFenetreDansEcran(page: Page, largeur: number, hauteur: number) {
+  await page.setViewportSize({ width: largeur, height: hauteur });
+  await page.waitForTimeout(600); // fin de l'animation d'ouverture
+  const fenetre = page.getByTestId("regle-promotion");
+  await expect(fenetre).toBeVisible();
+  const boite = await fenetre.boundingBox();
+  expect(boite, "fenêtre mesurée").not.toBeNull();
+
+  expect(boite!.y, `haut de la fenêtre (${largeur}×${hauteur})`).toBeGreaterThanOrEqual(0);
+  expect(boite!.y + boite!.height, `bas de la fenêtre (${largeur}×${hauteur})`).toBeLessThanOrEqual(
+    hauteur + 0.5,
+  );
+  for (const nom of ["Annuler", "Appliquer"]) {
+    const bouton = fenetre.getByRole("button", { name: nom, exact: true });
+    await expect(bouton, `${nom} visible`).toBeInViewport({ ratio: 1 });
+  }
+  return boite!;
+}
+
+test("fenêtre de promotion : hauteur bornée à l'écran, contenu défilant, boutons visibles (1440×900 et mobile)", async ({
+  page,
+}) => {
+  test.setTimeout(150_000);
+  await connecter(page);
+  await ouvrirTarifs(page);
+  await page.getByRole("button", { name: /Règle automatique de promotion/ }).click();
+  const fenetre = page.getByTestId("regle-promotion");
+  const corps = fenetre.getByTestId("regle-promotion-corps");
+
+  // 1440×900 : la fenêtre tient dans l'écran, entière.
+  await verifierFenetreDansEcran(page, 1440, 900);
+
+  // Écran bas (portable) : le contenu défile, les boutons restent visibles.
+  await verifierFenetreDansEcran(page, 1440, 560);
+  const defile = await corps.evaluate((el) => el.scrollHeight > el.clientHeight + 1);
+  expect(defile, "le contenu défile sur un écran bas").toBe(true);
+  await corps.evaluate((el) => el.scrollTo(0, el.scrollHeight));
+  await expect(fenetre.getByRole("button", { name: "Appliquer", exact: true })).toBeInViewport({
+    ratio: 1,
+  });
+
+  // Mobile.
+  for (const [l, h] of [
+    [390, 844],
+    [360, 640],
+  ] as const) {
+    await verifierFenetreDansEcran(page, l, h);
+    const b = await fenetre.boundingBox();
+    expect(b!.x).toBeGreaterThanOrEqual(0);
+    expect(b!.x + b!.width).toBeLessThanOrEqual(l + 0.5);
+  }
+});
+
 async function selectionnerEtOuvrirPanneau(page: Page, bien: string, jours: string[]) {
   await cellule(page, bien, jours[0] as string).click();
   if (jours.length > 1) {
@@ -371,6 +424,27 @@ test("Price Lab : état vide honnête, puis recommandations calculées et appliq
     pool.query<{ base_nuit: number }>(`select base_nuit from public.biens where id = 'lavandrix'`),
   );
   expect(demo?.rows[0]?.base_nuit).toBe(180);
+});
+
+test("Price Lab : aucune période ouverte ce mois-ci → texte clair, « données insuffisantes » ailleurs", async ({
+  page,
+}) => {
+  test.setTimeout(150_000);
+  await connecter(page);
+  await page.clock.setFixedTime(new Date(2027, 5, 10, 10, 0, 0));
+  await page.goto("/outils/price-lab");
+  const lab = page.getByTestId("price-lab");
+  await expect(lab).toBeVisible({ timeout: 30_000 });
+  await lab.getByTestId("price-lab-mois").fill("2027-06");
+  await lab.getByTestId("price-lab-nuitsMin").fill("14");
+  // Bravo : l'organisation utilise des périodes (Alpha ouvert en saisonnier), mais aucune ne
+  // couvre Bravo en juin.
+  const bravo = lab.getByTestId("price-lab-ligne").filter({ hasText: "E2E L4 Bravo" });
+  await expect(bravo).toContainText("Aucune période ouverte ce mois-ci : rien à analyser");
+  await expect(bravo).not.toContainText("insuffisantes");
+  // Charlie : en bail du 12 au 16, une période le couvre → « Données insuffisantes » conservé.
+  const charlie = lab.getByTestId("price-lab-ligne").filter({ hasText: "E2E L4 Charlie" });
+  await expect(charlie).toContainText("Données insuffisantes");
 });
 
 test("barre bail : « Bail · X €/mois CC » à la place des prix, message neutre sans loyer", async ({
