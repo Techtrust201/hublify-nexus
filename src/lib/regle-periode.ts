@@ -21,6 +21,9 @@ import { decalerJour, ecartJours, estJourValide } from "@/lib/poignees-periode";
  */
 
 export type ModeRegle = "fixe" | "ajustement";
+/** Écarts lot 2 : unité de l'ajustement (« cliquez sur l'unité pour passer de € à % »). */
+export type UniteAjustement = "%" | "€";
+export const MONTANT_REGLE_MAX = 100_000;
 
 export const COULEURS_REGLE = [
   "#ef8f8f",
@@ -55,6 +58,9 @@ export type SaisieRegle = {
   mode: ModeRegle;
   prixFixe: number | null;
   pourcentage: number | null;
+  /** Écarts lot 2 : « € » = `montant` euros ajoutés (signé) ; absent ou « % » = `pourcentage`. */
+  unite?: UniteAjustement;
+  montant?: number | null;
   /** `null` : le séjour minimum du logement s'applique. */
   sejourMinimum: number | null;
   couleur: string | null;
@@ -98,6 +104,13 @@ export function validerSaisieRegle(s: SaisieRegle): ValidationRegle {
         message: `Le tarif par nuit doit être un entier de 1 à ${PRIX_FIXE_MAX} €.`,
       };
     }
+  } else if (s.unite === "€") {
+    if (!estEntier(s.montant, -MONTANT_REGLE_MAX, MONTANT_REGLE_MAX) || s.montant === 0) {
+      return {
+        ok: false,
+        message: "L'ajustement en euros doit être un entier non nul (ex. +30 € ou −20 € la nuit).",
+      };
+    }
   } else if (!estEntier(s.pourcentage, -99, 1000)) {
     return { ok: false, message: "L'ajustement doit être un entier entre −99 % et +1 000 %." };
   }
@@ -115,23 +128,26 @@ export function validerSaisieRegle(s: SaisieRegle): ValidationRegle {
 }
 
 /** Mode enregistré : « fixe », ou majoration / réduction selon le signe du pourcentage. */
-export function modifDe(v: Pick<SaisieRegle, "mode" | "pourcentage">): TypeModifTarif {
+export function modifDe(v: Pick<SaisieRegle, "mode" | "pourcentage" | "unite">): TypeModifTarif {
   if (v.mode === "fixe") return "fixe";
+  if (v.unite === "€") return "montant";
   return (v.pourcentage ?? 0) < 0 ? "reduction" : "majoration";
 }
 
 /** Valeurs communes de la règle (sans id, ensemble ni logement). */
 function champsRegle(v: RegleValide) {
   const fixe = v.mode === "fixe";
+  const enMontant = !fixe && v.unite === "€";
   return {
     nom: v.nom,
     type: v.type,
     debut: v.debut,
     fin: v.depart,
     nuits: v.nuits,
-    variation: fixe ? 0 : (v.pourcentage as number),
+    variation: fixe || enMontant ? 0 : (v.pourcentage as number),
     modif: modifDe(v),
     ...(fixe ? { prixFixe: v.prixFixe as number } : {}),
+    ...(enMontant ? { montant: v.montant as number } : {}),
     ...(v.sejourMinimum !== null ? { sejourMinimum: v.sejourMinimum } : {}),
     ...(v.couleur !== null ? { couleur: v.couleur } : {}),
   };
@@ -160,6 +176,8 @@ export function construireRegles(
     ensembleId: string;
     maintenant: number;
     existante?: RegleTarif | null;
+    /** Migration 036 en base : la colonne `montant` peut être effacée. */
+    montantDisponible?: boolean;
   },
 ): ResultatRegles {
   const cibles = ciblesRegle(v.bienIds, options.tousLesBiens);
@@ -177,6 +195,7 @@ export function construireRegles(
       modification: {
         ...options.existante,
         prixFixe: null,
+        ...(options.montantDisponible ? { montant: null } : {}),
         sejourMinimum: null,
         couleur: null,
         ...champs,
@@ -219,6 +238,7 @@ export function anneeDuReport(debut: string): number {
 /** Préremplit le panneau depuis une règle enregistrée (« Partir d'une règle enregistrée »). */
 export function saisieDepuisRegle(r: RegleTarif, tousLesBiens: readonly string[]): SaisieRegle {
   const fixe = r.modif === "fixe" && typeof r.prixFixe === "number" && r.prixFixe > 0;
+  const enMontant = r.modif === "montant" && typeof r.montant === "number" && r.montant !== 0;
   return {
     nom: r.nom,
     bienIds: r.biens === "tous" ? [...tousLesBiens] : [r.biens],
@@ -226,7 +246,9 @@ export function saisieDepuisRegle(r: RegleTarif, tousLesBiens: readonly string[]
     depart: r.fin > r.debut ? r.fin : decalerJour(r.debut, 1),
     mode: fixe ? "fixe" : "ajustement",
     prixFixe: fixe ? (r.prixFixe as number) : null,
-    pourcentage: fixe ? POURCENTAGE_REGLE_DEFAUT : r.variation,
+    pourcentage: fixe || enMontant ? POURCENTAGE_REGLE_DEFAUT : r.variation,
+    unite: enMontant ? "€" : "%",
+    montant: enMontant ? (r.montant as number) : null,
     sejourMinimum: r.sejourMinimum ?? null,
     couleur: r.couleur ?? null,
     type: r.type,
@@ -249,7 +271,9 @@ export function messageRegle(v: RegleValide, r: ResultatRegles): string {
   const quoi =
     v.mode === "fixe"
       ? `${v.prixFixe} € la nuit`
-      : `${(v.pourcentage as number) > 0 ? "+" : ""}${v.pourcentage} %`;
+      : v.unite === "€"
+        ? `${(v.montant as number) > 0 ? "+" : "−"}${Math.abs(v.montant as number)} € la nuit`
+        : `${(v.pourcentage as number) > 0 ? "+" : ""}${v.pourcentage} %`;
   const verbe = r.modification ? "modifiée" : n > 1 ? `créée pour ${n} logements` : "créée";
   return `Règle « ${v.nom} » ${verbe} : ${quoi}, ${v.nuits} nuitée${v.nuits > 1 ? "s" : ""}.`;
 }
