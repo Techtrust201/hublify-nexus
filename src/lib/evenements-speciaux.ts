@@ -7,7 +7,9 @@
  * « Événements locaux », sous les logements de la ville de l'événement.
  *
  * Deux sources :
- * - le catalogue Hublify ci-dessous (dates relevées sur l'écran de la maquette) ;
+ * - le catalogue Hublify ci-dessous : les 19 événements de la maquette, une ligne par édition
+ *   annuelle, dates vérifiées sur la source officielle (docs/EVENEMENTS-SOURCES.md) et
+ *   projection « même semaine » marquée « date estimée » pour les années non publiées ;
  * - les événements déjà enregistrés par le compte (`public.evenements`, bouton « Ajouter »).
  * Le choix actif / inactif est enregistré par compte (migration 030). Sans choix enregistré,
  * ou tant que la migration n'est pas appliquée, tout est actif.
@@ -29,6 +31,15 @@ export type EvenementSpecial = {
   source: "catalogue" | "compte";
   /** Événement du compte : localisation saisie (sert à trouver les logements concernés). */
   lieu?: string;
+  /**
+   * Catalogue : `true` quand les dates de cette occurrence ne sont pas publiées par
+   * l'organisateur (projection d'une année précédente, ou source non officielle).
+   */
+  estimee?: boolean;
+  /** Catalogue : précision affichée au survol (ex. « Projection : même semaine qu'en 2027 »). */
+  remarque?: string;
+  /** Catalogue : page de l'organisateur (ou de la source utilisée). */
+  sourceUrl?: string;
 };
 
 /** Événement prêt pour le planning : seulement les actifs, avec les logements concernés. */
@@ -39,117 +50,373 @@ export type EvenementPlanning = {
   debut: string;
   fin: string;
   bienIds: string[];
+  estimee?: boolean;
 };
 
 /** Choix enregistrés : identifiant → actif. Un identifiant absent vaut « actif ». */
 export type ChoixEvenements = Record<string, boolean>;
 
+/** Une édition annuelle d'un événement du catalogue. */
+export type OccurrenceEvenement = {
+  /** Année de l'édition (année du premier jour). */
+  annee: number;
+  /** Premier et dernier jour inclus, AAAA-MM-JJ. */
+  debut: string;
+  fin: string;
+  /** `false` : dates publiées par l'organisateur. `true` : estimation. */
+  estimee: boolean;
+  remarque?: string;
+};
+
+/** Un événement récurrent du catalogue, avec ses éditions connues. */
+export type DefinitionEvenement = {
+  slug: string;
+  titre: string;
+  categorie: Exclude<CategorieEvenement, "Ajouté">;
+  ville: string;
+  impact: ImpactEvenement;
+  /** Page officielle de l'événement (tableau docs/EVENEMENTS-SOURCES.md). */
+  sourceUrl: string;
+  occurrences: readonly OccurrenceEvenement[];
+};
+
+/** Dernière année couverte par le catalogue (projections comprises). */
+export const ANNEE_HORIZON_CATALOGUE = 2028;
+
+/** 52 semaines : la projection garde le même jour de la semaine. */
+const JOURS_PROJECTION = 364;
+
+function decalerIso(jour: string, jours: number) {
+  const [a, m, j] = jour.split("-").map(Number) as [number, number, number];
+  const d = new Date(Date.UTC(a, m - 1, j + jours));
+  return d.toISOString().slice(0, 10);
+}
+
 /**
- * Catalogue de la maquette (écran « Outils - Événements spéciaux », vidéo 1, 02:46 → 03:02).
- * Les dates sont celles affichées dans la maquette : à confirmer avec les organisateurs.
+ * Éditions d'un événement jusqu'à `horizon` : les éditions connues, plus une projection pour
+ * chaque année sans date publiée. La projection reprend la dernière édition connue décalée de
+ * 52 semaines par année (même semaine, même jour — règle de la maquette, `syncEv`), et elle est
+ * toujours marquée « date estimée ». Dès qu'une date officielle est ajoutée au catalogue pour
+ * une année, elle remplace la projection de cette année.
  */
-export const CATALOGUE_EVENEMENTS_SPECIAUX: readonly EvenementSpecial[] = [
+export function projeterOccurrences(
+  def: Pick<DefinitionEvenement, "occurrences">,
+  horizon: number = ANNEE_HORIZON_CATALOGUE,
+): OccurrenceEvenement[] {
+  const connues = [...def.occurrences].sort((a, b) => a.annee - b.annee);
+  const premiere = connues[0];
+  if (!premiere) return [];
+  const sortie: OccurrenceEvenement[] = [];
+  for (let annee = premiere.annee; annee <= horizon; annee += 1) {
+    const exacte = connues.find((o) => o.annee === annee);
+    if (exacte) {
+      sortie.push(exacte);
+      continue;
+    }
+    const base = [...connues].reverse().find((o) => o.annee < annee);
+    if (!base) continue;
+    const ecart = annee - base.annee;
+    sortie.push({
+      annee,
+      debut: decalerIso(base.debut, JOURS_PROJECTION * ecart),
+      fin: decalerIso(base.fin, JOURS_PROJECTION * ecart),
+      estimee: true,
+      remarque: `Date estimée : même semaine qu'en ${base.annee}, en attendant les dates officielles.`,
+    });
+  }
+  return sortie;
+}
+
+/**
+ * Catalogue de la maquette Yannick (19 événements, onglet « Événements spéciaux » et légende du
+ * planning, relevé du 9 décembre 2026). Les dates de la maquette ont été vérifiées une à une sur
+ * la source officielle de chaque événement le 9 décembre 2026 : voir docs/EVENEMENTS-SOURCES.md.
+ * Quand l'organisateur n'a pas encore publié une édition, elle est marquée `estimee`.
+ */
+export const DEFINITIONS_EVENEMENTS: readonly DefinitionEvenement[] = [
   {
-    id: "spe-marche-noel-suquet-2026",
+    slug: "paris-photo",
+    titre: "Salon Paris Photo",
+    categorie: "Salon / congrès",
+    ville: "Paris",
+    impact: "Impact modéré",
+    sourceUrl: "https://www.parisphoto.com/fr-fr/info.html",
+    occurrences: [
+      { annee: 2026, debut: "2026-11-12", fin: "2026-11-15", estimee: false },
+      { annee: 2027, debut: "2027-11-11", fin: "2027-11-14", estimee: false },
+    ],
+  },
+  {
+    slug: "salon-chocolat",
+    titre: "Salon du Chocolat",
+    categorie: "Salon / congrès",
+    ville: "Paris",
+    impact: "Impact modéré",
+    sourceUrl: "https://www.salon-du-chocolat.com/en/paris/practical-info/buy-my-ticket",
+    occurrences: [
+      { annee: 2026, debut: "2026-10-28", fin: "2026-11-01", estimee: false },
+      { annee: 2027, debut: "2027-10-28", fin: "2027-11-01", estimee: false },
+    ],
+  },
+  {
+    slug: "salon-nautique",
+    titre: "Salon nautique",
+    categorie: "Salon / congrès",
+    ville: "Paris",
+    impact: "Impact modéré",
+    sourceUrl: "https://www.parisnauticshow.com/en/visit/",
+    occurrences: [
+      {
+        annee: 2026,
+        debut: "2026-11-25",
+        fin: "2026-11-29",
+        estimee: false,
+        remarque: "Paris Nautic Show, parc des expositions Paris-Le Bourget.",
+      },
+      {
+        annee: 2027,
+        debut: "2027-11-24",
+        fin: "2027-11-28",
+        estimee: false,
+        remarque: "Paris Nautic Show, parc des expositions Paris-Le Bourget.",
+      },
+    ],
+  },
+  {
+    slug: "marche-noel-suquet",
     titre: "Marché de Noël du Suquet",
     categorie: "Culture",
     ville: "Cannes",
-    debut: "2026-12-05",
-    fin: "2026-12-06",
     impact: "Impact modéré",
-    source: "catalogue",
+    sourceUrl: "https://cotedazurfrance.fr/offres/noel-a-cannes-cannes-fr-5260369/",
+    occurrences: [
+      {
+        annee: 2026,
+        debut: "2026-11-28",
+        fin: "2027-01-03",
+        estimee: false,
+        remarque:
+          "Dates du marché de Noël de la Ville de Cannes (allées de la Liberté) : aucun marché propre au Suquet n'est publié.",
+      },
+    ],
   },
   {
-    id: "spe-midem-2027",
+    slug: "midem",
     titre: "MIDEM",
     categorie: "Salon / congrès",
     ville: "Cannes",
-    debut: "2027-01-24",
-    fin: "2027-01-27",
     impact: "Impact modéré",
-    source: "catalogue",
+    sourceUrl: "https://www.midem.com/informations-pratiques",
+    occurrences: [{ annee: 2027, debut: "2027-01-19", fin: "2027-01-21", estimee: false }],
   },
   {
-    id: "spe-festival-jeux-2027",
+    slug: "festival-jeux",
     titre: "Festival international des jeux",
     categorie: "Festival",
     ville: "Cannes",
-    debut: "2027-02-26",
-    fin: "2027-02-28",
     impact: "Impact modéré",
-    source: "catalogue",
+    sourceUrl:
+      "https://cannes.com/fr/agenda/evenements/saison-des-spectacles-du-palais-des-festivals-2026-2027/festival-international-des-jeux-2027.html",
+    occurrences: [{ annee: 2027, debut: "2027-02-26", fin: "2027-02-28", estimee: false }],
   },
   {
-    id: "spe-mipim-2027",
+    slug: "mipim",
     titre: "MIPIM",
     categorie: "Salon / congrès",
     ville: "Cannes",
-    debut: "2027-03-09",
-    fin: "2027-03-12",
     impact: "Impact modéré",
-    source: "catalogue",
+    sourceUrl: "https://www.mipim.com/en-gb/practical-information/hotels-and-travels.html",
+    occurrences: [{ annee: 2027, debut: "2027-03-16", fin: "2027-03-19", estimee: false }],
   },
   {
-    id: "spe-miptv-2027",
+    slug: "miptv",
     titre: "MIPTV",
     categorie: "Salon / congrès",
     ville: "Cannes",
-    debut: "2027-03-27",
-    fin: "2027-03-31",
     impact: "Impact modéré",
-    source: "catalogue",
+    sourceUrl: "https://www.miptv.com/",
+    occurrences: [
+      {
+        annee: 2027,
+        debut: "2027-03-27",
+        fin: "2027-03-31",
+        estimee: true,
+        remarque:
+          "Aucune édition cannoise annoncée pour 2027 : l'organisateur annonce MIP TALKS à Londres les 16 et 17 mars 2027. Dates de la maquette.",
+      },
+    ],
   },
   {
-    id: "spe-antibes-art-fair-2027",
+    slug: "antibes-art-fair",
     titre: "Antibes Art Fair",
     categorie: "Culture",
     ville: "Antibes",
-    debut: "2027-04-16",
-    fin: "2027-04-25",
     impact: "Impact modéré",
-    source: "catalogue",
+    sourceUrl: "https://www.fleamapket.com/event/antibes-art-fair/2027-04-10/",
+    occurrences: [
+      {
+        annee: 2027,
+        debut: "2027-04-10",
+        fin: "2027-04-19",
+        estimee: true,
+        remarque: "Dates relevées sur un agenda : le site de l'organisateur ne les publie pas encore.",
+      },
+    ],
   },
   {
-    id: "spe-saint-pierre-2027",
+    slug: "saint-pierre",
     titre: "Fête de la Saint-Pierre",
     categorie: "Culture",
     ville: "Antibes",
-    debut: "2027-04-30",
-    fin: "2027-05-02",
     impact: "Impact modéré",
-    source: "catalogue",
+    sourceUrl:
+      "https://provence-alpes-cotedazur.com/que-faire/sortir/toutes-les-sorties/fete-de-la-saint-pierre-antibes-fr-3099151/",
+    occurrences: [{ annee: 2026, debut: "2026-06-27", fin: "2026-06-28", estimee: false }],
   },
   {
-    id: "spe-festival-cannes-2027",
+    slug: "festival-cannes",
     titre: "Festival de Cannes",
     categorie: "Festival",
     ville: "Cannes",
-    debut: "2027-05-11",
-    fin: "2027-05-22",
-    impact: "Fort impact",
-    source: "catalogue",
+    impact: "Impact modéré",
+    sourceUrl: "https://www.festival-cannes.com/",
+    occurrences: [{ annee: 2027, debut: "2027-05-11", fin: "2027-05-22", estimee: false }],
   },
   {
-    id: "spe-voiles-antibes-2027",
+    slug: "voiles-antibes",
     titre: "Voiles d'Antibes",
     categorie: "Sport",
     ville: "Antibes",
-    debut: "2027-05-26",
-    fin: "2027-05-30",
     impact: "Impact modéré",
-    source: "catalogue",
+    sourceUrl: "https://www.voilesdantibes.com/",
+    occurrences: [{ annee: 2027, debut: "2027-06-02", fin: "2027-06-06", estimee: false }],
   },
   {
-    id: "spe-cannes-lions-2027",
+    slug: "cannes-lions",
     titre: "Cannes Lions",
     categorie: "Salon / congrès",
     ville: "Cannes",
-    debut: "2027-06-21",
-    fin: "2027-06-25",
     impact: "Impact modéré",
-    source: "catalogue",
+    sourceUrl: "https://www.canneslions.com/",
+    occurrences: [{ annee: 2027, debut: "2027-06-21", fin: "2027-06-25", estimee: false }],
+  },
+  {
+    slug: "jazz-juan",
+    titre: "Jazz à Juan",
+    categorie: "Festival",
+    ville: "Antibes",
+    impact: "Impact modéré",
+    sourceUrl: "https://www.routedesfestivals.com/fr/festival/jazz-a-juan-1897",
+    occurrences: [
+      {
+        annee: 2027,
+        debut: "2027-07-08",
+        fin: "2027-07-18",
+        estimee: true,
+        remarque: "Dates annoncées par les agendas : programme officiel pas encore publié.",
+      },
+    ],
+  },
+  {
+    slug: "art-pyrotechnique",
+    titre: "Festival d'art pyrotechnique",
+    categorie: "Festival",
+    ville: "Cannes",
+    impact: "Impact modéré",
+    sourceUrl:
+      "https://www.palaisdesfestivals.com/actualite/le-festival-dart-pyrotechnique-de-cannes-devoile-son-palmares-et-annonce-le-lancement-du-cannes-sky-show-summit/",
+    occurrences: [
+      {
+        annee: 2026,
+        debut: "2026-07-04",
+        fin: "2026-08-24",
+        estimee: false,
+        remarque: "Six soirées de feux d'artifice entre ces deux dates.",
+      },
+    ],
+  },
+  {
+    slug: "yachting-festival",
+    titre: "Cannes Yachting Festival",
+    categorie: "Salon / congrès",
+    ville: "Cannes",
+    impact: "Impact modéré",
+    sourceUrl: "https://www.cannesyachtingfestival.com/fr-fr/infos-pratiques/preparer-votre-visit.html",
+    occurrences: [{ annee: 2027, debut: "2027-09-07", fin: "2027-09-12", estimee: false }],
+  },
+  {
+    slug: "regates-royales",
+    titre: "Régates Royales",
+    categorie: "Sport",
+    ville: "Cannes",
+    impact: "Impact modéré",
+    sourceUrl: "https://www.regatesroyales.com/",
+    occurrences: [
+      { annee: 2026, debut: "2026-09-19", fin: "2026-09-26", estimee: false },
+      {
+        annee: 2027,
+        debut: "2027-09-18",
+        fin: "2027-09-25",
+        estimee: true,
+        remarque: "Dates annoncées par la presse nautique : avis de course 2027 pas encore publié.",
+      },
+    ],
+  },
+  {
+    slug: "mipcom",
+    titre: "MIPCOM",
+    categorie: "Salon / congrès",
+    ville: "Cannes",
+    impact: "Impact modéré",
+    sourceUrl: "https://www.mipcom.com/en-gb/practical-info.html",
+    occurrences: [{ annee: 2027, debut: "2027-10-18", fin: "2027-10-21", estimee: false }],
+  },
+  {
+    slug: "ironman-nice",
+    titre: "Ironman Nice-Côte d'Azur",
+    categorie: "Sport",
+    ville: "Nice",
+    impact: "Impact modéré",
+    sourceUrl: "https://www.ironman.com/races/im-france",
+    occurrences: [
+      {
+        annee: 2027,
+        debut: "2027-09-12",
+        fin: "2027-09-12",
+        estimee: false,
+        remarque: "Course déplacée de juin à septembre à partir de 2027.",
+      },
+    ],
   },
 ];
+
+/** Toutes les éditions du catalogue (connues et projetées jusqu'à l'horizon), en lignes. */
+export function catalogueDepuisDefinitions(
+  definitions: readonly DefinitionEvenement[],
+  horizon: number = ANNEE_HORIZON_CATALOGUE,
+): EvenementSpecial[] {
+  return definitions.flatMap((def) =>
+    projeterOccurrences(def, horizon).map((o) => {
+      const ligne: EvenementSpecial = {
+        id: `spe-${def.slug}-${o.annee}`,
+        titre: def.titre,
+        categorie: def.categorie,
+        ville: def.ville,
+        debut: o.debut,
+        fin: o.fin,
+        impact: def.impact,
+        source: "catalogue",
+        estimee: o.estimee,
+        sourceUrl: def.sourceUrl,
+      };
+      if (o.remarque) ligne.remarque = o.remarque;
+      return ligne;
+    }),
+  );
+}
+
+export const CATALOGUE_EVENEMENTS_SPECIAUX: readonly EvenementSpecial[] =
+  catalogueDepuisDefinitions(DEFINITIONS_EVENEMENTS);
 
 /** Longueur maximale d'un identifiant d'événement (contrainte de la migration 030). */
 export const ID_EVENEMENT_MAX = 120;
@@ -264,6 +531,7 @@ export function evenementsPourPlanning(
       debut: e.debut,
       fin: e.fin,
       bienIds: logementsConcernes(e, biens, immeubles).map((b) => b.id),
+      ...(e.estimee ? { estimee: true } : {}),
     }));
 }
 
@@ -274,6 +542,10 @@ export function evenementsDuJour(
   jour: string,
 ): EvenementPlanning[] {
   return evenements.filter((e) => e.debut <= jour && jour <= e.fin && e.bienIds.includes(bienId));
+}
+
+function titreTrait(e: EvenementPlanning) {
+  return e.estimee ? `${e.titre} · date estimée` : e.titre;
 }
 
 /** Traits continus d'une ligne (vue Mois) : une suite de jours visibles par événement. */
@@ -290,11 +562,11 @@ export function traitsEvenements(
       const dedans = e.debut <= jour && jour <= e.fin;
       if (dedans && debut < 0) debut = i;
       if (!dedans && debut >= 0) {
-        traits.push({ id: e.id, titre: e.titre, debut, fin: i - 1 });
+        traits.push({ id: e.id, titre: titreTrait(e), debut, fin: i - 1 });
         debut = -1;
       }
     });
-    if (debut >= 0) traits.push({ id: e.id, titre: e.titre, debut, fin: cles.length - 1 });
+    if (debut >= 0) traits.push({ id: e.id, titre: titreTrait(e), debut, fin: cles.length - 1 });
   }
   return traits;
 }

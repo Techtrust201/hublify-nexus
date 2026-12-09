@@ -1324,13 +1324,17 @@ function BarreEvenement({ evenement }: { evenement: EvenementPlanning }) {
   const vert = evenement.impact === "Fort impact";
   return (
     <span
+      title={evenement.estimee ? `${evenement.titre} · date estimée` : evenement.titre}
       className={cn(
         "mt-1 flex h-[21px] min-w-0 items-center gap-1 truncate rounded-gest-barre border border-gest-barre-bord px-1 text-[10px] text-gest-item",
         vert ? "bg-gest-barre-verte" : "bg-gest-barre-jaune",
       )}
     >
       <span aria-hidden>🔑</span>
-      <span className="truncate">{evenement.titre}</span>
+      <span className="truncate">
+        {evenement.titre}
+        {evenement.estimee ? <span className="italic opacity-70"> · estimée</span> : null}
+      </span>
     </span>
   );
 }

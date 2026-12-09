@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { EvenementMo1 } from "@/data/planning-mo1";
 import {
+  ANNEE_HORIZON_CATALOGUE,
   CATALOGUE_EVENEMENTS_SPECIAUX,
+  DEFINITIONS_EVENEMENTS,
   ID_EVENEMENT_MAX,
+  projeterOccurrences,
   categoriesDe,
   depuisEvenementCompte,
   estActif,
@@ -47,7 +50,120 @@ describe("catalogue", () => {
       expect(e.id.length).toBeLessThanOrEqual(ID_EVENEMENT_MAX);
       expect(e.source).toBe("catalogue");
     }
-    expect(CATALOGUE_EVENEMENTS_SPECIAUX).toHaveLength(10);
+  });
+
+  it("reprend les 19 événements de la maquette", () => {
+    expect(DEFINITIONS_EVENEMENTS.map((d) => d.titre)).toEqual([
+      "Salon Paris Photo",
+      "Salon du Chocolat",
+      "Salon nautique",
+      "Marché de Noël du Suquet",
+      "MIDEM",
+      "Festival international des jeux",
+      "MIPIM",
+      "MIPTV",
+      "Antibes Art Fair",
+      "Fête de la Saint-Pierre",
+      "Festival de Cannes",
+      "Voiles d'Antibes",
+      "Cannes Lions",
+      "Jazz à Juan",
+      "Festival d'art pyrotechnique",
+      "Cannes Yachting Festival",
+      "Régates Royales",
+      "MIPCOM",
+      "Ironman Nice-Côte d'Azur",
+    ]);
+    for (const d of DEFINITIONS_EVENEMENTS) {
+      expect(d.sourceUrl).toMatch(/^https:\/\//);
+      expect(d.occurrences.length).toBeGreaterThan(0);
+    }
+  });
+
+  it("couvre chaque événement jusqu'à l'horizon, une ligne par année", () => {
+    for (const d of DEFINITIONS_EVENEMENTS) {
+      const annees = CATALOGUE_EVENEMENTS_SPECIAUX.filter((e) =>
+        e.id.startsWith(`spe-${d.slug}-`),
+      ).map((e) => Number(e.id.slice(-4)));
+      expect(annees.at(-1)).toBe(ANNEE_HORIZON_CATALOGUE);
+      expect(new Set(annees).size).toBe(annees.length);
+    }
+  });
+
+  it("garde les identifiants déjà enregistrés par les comptes (migration 030)", () => {
+    const ids = new Set(CATALOGUE_EVENEMENTS_SPECIAUX.map((e) => e.id));
+    for (const id of [
+      "spe-marche-noel-suquet-2026",
+      "spe-midem-2027",
+      "spe-festival-jeux-2027",
+      "spe-mipim-2027",
+      "spe-miptv-2027",
+      "spe-antibes-art-fair-2027",
+      "spe-saint-pierre-2027",
+      "spe-festival-cannes-2027",
+      "spe-voiles-antibes-2027",
+      "spe-cannes-lions-2027",
+    ]) {
+      expect(ids.has(id)).toBe(true);
+    }
+  });
+
+  it("utilise les dates officielles vérifiées", () => {
+    const par = (id: string) => CATALOGUE_EVENEMENTS_SPECIAUX.find((e) => e.id === id)!;
+    expect(par("spe-festival-cannes-2027")).toMatchObject({
+      debut: "2027-05-11",
+      fin: "2027-05-22",
+      estimee: false,
+    });
+    expect(par("spe-midem-2027")).toMatchObject({ debut: "2027-01-19", fin: "2027-01-21" });
+    expect(par("spe-mipim-2027")).toMatchObject({ debut: "2027-03-16", fin: "2027-03-19" });
+    expect(par("spe-miptv-2027").estimee).toBe(true);
+  });
+});
+
+describe("projeterOccurrences", () => {
+  it("projette les années sans date publiée, même semaine, marquées estimées", () => {
+    const sortie = projeterOccurrences(
+      { occurrences: [{ annee: 2027, debut: "2027-05-11", fin: "2027-05-22", estimee: false }] },
+      2029,
+    );
+    expect(sortie.map((o) => [o.annee, o.debut, o.fin, o.estimee])).toEqual([
+      [2027, "2027-05-11", "2027-05-22", false],
+      [2028, "2028-05-09", "2028-05-20", true],
+      [2029, "2029-05-08", "2029-05-19", true],
+    ]);
+    // Même jour de la semaine (mardi).
+    for (const o of sortie) expect(new Date(`${o.debut}T12:00:00Z`).getUTCDay()).toBe(2);
+    expect(sortie[1]?.remarque).toContain("2027");
+  });
+
+  it("une date officielle remplace la projection de son année", () => {
+    const sortie = projeterOccurrences(
+      {
+        occurrences: [
+          { annee: 2026, debut: "2026-06-27", fin: "2026-06-28", estimee: false },
+          { annee: 2028, debut: "2028-06-24", fin: "2028-06-25", estimee: false },
+        ],
+      },
+      2028,
+    );
+    expect(sortie.map((o) => [o.annee, o.debut, o.estimee])).toEqual([
+      [2026, "2026-06-27", false],
+      [2027, "2027-06-26", true],
+      [2028, "2028-06-24", false],
+    ]);
+  });
+
+  it("projette un événement à cheval sur deux années", () => {
+    const [, suivante] = projeterOccurrences(
+      { occurrences: [{ annee: 2026, debut: "2026-11-28", fin: "2027-01-03", estimee: false }] },
+      2027,
+    );
+    expect(suivante).toMatchObject({ annee: 2027, debut: "2027-11-27", fin: "2028-01-02" });
+  });
+
+  it("sans édition connue, ne renvoie rien", () => {
+    expect(projeterOccurrences({ occurrences: [] })).toEqual([]);
   });
 });
 
@@ -243,7 +359,7 @@ describe("filtres de la liste", () => {
   });
 
   it("villesDe et categoriesDe sont triées et sans doublon", () => {
-    expect(villesDe(liste)).toEqual(["Antibes", "Cannes"]);
+    expect(villesDe(liste)).toEqual(["Antibes", "Cannes", "Nice", "Paris"]);
     const cats = categoriesDe(liste);
     expect(new Set(cats).size).toBe(cats.length);
     expect([...cats].sort((a, b) => a.localeCompare(b, "fr"))).toEqual(cats);
