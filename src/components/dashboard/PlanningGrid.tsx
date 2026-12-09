@@ -491,7 +491,8 @@ export function PlanningGrid({
       ? biensFiltres
       : biensFiltres.filter((b) => b.id === filtreBienTarif);
 
-  const ordreTarifs = (vue === "mois" ? biensTarif.slice(0, 1) : biensFiltres).map((b) => b.id);
+  // Écarts lot 2 : la vue Mois montre tous les logements en lignes (maquette v2_94s).
+  const ordreTarifs = (vue === "mois" ? biensTarif : biensFiltres).map((b) => b.id);
   const plageTarifs = onglet === "tarifs" ? plageSelection(selectionTarifs, ordreTarifs) : null;
   const nomsBiens = Object.fromEntries(biens.map((b) => [b.id, b.nom]));
   const envoyerAjustement = async (pourcentage: number | null) => {
@@ -1027,13 +1028,14 @@ export function PlanningGrid({
         ) : null}
         {onglet === "tarifs" && voirTarifs ? (
           vue === "mois" ? (
-            <TarifsMois
-              jours={joursMois}
-              ancre={ancre}
+            <TarifsJours
+              friseMois
+              jours={joursFriseMois}
               biens={biensTarif}
               ensembles={ensembles}
               regles={regles}
               sejours={sejoursCal}
+              evenements={evenementsActifs}
               edition={peutFinances}
               parametrages={parametrages}
               coches={biensCoches}
@@ -1857,6 +1859,7 @@ function TarifsJours({
   plage = null,
   promotions = [],
   onCase,
+  friseMois = false,
 }: {
   jours: Date[];
   biens: BienMo1[];
@@ -1872,11 +1875,13 @@ function TarifsJours({
   plage?: PlageSelection | null;
   promotions?: readonly PromotionStockee[];
   onCase: (bienId: string, date: string, etendre: boolean) => void;
+  /** Écarts lot 2 : un mois entier, tous les logements en lignes (cases resserrées). */
+  friseMois?: boolean;
 }) {
   const cles = jours.map(isoJour);
   return (
     <CadreGrilleCalendrier>
-      <div {...grilleJours(jours.length)}>
+      <div {...grilleJours(jours.length, friseMois)}>
         <div className="sticky left-0 z-[5] border-b border-r border-line bg-white px-3 pb-2 pt-8 text-[10px] text-ink-muted">
           Bien
         </div>
@@ -1950,7 +1955,8 @@ function TarifsJours({
                       onClick={(e) => edition && onCase(bien.id, key, e.shiftKey)}
                       aria-label={`${bien.nom} le ${key}, ${nuit?.prix ?? "sans"} euros${reserve ? ", réservé" : ""}`}
                       className={cn(
-                        "relative min-h-[71px] border-b border-r border-surface-soft px-1 py-2 text-center",
+                        "relative border-b border-r border-surface-soft text-center",
+                        friseMois ? "min-h-[64px] px-0.5 py-1" : "min-h-[71px] px-1 py-2",
                         choisie && "bg-[#e8ebfb] ring-2 ring-inset ring-[#9aa4e6]",
                       )}
                     >
@@ -1958,7 +1964,7 @@ function TarifsJours({
                       <span className="mt-2 block text-[10px] text-ink-muted">
                         {reserve ? "Réservé" : ""}
                       </span>
-                      <ContenuPrixNuit nuit={nuit} />
+                      <ContenuPrixNuit nuit={nuit} compact={friseMois} />
                       {evenementsDuJour(evenements, bien.id, key).map((e) => (
                         <BarreEvenement key={e.id} evenement={e} />
                       ))}
@@ -1982,130 +1988,6 @@ function TarifsJours({
             ? "Cliquez une nuit, puis Maj + clic pour étendre la sélection (plusieurs logements possibles)"
             : "Consultation des prix. La modification des règles demande le droit finances."}
         </span>
-      </div>
-    </CadreGrilleCalendrier>
-  );
-}
-
-function TarifsMois({
-  jours,
-  ancre,
-  biens,
-  ensembles,
-  regles,
-  sejours,
-  edition = true,
-  parametrages,
-  coches = [],
-  onCocher,
-  ajustements,
-  plage = null,
-  promotions = [],
-  onCase,
-}: {
-  jours: Date[];
-  ancre: Date;
-  biens: BienMo1[];
-  ensembles: EnsembleRegles[];
-  regles: RegleTarif[];
-  sejours: ReservationMo1[];
-  edition?: boolean;
-  parametrages?: EtatParametrage;
-  coches?: string[];
-  onCocher?: (bienId: string) => void;
-  ajustements?: AjustementsParBien;
-  plage?: PlageSelection | null;
-  promotions?: readonly PromotionStockee[];
-  onCase: (bienId: string, date: string, etendre: boolean) => void;
-}) {
-  const bien = biens[0];
-  if (!bien) {
-    return <p className="p-4 text-sm text-ink-muted">Aucun bien pour afficher les tarifs.</p>;
-  }
-  const stocke = parametrages?.parBien[bien.id];
-  const resume = resumeParametrage(parametrageDuBien(bien.baseNuit, stocke));
-  const prixNuits = prixOngletTarifs(
-    {
-      bien,
-      parametrage: stocke,
-      regles,
-      ensembles,
-      ajustements: ajustements?.[bien.id],
-      promotions,
-      reservations: sejours,
-      aujourdhui: AUJOURD_HUI_MO1,
-    },
-    jours.map(isoJour),
-  );
-  return (
-    <CadreGrilleCalendrier>
-      <div className="flex flex-wrap items-center gap-2 border-b border-surface-soft px-4 py-2 text-xs text-ink-muted">
-        <p className="flex-1">
-          Tarifs affichés : {bien.nom}.{resume ? ` ${resume}.` : ""}
-          {edition
-            ? " Cliquez une nuit, puis Maj + clic pour étendre la sélection."
-            : " Consultation seule."}
-        </p>
-        {edition && onCocher ? (
-          <CaseLogement
-            nom={bien.nom}
-            coche={coches.includes(bien.id)}
-            onCocher={() => onCocher(bien.id)}
-          />
-        ) : null}
-      </div>
-      <div className="grid grid-cols-7 border-b border-line">
-        {JOURS_SEM.map((j) => (
-          <div
-            key={j}
-            className="whitespace-nowrap px-0.5 py-2 text-center text-[10px] uppercase text-ink-muted sm:px-2 sm:text-xs"
-          >
-            {j}
-          </div>
-        ))}
-      </div>
-      <div className="grid grid-cols-7">
-        {jours.map((d) => {
-          const key = isoJour(d);
-          const hors = d.getMonth() !== ancre.getMonth();
-          const nuit = prixNuits.get(key);
-          const choisie = !hors && caseSelectionnee(plage, { bienId: bien.id, jour: key });
-          const reserve = sejours.some((r) => reservationCouvre(r, key));
-          return (
-            <button
-              key={key}
-              type="button"
-              disabled={hors || !edition}
-              aria-pressed={!hors && edition ? choisie : undefined}
-              data-case-tarif={`${bien.id}|${key}`}
-              onClick={(e) => {
-                if (hors || !edition) return;
-                onCase(bien.id, key, e.shiftKey);
-              }}
-              className={cn(
-                "min-h-[88px] min-w-0 border-b border-r border-line p-1 text-left sm:p-1.5",
-                hors && "bg-surface text-ink-muted",
-                key === AUJOURD_HUI_MO1 && "bg-surface",
-                choisie && "bg-[#e8ebfb] ring-2 ring-inset ring-[#9aa4e6]",
-              )}
-            >
-              <p className="text-center text-xs text-ink-body">{d.getDate()}</p>
-              {!hors && (
-                <>
-                  {reserve && (
-                    <p className="text-[10px] text-ink-muted" title="Réservé">
-                      <span aria-hidden className="sm:hidden">
-                        ●
-                      </span>
-                      <span className="sr-only sm:not-sr-only">Réservé</span>
-                    </p>
-                  )}
-                  <ContenuPrixNuit nuit={nuit} compact />
-                </>
-              )}
-            </button>
-          );
-        })}
       </div>
     </CadreGrilleCalendrier>
   );
