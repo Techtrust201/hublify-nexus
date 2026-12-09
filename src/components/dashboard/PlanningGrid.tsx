@@ -103,6 +103,16 @@ import {
 } from "@/lib/promotions-auto";
 import { usePromotionsAuto } from "@/data/promotions-auto-client";
 import { useHeuresArrivee } from "@/data/heures-arrivee-client";
+import { useLoyersBiens } from "@/data/loyers-biens-client";
+import { useVacancesAffichees } from "@/data/vacances-affichees-client";
+import {
+  construireLegendeTarifs,
+  estNuitBail,
+  joursEnVacances,
+  type ElementLegende,
+} from "@/lib/legende-tarifs";
+import { libelleBarreBailAvecLoyer, type LoyerBien } from "@/lib/loyer-bail";
+import type { VacancesPlage } from "@/lib/vacances-scolaires";
 import { ReglePromotionDialog } from "@/components/tarifs/ReglePromotionDialog";
 import {
   PanneauRegleTarifaire,
@@ -305,6 +315,7 @@ export function PlanningGrid({
   // Tarifs T5 : règles de promotion automatique du compte.
   const promotionsAuto = usePromotionsAuto();
   const heuresArrivee = useHeuresArrivee();
+  const loyersBiens = useLoyersBiens();
   const [reglesPromotion, setReglesPromotion] = useState(false);
   const [selectionTarifs, setSelectionTarifs] = useState<SelectionTarifs | null>(null);
   const [pourcentageAjustement, setPourcentageAjustement] = useState(POURCENTAGE_AJUSTEMENT_DEFAUT);
@@ -329,6 +340,8 @@ export function PlanningGrid({
   );
   const [vacancesScolaires, setVacancesScolaires] = useState(false);
   const [joursFeries, setJoursFeries] = useState(false);
+  // Écarts lot 4 : vacances scolaires affichées dans l'onglet Tarifs (et listées dans sa légende).
+  const vacancesAffichees = useVacancesAffichees(vacancesScolaires && onglet === "tarifs");
 
   useEffect(() => {
     if (!clePeriode) return;
@@ -956,6 +969,19 @@ export function PlanningGrid({
                   {reglesActives.length} règles actives sur {ensemblesActifs} ensemble
                   {ensemblesActifs > 1 ? "s" : ""}
                 </p>
+                <button
+                  type="button"
+                  aria-pressed={vacancesScolaires}
+                  data-testid="bascule-vacances-tarifs"
+                  onClick={() => setVacancesScolaires((v) => !v)}
+                  className={
+                    vacancesScolaires
+                      ? "inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full bg-[#eff1f7] px-3 text-xs font-semibold text-[#1d2fa0]"
+                      : "inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full border border-[#e3e6ef] bg-white px-3 text-xs text-[#646a8a]"
+                  }
+                >
+                  Vacances scolaires
+                </button>
                 {vue === "mois" && (
                   <label className="flex items-center gap-2 text-xs text-ink-body">
                     Voir les tarifs de :
@@ -1050,6 +1076,9 @@ export function PlanningGrid({
               promotions={promotionsAuto.promotions}
               resolution={promotionsAuto.reglages.resolution}
               heuresArrivee={heuresArrivee}
+              datesBloquees={datesBloquees}
+              loyers={loyersBiens}
+              vacances={vacancesAffichees}
               plage={plageTarifs}
               onCase={(bienId, date, etendre) => {
                 if (!peutFinances) return;
@@ -1072,6 +1101,9 @@ export function PlanningGrid({
               promotions={promotionsAuto.promotions}
               resolution={promotionsAuto.reglages.resolution}
               heuresArrivee={heuresArrivee}
+              datesBloquees={datesBloquees}
+              loyers={loyersBiens}
+              vacances={vacancesAffichees}
               plage={plageTarifs}
               onCase={(bienId, date, etendre) => {
                 if (!peutFinances) return;
@@ -1091,6 +1123,7 @@ export function PlanningGrid({
             datesBloquees={datesBloquees}
             sejoursGardes={sejoursCal}
             poignees={peutReserver}
+            loyers={loyersBiens}
             {...(peutReserver
               ? { onPeriodes: (bienId: string) => setPeriode({ bienId, debut: AUJOURD_HUI_MO1 }) }
               : {})}
@@ -1346,7 +1379,10 @@ function JoursMissions({
   triEntete,
   sejoursGardes,
   poignees = false,
+  loyers,
 }: {
+  /** Écarts lot 4 : loyer mensuel par logement (fiche lieu), pour la barre « Période bail ». */
+  loyers?: Record<string, LoyerBien> | undefined;
   onPeriodes?: ((bienId: string) => void) | undefined;
   jours: Date[];
   biens: (BienMo1 & BienCalendrierChrome)[];
@@ -1397,6 +1433,7 @@ function JoursMissions({
             datesBloquees={datesBloquees.filter((d) => d.bienId === bien.id)}
             sejoursGardes={(sejoursGardes ?? sejours).filter((r) => r.bienId === bien.id)}
             poignees={poignees && friseMois}
+            loyer={loyers?.[bien.id]}
             onPeriodes={onPeriodes}
             organisationAvecPeriodes={orgAvecPeriodes}
             evenements={evenements}
@@ -1552,9 +1589,11 @@ function LigneBien({
   friseMois = false,
   sejoursGardes = [],
   poignees = false,
+  loyer,
   onPeriodes,
   organisationAvecPeriodes = false,
 }: {
+  loyer?: LoyerBien | undefined;
   bien: BienMo1 & BienCalendrierChrome;
   jours: Date[];
   missions: MissionMo1[];
@@ -1901,6 +1940,7 @@ function LigneBien({
               reservations={sejoursGardes}
               blocages={barresBloquees}
               editable={poignees}
+              loyer={loyer}
               onPeriodeActive={setPeriodeActive}
             />
           ) : null}
@@ -1993,9 +2033,18 @@ function TarifsJours({
   promotions = [],
   resolution,
   heuresArrivee,
+  datesBloquees = [],
+  loyers,
+  vacances = null,
   onCase,
   friseMois = false,
 }: {
+  /** Écarts lot 4 : périodes de bail (nuits « Ouverture BAIL ») affichées en teinte et en légende. */
+  datesBloquees?: readonly DateBloqueeMo1[];
+  /** Écarts lot 4 : loyer mensuel par logement (fiche lieu). */
+  loyers?: Record<string, LoyerBien> | undefined;
+  /** Écarts lot 4 : vacances scolaires affichées (null = non affichées). */
+  vacances?: readonly VacancesPlage[] | null;
   jours: Date[];
   biens: BienMo1[];
   ensembles: EnsembleRegles[];
@@ -2018,6 +2067,15 @@ function TarifsJours({
   friseMois?: boolean;
 }) {
   const cles = jours.map(isoJour);
+  const nuitsVacances = joursEnVacances(cles, vacances);
+  const legende = construireLegendeTarifs({
+    jours: cles,
+    bienIds: biens.map((b) => b.id),
+    datesBloquees,
+    evenements,
+    vacances,
+    vueMois: friseMois,
+  });
   return (
     <CadreGrilleCalendrier>
       {friseMois ? (
@@ -2048,10 +2106,23 @@ function TarifsJours({
                 {d.toLocaleDateString("fr-FR", { weekday: "short" }).replace(".", "")}
               </p>
               <p className="text-sm text-ink-body">{d.getDate()}</p>
+              {nuitsVacances.has(key) ? (
+                <span
+                  aria-hidden
+                  data-testid="jour-vacances"
+                  className="mx-auto mt-0.5 block h-0.5 w-5 rounded-full bg-[#2e9a4b]"
+                />
+              ) : null}
             </div>
           );
         })}
         {biens.map((bien) => {
+          const nuitsBail = new Set(
+            datesBloquees
+              .filter((d) => d.bienId === bien.id && estNuitBail(d.motif))
+              .map((d) => d.date),
+          );
+          const enBail = cles.some((k) => nuitsBail.has(k));
           const stocke = parametrages?.parBien[bien.id];
           const resume = resumeParametrage(parametrageDuBien(bien.baseNuit, stocke));
           return (
@@ -2063,6 +2134,11 @@ function TarifsJours({
                   {resume ? (
                     <p className="text-[10px] text-ink-muted" data-testid="resume-parametrage">
                       {resume}
+                    </p>
+                  ) : null}
+                  {enBail ? (
+                    <p className="text-[10px] text-[#3436c9]" data-testid="loyer-bail">
+                      {libelleBarreBailAvecLoyer("Bail", loyers?.[bien.id])}
                     </p>
                   ) : null}
                   <IndicateurDuree promotions={promotions} bienId={bien.id} />
@@ -2107,8 +2183,10 @@ function TarifsJours({
                       data-case-tarif={`${bien.id}|${key}`}
                       onClick={(e) => edition && onCase(bien.id, key, e.shiftKey)}
                       aria-label={`${bien.nom} le ${key}, ${nuit?.prix ?? "sans"} euros${reserve ? ", réservé" : ""}`}
+                      data-bail={nuitsBail.has(key) ? "oui" : undefined}
                       className={cn(
                         "relative border-b border-r border-surface-soft text-center",
+                        nuitsBail.has(key) && "bg-[#3436c9]/[0.06]",
                         friseMois
                           ? "min-h-[64px] overflow-hidden px-0 py-1"
                           : "min-h-[71px] px-1 py-2",
@@ -2128,7 +2206,13 @@ function TarifsJours({
                       {/* Vue Mois : une barre d'événement par case (≈ 30 px) déborderait sur les
                           voisines ; le trait rouge de l'en-tête signale l'événement. */}
                       {friseMois
-                        ? null
+                        ? evenementsDuJour(evenements, bien.id, key).length > 0 && (
+                            <span
+                              aria-hidden
+                              data-testid="trait-evenement-tarifs"
+                              className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 bg-[#a63a2f]"
+                            />
+                          )
                         : evenementsDuJour(evenements, bien.id, key).map((e) => (
                             <BarreEvenement key={e.id} evenement={e} />
                           ))}
@@ -2147,6 +2231,9 @@ function TarifsJours({
         <span className="flex items-center gap-1">
           <span className="h-0.5 w-4 bg-line-strong" /> Réservé
         </span>
+        {legende.map((el) => (
+          <ElementLegendeTarifs key={el.id} element={el} />
+        ))}
         <span className="ml-auto">
           {edition
             ? "Cliquez une nuit, puis Maj + clic pour étendre la sélection (plusieurs logements possibles)"
@@ -2154,6 +2241,26 @@ function TarifsJours({
         </span>
       </div>
     </CadreGrilleCalendrier>
+  );
+}
+
+/** Écarts lot 4 : une ligne de la légende de l'onglet Tarifs (bail, événement ou vacances). */
+function ElementLegendeTarifs({ element }: { element: ElementLegende }) {
+  const pastille: Record<ElementLegende["teinte"], string> = {
+    bail: "h-2 w-4 rounded-sm border border-dashed border-[#6f73df] bg-[#3436c9]/10",
+    "evenement-trait": "h-0.5 w-4 bg-[#a63a2f]",
+    "evenement-modere": "h-2 w-4 rounded-sm border border-gest-barre-bord bg-gest-barre-jaune",
+    "evenement-fort": "h-2 w-4 rounded-sm border border-gest-barre-bord bg-gest-barre-verte",
+    vacances: "h-0.5 w-4 bg-[#2e9a4b]",
+  };
+  return (
+    <span
+      className="flex items-center gap-1"
+      data-testid="legende-tarifs-element"
+      data-genre={element.genre}
+    >
+      <span aria-hidden className={pastille[element.teinte]} /> {element.libelle}
+    </span>
   );
 }
 

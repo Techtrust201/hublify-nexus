@@ -34,6 +34,7 @@ import {
   lireModelesRegles,
   supprimerModeleRegle,
 } from "@/data/modeles-regles-serveur";
+import { lireLoyersBiens } from "@/data/loyers-biens-serveur";
 import { lireHeuresArrivee } from "@/data/heures-arrivee-serveur";
 import {
   enregistrerParametrageAnnonce,
@@ -276,6 +277,33 @@ export const calendrierScolaireDistant = createServerFn({ method: "GET" })
     };
   });
 
+/**
+ * Écarts lot 4 : plages de vacances scolaires d'une zone, pour le bouton « Vacances scolaires » de
+ * l'onglet Tarifs et sa légende. Même source que l'assistant de période (API officielle, sinon
+ * données statiques) ; lecture seule, sessions connectées. Rien n'est renvoyé si le calendrier
+ * est indisponible : la grille n'affiche alors aucune vacance.
+ */
+export const vacancesScolairesDistant = createServerFn({ method: "GET" })
+  .validator((input: { zone?: unknown }) => ({ zone: input?.zone }))
+  .handler(async ({ data }) => {
+    const org = await deps.sessionOrg();
+    if (!org) return { ok: false as const, message: "Vous devez être connecté." };
+    const zone = normaliserZone(data.zone) ?? ZONE_SCOLAIRE_DEFAUT;
+    const charge = await chargerCalendrierEtZones(zone);
+    if (!charge.ok) {
+      return { ok: false as const, message: "Le calendrier scolaire est indisponible." };
+    }
+    const c = charge.calendrier;
+    return {
+      ok: true as const,
+      zone,
+      source: c.source,
+      couvertureDebut: c.couvertureDebut,
+      couvertureFin: c.couvertureFin,
+      vacances: c.vacances,
+    };
+  });
+
 /** Écarts lot 3 : bouton « Retirer » d'une période dans l'assistant. */
 export const retirerPeriodeDistant = createServerFn({ method: "POST" })
   .validator((input: SaisieRetraitPeriode) => {
@@ -379,4 +407,9 @@ export const supprimerModeleRegleDistant = createServerFn({ method: "POST" })
 /** Écarts lot 4 : heure d'arrivée des logements (fiche lieu), pour les promotions en heures. */
 export const heuresArriveeDistant = createServerFn({ method: "GET" }).handler(() =>
   lireHeuresArrivee(deps),
+);
+
+/** Écarts lot 4 : loyer mensuel des logements (fiche lieu), pour la barre « Période bail ». */
+export const loyersBiensDistant = createServerFn({ method: "GET" }).handler(() =>
+  lireLoyersBiens(deps),
 );

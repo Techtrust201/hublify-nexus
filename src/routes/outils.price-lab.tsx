@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { AppShell } from "@/components/layout/AppShell";
+import { PriceLabApp } from "@/components/outils/PriceLabApp";
 
 export const Route = createFileRoute("/outils/price-lab")({
   head: () => ({ meta: [{ title: "Price Lab — Hublify" }] }),
@@ -8,10 +9,8 @@ export const Route = createFileRoute("/outils/price-lab")({
 
 function PagePriceLab() {
   return (
-    <AppShell titre="Price Lab">
-      <p className="rounded-lg border border-border bg-card px-4 py-6 text-sm text-muted-foreground">
-        Aucune donnée pour l'instant. Aucun outil de prix externe n'est connecté.
-      </p>
+    <AppShell attendDonnees>
+      <PriceLabApp />
     </AppShell>
   );
 }
