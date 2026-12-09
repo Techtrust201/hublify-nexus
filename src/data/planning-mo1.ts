@@ -86,6 +86,14 @@ export type RegleTarif = {
   biens: "tous" | string;
   variation: number;
   note?: string;
+  /** T4 (migration 033) : mode choisi ; absent = règle antérieure, `variation` en %. */
+  modif?: TypeModifTarif;
+  /** T4 : prix par nuit en euros entiers quand `modif` vaut « fixe ». */
+  prixFixe?: number | null;
+  /** T4 : séjour minimum propre à la période ; absent = celui du logement. */
+  sejourMinimum?: number | null;
+  /** T4 : couleur d'affichage (#rrggbb). `null` dans une modification : efface la valeur en base. */
+  couleur?: string | null;
 };
 
 export type EnsembleRegles = {

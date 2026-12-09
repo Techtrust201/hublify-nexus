@@ -1,4 +1,4 @@
-import type { RegleTarif, ReservationMo1, TypeModifTarif } from "@/data/planning-mo1";
+import type { RegleTarif, ReservationMo1 } from "@/data/planning-mo1";
 import { decalerJour, ecartJours, estJourValide } from "@/lib/poignees-periode";
 
 /**
@@ -654,12 +654,8 @@ export function calculerSejour(
 // ---------------------------------------------------------------------------------------------
 // Passerelle avec les règles existantes (`public.regles`, onglet Tarifs actuel)
 
-/** Règle enregistrée aujourd'hui, avec les champs que T4 ajoutera (dans le `payload`, sans migration). */
-export type RegleTarifEtendue = RegleTarif & {
-  modif?: TypeModifTarif;
-  prixFixe?: number;
-  sejourMinimum?: number;
-};
+/** Règle enregistrée, avec les champs de T4 (colonnes de la migration 033, lues si elle est appliquée). */
+export type RegleTarifEtendue = RegleTarif;
 
 /**
  * Convertit une règle existante : `fin` y est EXCLUE (« Week-end mars » du 6 au 8 = 2 nuits), le
@@ -684,7 +680,7 @@ export function regleDepuisRegleTarif(
     ajustement: fixe
       ? { mode: "prix_fixe", prix: regle.prixFixe as number }
       : { mode: "pourcentage", pourcentage: regle.variation },
-    ...(regle.sejourMinimum !== undefined ? { sejourMinimum: regle.sejourMinimum } : {}),
+    ...(regle.sejourMinimum != null ? { sejourMinimum: regle.sejourMinimum } : {}),
     actif: ensemblesActifs.has(regle.ensembleId),
   };
 }
