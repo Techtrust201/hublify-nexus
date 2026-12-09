@@ -78,24 +78,24 @@ pas de « Recommandation Price Lab » ; en vue Mois, seul le logement affiché s
 
 ## 4. T3 : ajustement ponctuel des prix et affichage de l'onglet Tarifs par le moteur
 
-* **Usage** : dans l'onglet Tarifs, un clic sélectionne une nuit, Maj + clic étend la sélection (rectangle, plusieurs
+- **Usage** : dans l'onglet Tarifs, un clic sélectionne une nuit, Maj + clic étend la sélection (rectangle, plusieurs
   logements possibles). Le réglage « Ajuster les prix [−][10][%] Appliquer » (en haut, ou dans la barre sombre en bas)
   change aussitôt le prix des nuits choisies (198 € devient 178 € à −10 %). « Retirer l'ajustement » le supprime,
   « Règle tarifaire » ouvre l'ancien formulaire (un seul logement sélectionné). Le clic sur une case n'ouvre plus
   « Créer une règle de tarification ».
-* **Stockage** : migration `032-ajustements-tarif.sql` : table `public.ajustements_tarif` (une ligne par logement et
+- **Stockage** : migration `032-ajustements-tarif.sql` : table `public.ajustements_tarif` (une ligne par logement et
   par nuit, `pourcentage` de −100 exclu à +1 000, 0 interdit). Retour arrière : `db/rollback/032-ajustements-tarif.down.sql`.
   La table `regles` n'a pas de colonne pour un ajustement d'une seule nuit ; c'est pourquoi la 032 était nécessaire.
-* **Moteur** : l'ajustement est une étape `ajustement` du moteur T1 (après la règle de période, avant la promotion),
+- **Moteur** : l'ajustement est une étape `ajustement` du moteur T1 (après la règle de période, avant la promotion),
   donc il s'applique au prix déjà réglé. Un nouvel ajustement remplace l'ancien sur la même nuit (pas d'empilement).
-* **Affichage** : `src/lib/tarifs-affichage.ts` (`prixOngletTarifs`) remplace `prixDuJour` et `prixAvecMajoration` dans la grille.
+- **Affichage** : `src/lib/tarifs-affichage.ts` (`prixOngletTarifs`) remplace `prixDuJour` et `prixAvecMajoration` dans la grille.
   Trois défauts disparaissent : une règle réservée à un logement ne s'applique plus à tous ; deux règles qui se
   chevauchent ne s'additionnent plus (une seule règle s'applique : celle du logement, puis la plus courte, puis la
   plus récente) ; l'arrondi est celui du moteur (25 € à −34 % donne 17 €). Les prix affichés **changent donc** là
   où des règles se chevauchent (relevé sur la base locale : `/workspace/hublify-t3/releve-prix-local.txt`, hors dépôt).
-* **Serveur** : `src/data/ajustements-tarif-serveur.ts`, droit « Modifier les finances » ; tous les logements doivent
+- **Serveur** : `src/data/ajustements-tarif-serveur.ts`, droit « Modifier les finances » ; tous les logements doivent
   appartenir au compte, sinon rien n'est écrit (une seule requête). Lecture : nuits des 400 derniers jours et à venir.
-* **Trait rouge** : les événements spéciaux (trait sous la ligne et marque dans l'en-tête) s'affichent aussi en vues 3 et 5 jours.
+- **Trait rouge** : les événements spéciaux (trait sous la ligne et marque dans l'en-tête) s'affichent aussi en vues 3 et 5 jours.
 
 Choix par défaut (à confirmer par Yannick) : −10 % proposé ; un ajustement remplace le précédent ; sélection en
 rectangle en ordre d'affichage des logements ; un clic sur la seule case sélectionnée la désélectionne ; au plus
