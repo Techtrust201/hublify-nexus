@@ -48,7 +48,8 @@ test("le pilotage enregistre prestation, blocage, relance et facture prestataire
   await expect(page).toHaveTitle(/Vue générale/, { timeout: 20_000 });
 
   await page.getByRole("button", { name: "+ Nouvelle action" }).click();
-  await page.getByRole("button", { name: "Ménage", exact: true }).click();
+  // Le Ménage ouvre l'assistant en 6 étapes (lot 5) : la fenêtre « Créer une Mission » reste atteignable par les autres types.
+  await page.getByRole("button", { name: "Check-in", exact: true }).click();
   const dialogue = page.getByRole("dialog");
   await expect(dialogue.getByRole("heading", { name: "Créer une Mission" })).toBeVisible();
   await dialogue.getByLabel("Logement").selectOption({ label: "Appartement Colette" });
