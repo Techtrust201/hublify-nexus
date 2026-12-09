@@ -2,7 +2,12 @@ import { describe, expect, it } from "vitest";
 import { prixOngletTarifs } from "@/lib/tarifs-affichage";
 import {
   cibleDepuisCoches,
+  contientMajoration,
+  formaterRemise,
+  libelleDuree,
   libelleRegle,
+  partiesCondition,
+  promotionsDureeDuBien,
   phraseCondition,
   validerListePromotions,
   validerPromotion,
@@ -24,8 +29,52 @@ describe("validerPromotion", () => {
     const v = validerPromotion({ ...creneau, biens: ["b1", "b1"] });
     expect(v).toEqual({ ok: true, valeur: { ...creneau, biens: ["b1"] } });
   });
-  it("refuse une majoration, 0 %, −100 %, un paramètre hors bornes ou un type inconnu", () => {
-    expect(validerPromotion({ ...creneau, pourcentage: 10 }).ok).toBe(false);
+  it("écarts lot 1 : accepte une majoration de +1 à +100 %", () => {
+    expect(validerPromotion({ ...creneau, pourcentage: 10 }).ok).toBe(true);
+    expect(validerPromotion({ ...creneau, pourcentage: 100 }).ok).toBe(true);
+    expect(validerPromotion({ ...creneau, pourcentage: 101 }).ok).toBe(false);
+    expect(contientMajoration([creneau])).toBe(false);
+    expect(contientMajoration([creneau, { ...creneau, id: "x", pourcentage: 5 }])).toBe(true);
+    expect(formaterRemise(15)).toBe("+15 %");
+    expect(formaterRemise(-15)).toBe("−15 %");
+  });
+  it("écarts lot 1 : la phrase est coupée autour du paramètre", () => {
+    expect(partiesCondition("duree_sejour", 7)).toEqual({
+      avant: "Pour les séjours de",
+      apres: "nuits ou plus, la règle applique une promotion automatique.",
+      champ: true,
+    });
+    expect(partiesCondition("creneau_vacant", 1).apres).toMatch(/^nuit sont/);
+    expect(partiesCondition("nuit_isolee", null).champ).toBe(false);
+    for (const t of ["creneau_vacant", "anticipee", "derniere_minute", "duree_sejour"] as const) {
+      const { avant, apres } = partiesCondition(t, 5);
+      expect(`${avant} 5 ${apres}`).toBe(phraseCondition(t, 5));
+    }
+  });
+  it("écarts lot 1 : promotions de durée d'un logement (actives seulement) et pause", () => {
+    const duree: PromotionStockee = {
+      id: "d1",
+      type: "duree_sejour",
+      pourcentage: -10,
+      biens: ["b1"],
+      parametre: 7,
+      actif: true,
+    };
+    const liste = [duree, { ...duree, id: "d2", biens: null, parametre: 14, pourcentage: -15 }];
+    expect(promotionsDureeDuBien(liste, "b1")).toEqual([
+      { nuitsMin: 7, pourcentage: -10 },
+      { nuitsMin: 14, pourcentage: -15 },
+    ]);
+    expect(promotionsDureeDuBien(liste, "b2")).toEqual([{ nuitsMin: 14, pourcentage: -15 }]);
+    expect(promotionsDureeDuBien([{ ...duree, actif: false }], "b1")).toEqual([]);
+    expect(libelleDuree({ nuitsMin: 7, pourcentage: -10 })).toBe(
+      "Séjours de 7 nuits ou plus : −10 %",
+    );
+    expect(libelleRegle({ ...duree, biens: null, actif: false }, {})).toBe(
+      "Durée du séjour (7 nuits) · −10 % · Tous les logements · En pause",
+    );
+  });
+  it("refuse 0 %, −100 %, un paramètre hors bornes ou un type inconnu", () => {
     expect(validerPromotion({ ...creneau, pourcentage: 0 }).ok).toBe(false);
     expect(validerPromotion({ ...creneau, pourcentage: -100 }).ok).toBe(false);
     expect(validerPromotion({ ...creneau, parametre: 4 }).ok).toBe(false);

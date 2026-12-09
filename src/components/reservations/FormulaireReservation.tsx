@@ -42,6 +42,16 @@ import {
   type CleGestion,
 } from "@/lib/reservation-gestion";
 import { gestionReservationDistant } from "@/data/session-remote";
+import { useParametragesAnnonce } from "@/data/parametrage-annonce-client";
+import { useAjustementsTarif } from "@/data/ajustements-tarif-client";
+import { usePromotionsAuto } from "@/data/promotions-auto-client";
+import { AUJOURD_HUI_MO1 } from "@/data/planning-mo1";
+import {
+  devisReservation,
+  messageSejourMinimum,
+  sejourMinimumConcerne,
+  sejourMinimumImpose,
+} from "@/lib/devis-reservation";
 import { cn } from "@/lib/utils";
 import {
   METHODES_PAIEMENT,
@@ -88,6 +98,8 @@ export function FormulaireReservation({
   const [heureOut, setHeureOut] = useState("10:00");
   const [couleur, setCouleur] = useState(COULEURS_RESERVATION[0]!);
   const [prixNuit, setPrixNuit] = useState("250");
+  // Écarts lot 1 : vrai dès que le gestionnaire saisit lui-même le prix par nuit.
+  const [prixManuel, setPrixManuel] = useState(false);
   const [duree, setDuree] = useState("4");
   const [dejaEncaisse, setDejaEncaisse] = useState("0");
   const [methodeEncaisse, setMethodeEncaisse] = useState<string>("Virement");
@@ -174,6 +186,48 @@ export function FormulaireReservation({
     const b = session.biens.find((x) => x.id === logement);
     if (b?.baseNuit) setPrixNuit(String(b.baseNuit));
   }, [edition, logement, session.biens]);
+
+  // Écarts lot 1 : prix du séjour par le moteur (promotions comprises) et séjour minimum.
+  const parametrages = useParametragesAnnonce();
+  const ajustements = useAjustementsTarif();
+  const promotionsAuto = usePromotionsAuto();
+  const devis = useMemo(() => {
+    const bien = session.biens.find((b) => b.id === logement);
+    if (!bien || !checkIn || !checkOut || checkOut <= checkIn) return null;
+    return devisReservation(
+      {
+        bien: { id: bien.id, nom: bien.nom, baseNuit: bien.baseNuit },
+        parametrage: parametrages.parBien[bien.id],
+        regles: session.regles,
+        ensembles: session.ensembles,
+        ajustements: ajustements.parBien[bien.id],
+        promotions: promotionsAuto.promotions,
+        reservations: session.reservationsDossier
+          .filter((r) => r.statut !== "Annulé" && r.id !== reservationId && r.bienId === bien.id)
+          .map((r) => ({ arrivee: r.arrivee, depart: r.depart, bienId: r.bienId })),
+        aujourdhui: AUJOURD_HUI_MO1,
+      },
+      checkIn,
+      nuitsEntre(checkIn, checkOut),
+    );
+  }, [
+    session.biens,
+    session.regles,
+    session.ensembles,
+    session.reservationsDossier,
+    logement,
+    checkIn,
+    checkOut,
+    parametrages.parBien,
+    ajustements.parBien,
+    promotionsAuto.promotions,
+    reservationId,
+  ]);
+
+  useEffect(() => {
+    if (edition || prixManuel || devis?.prixMoyen == null) return;
+    setPrixNuit(String(devis.prixMoyen));
+  }, [edition, prixManuel, devis?.prixMoyen]);
 
   useEffect(() => {
     if (!reservationId || prefillId.current === reservationId) return;
@@ -287,6 +341,15 @@ export function FormulaireReservation({
       : undefined;
     if (collision) {
       toastErreur(messageChevauchement(collision));
+      return;
+    }
+    if (
+      deplacee &&
+      devis &&
+      !devis.respecteSejourMinimum &&
+      sejourMinimumImpose(type, plateforme)
+    ) {
+      toastErreur(messageSejourMinimum(devis.sejourMinimum, devis.nuits, checkIn));
       return;
     }
     const nuits = Math.max(1, Number(duree) || nuitsEntre(checkIn, checkOut));
@@ -686,13 +749,72 @@ export function FormulaireReservation({
 
             <section className="rounded-card border border-line bg-white p-5">
               <h2 className="text-sm font-medium text-ink">Tarification</h2>
+              {devis && sejourMinimumConcerne(type || undefined) ? (
+                <div
+                  data-testid="devis-reservation"
+                  className="mt-3 rounded-[8px] border border-line bg-surface px-3 py-2 text-xs text-ink-body"
+                >
+                  {devis.total !== null ? (
+                    <p>
+                      Tarif Hublify :{" "}
+                      <span className="font-medium text-ink">
+                        {formatMontant(devis.total)} pour {devis.nuits} nuit
+                        {devis.nuits > 1 ? "s" : ""}
+                      </span>
+                      {devis.totalSansPromotion !== null &&
+                      devis.totalSansPromotion !== devis.total ? (
+                        <span className="ml-1 text-ink-muted line-through">
+                          {formatMontant(devis.totalSansPromotion)}
+                        </span>
+                      ) : null}
+                      {devis.prixMoyen !== null ? ` · ${devis.prixMoyen} €/nuit en moyenne` : ""}
+                    </p>
+                  ) : (
+                    <p>Ce logement n'a pas de tarif standard : saisissez le prix par nuit.</p>
+                  )}
+                  {devis.promotions.length > 0 ? (
+                    <p className="mt-1" data-testid="devis-promotions">
+                      Promotion automatique appliquée :{" "}
+                      {devis.promotions.map((p) => p.libelle).join(", ")}
+                    </p>
+                  ) : null}
+                  {!devis.respecteSejourMinimum ? (
+                    <p
+                      role="alert"
+                      data-testid="alerte-sejour-minimum"
+                      className="mt-1 font-medium text-[#b42318]"
+                    >
+                      {messageSejourMinimum(devis.sejourMinimum, devis.nuits, checkIn)}
+                      {sejourMinimumImpose(type || undefined, plateforme)
+                        ? ""
+                        : " Réservation de plateforme : elle reste enregistrable."}
+                    </p>
+                  ) : null}
+                  {devis.total !== null && prixManuel && !edition ? (
+                    <button
+                      type="button"
+                      className="mt-1 font-medium text-[#1d2fa0] underline"
+                      onClick={() => {
+                        setPrixManuel(false);
+                        if (devis.prixMoyen !== null) setPrixNuit(String(devis.prixMoyen));
+                      }}
+                    >
+                      Reprendre le tarif Hublify
+                    </button>
+                  ) : null}
+                </div>
+              ) : null}
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
                 <label className="block text-xs text-ink-subtle">
                   Prix / nuit
                   <span className="relative mt-1 block">
                     <input
                       value={prixNuit}
-                      onChange={(e) => setPrixNuit(e.target.value)}
+                      aria-label="Prix / nuit"
+                      onChange={(e) => {
+                        setPrixManuel(true);
+                        setPrixNuit(e.target.value);
+                      }}
                       inputMode="decimal"
                       className={champ}
                     />

@@ -161,9 +161,37 @@ moteur n'accepte que des remises) ; −10 % proposé ; créneau vacant 1 à 3 nu
 30 jours ; très anticipée 90 jours ; durée du séjour 7 nuits ; « moins de 48h » = arrivée aujourd'hui ou demain ; au
 plus 50 règles ; « tous les logements » cochés = la règle suit aussi les logements ajoutés plus tard.
 
-Pas encore fait : les promotions ne sont pas imposées dans le formulaire de réservation ni envoyées aux plateformes ;
-pas d'activation / désactivation d'une règle sans la supprimer (la colonne `actif` existe).
+Mis à jour par le lot 1 des écarts (voir section 7) : majorations, paramètre dans la phrase, pause, indicateur de
+durée, application dans le formulaire de réservation.
+
+## 6 bis. Écarts maquette, lot 1 : réservation et promotions
+
+- **Majorations** : une règle automatique peut être une réduction (−1 à −99 %) ou une majoration (+1 à +100 %),
+  bouton −/+ de la fenêtre (« − réduction · + majoration », comme la maquette). Une seule règle s'applique : la plus
+  forte réduction déclenchée, sinon la plus forte majoration. Demande la migration
+  `035-promotions-majoration.sql` (contrainte `promotions_auto_pourcentage_signe`, −99 à +100 sauf 0 ; retour arrière
+  `db/rollback/035-promotions-majoration.down.sql`, qui supprime les majorations). Sans la 035, le serveur refuse une
+  liste contenant une majoration (`migration_absente`), les réductions restent enregistrables.
+- **Phrase** : le paramètre est un champ dans la phrase (« Pour les séjours de [7] nuits ou plus… »,
+  `partiesCondition`).
+- **Pause** : chaque règle définie a un bouton « Mettre en pause » / « Réactiver » (colonne `actif`, déjà créée par
+  la 034) ; une règle en pause est conservée, grisée, et ne s'applique plus.
+- **Durée du séjour dans la grille** : elle ne change pas le prix d'une case (une nuit seule n'est pas un séjour) ;
+  la ligne du logement porte « Séjours de 7 nuits ou plus : −10 % » (vue jours, et en-tête de la vue mois).
+- **Formulaire de réservation** : `src/lib/devis-reservation.ts` chiffre le séjour avec `calculerSejour` (toutes les
+  étapes du moteur, promotions comprises), affiche « Tarif Hublify : 630 € pour 7 nuits », la promotion appliquée,
+  et préremplit « Prix / nuit » (moyenne au centime) tant que le gestionnaire ne l'a pas modifié (« Reprendre le
+  tarif Hublify » sinon). Le séjour minimum de la nuit d'arrivée (logement, ou règle de période) est imposé :
+  message « Ce logement demande un séjour minimum de 3 nuits pour une arrivée le 01/05/2031 : ce séjour en compte 2. »
+- **Serveur** : `src/data/sejour-minimum-serveur.ts`, appelé par `insererEntite` : une NOUVELLE réservation
+  saisonnière directe sous le séjour minimum est refusée (`invalide`) ; une ligne déjà enregistrée ne l'est jamais.
+
+Choix par défaut (à confirmer par Yannick) : séjour minimum imposé aux « Location saisonnière » en direct (Canal
+Direct, Autre) ; Airbnb et Booking.com seulement avertis (la plateforme a déjà accepté la réservation) ; baux non
+concernés ; une modification n'est contrôlée que si les dates ou le logement changent ; le prix reste modifiable à la
+main ; réductions avant majorations.
 
 ## 7. Ce qui n'est pas branché
 
-- Le séjour minimum n'est pas imposé dans la réservation ni envoyé aux plateformes.
+- Le séjour minimum, les prix et les promotions ne sont pas envoyés aux plateformes (aucune synchronisation
+  Airbnb / Booking / iCal / channel manager dans le dépôt).
