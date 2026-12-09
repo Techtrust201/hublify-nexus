@@ -3,15 +3,18 @@ import type { DepsEtat } from "@/data/etat-distant";
 import {
   MOTIFS_REMPLACABLES,
   calculerEcritures,
+  messageRetrait,
   planifierPeriode,
   validerAssistant,
+  validerRetraitPeriode,
   type ConflitPlan,
   type NuitExistante,
   type ReservationPlan,
   type SaisieAssistant,
+  type SaisieRetraitPeriode,
   type TypeLocation,
 } from "@/lib/assistant-periode";
-import { nombreDeNuits } from "@/lib/blocage-motif";
+import { MOTIF_PREPARATION, nombreDeNuits } from "@/lib/blocage-motif";
 import { jourMaquette } from "@/lib/poignees-periode";
 import type { Sql } from "@/lib/sql";
 
@@ -258,5 +261,68 @@ export async function lireJoursPreparation(
   return {
     ok: true,
     parBien: Object.fromEntries(rows.map((r) => [r.id, Number(r.jours_preparation)])),
+  };
+}
+
+export type ResultatRetrait =
+  | { ok: true; nuitsRetirees: number; message: string }
+  | { ok: false; raison: RaisonAssistant; message: string };
+
+/**
+ * Écarts lot 3 : bouton « Retirer » d'une période (maquette vidéo 1, 02:05). Supprime les nuits
+ * de la période (motifs d'ouverture du type) et ses nuits « Préparation » qui suivent.
+ * Ne touche ni aux réservations ni aux blocages à motif libre.
+ */
+export async function retirerPeriode(
+  deps: DepsEtat,
+  saisie: SaisieRetraitPeriode,
+): Promise<ResultatRetrait> {
+  const ctx = await contexteBlocage(deps);
+  if (!ctx.ok) {
+    return ctx.raison === "interdit"
+      ? {
+          ok: false,
+          raison: "interdit",
+          message: "Vous n'avez pas le droit de retirer des périodes.",
+        }
+      : ctx;
+  }
+  const { org, sql } = ctx;
+  const v = validerRetraitPeriode(saisie);
+  if (!v.ok) return { ok: false, raison: "invalide", message: v.message };
+  const r = v.valeur;
+  const bien = (await sql.query(
+    `select nom from public.biens where org_id = $1::uuid and id = $2`,
+    [org.orgId, r.bienId],
+  )) as { nom: string }[];
+  if (!bien[0]) return { ok: false, raison: "introuvable", message: "Logement introuvable." };
+  const supprimees = (await sql.query(
+    `delete from public.dates_bloquees
+      where org_id = $1::uuid and bien_id = $2
+        and ((jour between $3::date and $4::date and motif = any($5::text[]))
+          or ($6::date is not null and jour between $6::date and $7::date and motif = $8))
+      returning jour`,
+    [
+      org.orgId,
+      r.bienId,
+      r.debut,
+      r.fin,
+      r.motifs,
+      r.preparation?.debut ?? null,
+      r.preparation?.fin ?? null,
+      MOTIF_PREPARATION,
+    ],
+  )) as { jour: string }[];
+  if (supprimees.length === 0) {
+    return {
+      ok: false,
+      raison: "introuvable",
+      message: "Cette période n'existe plus : rechargez le planning.",
+    };
+  }
+  return {
+    ok: true,
+    nuitsRetirees: supprimees.length,
+    message: messageRetrait(bien[0].nom, { type: saisie.type, debut: r.debut, fin: r.fin }),
   };
 }

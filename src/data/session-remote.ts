@@ -18,7 +18,11 @@ import {
 } from "@/data/etat-distant";
 import { creerBlocageMotif, modifierBlocageMotif } from "@/data/blocage-serveur";
 import { redimensionnerPeriode } from "@/data/periode-serveur";
-import { appliquerAssistantPeriode, lireJoursPreparation } from "@/data/assistant-periode-serveur";
+import {
+  appliquerAssistantPeriode,
+  lireJoursPreparation,
+  retirerPeriode,
+} from "@/data/assistant-periode-serveur";
 import {
   enregistrerChoixEvenements,
   lireChoixEvenements,
@@ -32,7 +36,7 @@ import {
 import { estCollectionMetier, type CollectionMetier, type EtatSession } from "@/data/etat-session";
 import type { SaisieBlocage } from "@/lib/blocage-motif";
 import type { SaisieRedimension } from "@/lib/poignees-periode";
-import type { SaisieAssistant } from "@/lib/assistant-periode";
+import type { SaisieAssistant, SaisieRetraitPeriode } from "@/lib/assistant-periode";
 import { validerChoix } from "@/lib/evenements-speciaux";
 import { validerSaisieParametrage } from "@/lib/parametrage-annonce";
 import { validerSaisieAjustement } from "@/lib/ajustement-ponctuel";
@@ -212,6 +216,20 @@ export const appliquerAssistantPeriodeDistant = createServerFn({ method: "POST" 
     } satisfies SaisieAssistant;
   })
   .handler(({ data }) => appliquerAssistantPeriode(deps, data));
+
+/** Écarts lot 3 : bouton « Retirer » d'une période dans l'assistant. */
+export const retirerPeriodeDistant = createServerFn({ method: "POST" })
+  .validator((input: SaisieRetraitPeriode) => {
+    const s = input ?? {};
+    return {
+      bienId: s.bienId,
+      type: s.type,
+      debut: s.debut,
+      fin: s.fin,
+      preparation: s.preparation,
+    } satisfies SaisieRetraitPeriode;
+  })
+  .handler(({ data }) => retirerPeriode(deps, data));
 
 /** Planning P4 : temps de préparation mémorisé par logement (migration 029). */
 export const lireJoursPreparationDistant = createServerFn({ method: "GET" }).handler(() =>

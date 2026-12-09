@@ -1,5 +1,10 @@
 import { decalerJour, ecartJours, estJourValide, nuitsDeLaPeriode } from "@/lib/poignees-periode";
-import { MOTIF_PREPARATION, MOTIFS_OUVERTURE, estMotifOuverture } from "@/lib/blocage-motif";
+import {
+  MOTIF_PREPARATION,
+  MOTIFS_OUVERTURE,
+  estMotifOuverture,
+  nombreDeNuits,
+} from "@/lib/blocage-motif";
 
 /**
  * Planning P4 : assistant « Définir période de location » en 4 étapes — règles pures.
@@ -374,4 +379,63 @@ export function messageAssistant(r: {
   if (r.preparation > 0) morceaux.push(`préparation ${r.preparation} j`);
   if (r.reste) morceaux.push(`reste de l'année en ${r.reste === "bail" ? "bail" : "saisonnier"}`);
   return `${morceaux.join(" · ")} · ${l}`;
+}
+
+/** Écarts lot 3 : retrait d'une période (bouton « Retirer » de la liste des périodes). */
+export type SaisieRetraitPeriode = {
+  bienId: string;
+  type: TypeLocation;
+  debut: string;
+  fin: string;
+  preparation: number;
+};
+
+export type RetraitPeriode = {
+  bienId: string;
+  /** Motifs exacts des nuits de la période (bail : « Ouverture » et « Ouverture BAIL »). */
+  motifs: string[];
+  debut: string;
+  fin: string;
+  /** Nuits « Préparation » qui suivent, ou null s'il n'y en a pas. */
+  preparation: { debut: string; fin: string } | null;
+};
+
+export function validerRetraitPeriode(
+  s: Partial<SaisieRetraitPeriode> | null | undefined,
+): { ok: true; valeur: RetraitPeriode } | { ok: false; message: string } {
+  const bienId = typeof s?.bienId === "string" ? s.bienId.trim() : "";
+  if (!bienId) return { ok: false, message: "Logement manquant." };
+  if (s?.type !== "bail" && s?.type !== "saisonnier") {
+    return { ok: false, message: "Type de période inconnu." };
+  }
+  const debut = String(s.debut ?? "");
+  const fin = String(s.fin ?? "");
+  if (!estJourValide(debut) || !estJourValide(fin) || fin < debut) {
+    return { ok: false, message: "Les dates de la période ne sont pas valides." };
+  }
+  if (nombreDeNuits(debut, fin) > NUITS_ASSISTANT_MAX) {
+    return { ok: false, message: "Période trop longue." };
+  }
+  const prep = Number(s.preparation ?? 0);
+  if (!Number.isInteger(prep) || prep < 0 || prep > PREPARATION_MAX) {
+    return { ok: false, message: "Temps de préparation invalide." };
+  }
+  return {
+    ok: true,
+    valeur: {
+      bienId,
+      motifs:
+        s.type === "saisonnier"
+          ? [MOTIF_SAISON]
+          : MOTIFS_OUVERTURE.filter((m) => m !== MOTIF_SAISON),
+      debut,
+      fin,
+      preparation: prep > 0 ? { debut: decalerJour(fin, 1), fin: decalerJour(fin, prep) } : null,
+    },
+  };
+}
+
+/** « Période retirée : Croisette · Bail (01 septembre 2026 → 05 mai 2027) » */
+export function messageRetrait(nom: string, p: { type: TypeLocation; debut: string; fin: string }) {
+  return `Période retirée : ${nom} · ${libelleType(p.type)} (${jourLong(p.debut)} → ${jourLong(p.fin)})`;
 }

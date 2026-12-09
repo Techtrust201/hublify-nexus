@@ -11,6 +11,7 @@ import { rechargerSessionDistante } from "@/data/session";
 import {
   appliquerAssistantPeriodeDistant,
   lireJoursPreparationDistant,
+  retirerPeriodeDistant,
 } from "@/data/session-remote";
 import {
   MODELES_RAPIDES,
@@ -109,6 +110,7 @@ export function AssistantPeriode({
   const [erreur, setErreur] = useState<string | null>(null);
   const [envoi, setEnvoi] = useState(false);
   const [listeLogements, setListeLogements] = useState(false);
+  const [retrait, setRetrait] = useState<string | null>(null);
   const zoneLogements = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -253,6 +255,29 @@ export function AssistantPeriode({
       setErreur("Impossible d'appliquer la période. Vérifiez votre connexion et réessayez.");
     } finally {
       setEnvoi(false);
+    }
+  };
+
+  const retirer = async (bienId: string, p: PeriodeResumee) => {
+    const cle = `${bienId}-${p.debut}`;
+    if (retrait) return;
+    setRetrait(cle);
+    setErreur(null);
+    try {
+      const r = await retirerPeriodeDistant({
+        data: { bienId, type: p.type, debut: p.debut, fin: p.fin, preparation: p.preparation },
+      });
+      if (!r.ok) {
+        setErreur(r.message);
+        return;
+      }
+      await rechargerSessionDistante();
+      afficherConfirmationSombre(r.message);
+      onApplique?.();
+    } catch {
+      setErreur("Impossible de retirer la période. Vérifiez votre connexion et réessayez.");
+    } finally {
+      setRetrait(null);
     }
   };
 
@@ -637,13 +662,24 @@ export function AssistantPeriode({
               {selectionPeriodes.map(({ id, p }) => (
                 <li
                   key={`${id}-${p.debut}`}
-                  className="rounded-[10px] border border-[#e9ebf2] px-3 py-2"
+                  className="flex items-center gap-2 rounded-[10px] border border-[#e9ebf2] px-3 py-2"
                 >
-                  <p className="flex items-center gap-2 text-[13px] font-semibold text-[#151a33]">
-                    <Pastille type={p.type} />
-                    {nomDe(id)} · {libelleType(p.type)}
-                  </p>
-                  <p className="mt-0.5 text-[12px] text-[#6b6f8a]">{resumePeriode(p)}</p>
+                  <div className="min-w-0 flex-1">
+                    <p className="flex items-center gap-2 text-[13px] font-semibold text-[#151a33]">
+                      <Pastille type={p.type} />
+                      {nomDe(id)} · {libelleType(p.type)}
+                    </p>
+                    <p className="mt-0.5 text-[12px] text-[#6b6f8a]">{resumePeriode(p)}</p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={retrait !== null}
+                    onClick={() => void retirer(id, p)}
+                    aria-label={`Retirer la période ${libelleType(p.type).toLowerCase()} de ${nomDe(id)} du ${jourLong(p.debut)}`}
+                    className="h-[32px] shrink-0 rounded-[8px] border border-[#e3e4ea] bg-white px-3 text-[12.5px] font-semibold text-[#151a33] hover:bg-[#f6f7fb] disabled:opacity-50"
+                  >
+                    {retrait === `${id}-${p.debut}` ? "Retrait…" : "Retirer"}
+                  </button>
                 </li>
               ))}
             </ul>
