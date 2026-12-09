@@ -8,7 +8,11 @@ import {
   type CoteFichier,
   type FichierMeta,
 } from "@/lib/fichiers-deposes";
-import { fichierAutorise, type ActeurFichier } from "@/lib/acces-fichiers";
+import {
+  fichierAutorise,
+  photoConsigneLisibleParPrestataire,
+  type ActeurFichier,
+} from "@/lib/acces-fichiers";
 import { octetsVersBase64, pdfTexte } from "@/lib/pdf";
 import { preparerQuota } from "@/lib/quota-fichiers";
 import { getSql, type Sql } from "@/lib/sql";
@@ -229,10 +233,16 @@ function rattacheSql(contexte: "patrimoine" | "mission") {
         )
     )`;
   }
-  return `exists (
+  // Photos d'un rapport d'intervention, ou photos des consignes posées dans la méta de la
+  // mission (assistant « Configurer la mission ») : les deux sont rattachées.
+  return `(exists (
     select 1 from public.rapports_intervention r
     where r.org_id = f.org_id and r.mission_id = f.ref_id and f.id = any(r.photos)
-  )`;
+  ) or exists (
+    select 1 from public.missions m
+    where m.org_id = f.org_id and m.id = f.ref_id
+      and position(f.id in m.description) > 0
+  ))`;
 }
 
 async function libererQuota(
@@ -414,7 +424,8 @@ async function lireContenu(sql: Sql, session: SessionFichier, id: string) {
   }
   if (
     !autorise(session, ligne.contexte, false) ||
-    !(await referenceAutorisee(sql, session, ligne.contexte, ligne.ref_id, false))
+    (!(await referenceAutorisee(sql, session, ligne.contexte, ligne.ref_id, false)) &&
+      !(await photoConsigneLisibleParPrestataire(sql, acteurFichier(session), ligne)))
   ) {
     return { ok: false as const, erreur: "Droits insuffisants." };
   }

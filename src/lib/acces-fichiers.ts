@@ -206,3 +206,29 @@ export async function fichierAutorise(
   });
   return autorise ? { ok: true } : { ok: false, erreur: REFUS };
 }
+
+/**
+ * Lecture d'une photo des consignes (assistant mission) rattachée à un autre passage de la
+ * même série. Le fichier est déposé une fois, sur le premier passage (`ref_id`), et son
+ * identifiant est posé dans la méta de chaque passage (`photosConsignes`). Un prestataire
+ * affecté à un autre passage peut donc la lire, sans copie du fichier.
+ */
+export async function photoConsigneLisibleParPrestataire(
+  sql: Sql,
+  acteur: ActeurFichier,
+  fichier: { id: string; contexte: string; ref_id: string },
+): Promise<boolean> {
+  if (fichier.contexte !== "mission" || acteur.roleId !== "prestataire") return false;
+  const orgId = await orgGestionnaire(sql, acteur);
+  if (!orgId) return false;
+  const lignes = (await sql.query(
+    `select assigne, org_prestataire_id from public.missions
+      where org_id = $1::uuid and id <> $2 and position($3 in description) > 0`,
+    [orgId, fichier.ref_id, fichier.id],
+  )) as { assigne: string; org_prestataire_id: string | null }[];
+  return lignes.some(
+    (l) =>
+      l.org_prestataire_id === acteur.orgId ||
+      memePersonne(l.assigne ?? "", l.assigne ?? "", acteur),
+  );
+}

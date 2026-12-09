@@ -1,0 +1,341 @@
+{
+  "definitions": [
+    {
+      "slug": "paris-photo",
+      "titre": "Salon Paris Photo",
+      "categorie": "Salon / congrès",
+      "ville": "Paris",
+      "impact": "Impact modéré",
+      "sourceUrl": "https://www.parisphoto.com/fr-fr/info.html",
+      "occurrences": [
+        {
+          "annee": 2026,
+          "debut": "2026-11-12",
+          "fin": "2026-11-15",
+          "estimee": false
+        },
+        {
+          "annee": 2027,
+          "debut": "2027-11-11",
+          "fin": "2027-11-14",
+          "estimee": false
+        }
+      ]
+    },
+    {
+      "slug": "salon-chocolat",
+      "titre": "Salon du Chocolat",
+      "categorie": "Salon / congrès",
+      "ville": "Paris",
+      "impact": "Impact modéré",
+      "sourceUrl": "https://www.salon-du-chocolat.com/en/paris/practical-info/buy-my-ticket",
+      "occurrences": [
+        {
+          "annee": 2026,
+          "debut": "2026-10-28",
+          "fin": "2026-11-01",
+          "estimee": false
+        },
+        {
+          "annee": 2027,
+          "debut": "2027-10-28",
+          "fin": "2027-11-01",
+          "estimee": false
+        }
+      ]
+    },
+    {
+      "slug": "salon-nautique",
+      "titre": "Salon nautique",
+      "categorie": "Salon / congrès",
+      "ville": "Paris",
+      "impact": "Impact modéré",
+      "sourceUrl": "https://www.parisnauticshow.com/en/visit/",
+      "occurrences": [
+        {
+          "annee": 2026,
+          "debut": "2026-11-25",
+          "fin": "2026-11-29",
+          "estimee": false,
+          "remarque": "Paris Nautic Show, parc des expositions Paris-Le Bourget."
+        },
+        {
+          "annee": 2027,
+          "debut": "2027-11-24",
+          "fin": "2027-11-28",
+          "estimee": false,
+          "remarque": "Paris Nautic Show, parc des expositions Paris-Le Bourget."
+        }
+      ]
+    },
+    {
+      "slug": "marche-noel-suquet",
+      "titre": "Marché de Noël du Suquet",
+      "categorie": "Culture",
+      "ville": "Cannes",
+      "impact": "Impact modéré",
+      "sourceUrl": "https://cotedazurfrance.fr/offres/noel-a-cannes-cannes-fr-5260369/",
+      "occurrences": [
+        {
+          "annee": 2026,
+          "debut": "2026-11-28",
+          "fin": "2027-01-03",
+          "estimee": false,
+          "remarque": "Dates du marché de Noël de la Ville de Cannes (allées de la Liberté) : aucun marché propre au Suquet n'est publié."
+        }
+      ]
+    },
+    {
+      "slug": "midem",
+      "titre": "MIDEM",
+      "categorie": "Salon / congrès",
+      "ville": "Cannes",
+      "impact": "Impact modéré",
+      "sourceUrl": "https://www.midem.com/informations-pratiques",
+      "occurrences": [
+        {
+          "annee": 2027,
+          "debut": "2027-01-19",
+          "fin": "2027-01-21",
+          "estimee": false
+        }
+      ]
+    },
+    {
+      "slug": "festival-jeux",
+      "titre": "Festival international des jeux",
+      "categorie": "Festival",
+      "ville": "Cannes",
+      "impact": "Impact modéré",
+      "sourceUrl": "https://cannes.com/fr/agenda/evenements/saison-des-spectacles-du-palais-des-festivals-2026-2027/festival-international-des-jeux-2027.html",
+      "occurrences": [
+        {
+          "annee": 2027,
+          "debut": "2027-02-26",
+          "fin": "2027-02-28",
+          "estimee": false
+        }
+      ]
+    },
+    {
+      "slug": "mipim",
+      "titre": "MIPIM",
+      "categorie": "Salon / congrès",
+      "ville": "Cannes",
+      "impact": "Impact modéré",
+      "sourceUrl": "https://www.mipim.com/en-gb/practical-information/hotels-and-travels.html",
+      "occurrences": [
+        {
+          "annee": 2027,
+          "debut": "2027-03-16",
+          "fin": "2027-03-19",
+          "estimee": false
+        }
+      ]
+    },
+    {
+      "slug": "miptv",
+      "titre": "MIPTV",
+      "categorie": "Salon / congrès",
+      "ville": "Cannes",
+      "impact": "Impact modéré",
+      "sourceUrl": "https://www.miptv.com/",
+      "occurrences": [
+        {
+          "annee": 2027,
+          "debut": "2027-03-27",
+          "fin": "2027-03-31",
+          "estimee": true,
+          "remarque": "Aucune édition cannoise annoncée pour 2027 : l'organisateur annonce MIP TALKS à Londres les 16 et 17 mars 2027. Dates de la maquette."
+        }
+      ]
+    },
+    {
+      "slug": "antibes-art-fair",
+      "titre": "Antibes Art Fair",
+      "categorie": "Culture",
+      "ville": "Antibes",
+      "impact": "Impact modéré",
+      "sourceUrl": "https://www.fleamapket.com/event/antibes-art-fair/2027-04-10/",
+      "occurrences": [
+        {
+          "annee": 2027,
+          "debut": "2027-04-10",
+          "fin": "2027-04-19",
+          "estimee": true,
+          "remarque": "Dates relevées sur un agenda : le site de l'organisateur ne les publie pas encore."
+        }
+      ]
+    },
+    {
+      "slug": "saint-pierre",
+      "titre": "Fête de la Saint-Pierre",
+      "categorie": "Culture",
+      "ville": "Antibes",
+      "impact": "Impact modéré",
+      "sourceUrl": "https://provence-alpes-cotedazur.com/que-faire/sortir/toutes-les-sorties/fete-de-la-saint-pierre-antibes-fr-3099151/",
+      "occurrences": [
+        {
+          "annee": 2026,
+          "debut": "2026-06-27",
+          "fin": "2026-06-28",
+          "estimee": false
+        }
+      ]
+    },
+    {
+      "slug": "festival-cannes",
+      "titre": "Festival de Cannes",
+      "categorie": "Festival",
+      "ville": "Cannes",
+      "impact": "Impact modéré",
+      "sourceUrl": "https://www.festival-cannes.com/",
+      "occurrences": [
+        {
+          "annee": 2027,
+          "debut": "2027-05-11",
+          "fin": "2027-05-22",
+          "estimee": false
+        }
+      ]
+    },
+    {
+      "slug": "voiles-antibes",
+      "titre": "Voiles d'Antibes",
+      "categorie": "Sport",
+      "ville": "Antibes",
+      "impact": "Impact modéré",
+      "sourceUrl": "https://www.voilesdantibes.com/",
+      "occurrences": [
+        {
+          "annee": 2027,
+          "debut": "2027-06-02",
+          "fin": "2027-06-06",
+          "estimee": false
+        }
+      ]
+    },
+    {
+      "slug": "cannes-lions",
+      "titre": "Cannes Lions",
+      "categorie": "Salon / congrès",
+      "ville": "Cannes",
+      "impact": "Impact modéré",
+      "sourceUrl": "https://www.canneslions.com/",
+      "occurrences": [
+        {
+          "annee": 2027,
+          "debut": "2027-06-21",
+          "fin": "2027-06-25",
+          "estimee": false
+        }
+      ]
+    },
+    {
+      "slug": "jazz-juan",
+      "titre": "Jazz à Juan",
+      "categorie": "Festival",
+      "ville": "Antibes",
+      "impact": "Impact modéré",
+      "sourceUrl": "https://www.routedesfestivals.com/fr/festival/jazz-a-juan-1897",
+      "occurrences": [
+        {
+          "annee": 2027,
+          "debut": "2027-07-08",
+          "fin": "2027-07-18",
+          "estimee": true,
+          "remarque": "Dates annoncées par les agendas : programme officiel pas encore publié."
+        }
+      ]
+    },
+    {
+      "slug": "art-pyrotechnique",
+      "titre": "Festival d'art pyrotechnique",
+      "categorie": "Festival",
+      "ville": "Cannes",
+      "impact": "Impact modéré",
+      "sourceUrl": "https://www.palaisdesfestivals.com/actualite/le-festival-dart-pyrotechnique-de-cannes-devoile-son-palmares-et-annonce-le-lancement-du-cannes-sky-show-summit/",
+      "occurrences": [
+        {
+          "annee": 2026,
+          "debut": "2026-07-04",
+          "fin": "2026-08-24",
+          "estimee": false,
+          "remarque": "Six soirées de feux d'artifice entre ces deux dates."
+        }
+      ]
+    },
+    {
+      "slug": "yachting-festival",
+      "titre": "Cannes Yachting Festival",
+      "categorie": "Salon / congrès",
+      "ville": "Cannes",
+      "impact": "Impact modéré",
+      "sourceUrl": "https://www.cannesyachtingfestival.com/fr-fr/infos-pratiques/preparer-votre-visit.html",
+      "occurrences": [
+        {
+          "annee": 2027,
+          "debut": "2027-09-07",
+          "fin": "2027-09-12",
+          "estimee": false
+        }
+      ]
+    },
+    {
+      "slug": "regates-royales",
+      "titre": "Régates Royales",
+      "categorie": "Sport",
+      "ville": "Cannes",
+      "impact": "Impact modéré",
+      "sourceUrl": "https://www.regatesroyales.com/",
+      "occurrences": [
+        {
+          "annee": 2026,
+          "debut": "2026-09-19",
+          "fin": "2026-09-26",
+          "estimee": false
+        },
+        {
+          "annee": 2027,
+          "debut": "2027-09-18",
+          "fin": "2027-09-25",
+          "estimee": true,
+          "remarque": "Dates annoncées par la presse nautique : avis de course 2027 pas encore publié."
+        }
+      ]
+    },
+    {
+      "slug": "mipcom",
+      "titre": "MIPCOM",
+      "categorie": "Salon / congrès",
+      "ville": "Cannes",
+      "impact": "Impact modéré",
+      "sourceUrl": "https://www.mipcom.com/en-gb/practical-info.html",
+      "occurrences": [
+        {
+          "annee": 2027,
+          "debut": "2027-10-18",
+          "fin": "2027-10-21",
+          "estimee": false
+        }
+      ]
+    },
+    {
+      "slug": "ironman-nice",
+      "titre": "Ironman Nice-Côte d'Azur",
+      "categorie": "Sport",
+      "ville": "Nice",
+      "impact": "Impact modéré",
+      "sourceUrl": "https://www.ironman.com/races/im-france",
+      "occurrences": [
+        {
+          "annee": 2027,
+          "debut": "2027-09-12",
+          "fin": "2027-09-12",
+          "estimee": false,
+          "remarque": "Course déplacée de juin à septembre à partir de 2027."
+        }
+      ]
+    }
+  ]
+}

@@ -14,6 +14,7 @@ import { missionsOuvertesDistant, prendreMissionDistant } from "@/data/session-r
 import { deposerFichier, lireFichier } from "@/lib/documents.functions";
 import { preparerFichier, urlDepuisBase64 } from "@/lib/fichiers-client";
 import { descriptionVisible } from "@/lib/gestionnaire-planning";
+import { photosConsignesDe } from "@/lib/photos-consignes";
 import { joursAutour } from "@/lib/portail-mobile";
 import { toastErreur, toastOk } from "@/lib/feedback";
 import { useRef } from "react";
@@ -188,6 +189,13 @@ export function MissionsPortail() {
                   {m.date} · {m.heure} · {m.statut.replace("_", " ")}
                 </p>
                 <p className="text-sm text-[#344054]">{descriptionVisible(m.description)}</p>
+                {photosConsignesDe(m.description).length > 0 && (
+                  <div data-testid="photos-consignes" className="flex flex-wrap gap-1.5">
+                    {photosConsignesDe(m.description).map((p) => (
+                      <ApercuFichier key={p.id} id={p.id} />
+                    ))}
+                  </div>
+                )}
                 {peutMod && m.statut !== "terminee" && (
                   <Bouton
                     onClick={() => {

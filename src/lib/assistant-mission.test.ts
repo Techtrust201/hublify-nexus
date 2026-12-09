@@ -1,6 +1,20 @@
 import { describe, expect, it } from "vitest";
 import {
+  HEURE_DEBUT_DEFAUT,
+  HEURE_FIN_DEFAUT,
   SOUS_TYPES_MAINTENANCE,
+  creneauEntreReservations,
+  datesRecurrence,
+  etapeMetier,
+  nombreEtapes,
+  datesSelonRegle,
+  passagesAVenir,
+  regleDeSaisie,
+  regleDepuisFrequence,
+  serieDe,
+  resumeRecurrence,
+  saisieVierge,
+  titresEtapes,
   construireMissions,
   erreurEtape,
   fenetreEntreReservations,
@@ -55,6 +69,16 @@ const base: SaisieAssistantMission = {
   reservationId: "",
   consignes: "",
   marketplace: false,
+  pasDeTarif: false,
+  literie: { note: "", litsAPreparer: null },
+  linge: { source: "logement", emplacement: "", sale: "laisser", note: "" },
+  photos: [],
+  recurrente: false,
+  frequence: "7",
+  intervalle: 1,
+  unite: "semaine",
+  joursSemaine: [],
+  finRecurrence: "2027-08-06",
 };
 
 describe("conflits avec les réservations", () => {
@@ -242,15 +266,227 @@ describe("construction des missions", () => {
     expect(titreAssistant("Maintenance", "")).toBe("Configurer la mission · Maintenance");
     expect(titreAssistant("Menage", "Plomberie")).toBe("Configurer la mission · Ménage");
     expect(SOUS_TYPES_MAINTENANCE).toContain("Plomberie");
-    expect(resumePeriode(base)).toBe(
-      "Période de 2 jours : du 6 mai au 7 mai, de 10:00 à 14:00 chaque jour.",
-    );
+    expect(resumePeriode(base)).toBe("Période de 2 jours : du 6 mai à 10:00 au 7 mai à 14:00.");
     expect(resumePeriode({ ...base, fin: base.debut })).toBe(
-      "Période de 1 jour : le 6 mai, de 10:00 à 14:00.",
+      "Le 6 mai de 10:00 à 14:00. Pour une période sur plusieurs jours, changez la date de fin.",
     );
     expect(sejoursLiables(SEJOURS, "b1", "2027-05-06", "2027-05-07").map((s) => s.id)).toEqual([
       "A",
       "B",
     ]);
+  });
+});
+
+describe("assistant Ménage (maquette, 6 étapes)", () => {
+  it("6 étapes pour le Ménage, 4 pour les autres", () => {
+    expect(nombreEtapes("Menage")).toBe(6);
+    expect(Object.values(titresEtapes("Menage"))).toEqual([
+      "Logement",
+      "Période d'intervention",
+      "Literie",
+      "Linge et consommables",
+      "Prestataire et paiement",
+      "Consignes pour le prestataire",
+    ]);
+    expect(nombreEtapes("Maintenance")).toBe(4);
+    expect(etapeMetier("Maintenance", 3)).toBe(5);
+    expect(etapeMetier("Maintenance", 4)).toBe(6);
+    expect(etapeMetier("Menage", 3)).toBe(3);
+  });
+
+  it("créneau par défaut 11:00–15:00", () => {
+    expect([HEURE_DEBUT_DEFAUT, HEURE_FIN_DEFAUT]).toEqual(["11:00", "15:00"]);
+    const s = saisieVierge({
+      bienId: "b1",
+      type: "Menage",
+      debut: "2026-12-01",
+      fin: "2026-12-01",
+    });
+    expect([s.heureDebut, s.heureFin]).toEqual(["11:00", "15:00"]);
+    expect(s.finRecurrence).toBe("2027-03-01");
+    expect(s.attribution).toBe("proprietaire");
+  });
+
+  it("« Entre les deux réservations » cale le créneau entre départ et arrivée suivante", () => {
+    const c = creneauEntreReservations(
+      [
+        sejour("A", "2027-05-02", "2027-05-06", { heureDepart: "10:00" }),
+        sejour("B", "2027-05-08", "2027-05-10", { heureArrivee: "17:00" }),
+      ],
+      "b1",
+      "2027-05-06",
+    )!;
+    expect(c).toMatchObject({
+      debut: "2027-05-06",
+      heureDebut: "10:00",
+      fin: "2027-05-08",
+      heureFin: "16:30",
+    });
+    const memeJour = creneauEntreReservations(
+      [sejour("A", "2027-05-02", "2027-05-06"), sejour("B", "2027-05-06", "2027-05-09")],
+      "b1",
+      "2027-05-06",
+    )!;
+    expect(memeJour).toMatchObject({
+      debut: "2027-05-06",
+      fin: "2027-05-06",
+      heureDebut: "11:00",
+      heureFin: "15:30",
+    });
+    // Date en plein séjour : on se cale après son départ.
+    const pendant = creneauEntreReservations(
+      [sejour("A", "2027-05-02", "2027-05-06"), sejour("B", "2027-05-08", "2027-05-10")],
+      "b1",
+      "2027-05-09",
+    )!;
+    expect(pendant).toMatchObject({ debut: "2027-05-10", fin: "2027-05-10", heureFin: "18:00" });
+    expect(creneauEntreReservations([], "b1", "2027-05-06")).toBeNull();
+  });
+
+  it("récurrence : dates par fréquence et résumé de la maquette", () => {
+    expect(datesRecurrence("2026-12-01", "2027-03-01", "7")).toHaveLength(13);
+    expect(datesRecurrence("2026-12-01", "2027-03-01", "14")).toHaveLength(7);
+    expect(datesRecurrence("2027-01-31", "2027-04-30", "M")).toEqual([
+      "2027-01-31",
+      "2027-02-28",
+      "2027-03-31",
+      "2027-04-30",
+    ]);
+    const s = saisieVierge({
+      bienId: "b1",
+      type: "Menage",
+      debut: "2026-12-01",
+      fin: "2026-12-01",
+      recurrente: true,
+    });
+    expect(resumeRecurrence(s)).toMatch(
+      /^13 passages : chaque mardi, de 11:00 à 15:00, du 1 déc\.? au 1 mars/,
+    );
+  });
+
+  it("une mission récurrente = une série, une mission par passage (pas une par jour)", () => {
+    const s = saisieVierge({
+      bienId: "b1",
+      type: "Menage",
+      debut: "2027-06-01",
+      fin: "2027-06-02",
+      recurrente: true,
+      finRecurrence: "2027-06-29",
+    });
+    const ms = construireMissions(s, "ms-x", CTX);
+    expect(ms.map((m) => m.date)).toEqual([
+      "2027-06-01",
+      "2027-06-08",
+      "2027-06-15",
+      "2027-06-22",
+      "2027-06-29",
+    ]);
+    const metas = ms.map(
+      (m) => lireMetaPrestation(m.description) as { serie?: string; menage?: boolean },
+    );
+    expect(new Set(metas.map((m) => m.serie))).toEqual(new Set(["serie-ms-x"]));
+    expect(metas[0]?.menage).toBe(true);
+  });
+
+  it("« Pas de tarif proposé » ignore le tarif saisi", () => {
+    const s = saisieVierge({
+      bienId: "b1",
+      type: "Menage",
+      debut: "2027-06-01",
+      fin: "2027-06-01",
+      tarif: "abc",
+      pasDeTarif: true,
+    });
+    const [m] = construireMissions(s, "ms-y", CTX);
+    expect(lireMetaPrestation(m!.description).tarif).toBeUndefined();
+    const avec = construireMissions({ ...s, pasDeTarif: false, tarif: "65" }, "ms-z", CTX);
+    expect(lireMetaPrestation(avec[0]!.description).tarif).toBe(65);
+  });
+});
+
+describe("série", () => {
+  it("« Supprimer la série » ne retire que les passages à venir non terminés", () => {
+    const s = saisieVierge({
+      bienId: "b1",
+      type: "Menage",
+      debut: "2027-06-01",
+      fin: "2027-06-01",
+      recurrente: true,
+      finRecurrence: "2027-06-22",
+    });
+    const ms = construireMissions(s, "ms-s", CTX).map((m, i) => ({
+      ...m,
+      statut: i === 2 ? ("terminee" as const) : m.statut,
+    }));
+    const serie = serieDe(ms[0]!.description);
+    expect(serie).toBe("serie-ms-s");
+    expect(passagesAVenir(ms, serie, "2027-06-08").map((m) => m.date)).toEqual([
+      "2027-06-08",
+      "2027-06-22",
+    ]);
+    expect(passagesAVenir(ms, "", "2027-06-01")).toEqual([]);
+  });
+});
+
+describe("récurrence générique", () => {
+  it("les raccourcis de la maquette donnent la même chose que la règle générique", () => {
+    for (const f of ["7", "14", "M"] as const) {
+      expect(datesRecurrence("2027-01-05", "2027-04-30", f)).toEqual(
+        datesSelonRegle("2027-01-05", "2027-04-30", regleDepuisFrequence(f)),
+      );
+    }
+  });
+
+  it("n'importe quel intervalle et n'importe quels jours de la semaine", () => {
+    // Mardi 5 janvier 2027 ; lundi et jeudi, une semaine sur trois.
+    expect(
+      datesSelonRegle("2027-01-05", "2027-02-15", {
+        unite: "semaine",
+        intervalle: 3,
+        joursSemaine: [1, 4],
+      }),
+    ).toEqual(["2027-01-07", "2027-01-25", "2027-01-28", "2027-02-15"]);
+    expect(datesSelonRegle("2027-03-01", "2027-03-10", { unite: "jour", intervalle: 3 })).toEqual([
+      "2027-03-01",
+      "2027-03-04",
+      "2027-03-07",
+      "2027-03-10",
+    ]);
+    // Tous les 2 mois, le 31 : borné au dernier jour du mois.
+    expect(
+      datesSelonRegle("2027-01-31", "2027-06-30", { unite: "mois", intervalle: 2, jourDuMois: 31 }),
+    ).toEqual(["2027-01-31", "2027-03-31", "2027-05-31"]);
+  });
+});
+
+describe("récurrence personnalisée de l'assistant", () => {
+  const perso = (partiel: Partial<SaisieAssistantMission>) =>
+    saisieVierge({
+      bienId: "b1",
+      type: "Menage",
+      debut: "2027-01-05",
+      fin: "2027-01-05",
+      recurrente: true,
+      frequence: "P",
+      finRecurrence: "2027-02-15",
+      ...partiel,
+    });
+
+  it("toutes les 3 semaines, lundi et jeudi : une mission par passage", () => {
+    const s = perso({ intervalle: 3, unite: "semaine", joursSemaine: [1, 4] });
+    expect(regleDeSaisie(s)).toEqual({ unite: "semaine", intervalle: 3, joursSemaine: [1, 4] });
+    const ms = construireMissions(s, "ms-p", CTX);
+    expect(ms.map((m) => m.date)).toEqual(["2027-01-07", "2027-01-25", "2027-01-28", "2027-02-15"]);
+    expect(resumeRecurrence(s)).toContain("4 passages : toutes les 3 semaines, le lundi, jeudi");
+  });
+
+  it("refuse un intervalle invalide", () => {
+    const e = erreurEtape(5, perso({ intervalle: 0 }), { sejours: [], logementsValides: ["b1"] });
+    expect(e).toContain("intervalle");
+  });
+
+  it("les raccourcis de la maquette ignorent la règle personnalisée", () => {
+    const s = perso({ frequence: "14", intervalle: 5, unite: "jour" });
+    expect(regleDeSaisie(s)).toEqual({ unite: "semaine", intervalle: 2 });
   });
 });

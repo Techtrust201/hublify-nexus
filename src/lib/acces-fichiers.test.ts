@@ -3,6 +3,7 @@ import {
   decisionDossier,
   decisionMission,
   fichierAutorise,
+  photoConsigneLisibleParPrestataire,
   type ActeurFichier,
 } from "@/lib/acces-fichiers";
 import type { Sql } from "@/lib/sql";
@@ -45,6 +46,10 @@ function sqlFichiers() {
         if (orgId !== ORG_A) return [];
         if (id === "ms-lucas") return [{ assigne: "Lucas Ménage", org_prestataire_id: ORG_B }];
         if (id === "ms-autre") return [{ assigne: "Autre Société", org_prestataire_id: null }];
+        if (valeurs[2] === "fic-serie" && texte.includes("position($3 in description)"))
+          return [{ assigne: "Lucas Ménage", org_prestataire_id: ORG_B }];
+        if (valeurs[2] === "fic-hors-serie" && texte.includes("position($3 in description)"))
+          return [{ assigne: "Autre Société", org_prestataire_id: null }];
         return [];
       }
       return [];
@@ -213,6 +218,45 @@ describe("fichierAutorise — deux comptes, deux organisations", () => {
         ecriture: false,
         trouve: true,
         affecte: false,
+      }),
+    ).toBe(false);
+  });
+});
+
+describe("photos des consignes d'une série", () => {
+  const lucas = acteur({
+    roleId: "prestataire",
+    orgId: ORG_B,
+    orgType: "prestataire",
+    droits: ["mod-missions", "voir-documents"],
+    email: "lucas.menage@hublify.app",
+    prenom: "Lucas",
+    nom: "Ménage",
+  });
+
+  it("un prestataire affecté à un autre passage de la série lit la photo", async () => {
+    expect(
+      await photoConsigneLisibleParPrestataire(sqlFichiers().tag, lucas, {
+        id: "fic-serie",
+        contexte: "mission",
+        ref_id: "ms-premier",
+      }),
+    ).toBe(true);
+  });
+
+  it("refuse si aucun passage qui cite la photo ne lui est affecté, ou hors mission", async () => {
+    expect(
+      await photoConsigneLisibleParPrestataire(sqlFichiers().tag, lucas, {
+        id: "fic-hors-serie",
+        contexte: "mission",
+        ref_id: "ms-premier",
+      }),
+    ).toBe(false);
+    expect(
+      await photoConsigneLisibleParPrestataire(sqlFichiers().tag, lucas, {
+        id: "fic-serie",
+        contexte: "patrimoine",
+        ref_id: "b1",
       }),
     ).toBe(false);
   });
