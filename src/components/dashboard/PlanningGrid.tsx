@@ -1235,9 +1235,7 @@ function JoursMissions({
           isoJour={isoJour}
           friseMois={friseMois}
           nbLieux={biens.length}
-          {...(friseMois
-            ? { joursEvenement: joursAvecEvenement(evenements, jours.map(isoJour)) }
-            : {})}
+          joursEvenement={joursAvecEvenement(evenements, jours.map(isoJour))}
           {...(triEntete ? { tri: triEntete } : {})}
         />
         {biens.map((bien) => (
@@ -1363,7 +1361,8 @@ function LigneBien({
   // Vue Mois (P2c) : une barre « Bloqué · <motif> » par suite de nuits bloquées de même motif.
   const barresBloquees = friseMois ? barresBlocage(cles, datesBloquees) : [];
   // P5 : traits rouges des événements spéciaux actifs de la ville du logement (vue Mois).
-  const traitsEvt = friseMois ? traitsEvenements(evenements, bien.id, cles) : [];
+  // P5 / T3 : le trait rouge des événements spéciaux, en vue Mois comme en vues 3 et 5 jours.
+  const traitsEvt = traitsEvenements(evenements, bien.id, cles);
   const grille = useRef<HTMLDivElement>(null);
   // P3 : barre de blocage en cours de glisser (masquée, l'aperçu la remplace).
   const [periodeActive, setPeriodeActive] = useState<string | null>(null);
