@@ -1950,18 +1950,29 @@ function TarifsJours({
                       aria-label={`${bien.nom} le ${key}, ${nuit?.prix ?? "sans"} euros${reserve ? ", réservé" : ""}`}
                       className={cn(
                         "relative border-b border-r border-surface-soft text-center",
-                        friseMois ? "min-h-[64px] px-0 py-1" : "min-h-[71px] px-1 py-2",
+                        friseMois
+                          ? "min-h-[64px] overflow-hidden px-0 py-1"
+                          : "min-h-[71px] px-1 py-2",
                         choisie && "bg-[#e8ebfb] ring-2 ring-inset ring-[#9aa4e6]",
                       )}
                     >
                       <span className="absolute inset-x-0 top-0 h-2 bg-surface-soft" />
-                      <span className="mt-2 block text-[10px] text-ink-muted">
+                      <span
+                        className={cn(
+                          "mt-2 block text-[10px] text-ink-muted",
+                          friseMois && "mt-1 text-[8px] leading-tight",
+                        )}
+                      >
                         {reserve ? "Réservé" : ""}
                       </span>
                       <ContenuPrixNuit nuit={nuit} compact={friseMois} />
-                      {evenementsDuJour(evenements, bien.id, key).map((e) => (
-                        <BarreEvenement key={e.id} evenement={e} />
-                      ))}
+                      {/* Vue Mois : une barre d'événement par case (≈ 30 px) déborderait sur les
+                          voisines ; le trait rouge de l'en-tête signale l'événement. */}
+                      {friseMois
+                        ? null
+                        : evenementsDuJour(evenements, bien.id, key).map((e) => (
+                            <BarreEvenement key={e.id} evenement={e} />
+                          ))}
                     </button>
                   );
                 });
@@ -2006,30 +2017,42 @@ function ContenuPrixNuit({
       <Bloc
         className={cn(
           "block text-xs font-medium text-ink",
-          compact && "whitespace-nowrap text-[11px]",
+          compact && "whitespace-nowrap text-[10px] leading-tight tracking-tight",
         )}
         data-testid="prix-nuit"
       >
-        {nuit.prix === null ? "—" : `${nuit.prix}€`}
+        {nuit.prix === null ? (
+          "—"
+        ) : (
+          <>
+            {nuit.prix}
+            {/* Vue Mois : le « € » est gardé pour les tests et lecteurs d'écran, masqué à l'écran. */}
+            <span className={cn(compact && "sr-only")}>€</span>
+          </>
+        )}
       </Bloc>
       {change && nuit.prixStandard !== null ? (
-        <Bloc
-          className={cn(
-            "block text-[9px] text-ink-muted line-through",
-            compact && "whitespace-nowrap",
-          )}
-        >
+        <Bloc className={cn("block text-[9px] text-ink-muted line-through", compact && "sr-only")}>
           {nuit.prixStandard}€
         </Bloc>
       ) : null}
       {nuit.majorationJour !== null ? (
-        <Bloc className="block text-[10px] text-ink-body" data-testid="majoration-jour">
+        <Bloc
+          className={cn(
+            "block text-[10px] text-ink-body",
+            compact && "whitespace-nowrap text-[8px] leading-tight",
+          )}
+          data-testid="majoration-jour"
+        >
           {formaterMajoration(nuit.majorationJour)}
         </Bloc>
       ) : null}
       {nuit.ajustement !== null ? (
         <Bloc
-          className="mx-auto mt-0.5 block w-fit rounded bg-[#e8ebfb] px-1 text-[10px] font-bold text-[#1d2fa0]"
+          className={cn(
+            "mx-auto mt-0.5 block w-fit rounded bg-[#e8ebfb] px-1 text-[10px] font-bold text-[#1d2fa0]",
+            compact && "max-w-full overflow-hidden whitespace-nowrap px-0 text-[8px] leading-tight",
+          )}
           data-testid="ajustement-nuit"
         >
           {formaterAjustement(nuit.ajustement)}
@@ -2037,7 +2060,10 @@ function ContenuPrixNuit({
       ) : null}
       {nuit.promotion ? (
         <Bloc
-          className="mx-auto mt-0.5 block w-fit rounded bg-[#fde4e4] px-1 text-[10px] font-bold text-[#b42318]"
+          className={cn(
+            "mx-auto mt-0.5 block w-fit rounded bg-[#fde4e4] px-1 text-[10px] font-bold text-[#b42318]",
+            compact && "max-w-full overflow-hidden whitespace-nowrap px-0 text-[8px] leading-tight",
+          )}
           data-testid="promotion-nuit"
           title={`Promotion automatique : ${DEFINITIONS_PROMOTION[nuit.promotion.type].libelle}`}
         >
@@ -2050,7 +2076,8 @@ function ContenuPrixNuit({
           data-testid="pastille-regle"
           className={cn(
             "mt-1 flex items-center justify-between gap-1 rounded bg-surface px-1 text-[10px] text-ink-body",
-            compact && "justify-start",
+            compact &&
+              "mt-0.5 justify-center gap-0 overflow-hidden whitespace-nowrap px-0 text-[8px] leading-tight",
           )}
           // T4 : couleur choisie dans le panneau (teinte claire, texte inchangé pour rester lisible).
           {...(nuit.regle.couleur
