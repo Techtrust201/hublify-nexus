@@ -10,7 +10,9 @@ import {
 import { rechargerSessionDistante } from "@/data/session";
 import {
   appliquerAssistantPeriodeDistant,
+  calendrierScolaireDistant,
   lireJoursPreparationDistant,
+  retirerPeriodeDistant,
 } from "@/data/session-remote";
 import {
   MODELES_RAPIDES,
@@ -29,6 +31,14 @@ import {
 } from "@/lib/assistant-periode";
 import { afficherConfirmationSombre } from "@/lib/confirmation-sombre";
 import { decalerJour, estJourValide } from "@/lib/poignees-periode";
+import {
+  ZONES_SCOLAIRES,
+  ZONE_SCOLAIRE_DEFAUT,
+  estZoneScolaire,
+  libelleZone,
+  type ZoneProposee,
+  type ZoneScolaire,
+} from "@/lib/vacances-scolaires";
 
 /**
  * Assistant « Définir période de location » en 4 étapes (Planning P4), d'après la maquette
@@ -109,6 +119,18 @@ export function AssistantPeriode({
   const [erreur, setErreur] = useState<string | null>(null);
   const [envoi, setEnvoi] = useState(false);
   const [listeLogements, setListeLogements] = useState(false);
+  const [retrait, setRetrait] = useState<string | null>(null);
+  // Modèle rapide « Vacances scolaires en saisonnier, bail le reste » (3 étapes).
+  const [vacances, setVacances] = useState(false);
+  const [zone, setZone] = useState<ZoneScolaire>(ZONE_SCOLAIRE_DEFAUT);
+  // Zones publiées par l'API officielle (Corse, outre-mer…), données par le serveur.
+  const [zones, setZones] = useState<ZoneProposee[]>([...ZONES_SCOLAIRES]);
+  const [calendrier, setCalendrier] = useState<{
+    source: "api" | "statique";
+    debut: string;
+    fin: string;
+  } | null>(null);
+  const [finPersonnalisee, setFinPersonnalisee] = useState("");
   const zoneLogements = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -122,6 +144,9 @@ export function AssistantPeriode({
     setDebut(debutInitial);
     setFin(finInitial && finInitial > debutInitial ? finInitial : decalerJour(debutInitial, 30));
     setReste("autre");
+    setVacances(false);
+    setZone(ZONE_SCOLAIRE_DEFAUT);
+    setCalendrier(null);
     setPreparation(String(PREPARATION_DEFAUT));
     setPreparationTouchee(false);
     setErreur(null);
@@ -181,6 +206,43 @@ export function AssistantPeriode({
   );
   const nbTotal = totalPeriodes.reduce((n, [, p]) => n + p.length, 0);
   const prepNombre = Number(preparation);
+  const etapes: Etape[] = vacances ? [1, 2, 4] : [1, 2, 3, 4];
+  const suivante = (e: Etape) => etapes[etapes.indexOf(e) + 1];
+  const precedente = (e: Etape) => etapes[etapes.indexOf(e) - 1];
+
+  // Choisit le modèle « vacances » (ou change de zone) : le serveur donne la fenêtre couverte.
+  const choisirVacances = async (z: ZoneScolaire) => {
+    if (!estJourValide(debut)) return;
+    setErreur(null);
+    try {
+      const r = await calendrierScolaireDistant({ data: { zone: z, debut } });
+      if (r.zones?.length) setZones(r.zones);
+      if (!r.ok) {
+        setErreur(r.message);
+        return;
+      }
+      if (!r.fin) {
+        setErreur(
+          `Le calendrier scolaire n'est connu qu'à partir du ${jourLong(r.couvertureDebut)} : choisissez un début plus tardif.`,
+        );
+        return;
+      }
+      if (!vacances) setFinPersonnalisee(fin);
+      setZone(z);
+      setCalendrier({ source: r.source, debut: r.couvertureDebut, fin: r.couvertureFin });
+      setFin(r.fin);
+      setVacances(true);
+    } catch {
+      setErreur("Impossible de charger le calendrier des vacances scolaires. Réessayez.");
+    }
+  };
+
+  const revenirPersonnalise = () => {
+    setVacances(false);
+    setCalendrier(null);
+    if (finPersonnalisee && finPersonnalisee >= debut) setFin(finPersonnalisee);
+    setErreur(null);
+  };
 
   const controler = (e: Etape): string | null => {
     if (e === 1) return selection.length ? null : "Choisissez au moins un logement.";
@@ -213,7 +275,8 @@ export function AssistantPeriode({
     setErreur(null);
     setListeLogements(false);
     setValides((v) => new Set(v).add(e));
-    if (e < 4) setEtape((e + 1) as Etape);
+    const n = suivante(e);
+    if (n) setEtape(n);
   };
 
   const basculer = (id: string) => {
@@ -231,7 +294,9 @@ export function AssistantPeriode({
         return;
       }
     }
-    const saisie = { bienIds: selection, type, debut, fin, reste, preparation: prepNombre };
+    const saisie = vacances
+      ? { bienIds: selection, debut, fin, preparation: prepNombre, modele: "vacances", zone }
+      : { bienIds: selection, type, debut, fin, reste, preparation: prepNombre };
     const v = validerAssistant(saisie);
     if (!v.ok) {
       setErreur(v.message);
@@ -253,6 +318,29 @@ export function AssistantPeriode({
       setErreur("Impossible d'appliquer la période. Vérifiez votre connexion et réessayez.");
     } finally {
       setEnvoi(false);
+    }
+  };
+
+  const retirer = async (bienId: string, p: PeriodeResumee) => {
+    const cle = `${bienId}-${p.debut}`;
+    if (retrait) return;
+    setRetrait(cle);
+    setErreur(null);
+    try {
+      const r = await retirerPeriodeDistant({
+        data: { bienId, type: p.type, debut: p.debut, fin: p.fin, preparation: p.preparation },
+      });
+      if (!r.ok) {
+        setErreur(r.message);
+        return;
+      }
+      await rechargerSessionDistante();
+      afficherConfirmationSombre(r.message);
+      onApplique?.();
+    } catch {
+      setErreur("Impossible de retirer la période. Vérifiez votre connexion et réessayez.");
+    } finally {
+      setRetrait(null);
     }
   };
 
@@ -351,69 +439,124 @@ export function AssistantPeriode({
               key={t}
               type="button"
               role="radio"
-              aria-checked={type === t}
-              onClick={() => setType(t)}
+              aria-checked={!vacances && type === t}
+              onClick={() => {
+                if (vacances) revenirPersonnalise();
+                setType(t);
+              }}
               className={`h-[32px] rounded-[8px] text-[13px] font-semibold ${
-                type === t ? "bg-[#1d2a8f] text-white" : "text-[#151a33] hover:bg-white"
+                !vacances && type === t
+                  ? "bg-[#1d2a8f] text-white"
+                  : "text-[#151a33] hover:bg-white"
               }`}
             >
               {t === "bail" ? "Période de bail" : "Période saisonnière"}
             </button>
           ))}
         </div>
-        <p className="mt-2.5 text-[12.5px] leading-[1.5] text-[#6b6f8a]">{texteType(type)}</p>
-        <div className="mt-3 grid grid-cols-2 gap-3 rounded-[10px] border border-[#cfd3e6] p-3">
-          <label className="block text-[12.5px] font-semibold text-[#6b6f8a]">
-            Du
-            <input
-              type="date"
-              aria-label="Du"
-              value={debut}
-              onChange={(e) => {
-                const v = e.target.value;
-                setDebut(v);
-                if (v && fin && fin < v) setFin(v);
-                setErreur(null);
-              }}
-              className={`${CHAMP} mt-1`}
-            />
-          </label>
-          <label className="block text-[12.5px] font-semibold text-[#6b6f8a]">
-            Au
-            <input
-              type="date"
-              aria-label="Au"
-              value={fin}
-              min={debut || undefined}
-              onChange={(e) => {
-                setFin(e.target.value);
-                setErreur(null);
-              }}
-              className={`${CHAMP} mt-1`}
-            />
-          </label>
-        </div>
+        {vacances ? (
+          <div data-testid="assistant-modele-vacances" className="mt-2.5">
+            <p className="text-[12.5px] leading-[1.5] text-[#6b6f8a]">
+              Modèle rapide sélectionné : saisonnier pendant les vacances scolaires (
+              {libelleZone(zone).replace(/^Zones? /, "")}
+              ), bail le reste de l'année.{" "}
+              <button
+                type="button"
+                onClick={revenirPersonnalise}
+                className="font-bold text-[#1d2a8f] hover:underline"
+              >
+                Revenir à une période personnalisée
+              </button>
+            </p>
+            <label className="mt-3 block text-[12.5px] font-semibold text-[#6b6f8a]">
+              Zone de vacances scolaires
+              <select
+                aria-label="Zone de vacances scolaires"
+                value={zone}
+                onChange={(e) => {
+                  const z = e.target.value;
+                  if (estZoneScolaire(z)) void choisirVacances(z);
+                }}
+                className={`${CHAMP} mt-1`}
+              >
+                {zones.map((z) => (
+                  <option key={z.id} value={z.id}>
+                    {z.libelle}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <p data-testid="assistant-vacances-fenetre" className="mt-2 text-[12px] text-[#6b6f8a]">
+              Du {jourLong(debut)} au {jourLong(fin)} ·{" "}
+              {calendrier?.source === "api"
+                ? "calendrier officiel (data.education.gouv.fr)"
+                : "données de secours (API officielle indisponible)"}
+              . Les réservations et blocages existants restent en place.
+            </p>
+          </div>
+        ) : (
+          <>
+            <p className="mt-2.5 text-[12.5px] leading-[1.5] text-[#6b6f8a]">{texteType(type)}</p>
+            <div className="mt-3 grid grid-cols-2 gap-3 rounded-[10px] border border-[#cfd3e6] p-3">
+              <label className="block text-[12.5px] font-semibold text-[#6b6f8a]">
+                Du
+                <input
+                  type="date"
+                  aria-label="Du"
+                  value={debut}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    setDebut(v);
+                    if (v && fin && fin < v) setFin(v);
+                    setErreur(null);
+                  }}
+                  className={`${CHAMP} mt-1`}
+                />
+              </label>
+              <label className="block text-[12.5px] font-semibold text-[#6b6f8a]">
+                Au
+                <input
+                  type="date"
+                  aria-label="Au"
+                  value={fin}
+                  min={debut || undefined}
+                  onChange={(e) => {
+                    setFin(e.target.value);
+                    setErreur(null);
+                  }}
+                  className={`${CHAMP} mt-1`}
+                />
+              </label>
+            </div>
+          </>
+        )}
         <p className="mt-3 text-[12.5px] text-[#6b6f8a]">Modèles rapides</p>
         <div className="mt-1.5 flex flex-wrap gap-1.5">
           {MODELES_RAPIDES.map((m) => (
             <button
               key={m.id}
               type="button"
-              disabled={!m.appliquer || !estJourValide(debut)}
-              title={
-                m.appliquer
-                  ? undefined
-                  : "Indisponible : aucun calendrier des vacances scolaires n'est branché."
-              }
+              disabled={!estJourValide(debut)}
+              aria-pressed={m.scolaire ? vacances : undefined}
               onClick={() => {
-                if (!m.appliquer || !estJourValide(debut)) return;
+                if (!estJourValide(debut)) return;
+                if (m.scolaire) {
+                  void choisirVacances(zone);
+                  return;
+                }
+                if (!m.appliquer) return;
                 const r = m.appliquer(debut);
+                if (vacances) setVacances(false);
                 setType(r.type);
                 setDebut(r.debut);
                 setFin(r.fin);
                 setErreur(null);
               }}
-              className="h-[30px] rounded-[8px] border border-[#e3e4ea] bg-white px-2.5 text-[12px] font-semibold text-[#151a33] hover:bg-[#f6f7fb] disabled:cursor-not-allowed disabled:opacity-45"
+              className={`h-[30px] rounded-[8px] border px-2.5 text-[12px] font-semibold disabled:cursor-not-allowed disabled:opacity-45 ${
+                m.scolaire && vacances
+                  ? "border-[#1d2a8f] bg-[#1d2a8f] text-white"
+                  : "border-[#e3e4ea] bg-white text-[#151a33] hover:bg-[#f6f7fb]"
+              }`}
             >
               {m.libelle}
             </button>
@@ -520,7 +663,7 @@ export function AssistantPeriode({
         </DialogDescription>
 
         <ol className="mt-3 space-y-2">
-          {([1, 2, 3, 4] as Etape[]).map((e) => {
+          {etapes.map((e) => {
             const active = etape === e;
             const fait = valides.has(e) && !active;
             return (
@@ -543,7 +686,7 @@ export function AssistantPeriode({
                         active ? "bg-[#1d2a8f] text-white" : "bg-[#f0f1f6] text-[#9a9db3]"
                       }`}
                     >
-                      {e}
+                      {etapes.indexOf(e) + 1}
                     </span>
                   )}
                   <h3
@@ -554,7 +697,9 @@ export function AssistantPeriode({
                     {TITRES[e]}
                   </h3>
                   {active ? (
-                    <span className="text-[11.5px] text-[#9a9db3]">Étape {e} sur 4</span>
+                    <span className="text-[11.5px] text-[#9a9db3]">
+                      Étape {etapes.indexOf(e) + 1} sur {etapes.length}
+                    </span>
                   ) : fait ? (
                     <button
                       type="button"
@@ -582,7 +727,7 @@ export function AssistantPeriode({
                           type="button"
                           onClick={() => {
                             setErreur(null);
-                            setEtape((e - 1) as Etape);
+                            setEtape(precedente(e) ?? 1);
                           }}
                           className={BOUTON_SECONDAIRE}
                         >
@@ -591,7 +736,7 @@ export function AssistantPeriode({
                       ) : (
                         <span />
                       )}
-                      {e < 4 ? (
+                      {e !== 4 ? (
                         <button
                           type="button"
                           onClick={() => validerEtape(e)}
@@ -630,20 +775,33 @@ export function AssistantPeriode({
           </h4>
           {selectionPeriodes.length === 0 ? (
             <p className="mt-2 rounded-[10px] border border-[#e9ebf2] px-3 py-2.5 text-[12.5px] text-[#6b6f8a]">
-              Aucune période définie pour {selection.length > 1 ? "ces logements" : "ce logement"}.
+              {nbTotal > 0
+                ? `Aucune période : ${selection.length > 1 ? "logements bloqués" : "logement bloqué"}.`
+                : `Aucune période définie pour ${selection.length > 1 ? "ces logements" : "ce logement"}.`}
             </p>
           ) : (
             <ul className="mt-2 space-y-1.5" data-testid="assistant-periodes-selection">
               {selectionPeriodes.map(({ id, p }) => (
                 <li
                   key={`${id}-${p.debut}`}
-                  className="rounded-[10px] border border-[#e9ebf2] px-3 py-2"
+                  className="flex items-center gap-2 rounded-[10px] border border-[#e9ebf2] px-3 py-2"
                 >
-                  <p className="flex items-center gap-2 text-[13px] font-semibold text-[#151a33]">
-                    <Pastille type={p.type} />
-                    {nomDe(id)} · {libelleType(p.type)}
-                  </p>
-                  <p className="mt-0.5 text-[12px] text-[#6b6f8a]">{resumePeriode(p)}</p>
+                  <div className="min-w-0 flex-1">
+                    <p className="flex items-center gap-2 text-[13px] font-semibold text-[#151a33]">
+                      <Pastille type={p.type} />
+                      {nomDe(id)} · {libelleType(p.type)}
+                    </p>
+                    <p className="mt-0.5 text-[12px] text-[#6b6f8a]">{resumePeriode(p)}</p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={retrait !== null}
+                    onClick={() => void retirer(id, p)}
+                    aria-label={`Retirer la période ${libelleType(p.type).toLowerCase()} de ${nomDe(id)} du ${jourLong(p.debut)}`}
+                    className="h-[32px] shrink-0 rounded-[8px] border border-[#e3e4ea] bg-white px-3 text-[12.5px] font-semibold text-[#151a33] hover:bg-[#f6f7fb] disabled:opacity-50"
+                  >
+                    {retrait === `${id}-${p.debut}` ? "Retrait…" : "Retirer"}
+                  </button>
                 </li>
               ))}
             </ul>

@@ -51,15 +51,21 @@ export function grilleJours(nbJours: number, friseMois = false) {
 export function ColonneBienCalendrier({
   bien,
   friseMois = false,
+  periodes,
+  onPeriodes,
 }: {
   bien: BienCalendrierChrome;
   /** Frise du mois (maquette PC) : petite photo à gauche, puis nom et type à droite. */
   friseMois?: boolean;
+  /** Écarts lot 3 : pastille « Période N » (nombre de périodes bail / saisonnier). */
+  periodes?: number | undefined;
+  /** Clic sur la pastille : ouvre « Définir période de location » pour ce logement. */
+  onPeriodes?: (() => void) | undefined;
 }) {
   const enLigne = bienEnLigne(bien);
   if (friseMois) {
-    // Pas de « Période N » ni de nombre de voyageurs : ces données n'existent pas
-    // pour les logements, on affiche donc seulement le nom et le type.
+    // Pas de nombre de voyageurs (donnée absente des logements) ; « Période N » compte les
+    // périodes de bail et saisonnières définies (écarts lot 3).
     return (
       <div className="sticky left-0 z-[5] flex min-w-0 items-center gap-2.5 border-b border-r border-line bg-white px-3 py-2 text-left">
         <div className="size-10 shrink-0 overflow-hidden rounded-[10px] bg-surface-soft">
@@ -84,6 +90,9 @@ export function ColonneBienCalendrier({
           >
             {bien.typologie || "Appartement"}
           </p>
+          {periodes !== undefined ? (
+            <PastillePeriodes nombre={periodes} nom={bien.nom} onClick={onPeriodes} />
+          ) : null}
         </div>
       </div>
     );
@@ -117,6 +126,54 @@ export function ColonneBienCalendrier({
         {enLigne ? "En ligne" : "Hors ligne"}
       </p>
     </div>
+  );
+}
+
+/** Pastille « Période N ▾ » sous le nom du logement (maquette vidéo 1, 01:44). */
+function PastillePeriodes({
+  nombre,
+  nom,
+  onClick,
+}: {
+  nombre: number;
+  nom: string;
+  onClick?: (() => void) | undefined;
+}) {
+  const contenu = (
+    <>
+      Période
+      <span
+        className={cn(
+          "inline-flex min-w-[16px] justify-center rounded-full px-1 text-[10px] font-bold",
+          nombre > 0 ? "bg-[#2c45d1] text-white" : "bg-[#dfe2ee] text-[#5f6278]",
+        )}
+      >
+        {nombre}
+      </span>
+      {onClick ? <span aria-hidden>▾</span> : null}
+    </>
+  );
+  const classe =
+    "mt-0.5 inline-flex w-fit items-center gap-1 rounded-full bg-[#eef0fa] px-2 py-px text-[10.5px] font-semibold text-[#2c3aa8]";
+  const libelle = `${nombre} période${nombre > 1 ? "s" : ""} définie${nombre > 1 ? "s" : ""} pour ${nom}`;
+  return onClick ? (
+    <button
+      type="button"
+      data-testid="pastille-periodes"
+      aria-label={`${libelle} : définir une période`}
+      title="Définir période de location"
+      onClick={(e) => {
+        e.stopPropagation();
+        onClick();
+      }}
+      className={cn(classe, "hover:bg-[#e1e5f7]")}
+    >
+      {contenu}
+    </button>
+  ) : (
+    <span data-testid="pastille-periodes" aria-label={libelle} className={classe}>
+      {contenu}
+    </span>
   );
 }
 

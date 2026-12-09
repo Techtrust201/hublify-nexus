@@ -1,5 +1,11 @@
 import { decalerJour, ecartJours, estJourValide, nuitsDeLaPeriode } from "@/lib/poignees-periode";
-import { MOTIF_PREPARATION, MOTIFS_OUVERTURE, estMotifOuverture } from "@/lib/blocage-motif";
+import {
+  MOTIF_PREPARATION,
+  MOTIFS_OUVERTURE,
+  estMotifOuverture,
+  nombreDeNuits,
+} from "@/lib/blocage-motif";
+import { ZONE_SCOLAIRE_DEFAUT, normaliserZone, type ZoneScolaire } from "@/lib/vacances-scolaires";
 
 /**
  * Planning P4 : assistant « Définir période de location » en 4 étapes — règles pures.
@@ -25,10 +31,11 @@ export const MOTIF_BAIL = "Ouverture BAIL";
 export const MOTIF_SAISON = "Ouverture SAISON";
 
 /**
- * Temps de préparation proposé par défaut : « on va se laisser une marche de un jour »
- * (vidéo 1, 04:50). Question ouverte à Yannick : cette marche est-elle le temps de préparation ?
+ * Temps de préparation proposé par défaut : 2 jours, comme la maquette live (captures
+ * 07d « Temps de préparation à chaque changement entre bail et saisonnier : 2 jours »).
+ * La vidéo 1 (04:50) évoquait « une marche de un jour » : la maquette live fait foi.
  */
-export const PREPARATION_DEFAUT = 1;
+export const PREPARATION_DEFAUT = 2;
 export const PREPARATION_MAX = 30;
 export const LOGEMENTS_MAX = 200;
 /** Une période définie par l'assistant ne dépasse pas 3 ans. */
@@ -221,6 +228,49 @@ export function calculerEcritures(
   return { ok: true, valeur: { ecrire: utiles, supprimer, ignorees } };
 }
 
+/**
+ * Modèle « vacances scolaires » : toutes les nuits de la fenêtre sont écrites (saisonnier pendant
+ * les vacances, bail le reste, préparation à chaque changement). Comme pour le reste de l'année
+ * de l'assistant, une réservation ou un blocage libre n'est jamais recouvert : la nuit est laissée
+ * telle quelle et comptée dans `ignorees` plutôt que de refuser deux ans de calendrier.
+ */
+export function calculerEcrituresVacances(
+  nuits: readonly { jour: string; motif: "saison" | "bail" | "preparation" }[],
+  existantes: readonly NuitExistante[],
+  reservations: readonly ReservationPlan[],
+): EcrituresPlan {
+  const parJour = new Map<string, string>();
+  for (const n of existantes) if (!parJour.has(n.jour)) parJour.set(n.jour, n.motif ?? "");
+  const motifDe = {
+    saison: MOTIF_SAISON,
+    bail: MOTIF_BAIL,
+    preparation: MOTIF_PREPARATION,
+  } as const;
+  const ecrire: NuitExistante[] = [];
+  const ignorees: string[] = [];
+  for (const n of nuits) {
+    const motifExistant = parJour.get(n.jour);
+    const bloquee =
+      reservations.some((r) => reservationSurNuit(r, n.jour)) ||
+      (motifExistant !== undefined && !estRemplacable(motifExistant));
+    if (bloquee) {
+      ignorees.push(n.jour);
+      continue;
+    }
+    ecrire.push({ jour: n.jour, motif: motifDe[n.motif] });
+  }
+  const debut = nuits[0]?.jour ?? "";
+  const fin = nuits[nuits.length - 1]?.jour ?? "";
+  const ecrits = new Set(ecrire.map((n) => n.jour));
+  const supprimer = [...parJour.entries()]
+    .filter(
+      ([jour, motif]) => jour >= debut && jour <= fin && !ecrits.has(jour) && estRemplacable(motif),
+    )
+    .map(([jour]) => jour)
+    .sort();
+  return { ecrire: ecrire.filter((n) => parJour.get(n.jour) !== n.motif), supprimer, ignorees };
+}
+
 export type SaisieAssistant = {
   bienIds?: unknown;
   type?: unknown;
@@ -228,9 +278,16 @@ export type SaisieAssistant = {
   fin?: unknown;
   reste?: unknown;
   preparation?: unknown;
+  /** « vacances » : saisonnier pendant les vacances scolaires, bail le reste (lot 3). */
+  modele?: unknown;
+  zone?: unknown;
 };
 
-export type AssistantValide = SaisiePlan & { bienIds: string[] };
+export type AssistantValide = SaisiePlan & {
+  bienIds: string[];
+  modele?: "vacances";
+  zone?: ZoneScolaire;
+};
 
 export function validerAssistant(
   s: SaisieAssistant,
@@ -248,7 +305,14 @@ export function validerAssistant(
   if (bienIds.length > LOGEMENTS_MAX || bienIds.some((x) => x.length > 200)) {
     return { ok: false, message: "Liste de logements invalide." };
   }
-  if (s.type !== "bail" && s.type !== "saisonnier") {
+  const vacances = s.modele === "vacances";
+  if (s.modele !== undefined && s.modele !== null && !vacances) {
+    return { ok: false, message: "Modèle rapide inconnu." };
+  }
+  if (vacances && s.zone !== undefined && normaliserZone(s.zone) === null) {
+    return { ok: false, message: "Zone de vacances scolaires inconnue." };
+  }
+  if (!vacances && s.type !== "bail" && s.type !== "saisonnier") {
     return { ok: false, message: "Choisissez une période de bail ou saisonnière." };
   }
   if (!estJourValide(s.debut) || !estJourValide(s.fin)) {
@@ -260,7 +324,7 @@ export function validerAssistant(
   if (ecartJours(s.debut, s.fin) + 1 > NUITS_ASSISTANT_MAX) {
     return { ok: false, message: `Une période ne peut pas dépasser ${NUITS_ASSISTANT_MAX} nuits.` };
   }
-  if (s.reste !== "autre" && s.reste !== "rien") {
+  if (!vacances && s.reste !== "autre" && s.reste !== "rien") {
     return { ok: false, message: "Indiquez ce que devient le reste de l'année." };
   }
   const p = typeof s.preparation === "number" ? s.preparation : Number.NaN;
@@ -270,9 +334,31 @@ export function validerAssistant(
       message: `Le temps de préparation doit être un nombre entier de 0 à ${PREPARATION_MAX} jours.`,
     };
   }
+  if (vacances) {
+    return {
+      ok: true,
+      valeur: {
+        bienIds,
+        type: "saisonnier",
+        debut: s.debut,
+        fin: s.fin,
+        reste: "rien",
+        preparation: p,
+        modele: "vacances",
+        zone: normaliserZone(s.zone) ?? ZONE_SCOLAIRE_DEFAUT,
+      },
+    };
+  }
   return {
     ok: true,
-    valeur: { bienIds, type: s.type, debut: s.debut, fin: s.fin, reste: s.reste, preparation: p },
+    valeur: {
+      bienIds,
+      type: s.type as TypeLocation,
+      debut: s.debut,
+      fin: s.fin,
+      reste: s.reste as ResteAnnee,
+      preparation: p,
+    },
   };
 }
 
@@ -342,8 +428,10 @@ export function periodesDuLogement(nuits: readonly NuitExistante[]): PeriodeResu
 export type ModeleRapide = {
   id: "annee-bail" | "annee-saison" | "vacances";
   libelle: string;
-  /** null : modèle indisponible (calendrier scolaire non branché). */
+  /** null : le modèle ne se résume pas à (type, début, fin) — voir `scolaire`. */
   appliquer: ((debut: string) => { type: TypeLocation; debut: string; fin: string }) | null;
+  /** Modèle fondé sur le calendrier des vacances scolaires (zone et couverture côté serveur). */
+  scolaire?: boolean;
 };
 
 export const MODELES_RAPIDES: readonly ModeleRapide[] = [
@@ -357,7 +445,12 @@ export const MODELES_RAPIDES: readonly ModeleRapide[] = [
     libelle: "Toute l'année en saisonnier",
     appliquer: (debut) => ({ type: "saisonnier", debut, fin: finFenetreAnnee(debut) }),
   },
-  { id: "vacances", libelle: "Vacances scolaires en saisonnier, bail le reste", appliquer: null },
+  {
+    id: "vacances",
+    libelle: "Vacances scolaires en saisonnier, bail le reste",
+    appliquer: null,
+    scolaire: true,
+  },
 ];
 
 /** Confirmation après application. */
@@ -367,11 +460,82 @@ export function messageAssistant(r: {
   nuitsPeriode: number;
   preparation: number;
   reste: TypeLocation | null;
+  modele?: "vacances" | undefined;
+  zone?: string | undefined;
 }): string {
   const l = `${r.logements} logement${r.logements > 1 ? "s" : ""}`;
+  if (r.modele === "vacances") {
+    const z = r.zone ? ` (${r.zone})` : "";
+    const prep = r.preparation > 0 ? ` · préparation ${r.preparation} j` : "";
+    return `Vacances scolaires en saisonnier, bail le reste${z} · ${r.nuitsPeriode} nuits${prep} · ${l}`;
+  }
   const t = r.type === "bail" ? "Période de bail" : "Période saisonnière";
   const morceaux = [`${t} (${r.nuitsPeriode} nuit${r.nuitsPeriode > 1 ? "s" : ""})`];
   if (r.preparation > 0) morceaux.push(`préparation ${r.preparation} j`);
   if (r.reste) morceaux.push(`reste de l'année en ${r.reste === "bail" ? "bail" : "saisonnier"}`);
   return `${morceaux.join(" · ")} · ${l}`;
+}
+
+/** Écarts lot 3 : retrait d'une période (bouton « Retirer » de la liste des périodes). */
+export type SaisieRetraitPeriode = {
+  bienId: string;
+  type: TypeLocation;
+  debut: string;
+  fin: string;
+  preparation: number;
+};
+
+export type RetraitPeriode = {
+  bienId: string;
+  /** Motifs exacts des nuits de la période (bail : « Ouverture » et « Ouverture BAIL »). */
+  motifs: string[];
+  debut: string;
+  fin: string;
+  /** Nuits « Préparation » qui suivent, ou null s'il n'y en a pas. */
+  preparation: { debut: string; fin: string } | null;
+};
+
+export function validerRetraitPeriode(
+  s: Partial<SaisieRetraitPeriode> | null | undefined,
+): { ok: true; valeur: RetraitPeriode } | { ok: false; message: string } {
+  const bienId = typeof s?.bienId === "string" ? s.bienId.trim() : "";
+  if (!bienId) return { ok: false, message: "Logement manquant." };
+  if (s?.type !== "bail" && s?.type !== "saisonnier") {
+    return { ok: false, message: "Type de période inconnu." };
+  }
+  const debut = String(s.debut ?? "");
+  const fin = String(s.fin ?? "");
+  if (!estJourValide(debut) || !estJourValide(fin) || fin < debut) {
+    return { ok: false, message: "Les dates de la période ne sont pas valides." };
+  }
+  if (nombreDeNuits(debut, fin) > NUITS_ASSISTANT_MAX) {
+    return { ok: false, message: "Période trop longue." };
+  }
+  const prep = Number(s.preparation ?? 0);
+  if (!Number.isInteger(prep) || prep < 0 || prep > PREPARATION_MAX) {
+    return { ok: false, message: "Temps de préparation invalide." };
+  }
+  return {
+    ok: true,
+    valeur: {
+      bienId,
+      motifs:
+        s.type === "saisonnier"
+          ? [MOTIF_SAISON]
+          : MOTIFS_OUVERTURE.filter((m) => m !== MOTIF_SAISON),
+      debut,
+      fin,
+      preparation: prep > 0 ? { debut: decalerJour(fin, 1), fin: decalerJour(fin, prep) } : null,
+    },
+  };
+}
+
+/** « Période retirée : Croisette · Bail (01 septembre 2026 → 05 mai 2027) » */
+export function messageRetrait(nom: string, p: { type: TypeLocation; debut: string; fin: string }) {
+  return `Période retirée : ${nom} · ${libelleType(p.type)} (${jourLong(p.debut)} → ${jourLong(p.fin)})`;
+}
+
+/** Écarts lot 3 : nombre de périodes d'un logement, pour la pastille « Période N » du planning. */
+export function nombrePeriodes(nuits: readonly { date: string; motif: string }[]): number {
+  return periodesDuLogement(nuits.map((n) => ({ jour: n.date, motif: n.motif }))).length;
 }

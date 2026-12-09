@@ -28,6 +28,7 @@ import { PoigneesPeriode } from "@/components/dashboard/PoigneesPeriode";
 import { BloquerDates } from "@/components/staywise/BloquerDates";
 import { AssistantMission } from "@/components/staywise/AssistantMission";
 import { AssistantPeriode } from "@/components/staywise/AssistantPeriode";
+import { nombrePeriodes } from "@/lib/assistant-periode";
 import { ConfirmationSombre } from "@/components/staywise/ConfirmationSombre";
 import { ParametrageAnnonceBarre } from "@/components/dashboard/ParametrageAnnonceBarre";
 import { NouvelleAction } from "@/components/staywise/NouvelleAction";
@@ -73,6 +74,11 @@ import {
 } from "@/lib/selection-plage";
 import {
   barresBlocage,
+  LIBELLE_SANS_PERIODE,
+  ajusterLibelleBlocage,
+  avecPeriodes,
+  barresSansPeriode,
+  type LibelleAjuste,
   libelleBarreBlocage,
   motifSeulBarreBlocage,
   titreBarreBlocage,
@@ -1077,6 +1083,9 @@ export function PlanningGrid({
             datesBloquees={datesBloquees}
             sejoursGardes={sejoursCal}
             poignees={peutReserver}
+            {...(peutReserver
+              ? { onPeriodes: (bienId: string) => setPeriode({ bienId, debut: AUJOURD_HUI_MO1 }) }
+              : {})}
             onMission={choisirMission}
             selectedMissionId={selectedMissionId}
             selectedResaId={selectedResaId}
@@ -1323,10 +1332,12 @@ function JoursMissions({
   selectionActive,
   evenements = [],
   friseMois = false,
+  onPeriodes,
   triEntete,
   sejoursGardes,
   poignees = false,
 }: {
+  onPeriodes?: ((bienId: string) => void) | undefined;
   jours: Date[];
   biens: (BienMo1 & BienCalendrierChrome)[];
   missions: MissionMo1[];
@@ -1352,6 +1363,8 @@ function JoursMissions({
   selectedMissionId?: string | null | undefined;
   selectionActive?: boolean | undefined;
 }) {
+  // Écarts lot 3 : « Bloqué · aucune période » seulement si l'organisation utilise les périodes.
+  const orgAvecPeriodes = useMemo(() => avecPeriodes(datesBloquees), [datesBloquees]);
   return (
     <CadreGrilleCalendrier>
       <div {...grilleJours(jours.length, friseMois)}>
@@ -1374,6 +1387,8 @@ function JoursMissions({
             datesBloquees={datesBloquees.filter((d) => d.bienId === bien.id)}
             sejoursGardes={(sejoursGardes ?? sejours).filter((r) => r.bienId === bien.id)}
             poignees={poignees && friseMois}
+            onPeriodes={onPeriodes}
+            organisationAvecPeriodes={orgAvecPeriodes}
             evenements={evenements}
             friseMois={friseMois}
             onMission={onMission}
@@ -1403,26 +1418,24 @@ const TOLERANCE_APPUI_LONG_PX = 10;
  */
 let canvasMesureTexte: HTMLCanvasElement | null = null;
 
-function LibelleBarreBlocage({ motif }: { motif: string }) {
-  const ref = useRef<HTMLSpanElement>(null);
-  const complet = libelleBarreBlocage(motif);
-  const seul = motifSeulBarreBlocage(motif);
-  const [court, setCourt] = useState(false);
+/** Largeur d'un texte avec la police de l'élément, à une taille donnée (px). */
+function mesureurTexte(el: HTMLElement, taille: number) {
+  const style = getComputedStyle(el);
+  const canvas = (canvasMesureTexte ??= document.createElement("canvas"));
+  const ctx = canvas.getContext("2d");
+  return (texte: string) => {
+    if (!ctx) return 0;
+    ctx.font = `${style.fontStyle} ${style.fontWeight} ${taille}px ${style.fontFamily}`;
+    return ctx.measureText(texte).width;
+  };
+}
 
+/** Remesure à chaque changement de taille et quand la police web est chargée. */
+function useMesure(ref: React.RefObject<HTMLElement | null>, mesurer: () => void, cle: string) {
   useLayoutEffect(() => {
     const el = ref.current;
-    if (!el || complet === seul) return;
-    const mesurer = () => {
-      const style = getComputedStyle(el);
-      const canvas = (canvasMesureTexte ??= document.createElement("canvas"));
-      const ctx = canvas.getContext("2d");
-      if (!ctx) return;
-      ctx.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-      const dispo = el.clientWidth;
-      setCourt(ctx.measureText(complet).width > dispo);
-    };
+    if (!el) return;
     mesurer();
-    // La police web peut arriver après le premier rendu : on remesure une fois chargée.
     let actif = true;
     void document.fonts?.ready.then(() => {
       if (actif) mesurer();
@@ -1433,15 +1446,82 @@ function LibelleBarreBlocage({ motif }: { motif: string }) {
       actif = false;
       observateur.disconnect();
     };
-  }, [complet, seul]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cle]);
+}
 
+/**
+ * Écarts lot 3 : à 1 440 px, une barre de 2 nuits (≈ 60 px, poignées comprises) affiche
+ * « Bloqué · » / « Travaux » sur deux lignes, ou « Prépa- » / « ration » : jamais tronquée
+ * tant que c'est lisible (`ajusterLibelleBlocage`). L'infobulle de la barre garde le libellé.
+ */
+function LibelleBarreBlocage({ motif }: { motif: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [libelle, setLibelle] = useState<LibelleAjuste>({
+    mode: "complet",
+    lignes: [libelleBarreBlocage(motif)],
+  });
+  useMesure(
+    ref,
+    () => {
+      const el = ref.current;
+      if (!el) return;
+      const r = ajusterLibelleBlocage(
+        motif,
+        el.clientWidth,
+        mesureurTexte(el, 11),
+        mesureurTexte(el, 9.5),
+      );
+      setLibelle((avant) =>
+        avant.mode === r.mode && avant.lignes.join("|") === r.lignes.join("|") ? avant : r,
+      );
+    },
+    motif,
+  );
+  const deuxLignes = libelle.lignes.length === 2;
   return (
     <span
       ref={ref}
-      data-libelle={court ? "motif" : "complet"}
-      className="block min-w-0 flex-1 truncate text-[11px] font-semibold text-[#5f6278]"
+      data-libelle={libelle.mode}
+      className={cn(
+        "block min-w-0 flex-1 font-semibold text-[#5f6278]",
+        deuxLignes ? "text-center text-[9.5px] leading-[10px]" : "truncate text-[11px]",
+      )}
     >
-      {court ? seul : complet}
+      {deuxLignes ? (
+        <>
+          <span className="block whitespace-nowrap">{libelle.lignes[0]}</span>
+          <span className="block whitespace-nowrap">{libelle.lignes[1]}</span>
+        </>
+      ) : (
+        libelle.lignes[0]
+      )}
+    </span>
+  );
+}
+
+/** « Bloqué · aucune période », « Aucune période », ou rien si la barre est trop courte. */
+function LibelleSansPeriode() {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [texte, setTexte] = useState(LIBELLE_SANS_PERIODE);
+  useMesure(
+    ref,
+    () => {
+      const el = ref.current;
+      if (!el) return;
+      const m = mesureurTexte(el, 11);
+      const choix =
+        [LIBELLE_SANS_PERIODE, "Aucune période"].find((t) => m(t) <= el.clientWidth) ?? "";
+      setTexte(choix);
+    },
+    "sans-periode",
+  );
+  return (
+    <span
+      ref={ref}
+      className="block min-w-0 flex-1 truncate text-[11px] font-medium text-[#7a7e96]"
+    >
+      {texte}
     </span>
   );
 }
@@ -1462,6 +1542,8 @@ function LigneBien({
   friseMois = false,
   sejoursGardes = [],
   poignees = false,
+  onPeriodes,
+  organisationAvecPeriodes = false,
 }: {
   bien: BienMo1 & BienCalendrierChrome;
   jours: Date[];
@@ -1479,6 +1561,10 @@ function LigneBien({
   selectedResaId?: string | null | undefined;
   selectedMissionId?: string | null | undefined;
   selectionActive?: boolean | undefined;
+  /** Écarts lot 3 : pastille « Période N » → assistant « Définir période de location ». */
+  onPeriodes?: ((bienId: string) => void) | undefined;
+  /** Écarts lot 3 : l'organisation a au moins une période (affiche « aucune période »). */
+  organisationAvecPeriodes?: boolean;
 }) {
   const visibles = sejours.filter((r) => styleBarreResa(r, jours));
   const { couloirs, nombre } = couloirsSejours(visibles);
@@ -1486,6 +1572,15 @@ function LigneBien({
   const cles = jours.map(isoJour);
   // Vue Mois (P2c) : une barre « Bloqué · <motif> » par suite de nuits bloquées de même motif.
   const barresBloquees = friseMois ? barresBlocage(cles, datesBloquees) : [];
+  // Écarts lot 3 : « Bloqué · aucune période » sur les nuits hors période (vue Mois).
+  const barresHorsPeriode = friseMois
+    ? barresSansPeriode(
+        cles,
+        datesBloquees,
+        sejoursGardes.length ? sejoursGardes : sejours,
+        organisationAvecPeriodes,
+      )
+    : [];
   // P5 : traits rouges des événements spéciaux actifs de la ville du logement (vue Mois).
   // P5 / T3 : le trait rouge des événements spéciaux, en vue Mois comme en vues 3 et 5 jours.
   const traitsEvt = traitsEvenements(evenements, bien.id, cles);
@@ -1632,7 +1727,16 @@ function LigneBien({
 
   return (
     <div className="contents">
-      <ColonneBienCalendrier bien={bien} friseMois={friseMois} />
+      <ColonneBienCalendrier
+        bien={bien}
+        friseMois={friseMois}
+        {...(friseMois
+          ? {
+              periodes: nombrePeriodes(datesBloquees),
+              onPeriodes: onPeriodes ? () => onPeriodes(bien.id) : undefined,
+            }
+          : {})}
+      />
       <div
         className="relative flex flex-col border-b border-line"
         style={{
@@ -1733,6 +1837,24 @@ function LigneBien({
               </div>
             );
           })}
+          {barresHorsPeriode.map((barre) => (
+            <div
+              key={`sans-periode-${barre.debut}`}
+              aria-hidden
+              data-testid="barre-sans-periode"
+              data-debut={barre.debut}
+              data-fin={barre.fin}
+              title={LIBELLE_SANS_PERIODE}
+              className="pointer-events-none absolute z-0 flex h-[26px] items-center overflow-hidden rounded-[6px] bg-[repeating-linear-gradient(-45deg,#eceef4,#eceef4_5px,#f7f8fb_5px,#f7f8fb_10px)] px-1.5"
+              style={{
+                top: 6,
+                left: `${(barre.premier / jours.length) * 100}%`,
+                width: `${(barre.nbJours / jours.length) * 100}%`,
+              }}
+            >
+              <LibelleSansPeriode />
+            </div>
+          ))}
           {barresBloquees
             .filter((barre) => periodeActive !== `blocage-${barre.debut}`)
             .map((barre) => (
@@ -1743,7 +1865,11 @@ function LigneBien({
                 data-fin={barre.fin}
                 data-motif={barre.motif}
                 title={titreBarreBlocage(barre)}
-                className="absolute z-[1] flex h-[26px] items-center overflow-hidden rounded-[6px] border border-[#dfe1ea] bg-[repeating-linear-gradient(-45deg,#e6e7ee,#e6e7ee_5px,#f3f4f8_5px,#f3f4f8_10px)] px-1"
+                className={cn(
+                  "absolute z-[1] flex h-[26px] items-center overflow-hidden rounded-[6px] border border-[#dfe1ea] bg-[repeating-linear-gradient(-45deg,#e6e7ee,#e6e7ee_5px,#f3f4f8_5px,#f3f4f8_10px)]",
+                  // Barres courtes : le texte s'écarte des poignées de redimensionnement (P3).
+                  barre.nbJours <= 2 ? "px-[7px]" : "px-1",
+                )}
                 style={{
                   top: 6,
                   // Pas de retrait latéral : la barre va du début de la première nuit bloquée
