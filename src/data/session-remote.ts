@@ -144,6 +144,15 @@ export const gestionReservationDistant = createServerFn({ method: "GET" }).handl
   lireDisponibiliteGestion(deps),
 );
 
+/** Écarts lot 2 : la règle de période en euros (migration 036) est-elle disponible ? */
+export const reglesMontantDisponibleDistant = createServerFn({ method: "GET" }).handler(
+  async () => {
+    const { schemaReglesMontantPret } = await import("@/data/regles-periode-serveur");
+    const sql = deps.sql();
+    return { disponible: sql ? await schemaReglesMontantPret(sql) : false };
+  },
+);
+
 /** Marketplace (PR 5) : missions ouvertes, sept champs seulement. */
 export const missionsOuvertesDistant = createServerFn({ method: "GET" }).handler(() =>
   lireMissionsOuvertes(deps),

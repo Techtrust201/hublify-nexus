@@ -11,12 +11,17 @@ import type { Sql } from "@/lib/sql";
 
 const ORG = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1";
 
-function base(options: { table?: boolean; ok?: boolean; lignes?: unknown[] } = {}) {
+function base(
+  options: { table?: boolean; ok?: boolean; lignes?: unknown[]; majorations?: boolean } = {},
+) {
   const appels: { texte: string; valeurs: unknown[] }[] = [];
   const query = (texte: string, valeurs: unknown[] = []) => {
     appels.push({ texte, valeurs });
     if (texte.includes("information_schema.tables")) {
       return Promise.resolve([{ n: options.table === false ? 0 : 1 }]);
+    }
+    if (texte.includes("pg_constraint")) {
+      return Promise.resolve([{ n: options.majorations === false ? 0 : 1 }]);
     }
     if (texte.includes("with cibles")) {
       return Promise.resolve([{ ok: options.ok ?? true, lignes: 1 }]);
@@ -58,13 +63,18 @@ describe("lirePromotionsAuto", () => {
       ok: true,
       promotions: [],
       enregistrable: false,
+      majorations: false,
     });
   });
   it("convertit les lignes", async () => {
     const r = await lirePromotionsAuto(
       deps(base({ lignes: [{ ...promo, pourcentage: "-12", parametre: "3" }] })),
     );
-    expect(r).toEqual({ ok: true, enregistrable: true, promotions: [promo] });
+    expect(r).toEqual({ ok: true, enregistrable: true, majorations: true, promotions: [promo] });
+  });
+  it("écarts lot 1 : signale l'absence de la 035", async () => {
+    const r = await lirePromotionsAuto(deps(base({ majorations: false })));
+    expect(r).toMatchObject({ ok: true, enregistrable: true, majorations: false });
   });
   it("refuse sans session", async () => {
     expect((await lirePromotionsAuto(deps(base(), { connecte: false }))).ok).toBe(false);
@@ -72,6 +82,23 @@ describe("lirePromotionsAuto", () => {
 });
 
 describe("enregistrerPromotionsAuto", () => {
+  it("écarts lot 1 : une majoration demande la 035, une remise non", async () => {
+    const majoration = { ...promo, id: "pa-2", pourcentage: 15 };
+    const sans = base({ majorations: false });
+    expect(await enregistrerPromotionsAuto(deps(sans), [promo, majoration])).toMatchObject({
+      ok: false,
+      raison: "migration_absente",
+    });
+    expect(sans.appels.some((a) => a.texte.includes("with cibles"))).toBe(false);
+    expect(await enregistrerPromotionsAuto(deps(base({ majorations: false })), [promo])).toEqual({
+      ok: true,
+      regles: 1,
+    });
+    expect(await enregistrerPromotionsAuto(deps(base()), [majoration])).toEqual({
+      ok: true,
+      regles: 1,
+    });
+  });
   it("envoie la liste et les logements visés en une requête", async () => {
     const e = base();
     expect(await enregistrerPromotionsAuto(deps(e), [promo])).toEqual({ ok: true, regles: 1 });

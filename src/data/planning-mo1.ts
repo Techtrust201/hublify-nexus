@@ -8,7 +8,8 @@ export type StatutPastille = "a_faire" | "en_cours" | "terminee";
 export type CanalMo1 = "occupants" | "prestataires" | "team";
 export type ImpactEvenement = "Fort impact" | "Impact modéré" | "Opportunité";
 export type TypeRegle = "weekend" | "haute" | "basse" | "evenement" | "derniere" | "long" | "perso";
-export type TypeModifTarif = "majoration" | "reduction" | "fixe";
+/** « montant » : ajustement en euros par nuit (écarts lot 2, migration 036). */
+export type TypeModifTarif = "majoration" | "reduction" | "fixe" | "montant";
 
 export type BienMo1 = {
   id: string;
@@ -90,6 +91,8 @@ export type RegleTarif = {
   modif?: TypeModifTarif;
   /** T4 : prix par nuit en euros entiers quand `modif` vaut « fixe ». */
   prixFixe?: number | null;
+  /** Écarts lot 2 (migration 036) : euros ajoutés par nuit (signé) quand `modif` vaut « montant ». */
+  montant?: number | null;
   /** T4 : séjour minimum propre à la période ; absent = celui du logement. */
   sejourMinimum?: number | null;
   /** T4 : couleur d'affichage (#rrggbb). `null` dans une modification : efface la valeur en base. */

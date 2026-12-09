@@ -134,9 +134,13 @@ test("créneau vacant et nuit isolée : la plus forte promotion s'applique, enre
   await expect(fenetre.getByTestId("regles-definies")).toHaveText("Aucune");
 
   // Créneau vacant (1 à 3 nuits) −12 %.
-  await expect(fenetre.getByTestId("phrase-condition")).toHaveText(
-    "Dans le cas où 1 à 3 nuits sont disponibles entre 2 réservations, la règle applique une promotion automatique.",
+  // Écarts lot 1 : le paramètre est un champ DANS la phrase, comme la maquette.
+  const phrase = fenetre.getByTestId("phrase-condition");
+  await expect(phrase).toContainText("Dans le cas où 1 à");
+  await expect(phrase).toContainText(
+    "nuits sont disponibles entre 2 réservations, la règle applique une promotion automatique.",
   );
+  await expect(phrase.getByLabel("Paramètre (nuits)")).toHaveValue("3");
   await fenetre.getByLabel("Pourcentage de réduction").fill("12");
   await fenetre.getByRole("button", { name: "Ajouter la règle" }).click();
   // Nuit isolée −20 %.
@@ -207,4 +211,62 @@ test("une promotion réservée à un logement ne touche pas les autres", async (
   await expect
     .poll(promotionsEnBase)
     .toEqual([{ type: "creneau_vacant", pourcentage: -30, biens: [B], parametre: 3 }]);
+});
+
+test("écarts lot 1 : majoration, pause d'une règle et indicateur « durée du séjour »", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await connecter(page);
+  await ouvrirTarifs(page);
+  await page.getByRole("button", { name: /Règle automatique de promotion/ }).click();
+  const fenetre = page.getByTestId("regle-promotion");
+  for (const b of await fenetre.getByRole("button", { name: /Supprimer la règle/ }).all()) {
+    await b.click();
+  }
+  // Dernière minute (7 jours) en majoration +10 % : le 11 juin est à 1 jour du 10 juin.
+  await fenetre.getByLabel("Condition de déclenchement").selectOption({ label: "Dernière minute" });
+  await fenetre.getByTestId("signe-ajustement").click();
+  await fenetre.getByLabel("Pourcentage de majoration").fill("10");
+  await fenetre.getByRole("button", { name: "Ajouter la règle" }).click();
+  // Durée du séjour : 7 nuits ou plus, −15 %.
+  await fenetre.getByLabel("Condition de déclenchement").selectOption({ label: "Durée du séjour" });
+  await fenetre.getByTestId("signe-ajustement").click();
+  await fenetre.getByLabel("Paramètre (nuits)").fill("7");
+  await fenetre.getByLabel("Pourcentage de réduction").fill("15");
+  await fenetre.getByRole("button", { name: "Ajouter la règle" }).click();
+  const definies = fenetre.getByTestId("regles-definies").getByRole("listitem");
+  await expect(definies.nth(0)).toContainText("Dernière minute (7 jours) · +10 %");
+  await expect(definies.nth(1)).toContainText("Durée du séjour (7 nuits) · −15 %");
+  await fenetre.getByRole("button", { name: "Appliquer" }).click();
+  await expect(fenetre).toHaveCount(0);
+
+  await expect(prix(page, B, "2027-06-12")).toHaveText("110€");
+  await expect(caseTarif(page, B, "2027-06-12").getByTestId("promotion-nuit")).toContainText(
+    "+10 %",
+  );
+  await expect(
+    page.locator(`[data-ligne-tarifs="${B}"]`).getByTestId("promotion-duree"),
+  ).toContainText("Séjours de 7 nuits ou plus : −15 %");
+
+  // Pause de la majoration : le prix revient au standard, la règle reste en base (actif = faux).
+  await page.getByRole("button", { name: /Règle automatique de promotion/ }).click();
+  await fenetre.getByRole("button", { name: "Mettre en pause la règle Dernière minute" }).click();
+  await expect(definies.nth(0)).toContainText("En pause");
+  await fenetre.getByRole("button", { name: "Appliquer" }).click();
+  await expect(prix(page, B, "2027-06-12")).toHaveText("100€");
+  await expect
+    .poll(async () =>
+      avecBase((pool) =>
+        pool
+          .query<{ pourcentage: number; actif: boolean }>(
+            `select pourcentage, actif from public.promotions_auto
+              where org_id = $1::uuid and type = 'derniere_minute'`,
+            [orgId],
+          )
+          .then((r) => r.rows),
+      ),
+    )
+    .toEqual([{ pourcentage: 10, actif: false }]);
 });

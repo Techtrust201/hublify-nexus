@@ -69,14 +69,14 @@ function reglesValides(regles: readonly RegleTarif[], ensembles: readonly Ensemb
     );
 }
 
-/** Prix de chaque nuit affichée (`jours`, triés ou non) pour un logement. */
-export function prixOngletTarifs(
-  entrees: EntreesOnglet,
-  jours: readonly string[],
-): Map<string, ResumePrixNuit> {
-  const sortie = new Map<string, ResumePrixNuit>();
-  if (jours.length === 0) return sortie;
-  const tries = [...jours].sort();
+/**
+ * Configuration du moteur pour un logement (onglet Tarifs et formulaire de réservation) : les
+ * règles et ajustements invalides sont écartés, comme à l'affichage.
+ */
+export function configurationOnglet(entrees: EntreesOnglet): {
+  config: ConfigurationTarifaire;
+  regles: { source: RegleTarif; periode: RegleTarifPeriode }[];
+} {
   const regles = reglesValides(entrees.regles, entrees.ensembles);
   const config: ConfigurationTarifaire = {
     bienId: entrees.bien.id,
@@ -91,6 +91,18 @@ export function prixOngletTarifs(
     ),
     aujourdhui: entrees.aujourdhui,
   };
+  return { config, regles };
+}
+
+/** Prix de chaque nuit affichée (`jours`, triés ou non) pour un logement. */
+export function prixOngletTarifs(
+  entrees: EntreesOnglet,
+  jours: readonly string[],
+): Map<string, ResumePrixNuit> {
+  const sortie = new Map<string, ResumePrixNuit>();
+  if (jours.length === 0) return sortie;
+  const tries = [...jours].sort();
+  const { config, regles } = configurationOnglet(entrees);
   let nuits: PrixNuit[];
   try {
     nuits = calculerNuits(config, tries[0] as string, tries[tries.length - 1] as string);

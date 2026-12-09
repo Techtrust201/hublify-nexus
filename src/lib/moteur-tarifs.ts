@@ -43,9 +43,11 @@ import { decalerJour, ecartJours, estJourValide } from "@/lib/poignees-periode";
  *   puis celle qui commence le plus tard, puis l'identifiant le plus grand. Le pourcentage part du
  *   prix après les étapes 1 à 3.
  *
- * Promotions automatiques. Elles ne se cumulent pas : seule la plus forte s'applique, c'est-à-dire
- *   la plus grande remise ; à remise égale, l'ordre de `ORDRE_PROMOTIONS`, puis l'identifiant. Une
- *   promotion est toujours une remise (pourcentage négatif). Les promos sont écartées dans le
+ * Promotions automatiques. Elles ne se cumulent pas : une seule s'applique. Une règle peut être une
+ *   remise (pourcentage négatif) ou une majoration (positif, écarts lot 1). Les remises passent
+ *   d'abord : la plus grande remise l'emporte ; sans remise déclenchée, la plus forte majoration
+ *   (choix par défaut, à confirmer par Yannick). À valeur égale, l'ordre de `ORDRE_PROMOTIONS`,
+ *   puis l'identifiant. Les promos sont écartées dans le
  *   détail (`promotionsEcartees`) pour pouvoir l'expliquer. Créneau vacant et nuit isolée ne
  *   regardent que les RÉSERVATIONS (un blocage ne ferme pas un créneau) et ne s'appliquent qu'aux
  *   nuits libres. Délais d'anticipation : en jours calendaires entre `aujourdhui` et l'arrivée ;
@@ -94,7 +96,9 @@ export type BasePourcentage = "standard" | "apres_majoration";
 
 export type AjustementPeriode =
   | { mode: "pourcentage"; pourcentage: number; base?: BasePourcentage }
-  | { mode: "prix_fixe"; prix: number };
+  | { mode: "prix_fixe"; prix: number }
+  /** Écarts lot 2 : euros ajoutés (ou retirés) au tarif standard, au moins 1 € la nuit. */
+  | { mode: "montant"; montant: number };
 
 /** Règle de période (écran T4) : première et dernière nuit INCLUSES. */
 export type RegleTarifPeriode = {
@@ -141,7 +145,7 @@ export const ORDRE_PROMOTIONS: readonly TypePromotion[] = [
 
 type PromotionBase = {
   id: string;
-  /** Remise : pourcentage strictement négatif (ex. −15). */
+  /** Remise (négatif, ex. −15) ou majoration (positif, ex. +10, au plus +100). Jamais 0. */
   pourcentage: number;
   biens: CibleBiens;
   /** `false` : promotion désactivée. Absent : active. */
@@ -240,6 +244,8 @@ const POURCENTAGE_MAX = 1000;
 /** Séjour minimum le plus long accepté (nuits). */
 export const SEJOUR_MINIMUM_MAX = 365;
 const PORTEE_CRENEAU_VACANT = 3;
+/** Majoration automatique la plus forte acceptée (en %). */
+export const PROMOTION_MAJORATION_MAX = 100;
 
 // ---------------------------------------------------------------------------------------------
 // Briques de calcul
@@ -378,9 +384,19 @@ const LIBELLES_PROMOTION: Record<TypePromotion, string> = {
   duree_sejour: "Durée du séjour",
 };
 
-/** La plus forte remise d'abord ; à égalité, `ORDRE_PROMOTIONS`, puis l'identifiant. */
+/** Rang d'une promotion : les remises (la plus forte d'abord), puis les majorations (idem). */
+function rangPromotion(p: PromotionAuto): number {
+  return p.pourcentage < 0 ? p.pourcentage : 1000 - p.pourcentage;
+}
+
+/**
+ * La plus forte remise d'abord, puis la plus forte majoration ; à égalité, `ORDRE_PROMOTIONS`,
+ * puis l'identifiant.
+ */
 function comparerPromotions(a: PromotionAuto, b: PromotionAuto): number {
-  if (a.pourcentage !== b.pourcentage) return a.pourcentage - b.pourcentage;
+  const ra = rangPromotion(a);
+  const rb = rangPromotion(b);
+  if (ra !== rb) return ra - rb;
   const ordre = ORDRE_PROMOTIONS.indexOf(a.type) - ORDRE_PROMOTIONS.indexOf(b.type);
   if (ordre !== 0) return ordre;
   return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
@@ -427,7 +443,11 @@ export function verifierConfiguration(config: ConfigurationTarifaire): string[] 
   for (const r of config.reglesPeriode ?? []) {
     const nom = `règle « ${r.nom || r.id} »`;
     verifierPlage(nom, r.debut, r.fin, erreurs);
-    if (r.ajustement.mode === "prix_fixe") {
+    if (r.ajustement.mode === "montant") {
+      if (!estEntier(r.ajustement.montant, -100_000, 100_000) || r.ajustement.montant === 0) {
+        erreurs.push(`${nom} : montant entier non nul de −100 000 € à +100 000 €`);
+      }
+    } else if (r.ajustement.mode === "prix_fixe") {
       if (!estEntier(r.ajustement.prix, 1, Number.MAX_SAFE_INTEGER)) {
         erreurs.push(`${nom} : prix fixe entier strictement positif (euros)`);
       }
@@ -447,10 +467,14 @@ export function verifierConfiguration(config: ConfigurationTarifaire): string[] 
     const nom = `promotion « ${promo.id} »`;
     if (!(
       typeof promo.pourcentage === "number" &&
-      promo.pourcentage < 0 &&
-      promo.pourcentage > -100
+      Number.isFinite(promo.pourcentage) &&
+      promo.pourcentage !== 0 &&
+      promo.pourcentage > -100 &&
+      promo.pourcentage <= PROMOTION_MAJORATION_MAX
     )) {
-      erreurs.push(`${nom} : la remise doit être comprise entre −100 % et 0 % (exclus)`);
+      erreurs.push(
+        `${nom} : remise de −99 % à −1 % ou majoration de +1 % à +${PROMOTION_MAJORATION_MAX} %`,
+      );
     }
     if (promo.type === "creneau_vacant" && promo.nuitsMax !== undefined) {
       if (!estEntier(promo.nuitsMax, 1, PORTEE_CRENEAU_VACANT)) {
@@ -522,7 +546,17 @@ function calculerUneNuit(
   if (regle) {
     if (regle.sejourMinimum !== undefined) sejourMinimum = regle.sejourMinimum;
     const avant = prix;
-    if (regle.ajustement.mode === "prix_fixe") {
+    if (regle.ajustement.mode === "montant") {
+      const m = regle.ajustement.montant;
+      prix = standard === null ? null : Math.max(1, standard + m);
+      etapes.push({
+        etape: "periode",
+        libelle: `${regle.nom} (${m > 0 ? "+" : "−"}${Math.abs(m)} €)`,
+        avant,
+        apres: prix,
+        origineId: regle.id,
+      });
+    } else if (regle.ajustement.mode === "prix_fixe") {
       prix = regle.ajustement.prix;
       etapes.push({
         etape: "periode",
@@ -671,6 +705,8 @@ export function regleDepuisRegleTarif(
     return null;
   }
   const fixe = regle.modif === "fixe" && typeof regle.prixFixe === "number" && regle.prixFixe > 0;
+  const enMontant =
+    regle.modif === "montant" && typeof regle.montant === "number" && regle.montant !== 0;
   return {
     id: regle.id,
     nom: regle.nom,
@@ -679,7 +715,9 @@ export function regleDepuisRegleTarif(
     biens: regle.biens,
     ajustement: fixe
       ? { mode: "prix_fixe", prix: regle.prixFixe as number }
-      : { mode: "pourcentage", pourcentage: regle.variation },
+      : enMontant
+        ? { mode: "montant", montant: regle.montant as number }
+        : { mode: "pourcentage", pourcentage: regle.variation },
     ...(regle.sejourMinimum != null ? { sejourMinimum: regle.sejourMinimum } : {}),
     actif: ensemblesActifs.has(regle.ensembleId),
   };

@@ -56,6 +56,7 @@ import {
   schemaGestionPret,
 } from "@/data/reservation-gestion-serveur";
 import { gestionDepuisEntree } from "@/lib/reservation-gestion";
+import { controlerSejourMinimum } from "@/data/sejour-minimum-serveur";
 
 export type DepsEtat = {
   sessionOrg: () => Promise<OrgSession | null>;
@@ -360,6 +361,13 @@ export async function insererEntite(
     if (!verdict.ok) return verdict;
     prep = verdict.prep;
     if (prep) ligne = { ...ligne, assigne: prep.assigne };
+  }
+  // Écarts lot 1 : séjour minimum imposé à la création d'une réservation saisonnière directe.
+  if (
+    collection === "reservationsDossier" &&
+    !(await controlerSejourMinimum(sql, orgCible, ligne as LigneMetier & { id: string }))
+  ) {
+    return { ok: false, raison: "invalide" };
   }
   await upsertLigne(sql, orgCible, collection, ligne, orgPrestataire);
   if (prep) await ecrireColonnesFacturation(sql, orgCible, ligne.id, prep);
