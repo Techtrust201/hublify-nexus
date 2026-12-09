@@ -24,6 +24,7 @@ import {
   lireChoixEvenements,
 } from "@/data/evenements-speciaux-serveur";
 import { appliquerAjustementTarif, lireAjustementsTarif } from "@/data/ajustements-tarif-serveur";
+import { enregistrerPromotionsAuto, lirePromotionsAuto } from "@/data/promotions-auto-serveur";
 import {
   enregistrerParametrageAnnonce,
   lireParametragesAnnonce,
@@ -35,6 +36,7 @@ import type { SaisieAssistant } from "@/lib/assistant-periode";
 import { validerChoix } from "@/lib/evenements-speciaux";
 import { validerSaisieParametrage } from "@/lib/parametrage-annonce";
 import { validerSaisieAjustement } from "@/lib/ajustement-ponctuel";
+import { validerListePromotions } from "@/lib/promotions-auto";
 import { sessionDepuisRequete } from "@/lib/session-serveur.server";
 import { getSql } from "@/lib/sql";
 
@@ -256,3 +258,17 @@ export const appliquerAjustementTarifDistant = createServerFn({ method: "POST" }
     return v.valeur;
   })
   .handler(({ data }) => appliquerAjustementTarif(deps, data));
+
+/** Tarifs T5 : règles de promotion automatique du compte (migration 034). */
+export const lirePromotionsAutoDistant = createServerFn({ method: "GET" }).handler(() =>
+  lirePromotionsAuto(deps),
+);
+
+/** Tarifs T5 : remplacer la liste des règles de promotion automatique du compte. */
+export const enregistrerPromotionsAutoDistant = createServerFn({ method: "POST" })
+  .validator((input: unknown) => {
+    const v = validerListePromotions(input);
+    if (!v.ok) throw new Error(v.message);
+    return v.valeur;
+  })
+  .handler(({ data }) => enregistrerPromotionsAuto(deps, data));
