@@ -1875,6 +1875,16 @@ function TarifsJours({
   const cles = jours.map(isoJour);
   return (
     <CadreGrilleCalendrier>
+      {friseMois ? (
+        // Ancienne légende de la vue Mois (TarifsMois), conservée : e2e/pilotage-gestionnaire l'attend.
+        <p className="border-b border-surface-soft px-4 py-2 text-xs text-ink-muted">
+          Tarifs affichés :{" "}
+          {biens.length === 1 && biens[0] ? biens[0].nom : `${biens.length} logements`}.
+          {edition
+            ? " Cliquez une nuit, puis Maj + clic pour étendre la sélection (plusieurs logements possibles)."
+            : " Consultation seule."}
+        </p>
+      ) : null}
       <div {...grilleJours(jours.length, friseMois)}>
         <div className="sticky left-0 z-[5] border-b border-r border-line bg-white px-3 pb-2 pt-8 text-[10px] text-ink-muted">
           Bien
