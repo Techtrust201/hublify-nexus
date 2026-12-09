@@ -24,6 +24,33 @@ officielle qui est retenue.
 - **Mise à jour annuelle** : ajouter l'édition officielle dans `occurrences` ; elle remplace la
   projection de son année. Mettre à jour ce tableau en même temps.
 
+## Où vit le catalogue, et comment le mettre à jour
+
+Le catalogue est une **donnée versionnée** : `src/data/evenements-catalogue.json` (clé
+`definitions`). Le code (`src/lib/evenements-speciaux.ts`) ne contient plus aucune date. Au
+chargement, `validerDefinitions` contrôle le fichier (slug unique, catégorie et impact connus,
+dates `AAAA-MM-JJ`, fin ≥ début, année cohérente avec le début) : une saisie fausse fait échouer
+les tests et le build, jamais l'affichage d'un événement faux.
+
+Marche à suivre :
+
+1. **Nouvelle édition officielle** : ajouter une entrée dans `occurrences` de l'événement
+   (`annee`, `debut`, `fin`, `estimee: false`). Elle remplace la projection de son année.
+2. **Nouvel événement** : ajouter un objet dans `definitions` (`slug`, `titre`, `categorie`,
+   `ville`, `impact`, `sourceUrl`, au moins une édition). Ajouter la ligne au tableau ci-dessous.
+3. Lancer `npx vitest run src/lib/evenements-speciaux.test.ts`, ouvrir une PR. Aucune migration.
+4. **Par organisation** : un compte peut déjà ajouter ses propres événements depuis
+   Outils > Événements spéciaux (ils s'ajoutent au catalogue, sans le modifier), et activer ou
+   masquer chaque édition (migration 030, identifiant `spe-<slug>-<année>`).
+
+Les éditions sont projetées automatiquement jusqu'à l'**horizon glissant** (année en cours +
+`ANNEES_PROJECTION_AVANCE`, 2 par défaut) : aucune année n'est écrite en dur.
+
+**Évolution possible (non faite, à décider) : migration 038.** Une table `evenements_catalogue`
+(par organisation, avec un jeu commun) permettrait de modifier ou masquer les événements du
+catalogue depuis l'interface, sans livraison. À n'envisager que si le besoin d'édition par les
+équipes se confirme ; elle devra avoir son fichier de rollback testé dans les deux sens.
+
 ## Tableau des sources
 
 | Événement | Ville | Maquette | Retenu | Statut | Source |

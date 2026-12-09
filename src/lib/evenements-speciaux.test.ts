@@ -7,6 +7,7 @@ import {
   DEFINITIONS_EVENEMENTS,
   ID_EVENEMENT_MAX,
   projeterOccurrences,
+  validerDefinitions,
   categoriesDe,
   depuisEvenementCompte,
   estActif,
@@ -438,5 +439,46 @@ describe("horizon glissant", () => {
     const annees = new Set(cat.map((e) => Number(e.id.slice(-4))));
     expect(Math.max(...annees)).toBe(2033);
     expect(cat.filter((e) => e.id.endsWith("-2033")).every((e) => e.estimee)).toBe(true);
+  });
+});
+
+describe("fichier de données du catalogue", () => {
+  it("charge les 19 événements depuis le JSON versionné", () => {
+    expect(DEFINITIONS_EVENEMENTS).toHaveLength(19);
+  });
+  it("refuse une saisie fausse : slug en double, dates inversées, année incohérente", () => {
+    const base = DEFINITIONS_EVENEMENTS[0]!;
+    expect(() => validerDefinitions([base, base])).toThrow(/double/);
+    expect(() =>
+      validerDefinitions([
+        {
+          ...base,
+          occurrences: [{ annee: 2027, debut: "2027-05-10", fin: "2027-05-01", estimee: false }],
+        },
+      ]),
+    ).toThrow(/invalides/);
+    expect(() =>
+      validerDefinitions([
+        {
+          ...base,
+          occurrences: [{ annee: 2026, debut: "2027-05-01", fin: "2027-05-02", estimee: false }],
+        },
+      ]),
+    ).toThrow(/incohérente/);
+    expect(() => validerDefinitions([{ ...base, categorie: "Autre" }])).toThrow(/catégorie/);
+  });
+  it("ajouter une édition officielle remplace la projection de son année", () => {
+    const base = DEFINITIONS_EVENEMENTS[0]!;
+    const def = validerDefinitions([
+      {
+        ...base,
+        occurrences: [
+          ...base.occurrences,
+          { annee: 2028, debut: "2028-11-09", fin: "2028-11-12", estimee: false },
+        ],
+      },
+    ])[0]!;
+    const o = projeterOccurrences(def, 2028).find((x) => x.annee === 2028)!;
+    expect(o).toMatchObject({ debut: "2028-11-09", estimee: false });
   });
 });
