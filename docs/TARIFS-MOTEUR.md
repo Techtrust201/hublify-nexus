@@ -102,12 +102,38 @@ rectangle en ordre d'affichage des logements ; un clic sur la seule case sélect
 366 nuits et 200 logements par envoi ; le message dit « du 13 mai au 15 mai » (jour de départ, comme la maquette) ;
 « Hausse » pour un pourcentage positif.
 
-Pas encore fait : bouton « Bloquer » de la barre sombre ; grille mois × logements de la maquette (la vue Mois reste
+Pas encore fait (T3) : grille mois × logements de la maquette (la vue Mois reste
 sur un seul logement) ; Price Lab.
 
-## 5. Ce qui n'est pas branché
+## 5. T4 : règle tarifaire de période
 
-- Les règles de période créées par le formulaire « Créer une règle » ne stockent toujours pas de prix fixe ni de
-  séjour minimum dans `public.regles` (T4).
-- Les événements spéciaux (P5) ne créent pas encore de règle de période (T4).
+- **Usage** : panneau latéral « Règle tarifaire » (maquette Yannick, vidéo 2, 04:45 à 05:23) : « Partir d'une règle
+  enregistrée », logements, première nuit et départ (non inclus), mode « Prix fixe » (€ par nuit) ou « Ajustement »
+  (+/− % du tarif standard), séjour minimum de la période, « Reporter en 2027 », couleur, nom, « Appliquer · N nuitées ».
+  Il s'ouvre depuis le bouton « Règle tarifaire » de l'onglet Tarifs (barre d'outils), depuis la barre sombre de
+  sélection T3 (prérempli avec les nuits et les logements sélectionnés) et depuis Outils › Événements spéciaux
+  (prérempli avec le nom et les dates de l'événement, et ses logements). Droit « Modifier les finances » requis.
+- **Stockage** : migration `033-regles-periode.sql`, quatre colonnes nullables sur `public.regles` : `modif`
+  (majoration / réduction / fixe), `prix_fixe` (1 à 100 000), `sejour_minimum` (1 à 365), `couleur` (#rrggbb).
+  Additive et idempotente ; retour arrière : `db/rollback/033-regles-periode.down.sql`. Tant qu'elle n'est pas appliquée,
+  le code ne lit ni n'écrit ces colonnes (`src/data/regles-periode-serveur.ts`, `CHAMPS_MIGRES` de `metier.ts`) et la règle
+  s'enregistre comme avant, sans prix fixe.
+- **Logique** : `src/lib/regle-periode.ts` (validation, construction des lignes, report d'un an, préremplissages). Le prix
+  reste celui du moteur T1 (`regleDepuisRegleTarif` lit désormais `modif`, `prixFixe`, `sejourMinimum`).
+- **Défaut corrigé** : dans `CreateRegleDialog`, le « Prix fixe » est maintenant enregistré (`modif: "fixe"`, `prixFixe`) ;
+  une fin égale au début donne une nuit au lieu d'une règle sans nuit.
+- **Affichage** : la pastille de la règle dans la grille est teintée de la couleur choisie.
+- **Barre de sélection T3** : « Règle tarifaire » ouvre le panneau (plusieurs logements possibles) ; « Bloquer » réutilise
+  la fenêtre « Bloquer des dates » (P2) et n'apparaît que pour un seul logement sélectionné.
+
+Choix par défaut (à confirmer par Yannick) : plusieurs logements cochés donnent une règle par logement (la colonne `biens`
+ne contient que « tous » ou un logement), tous cochés une seule règle « tous » ; séjour minimum « Comme le logement » par
+défaut ; +20 % proposé ; « Reporter en 2027 » décale les dates d'un an (29 février → 28) ; depuis un événement, le départ
+est le lendemain du dernier jour ; sans ensemble de règles, un ensemble « Règles de période » est créé ; « Sauvegarder la
+modification » modifie la règle choisie, décoché une nouvelle règle est créée à partir d'elle.
+
+Pas encore fait : ajustement en € (la maquette propose « € / % », seul le % existe) ; Price Lab ; envoi aux plateformes.
+
+## 6. Ce qui n'est pas branché
+
 - Le séjour minimum n'est pas imposé dans la réservation ni envoyé aux plateformes.
