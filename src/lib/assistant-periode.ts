@@ -439,3 +439,8 @@ export function validerRetraitPeriode(
 export function messageRetrait(nom: string, p: { type: TypeLocation; debut: string; fin: string }) {
   return `Période retirée : ${nom} · ${libelleType(p.type)} (${jourLong(p.debut)} → ${jourLong(p.fin)})`;
 }
+
+/** Écarts lot 3 : nombre de périodes d'un logement, pour la pastille « Période N » du planning. */
+export function nombrePeriodes(nuits: readonly { date: string; motif: string }[]): number {
+  return periodesDuLogement(nuits.map((n) => ({ jour: n.date, motif: n.motif }))).length;
+}
