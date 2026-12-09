@@ -263,10 +263,7 @@ export function promotionsDureeDuBien(
 ): { nuitsMin: number; pourcentage: number }[] {
   return liste
     .filter(
-      (p) =>
-        p.type === "duree_sejour" &&
-        p.actif &&
-        (p.biens === null || p.biens.includes(bienId)),
+      (p) => p.type === "duree_sejour" && p.actif && (p.biens === null || p.biens.includes(bienId)),
     )
     .map((p) => ({
       nuitsMin: p.parametre ?? DEFINITIONS_PROMOTION.duree_sejour.parametre?.defaut ?? 7,
