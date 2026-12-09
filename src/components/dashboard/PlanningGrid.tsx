@@ -1950,7 +1950,7 @@ function TarifsJours({
                       aria-label={`${bien.nom} le ${key}, ${nuit?.prix ?? "sans"} euros${reserve ? ", réservé" : ""}`}
                       className={cn(
                         "relative border-b border-r border-surface-soft text-center",
-                        friseMois ? "min-h-[64px] px-0.5 py-1" : "min-h-[71px] px-1 py-2",
+                        friseMois ? "min-h-[64px] px-0 py-1" : "min-h-[71px] px-1 py-2",
                         choisie && "bg-[#e8ebfb] ring-2 ring-inset ring-[#9aa4e6]",
                       )}
                     >
@@ -2003,11 +2003,24 @@ function ContenuPrixNuit({
   const Bloc = compact ? "p" : "span";
   return (
     <>
-      <Bloc className="block text-xs font-medium text-ink" data-testid="prix-nuit">
+      <Bloc
+        className={cn(
+          "block text-xs font-medium text-ink",
+          compact && "whitespace-nowrap text-[11px]",
+        )}
+        data-testid="prix-nuit"
+      >
         {nuit.prix === null ? "—" : `${nuit.prix}€`}
       </Bloc>
       {change && nuit.prixStandard !== null ? (
-        <Bloc className="block text-[9px] text-ink-muted line-through">{nuit.prixStandard}€</Bloc>
+        <Bloc
+          className={cn(
+            "block text-[9px] text-ink-muted line-through",
+            compact && "whitespace-nowrap",
+          )}
+        >
+          {nuit.prixStandard}€
+        </Bloc>
       ) : null}
       {nuit.majorationJour !== null ? (
         <Bloc className="block text-[10px] text-ink-body" data-testid="majoration-jour">
