@@ -340,7 +340,6 @@ export function PlanningGrid({
     return Array.from({ length: n }, (_, i) => ajouterJours(debut, i));
   }, [ancre]);
 
-
   const biensFiltres = useMemo(() => {
     const q = rechercheCal.trim().toLowerCase();
     const idsLies = new Set<string>();
