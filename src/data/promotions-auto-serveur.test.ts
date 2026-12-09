@@ -12,11 +12,24 @@ import type { Sql } from "@/lib/sql";
 const ORG = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1";
 
 function base(
-  options: { table?: boolean; ok?: boolean; lignes?: unknown[]; majorations?: boolean } = {},
+  options: {
+    table?: boolean;
+    ok?: boolean;
+    lignes?: unknown[];
+    majorations?: boolean;
+    conditions?: boolean;
+    reglages?: unknown[];
+  } = {},
 ) {
   const appels: { texte: string; valeurs: unknown[] }[] = [];
   const query = (texte: string, valeurs: unknown[] = []) => {
     appels.push({ texte, valeurs });
+    if (texte.includes("promotions_reglages") && texte.includes("information_schema.columns")) {
+      return Promise.resolve([{ n: options.conditions ? 3 : 0 }]);
+    }
+    if (texte.includes("from public.promotions_reglages")) {
+      return Promise.resolve(options.reglages ?? []);
+    }
     if (texte.includes("information_schema.tables")) {
       return Promise.resolve([{ n: options.table === false ? 0 : 1 }]);
     }
@@ -64,13 +77,43 @@ describe("lirePromotionsAuto", () => {
       promotions: [],
       enregistrable: false,
       majorations: false,
+      conditions: false,
+      reglages: { resolution: "reduction_prioritaire", pourcentageDefaut: null },
     });
   });
   it("convertit les lignes", async () => {
     const r = await lirePromotionsAuto(
       deps(base({ lignes: [{ ...promo, pourcentage: "-12", parametre: "3" }] })),
     );
-    expect(r).toEqual({ ok: true, enregistrable: true, majorations: true, promotions: [promo] });
+    expect(r).toEqual({
+      ok: true,
+      enregistrable: true,
+      majorations: true,
+      conditions: false,
+      reglages: { resolution: "reduction_prioritaire", pourcentageDefaut: null },
+      promotions: [promo],
+    });
+  });
+  it("lot 4 : sans la 037, la colonne condition n'est pas lue ; avec, conditions et réglages le sont", async () => {
+    const sans = base();
+    await lirePromotionsAuto(deps(sans));
+    const lecture = sans.appels.find((a) => a.texte.includes("from public.promotions_auto"));
+    expect(lecture?.texte).not.toContain("condition");
+    const condition = { genre: "delai", sens: "au_plus", valeur: 72, unite: "heures" } as const;
+    const avec = base({
+      conditions: true,
+      lignes: [{ ...promo, pourcentage: -12, parametre: null, condition }],
+      reglages: [{ resolution: "compensation", pourcentage_defaut: "-8" }],
+    });
+    const r = await lirePromotionsAuto(deps(avec));
+    expect(
+      avec.appels.find((a) => a.texte.includes("from public.promotions_auto"))?.texte,
+    ).toContain("condition");
+    expect(r).toMatchObject({
+      conditions: true,
+      reglages: { resolution: "compensation", pourcentageDefaut: -8 },
+      promotions: [{ id: "pa-1", condition }],
+    });
   });
   it("écarts lot 1 : signale l'absence de la 035", async () => {
     const r = await lirePromotionsAuto(deps(base({ majorations: false })));
@@ -104,6 +147,26 @@ describe("enregistrerPromotionsAuto", () => {
     expect(await enregistrerPromotionsAuto(deps(e), [promo])).toEqual({ ok: true, regles: 1 });
     const ecriture = e.appels.find((a) => a.texte.includes("with cibles"));
     expect(ecriture?.valeurs).toEqual([ORG, ["a", "b"], JSON.stringify([promo])]);
+  });
+  it("lot 4 : une condition libre demande la 037 ; avec elle, condition et réglages sont écrits", async () => {
+    const condition = { genre: "duree", min: 5 } as const;
+    const libre = { ...promo, parametre: null, condition };
+    const sans = base();
+    expect(await enregistrerPromotionsAuto(deps(sans), [libre])).toMatchObject({
+      ok: false,
+      raison: "migration_absente",
+    });
+    expect(sans.appels.some((a) => a.texte.includes("with cibles"))).toBe(false);
+    const avec = base({ conditions: true });
+    const reglages = { resolution: "compensation", pourcentageDefaut: -8 } as const;
+    expect(await enregistrerPromotionsAuto(deps(avec), [libre], reglages)).toEqual({
+      ok: true,
+      regles: 1,
+    });
+    const w = avec.appels.find((a) => a.texte.includes("with cibles"));
+    expect(w?.texte).toContain("condition");
+    expect(w?.texte).toContain("promotions_reglages");
+    expect(w?.valeurs).toEqual([ORG, ["a", "b"], JSON.stringify([libre]), "compensation", -8]);
   });
   it("refuse sans la 034, sans droit ou avec un logement étranger", async () => {
     expect(await enregistrerPromotionsAuto(deps(base({ table: false })), [promo])).toMatchObject({

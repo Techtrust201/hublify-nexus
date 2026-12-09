@@ -845,7 +845,8 @@ describe("valeurs invalides", () => {
     expect(ko(promo("nuit_isolee", 0))).toHaveLength(1);
     expect(ko(promo("nuit_isolee", -100))).toHaveLength(1);
     expect(ko(promo("nuit_isolee", Number.NaN))).toHaveLength(1);
-    expect(ko(promo("creneau_vacant", -10, { nuitsMax: 4 }))).toHaveLength(1);
+    expect(ko(promo("creneau_vacant", -10, { nuitsMax: 61 }))).toHaveLength(1);
+    expect(ko(promo("creneau_vacant", -10, { nuitsMax: 4 }))).toEqual([]); // lot 4 : seuil libre
     expect(ko(promo("creneau_vacant", -10, { nuitsMax: 0 }))).toHaveLength(1);
     expect(ko(promo("derniere_minute", -10, { delaiMaxJours: -1 }))).toHaveLength(1);
     expect(ko(promo("anticipee", -10, { delaiMinJours: 0 }))).toHaveLength(1);

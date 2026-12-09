@@ -7,6 +7,7 @@ import {
   type ConfigurationTarifaire,
   type PrixNuit,
   type RegleTarifPeriode,
+  type ResolutionPromotions,
   type SejourOccupe,
   type TypePromotion,
 } from "@/lib/moteur-tarifs";
@@ -51,6 +52,12 @@ export type EntreesOnglet = {
   promotions?: readonly PromotionStockee[] | undefined;
   reservations?: readonly SejourOccupe[] | undefined;
   aujourdhui: string;
+  /** Écarts lot 4 : instant courant (Paris) pour les délais en heures. */
+  maintenant?: string | undefined;
+  /** Écarts lot 4 : heure d'arrivée du logement (fiche lieu). */
+  heureArrivee?: string | undefined;
+  /** Écarts lot 4 : règle de résolution des promotions du compte. */
+  resolution?: ResolutionPromotions | undefined;
 };
 
 function reglesValides(regles: readonly RegleTarif[], ensembles: readonly EnsembleRegles[]) {
@@ -90,6 +97,11 @@ export function configurationOnglet(entrees: EntreesOnglet): {
       (r) => r.bienId === undefined || r.bienId === entrees.bien.id,
     ),
     aujourdhui: entrees.aujourdhui,
+    ...(entrees.maintenant ? { maintenant: entrees.maintenant } : {}),
+    ...(entrees.heureArrivee && /^([01]\d|2[0-3]):[0-5]\d$/.test(entrees.heureArrivee)
+      ? { heureArrivee: entrees.heureArrivee }
+      : {}),
+    ...(entrees.resolution ? { resolution: entrees.resolution } : {}),
   };
   return { config, regles };
 }

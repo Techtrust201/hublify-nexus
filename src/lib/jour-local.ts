@@ -27,3 +27,18 @@ export function jourParisIso(ref: Date = new Date()): string {
   const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
   return `${get("year")}-${get("month")}-${get("day")}`;
 }
+
+const FORMAT_PARIS_HEURE = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Europe/Paris",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+/**
+ * Écarts lot 4 : instant courant en heure de Paris, « AAAA-MM-JJTHH:MM » (délais en heures des
+ * promotions automatiques). À appeler au moment de s'en servir.
+ */
+export function maintenantParisIso(ref: Date = new Date()): string {
+  return `${jourParisIso(ref)}T${FORMAT_PARIS_HEURE.format(ref)}`;
+}

@@ -12,6 +12,7 @@ import {
 } from "react";
 import { appliquerRedimension } from "@/data/periode-client";
 import type { DateBloqueeMo1 } from "@/data/reservations-mo1";
+import { libelleBarreBailAvecLoyer, type LoyerBien } from "@/lib/loyer-bail";
 import { afficherConfirmationSombre } from "@/lib/confirmation-sombre";
 import {
   barresDuGenre,
@@ -92,6 +93,7 @@ export function PoigneesPeriode({
   blocages,
   editable,
   onPeriodeActive,
+  loyer,
 }: {
   grille: RefObject<HTMLDivElement | null>;
   jours: readonly string[];
@@ -103,6 +105,8 @@ export function PoigneesPeriode({
   blocages: readonly { debut: string; fin: string; motif: string }[];
   editable: boolean;
   onPeriodeActive?: (cle: string | null) => void;
+  /** Écarts lot 4 : loyer mensuel du logement (fiche lieu) ; `undefined` si la fiche n'est pas lue. */
+  loyer?: LoyerBien | undefined;
 }) {
   const ouvertures = barresDuGenre(jours, datesBloquees, "ouverture");
   const blocs = barresDuGenre(jours, datesBloquees, "blocage").filter((b) =>
@@ -256,6 +260,12 @@ export function PoigneesPeriode({
         if (!pos) return null;
         const ouverture = p.genre === "ouverture";
         const saison = ouverture && estOuvertureSaisonniere(p.motif);
+        const libelleBase = libelleBarreOuverture(p.motif);
+        // Écarts lot 4 : « Période bail · X €/mois CC » (loyer de la fiche lieu), bail seulement.
+        const libelleBarre =
+          ouverture && libelleBase === "Période bail"
+            ? libelleBarreBailAvecLoyer(libelleBase, loyer)
+            : libelleBase;
         const couleur = saison ? COULEUR_SAISON : COULEUR_POIGNEE[p.genre];
         const finVisible = plage.fin <= (jours[n - 1] ?? "");
         const debutVisible = plage.debut >= (jours[0] ?? "");
@@ -323,7 +333,7 @@ export function PoigneesPeriode({
                 data-debut={plage.debut}
                 data-fin={plage.fin}
                 data-motif={p.motif}
-                title={`${libelleBarreOuverture(p.motif)} : ${jourMaquette(p.reelle.debut)} → ${jourMaquette(p.reelle.fin)}`}
+                title={`${libelleBarre} : ${jourMaquette(p.reelle.debut)} → ${jourMaquette(p.reelle.fin)}`}
                 className={cn(
                   "pointer-events-none absolute inset-y-1 z-[2] rounded-[7px] border border-dashed",
                   saison ? "border-[#4caf6a] bg-[#2e9a4b]/[0.07]" : "border-[#6f73df]",
@@ -338,7 +348,7 @@ export function PoigneesPeriode({
                     saison ? "text-[#237a3b]" : "text-[#3436c9]",
                   )}
                 >
-                  {libelleBarreOuverture(p.motif)}
+                  {libelleBarre}
                 </span>
               </div>
             ) : courant ? (

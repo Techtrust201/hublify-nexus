@@ -1,6 +1,11 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { useAuth } from "@/auth/auth-context";
-import type { LecturePromotions, ResultatPromotions } from "@/data/promotions-auto-serveur";
+import type {
+  LecturePromotions,
+  ReglagesPromotions,
+  ResultatPromotions,
+} from "@/data/promotions-auto-serveur";
+import { RESOLUTION_PROMOTIONS_DEFAUT } from "@/lib/moteur-tarifs";
 import type { PromotionStockee } from "@/lib/promotions-auto";
 
 /**
@@ -15,11 +20,14 @@ export type EtatPromotions = {
   enregistrable: boolean;
   /** Écarts lot 1 : faux tant que la migration 035 (majorations) n'est pas appliquée. */
   majorations: boolean;
+  /** Écarts lot 4 : faux tant que la migration 037 (seuils libres, réglages) n'est pas appliquée. */
+  conditions: boolean;
+  reglages: ReglagesPromotions;
 };
 
 export type DistantPromotions = {
   lire: () => Promise<LecturePromotions>;
-  ecrire: (liste: PromotionStockee[]) => Promise<ResultatPromotions>;
+  ecrire: (liste: PromotionStockee[], reglages?: ReglagesPromotions) => Promise<ResultatPromotions>;
 };
 
 export type RetourPromotions = { ok: true } | { ok: false; message: string };
@@ -29,6 +37,8 @@ const VIDE: EtatPromotions = {
   charge: false,
   enregistrable: false,
   majorations: false,
+  conditions: false,
+  reglages: { resolution: RESOLUTION_PROMOTIONS_DEFAUT, pourcentageDefaut: null },
 };
 
 export function creerMagasinPromotions(distant: DistantPromotions) {
@@ -64,6 +74,8 @@ export function creerMagasinPromotions(distant: DistantPromotions) {
               charge: true,
               enregistrable: r.enregistrable,
               majorations: r.majorations,
+              conditions: r.conditions ?? false,
+              reglages: r.reglages ?? VIDE.reglages,
             });
           else publier({ ...etat, charge: true });
         })
@@ -72,15 +84,20 @@ export function creerMagasinPromotions(distant: DistantPromotions) {
         });
       return lecture;
     },
-    async enregistrer(liste: PromotionStockee[]): Promise<RetourPromotions> {
+    async enregistrer(
+      liste: PromotionStockee[],
+      reglages?: ReglagesPromotions,
+    ): Promise<RetourPromotions> {
       const avant = etat.promotions;
-      publier({ ...etat, promotions: liste });
+      const reglagesAvant = etat.reglages;
+      publier({ ...etat, promotions: liste, ...(reglages && etat.conditions ? { reglages } : {}) });
       try {
-        const r = await distant.ecrire(liste);
+        const r = await distant.ecrire(liste, reglages);
         if (r.ok) return { ok: true };
         publier({
           ...etat,
           promotions: avant,
+          reglages: reglagesAvant,
           ...(r.raison === "migration_absente"
             ? liste.some((p) => p.pourcentage > 0)
               ? { majorations: false }
@@ -89,7 +106,7 @@ export function creerMagasinPromotions(distant: DistantPromotions) {
         });
         return { ok: false, message: r.message };
       } catch {
-        publier({ ...etat, promotions: avant });
+        publier({ ...etat, promotions: avant, reglages: reglagesAvant });
         return { ok: false, message: "Les règles n'ont pas été enregistrées. Réessayez." };
       }
     },
@@ -104,8 +121,10 @@ function magasinPartage(): MagasinPromotions {
   if (!magasin) {
     magasin = creerMagasinPromotions({
       lire: async () => (await import("@/data/session-remote")).lirePromotionsAutoDistant(),
-      ecrire: async (liste) =>
-        (await import("@/data/session-remote")).enregistrerPromotionsAutoDistant({ data: liste }),
+      ecrire: async (liste, reglages) =>
+        (await import("@/data/session-remote")).enregistrerPromotionsAutoDistant({
+          data: { liste, ...(reglages ? { reglages } : {}) },
+        }),
     });
   }
   return magasin;
@@ -125,6 +144,9 @@ export function usePromotionsAuto(): EtatPromotions {
   return etat;
 }
 
-export function enregistrerPromotions(liste: PromotionStockee[]): Promise<RetourPromotions> {
-  return magasinPartage().enregistrer(liste);
+export function enregistrerPromotions(
+  liste: PromotionStockee[],
+  reglages?: ReglagesPromotions,
+): Promise<RetourPromotions> {
+  return magasinPartage().enregistrer(liste, reglages);
 }

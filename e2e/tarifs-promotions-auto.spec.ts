@@ -1,6 +1,15 @@
 import { expect, test, type Page } from "@playwright/test";
 import { Pool } from "pg";
 
+/**
+ * 10 h, heure de Paris (été : UTC+2), quel que soit le fuseau de la machine : `new Date(a, m, j, 10)`
+ * suit le fuseau local, et la CI tourne en UTC (les seuils de promotion se comptent en heures).
+ */
+const paris = (annee: number, mois: number, jour: number) =>
+  new Date(
+    `${annee}-${String(mois).padStart(2, "0")}-${String(jour).padStart(2, "0")}T10:00:00+02:00`,
+  );
+
 // Tarifs T5 : « Règle automatique de promotion ». On ajoute deux règles (créneau vacant −12 %,
 // nuit isolée −20 %) : les nuits libres entre deux réservations baissent aussitôt, la plus forte
 // promotion l'emporte (pas de cumul), la liste est conservée au rechargement et se modifie.
@@ -88,7 +97,7 @@ async function connecter(page: Page) {
 }
 
 async function ouvrirTarifs(page: Page) {
-  await page.clock.setFixedTime(new Date(2027, 5, 10, 10, 0, 0));
+  await page.clock.setFixedTime(paris(2027, 6, 10));
   await page.goto("/tarifs");
   await expect(page.getByTestId("parametrage-annonce")).toBeVisible({ timeout: 30_000 });
   await page.getByRole("button", { name: "5 jours", exact: true }).click();
@@ -106,9 +115,9 @@ const promotionsEnBase = () =>
       type: string;
       pourcentage: number;
       biens: string[] | null;
-      parametre: number | null;
+      condition: unknown;
     }>(
-      `select type, pourcentage, biens, parametre from public.promotions_auto
+      `select type, pourcentage, biens, condition from public.promotions_auto
         where org_id = $1::uuid order by type`,
       [orgId],
     ),
@@ -136,11 +145,12 @@ test("créneau vacant et nuit isolée : la plus forte promotion s'applique, enre
   // Créneau vacant (1 à 3 nuits) −12 %.
   // Écarts lot 1 : le paramètre est un champ DANS la phrase, comme la maquette.
   const phrase = fenetre.getByTestId("phrase-condition");
-  await expect(phrase).toContainText("Dans le cas où 1 à");
+  await expect(phrase).toContainText("Dans le cas où");
+  await expect(phrase.getByLabel("Nuits vacantes minimum")).toHaveValue("1");
   await expect(phrase).toContainText(
     "nuits sont disponibles entre 2 réservations, la règle applique une promotion automatique.",
   );
-  await expect(phrase.getByLabel("Paramètre (nuits)")).toHaveValue("3");
+  await expect(phrase.getByLabel("Nuits vacantes maximum")).toHaveValue("3");
   await fenetre.getByLabel("Pourcentage de réduction").fill("12");
   await fenetre.getByRole("button", { name: "Ajouter la règle" }).click();
   // Nuit isolée −20 %.
@@ -150,9 +160,11 @@ test("créneau vacant et nuit isolée : la plus forte promotion s'applique, enre
   const definies = fenetre.getByTestId("regles-definies").getByRole("listitem");
   await expect(definies).toHaveCount(2);
   await expect(definies.nth(0)).toContainText(
-    "Créneau vacant (1 à 3 nuits) · −12 % · Tous les logements",
+    "Créneau vacant · 1 à 3 nuits vacantes · −12 % · Tous les logements",
   );
-  await expect(definies.nth(1)).toContainText("Nuit isolée · −20 %");
+  await expect(definies.nth(1)).toContainText(
+    "Nuit isolée · 1 nuit vacante entre 2 réservations · −20 %",
+  );
   await fenetre.getByRole("button", { name: "Appliquer" }).click();
   await expect(fenetre).toHaveCount(0);
 
@@ -169,8 +181,18 @@ test("créneau vacant et nuit isolée : la plus forte promotion s'applique, enre
     );
   }
   await expect.poll(promotionsEnBase).toEqual([
-    { type: "creneau_vacant", pourcentage: -12, biens: null, parametre: 3 },
-    { type: "nuit_isolee", pourcentage: -20, biens: null, parametre: null },
+    {
+      type: "creneau_vacant",
+      pourcentage: -12,
+      biens: null,
+      condition: { genre: "creneau", min: 1, max: 3 },
+    },
+    {
+      type: "nuit_isolee",
+      pourcentage: -20,
+      biens: null,
+      condition: { genre: "creneau", min: 1, max: 1 },
+    },
   ]);
 
   // Rechargement : conservé. Puis on retire la nuit isolée : A retombe sur le créneau vacant.
@@ -208,9 +230,14 @@ test("une promotion réservée à un logement ne touche pas les autres", async (
   await fenetre.getByRole("button", { name: "Appliquer" }).click();
   await expect(prix(page, B, "2027-06-12")).toHaveText("70€");
   await expect(prix(page, A, "2027-06-11")).toHaveText("100€");
-  await expect
-    .poll(promotionsEnBase)
-    .toEqual([{ type: "creneau_vacant", pourcentage: -30, biens: [B], parametre: 3 }]);
+  await expect.poll(promotionsEnBase).toEqual([
+    {
+      type: "creneau_vacant",
+      pourcentage: -30,
+      biens: [B],
+      condition: { genre: "creneau", min: 1, max: 3 },
+    },
+  ]);
 });
 
 test("écarts lot 1 : majoration, pause d'une règle et indicateur « durée du séjour »", async ({
@@ -225,7 +252,7 @@ test("écarts lot 1 : majoration, pause d'une règle et indicateur « durée du 
   for (const b of await fenetre.getByRole("button", { name: /Supprimer la règle/ }).all()) {
     await b.click();
   }
-  // Dernière minute (7 jours) en majoration +10 % : le 11 juin est à 1 jour du 10 juin.
+  // Dernière minute (72 h, préréglage) en majoration +10 % : le 11 juin est à 1 jour du 10 juin.
   await fenetre.getByLabel("Condition de déclenchement").selectOption({ label: "Dernière minute" });
   await fenetre.getByTestId("signe-ajustement").click();
   await fenetre.getByLabel("Pourcentage de majoration").fill("10");
@@ -233,12 +260,16 @@ test("écarts lot 1 : majoration, pause d'une règle et indicateur « durée du 
   // Durée du séjour : 7 nuits ou plus, −15 %.
   await fenetre.getByLabel("Condition de déclenchement").selectOption({ label: "Durée du séjour" });
   await fenetre.getByTestId("signe-ajustement").click();
-  await fenetre.getByLabel("Paramètre (nuits)").fill("7");
+  await fenetre.getByLabel("Nuits minimum du séjour").fill("7");
   await fenetre.getByLabel("Pourcentage de réduction").fill("15");
   await fenetre.getByRole("button", { name: "Ajouter la règle" }).click();
   const definies = fenetre.getByTestId("regles-definies").getByRole("listitem");
-  await expect(definies.nth(0)).toContainText("Dernière minute (7 jours) · +10 %");
-  await expect(definies.nth(1)).toContainText("Durée du séjour (7 nuits) · −15 %");
+  await expect(definies.nth(0)).toContainText(
+    "Dernière minute · arrivée dans 72 h ou moins · +10 %",
+  );
+  await expect(definies.nth(1)).toContainText(
+    "Durée du séjour · séjour de 7 nuits ou plus · −15 %",
+  );
   await fenetre.getByRole("button", { name: "Appliquer" }).click();
   await expect(fenetre).toHaveCount(0);
 

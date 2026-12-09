@@ -30,6 +30,13 @@ import {
 import { appliquerAjustementTarif, lireAjustementsTarif } from "@/data/ajustements-tarif-serveur";
 import { enregistrerPromotionsAuto, lirePromotionsAuto } from "@/data/promotions-auto-serveur";
 import {
+  enregistrerModeleRegle,
+  lireModelesRegles,
+  supprimerModeleRegle,
+} from "@/data/modeles-regles-serveur";
+import { lireLoyersBiens } from "@/data/loyers-biens-serveur";
+import { lireHeuresArrivee } from "@/data/heures-arrivee-serveur";
+import {
   enregistrerParametrageAnnonce,
   lireParametragesAnnonce,
 } from "@/data/parametrage-annonce-serveur";
@@ -43,7 +50,8 @@ import { ZONE_SCOLAIRE_DEFAUT, normaliserZone, finFenetreVacances } from "@/lib/
 import { estJourValide } from "@/lib/poignees-periode";
 import { validerSaisieParametrage } from "@/lib/parametrage-annonce";
 import { validerSaisieAjustement } from "@/lib/ajustement-ponctuel";
-import { validerListePromotions } from "@/lib/promotions-auto";
+import { validerModele } from "@/lib/modeles-regles";
+import { validerListePromotions, validerReglagesPromotions } from "@/lib/promotions-auto";
 import { sessionDepuisRequete } from "@/lib/session-serveur.server";
 import { getSql } from "@/lib/sql";
 
@@ -269,6 +277,33 @@ export const calendrierScolaireDistant = createServerFn({ method: "GET" })
     };
   });
 
+/**
+ * Écarts lot 4 : plages de vacances scolaires d'une zone, pour le bouton « Vacances scolaires » de
+ * l'onglet Tarifs et sa légende. Même source que l'assistant de période (API officielle, sinon
+ * données statiques) ; lecture seule, sessions connectées. Rien n'est renvoyé si le calendrier
+ * est indisponible : la grille n'affiche alors aucune vacance.
+ */
+export const vacancesScolairesDistant = createServerFn({ method: "GET" })
+  .validator((input: { zone?: unknown }) => ({ zone: input?.zone }))
+  .handler(async ({ data }) => {
+    const org = await deps.sessionOrg();
+    if (!org) return { ok: false as const, message: "Vous devez être connecté." };
+    const zone = normaliserZone(data.zone) ?? ZONE_SCOLAIRE_DEFAUT;
+    const charge = await chargerCalendrierEtZones(zone);
+    if (!charge.ok) {
+      return { ok: false as const, message: "Le calendrier scolaire est indisponible." };
+    }
+    const c = charge.calendrier;
+    return {
+      ok: true as const,
+      zone,
+      source: c.source,
+      couvertureDebut: c.couvertureDebut,
+      couvertureFin: c.couvertureFin,
+      vacances: c.vacances,
+    };
+  });
+
 /** Écarts lot 3 : bouton « Retirer » d'une période dans l'assistant. */
 export const retirerPeriodeDistant = createServerFn({ method: "POST" })
   .validator((input: SaisieRetraitPeriode) => {
@@ -337,8 +372,44 @@ export const lirePromotionsAutoDistant = createServerFn({ method: "GET" }).handl
 /** Tarifs T5 : remplacer la liste des règles de promotion automatique du compte. */
 export const enregistrerPromotionsAutoDistant = createServerFn({ method: "POST" })
   .validator((input: unknown) => {
-    const v = validerListePromotions(input);
+    // Écarts lot 4 : `{ liste, reglages }` ; une liste seule (client antérieur) reste acceptée.
+    const brut = Array.isArray(input)
+      ? { liste: input }
+      : ((input ?? {}) as Record<string, unknown>);
+    const v = validerListePromotions(brut["liste"]);
+    if (!v.ok) throw new Error(v.message);
+    const r =
+      brut["reglages"] === undefined ? undefined : validerReglagesPromotions(brut["reglages"]);
+    if (r && !r.ok) throw new Error(r.message);
+    return { liste: v.valeur, reglages: r?.ok ? r.valeur : undefined };
+  })
+  .handler(({ data }) => enregistrerPromotionsAuto(deps, data.liste, data.reglages));
+
+/** Écarts lot 4 : modèles de règles tarifaires du compte (migration 037). */
+export const lireModelesReglesDistant = createServerFn({ method: "GET" }).handler(() =>
+  lireModelesRegles(deps),
+);
+
+export const enregistrerModeleRegleDistant = createServerFn({ method: "POST" })
+  .validator((input: unknown) => {
+    const v = validerModele(input);
     if (!v.ok) throw new Error(v.message);
     return v.valeur;
   })
-  .handler(({ data }) => enregistrerPromotionsAuto(deps, data));
+  .handler(({ data }) => enregistrerModeleRegle(deps, data));
+
+export const supprimerModeleRegleDistant = createServerFn({ method: "POST" })
+  .validator((input: { id?: unknown }) => ({
+    id: typeof input?.id === "string" ? input.id.slice(0, 80) : "",
+  }))
+  .handler(({ data }) => supprimerModeleRegle(deps, data.id));
+
+/** Écarts lot 4 : heure d'arrivée des logements (fiche lieu), pour les promotions en heures. */
+export const heuresArriveeDistant = createServerFn({ method: "GET" }).handler(() =>
+  lireHeuresArrivee(deps),
+);
+
+/** Écarts lot 4 : loyer mensuel des logements (fiche lieu), pour la barre « Période bail ». */
+export const loyersBiensDistant = createServerFn({ method: "GET" }).handler(() =>
+  lireLoyersBiens(deps),
+);

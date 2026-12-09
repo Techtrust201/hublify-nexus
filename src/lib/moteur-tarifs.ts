@@ -143,13 +143,63 @@ export const ORDRE_PROMOTIONS: readonly TypePromotion[] = [
   "duree_sejour",
 ];
 
+/**
+ * Écarts lot 4 : condition de déclenchement GÉNÉRIQUE d'une promotion. Les types de la maquette
+ * (créneau vacant, nuit isolée, anticipée, très anticipée, dernière minute, moins de 48 h, durée
+ * du séjour) ne sont plus que des préréglages de ces trois familles, aux seuils libres :
+ * - `delai` : délai entre maintenant et l'arrivée, en heures ou en jours, « au moins » (réservation
+ *   anticipée) ou « au plus » (dernière minute) ;
+ * - `creneau` : la nuit est dans un trou de `min` à `max` nuits libres entre deux réservations ;
+ * - `duree` : le séjour compte au moins `min` nuits (et au plus `max` si renseigné).
+ */
+export type UniteDelai = "heures" | "jours";
+export type SensDelai = "au_moins" | "au_plus";
+export type ConditionPromotion =
+  | { genre: "delai"; sens: SensDelai; valeur: number; unite: UniteDelai }
+  | { genre: "creneau"; min: number; max: number }
+  | { genre: "duree"; min: number; max?: number | null };
+
+/**
+ * Écarts lot 4 : règle de résolution quand plusieurs promotions se déclenchent sur une nuit.
+ * - `reduction_prioritaire` (défaut) : la réduction la plus avantageuse pour le voyageur
+ *   l'emporte ; une majoration ne s'applique que si aucune réduction ne se déclenche ;
+ * - `compensation` : la plus forte réduction et la plus forte majoration se compensent en un
+ *   seul pourcentage (−15 % et +10 % donnent −5 %).
+ * Jamais de cumul de deux réductions ni de deux majorations. Voir `docs/PROMOTIONS-REGLES.md`.
+ */
+export type ResolutionPromotions = "reduction_prioritaire" | "compensation";
+export const RESOLUTIONS_PROMOTIONS: readonly ResolutionPromotions[] = [
+  "reduction_prioritaire",
+  "compensation",
+];
+export const RESOLUTION_PROMOTIONS_DEFAUT: ResolutionPromotions = "reduction_prioritaire";
+
+/** Bornes techniques des seuils (garde-fous, pas des valeurs métier). */
+export const BORNES_CONDITION = {
+  delaiJoursMax: 730,
+  delaiHeuresMax: 730 * 24,
+  /** Un trou de plus de 60 nuits n'est plus un « créneau » ; borne aussi le coût du calcul. */
+  creneauNuitsMax: 60,
+  dureeNuitsMax: 365,
+} as const;
+
+/** Heure d'arrivée retenue quand le logement n'en a pas (celle de la fiche lieu par défaut). */
+export const HEURE_ARRIVEE_DEFAUT = "15:00";
+
 type PromotionBase = {
   id: string;
+  /**
+   * Écarts lot 4 : condition générique. Présente, elle remplace les champs propres au type
+   * (`nuitsMax`, `delaiMaxJours`…), qui restent lus pour les règles antérieures.
+   */
+  condition?: ConditionPromotion;
   /** Remise (négatif, ex. −15) ou majoration (positif, ex. +10, au plus +100). Jamais 0. */
   pourcentage: number;
   biens: CibleBiens;
   /** `false` : promotion désactivée. Absent : active. */
   actif?: boolean;
+  /** Libellé affiché dans le détail du prix (sinon celui du type). */
+  libelle?: string;
 };
 
 /** Promotion automatique (écran T5). */
@@ -166,6 +216,8 @@ export type PromotionAuto = PromotionBase &
     | { type: "anticipee"; delaiMinJours: number }
     /** Séjour d'au moins `nuitsMin` nuits. */
     | { type: "duree_sejour"; nuitsMin: number }
+    /** Écarts lot 4 : préréglage quelconque, seule la `condition` compte. */
+    | { type: TypePromotion; condition: ConditionPromotion }
   );
 
 /** Ce que le moteur sait des séjours existants du logement (réservations non annulées). */
@@ -185,6 +237,15 @@ export type ConfigurationTarifaire = {
   reservations?: SejourOccupe[];
   /** Jour courant AAAA-MM-JJ (Paris), pour les délais d'anticipation. */
   aujourdhui: string;
+  /**
+   * Écarts lot 4 : instant courant « AAAA-MM-JJTHH:MM » (heure de Paris), pour les délais en
+   * heures. Absent : minuit du jour `aujourdhui`.
+   */
+  maintenant?: string;
+  /** Heure d'arrivée du logement « HH:MM » (fiche lieu). Absente : `HEURE_ARRIVEE_DEFAUT`. */
+  heureArrivee?: string;
+  /** Règle de résolution des promotions. Absente : `RESOLUTION_PROMOTIONS_DEFAUT`. */
+  resolution?: ResolutionPromotions;
 };
 
 export type EtapeTarif = {
@@ -212,8 +273,10 @@ export type PrixNuit = {
   etapes: EtapeTarif[];
   /** Règle de période retenue, s'il y en a une. */
   regleId?: string;
-  /** Promotion retenue, s'il y en a une. */
+  /** Promotion retenue, s'il y en a une (la principale en mode « compensation »). */
   promotionId?: string;
+  /** Écarts lot 4 : toutes les promotions appliquées (deux en mode « compensation »). */
+  promotionIds?: string[];
   promotionsEcartees: PromotionEcartee[];
 };
 
@@ -243,6 +306,7 @@ export const PRIX_PLANCHER = 1;
 const POURCENTAGE_MAX = 1000;
 /** Séjour minimum le plus long accepté (nuits). */
 export const SEJOUR_MINIMUM_MAX = 365;
+/** Créneau vacant des règles antérieures sans seuil : 1 à 3 nuits. */
 const PORTEE_CRENEAU_VACANT = 3;
 /** Majoration automatique la plus forte acceptée (en %). */
 export const PROMOTION_MAJORATION_MAX = 100;
@@ -352,25 +416,138 @@ type ContexteNuit = {
   occupee: Occupation;
   aujourdhui: string;
   sejour: SejourCalcule;
+  maintenant?: string | undefined;
+  heureArrivee?: string | undefined;
 };
+
+/**
+ * Condition générique d'une promotion. Règles antérieures au lot 4 (sans `condition`) : leur
+ * type et leurs champs donnent exactement la condition qu'elles avaient (« moins de 48 h » =
+ * arrivée aujourd'hui ou demain, soit au plus 1 jour calendaire).
+ */
+export function conditionDePromotion(p: PromotionAuto): ConditionPromotion {
+  if (p.condition) return p.condition;
+  const x = p as PromotionAuto & {
+    nuitsMax?: number;
+    delaiMaxJours?: number;
+    delaiMinJours?: number;
+    nuitsMin?: number;
+  };
+  switch (p.type) {
+    case "nuit_isolee":
+      return { genre: "creneau", min: 1, max: 1 };
+    case "creneau_vacant":
+      return { genre: "creneau", min: 1, max: x.nuitsMax ?? PORTEE_CRENEAU_VACANT };
+    case "moins_48h":
+      return { genre: "delai", sens: "au_plus", valeur: 1, unite: "jours" };
+    case "derniere_minute":
+      return { genre: "delai", sens: "au_plus", valeur: x.delaiMaxJours ?? 0, unite: "jours" };
+    case "tres_anticipee":
+    case "anticipee":
+      return { genre: "delai", sens: "au_moins", valeur: x.delaiMinJours ?? 0, unite: "jours" };
+    case "duree_sejour":
+      return { genre: "duree", min: x.nuitsMin ?? 2 };
+  }
+}
+
+function minutesDe(heure: string | undefined): number {
+  const m = /^(\d{2}):(\d{2})$/.exec(heure ?? "");
+  if (!m) return minutesDe(HEURE_ARRIVEE_DEFAUT);
+  return Math.min(23, Number(m[1])) * 60 + Math.min(59, Number(m[2]));
+}
+
+/**
+ * Délai en heures entre `maintenant` et l'arrivée (jour d'arrivée à `heureArrivee`), en heures
+ * d'horloge de Paris (un changement d'heure ne décale pas le seuil). Peut être négatif.
+ */
+export function delaiAvantArriveeHeures(
+  arrivee: string,
+  aujourdhui: string,
+  maintenant?: string,
+  heureArrivee?: string,
+): number {
+  const [jourNow, heureNow] = (
+    maintenant && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(maintenant)
+      ? [maintenant.slice(0, 10), maintenant.slice(11, 16)]
+      : [aujourdhui, "00:00"]
+  ) as [string, string];
+  const minutes =
+    ecartJours(jourNow, arrivee) * 1440 + minutesDe(heureArrivee) - minutesDe(heureNow);
+  return minutes / 60;
+}
+
+/** La condition est-elle remplie pour cette nuit ? */
+export function conditionRemplie(c: ConditionPromotion, ctx: ContexteNuit): boolean {
+  switch (c.genre) {
+    case "creneau": {
+      const nuits = creneauVacant(ctx.occupee, ctx.jour, c.max);
+      return nuits !== null && nuits >= c.min && nuits <= c.max;
+    }
+    case "duree":
+      return ctx.sejour.nuits >= c.min && (c.max == null || ctx.sejour.nuits <= c.max);
+    case "delai": {
+      // Délais en jours : jours calendaires entre aujourd'hui et l'arrivée (comportement T5).
+      const delai =
+        c.unite === "jours"
+          ? ecartJours(ctx.aujourdhui, ctx.sejour.arrivee)
+          : delaiAvantArriveeHeures(
+              ctx.sejour.arrivee,
+              ctx.aujourdhui,
+              ctx.maintenant,
+              ctx.heureArrivee,
+            );
+      if (delai < 0) return false; // arrivée passée : aucune promotion de délai
+      return c.sens === "au_moins" ? delai >= c.valeur : delai <= c.valeur;
+    }
+  }
+}
 
 /** Faux ou vrai : la promotion se déclenche-t-elle pour cette nuit ? */
 export function promotionDeclenchee(promo: PromotionAuto, ctx: ContexteNuit): boolean {
-  const delai = ecartJours(ctx.aujourdhui, ctx.sejour.arrivee);
-  switch (promo.type) {
-    case "nuit_isolee":
-      return creneauVacant(ctx.occupee, ctx.jour, 1) === 1;
-    case "creneau_vacant":
-      return creneauVacant(ctx.occupee, ctx.jour, promo.nuitsMax ?? PORTEE_CRENEAU_VACANT) !== null;
-    case "moins_48h":
-      return delai >= 0 && delai <= 1;
-    case "derniere_minute":
-      return delai >= 0 && delai <= promo.delaiMaxJours;
-    case "tres_anticipee":
-    case "anticipee":
-      return delai >= promo.delaiMinJours;
-    case "duree_sejour":
-      return ctx.sejour.nuits >= promo.nuitsMin;
+  return conditionRemplie(conditionDePromotion(promo), ctx);
+}
+
+/** Messages d'erreur d'une condition générique (liste vide : valide). */
+export function erreursCondition(c: unknown): string[] {
+  if (!c || typeof c !== "object") return ["condition manquante"];
+  const x = c as Record<string, unknown>;
+  const B = BORNES_CONDITION;
+  switch (x["genre"]) {
+    case "delai": {
+      const erreurs: string[] = [];
+      if (x["sens"] !== "au_moins" && x["sens"] !== "au_plus")
+        erreurs.push("sens du délai inconnu");
+      if (x["unite"] !== "heures" && x["unite"] !== "jours")
+        erreurs.push("unité du délai inconnue");
+      const max = x["unite"] === "heures" ? B.delaiHeuresMax : B.delaiJoursMax;
+      if (!estEntier(x["valeur"], 0, max)) {
+        erreurs.push(`délai de 0 à ${max} ${x["unite"] === "heures" ? "heures" : "jours"}`);
+      }
+      return erreurs;
+    }
+    case "creneau":
+      if (
+        !estEntier(x["min"], 1, B.creneauNuitsMax) ||
+        !estEntier(x["max"], 1, B.creneauNuitsMax)
+      ) {
+        return [`créneau de 1 à ${B.creneauNuitsMax} nuits`];
+      }
+      return (x["min"] as number) > (x["max"] as number)
+        ? ["créneau : le minimum dépasse le maximum"]
+        : [];
+    case "duree":
+      if (!estEntier(x["min"], 1, B.dureeNuitsMax))
+        return [`durée de 1 à ${B.dureeNuitsMax} nuits`];
+      if (x["max"] != null) {
+        if (!estEntier(x["max"], 1, B.dureeNuitsMax))
+          return [`durée de 1 à ${B.dureeNuitsMax} nuits`];
+        if ((x["max"] as number) < (x["min"] as number)) {
+          return ["durée : le minimum dépasse le maximum"];
+        }
+      }
+      return [];
+    default:
+      return ["famille de condition inconnue"];
   }
 }
 
@@ -400,6 +577,46 @@ function comparerPromotions(a: PromotionAuto, b: PromotionAuto): number {
   const ordre = ORDRE_PROMOTIONS.indexOf(a.type) - ORDRE_PROMOTIONS.indexOf(b.type);
   if (ordre !== 0) return ordre;
   return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+}
+
+export type ResolutionAppliquee = {
+  /** Promotions appliquées, la principale d'abord (0, 1 ou 2 en mode « compensation »). */
+  appliquees: PromotionAuto[];
+  ecartees: PromotionAuto[];
+  /** Pourcentage unique appliqué au prix (0 : aucun changement). */
+  pourcentage: number;
+};
+
+/**
+ * Écarts lot 4 : LA règle de résolution des promotions déclenchées sur une nuit (voir
+ * `ResolutionPromotions`). Fonction pure, testée seule.
+ */
+export function resoudrePromotions(
+  declenchees: readonly PromotionAuto[],
+  mode: ResolutionPromotions = RESOLUTION_PROMOTIONS_DEFAUT,
+): ResolutionAppliquee {
+  const triees = [...declenchees].sort(comparerPromotions);
+  const reduction = triees.find((p) => p.pourcentage < 0);
+  const majoration = triees.find((p) => p.pourcentage > 0);
+  let appliquees: PromotionAuto[];
+  if (mode === "compensation" && reduction && majoration) {
+    appliquees =
+      Math.abs(reduction.pourcentage) >= majoration.pourcentage
+        ? [reduction, majoration]
+        : [majoration, reduction];
+  } else {
+    const seule = reduction ?? majoration;
+    appliquees = seule ? [seule] : [];
+  }
+  const pourcentage = Math.max(
+    -99,
+    appliquees.reduce((somme, p) => somme + p.pourcentage, 0),
+  );
+  return {
+    appliquees,
+    ecartees: triees.filter((p) => !appliquees.includes(p)),
+    pourcentage,
+  };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -476,23 +693,44 @@ export function verifierConfiguration(config: ConfigurationTarifaire): string[] 
         `${nom} : remise de −99 % à −1 % ou majoration de +1 % à +${PROMOTION_MAJORATION_MAX} %`,
       );
     }
-    if (promo.type === "creneau_vacant" && promo.nuitsMax !== undefined) {
-      if (!estEntier(promo.nuitsMax, 1, PORTEE_CRENEAU_VACANT)) {
-        erreurs.push(`${nom} : un créneau vacant compte de 1 à ${PORTEE_CRENEAU_VACANT} nuits`);
+    if (promo.condition) {
+      for (const e of erreursCondition(promo.condition)) erreurs.push(`${nom} : ${e}`);
+      continue;
+    }
+    const legacy = promo as PromotionAuto & {
+      nuitsMax?: number;
+      delaiMaxJours?: number;
+      delaiMinJours?: number;
+      nuitsMin?: number;
+    };
+    if (promo.type === "creneau_vacant" && legacy.nuitsMax !== undefined) {
+      if (!estEntier(legacy.nuitsMax, 1, BORNES_CONDITION.creneauNuitsMax)) {
+        erreurs.push(
+          `${nom} : un créneau vacant compte de 1 à ${BORNES_CONDITION.creneauNuitsMax} nuits`,
+        );
       }
     }
-    if (promo.type === "derniere_minute" && !estEntier(promo.delaiMaxJours, 0, 365)) {
+    if (promo.type === "derniere_minute" && !estEntier(legacy.delaiMaxJours, 0, 365)) {
       erreurs.push(`${nom} : délai de dernière minute de 0 à 365 jours`);
     }
     if (
       (promo.type === "tres_anticipee" || promo.type === "anticipee") &&
-      !estEntier(promo.delaiMinJours, 1, 730)
+      !estEntier(legacy.delaiMinJours, 1, 730)
     ) {
       erreurs.push(`${nom} : délai d'anticipation de 1 à 730 jours`);
     }
-    if (promo.type === "duree_sejour" && !estEntier(promo.nuitsMin, 2, 365)) {
+    if (promo.type === "duree_sejour" && !estEntier(legacy.nuitsMin, 2, 365)) {
       erreurs.push(`${nom} : durée minimale de 2 à 365 nuits`);
     }
+  }
+  if (
+    config.resolution !== undefined &&
+    !(RESOLUTIONS_PROMOTIONS as readonly string[]).includes(config.resolution)
+  ) {
+    erreurs.push("résolution des promotions inconnue");
+  }
+  if (config.heureArrivee !== undefined && !/^([01]\d|2[0-3]):[0-5]\d$/.test(config.heureArrivee)) {
+    erreurs.push("heure d'arrivée : HH:MM attendu");
   }
   return erreurs;
 }
@@ -595,22 +833,35 @@ function calculerUneNuit(
     });
   }
 
-  // 5. Promotion automatique : seule la plus forte.
-  const ctx: ContexteNuit = { jour, occupee, aujourdhui: config.aujourdhui, sejour };
+  // 5. Promotion automatique : une seule règle de résolution (`resoudrePromotions`).
+  const ctx: ContexteNuit = {
+    jour,
+    occupee,
+    aujourdhui: config.aujourdhui,
+    sejour,
+    maintenant: config.maintenant,
+    heureArrivee: config.heureArrivee,
+  };
   const declenchees = (prix === null ? [] : (config.promotions ?? []))
     .filter((p) => p.actif !== false && concerne(p.biens, config.bienId))
-    .filter((p) => promotionDeclenchee(p, ctx))
-    .sort(comparerPromotions);
-  const [retenue, ...ecartees] = declenchees;
-  if (retenue && prix !== null) {
+    .filter((p) => promotionDeclenchee(p, ctx));
+  const resolution = resoudrePromotions(declenchees, config.resolution);
+  const retenue = resolution.appliquees[0];
+  const ecartees = resolution.ecartees;
+  if (retenue && prix !== null && resolution.pourcentage !== 0) {
     const avant = prix;
-    prix = appliquerPourcentage(prix, retenue.pourcentage);
+    prix = appliquerPourcentage(prix, resolution.pourcentage);
     etapes.push({
       etape: "promotion",
-      libelle: `${LIBELLES_PROMOTION[retenue.type]} (${formaterPourcentage(retenue.pourcentage)})`,
+      libelle: resolution.appliquees
+        .map(
+          (p) =>
+            `${p.libelle ?? LIBELLES_PROMOTION[p.type]} (${formaterPourcentage(p.pourcentage)})`,
+        )
+        .join(" + "),
       avant,
       apres: prix,
-      pourcentage: retenue.pourcentage,
+      pourcentage: resolution.pourcentage,
       origineId: retenue.id,
     });
   }
@@ -622,7 +873,9 @@ function calculerUneNuit(
     sejourMinimum,
     etapes,
     ...(regle ? { regleId: regle.id } : {}),
-    ...(retenue ? { promotionId: retenue.id } : {}),
+    ...(retenue && resolution.pourcentage !== 0
+      ? { promotionId: retenue.id, promotionIds: resolution.appliquees.map((p) => p.id) }
+      : {}),
     promotionsEcartees: ecartees.map((p) => ({
       id: p.id,
       type: p.type,
