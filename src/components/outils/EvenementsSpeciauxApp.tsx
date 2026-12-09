@@ -2,6 +2,12 @@ import { Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import { CreateEventDialog } from "@/components/dashboard/DashboardDialogs";
 import { OngletsOutilsNav } from "@/components/outils/OngletsOutilsNav";
+import { useDroit } from "@/auth/auth-context";
+import {
+  PanneauRegleTarifaire,
+  type InitialRegle,
+} from "@/components/tarifs/PanneauRegleTarifaire";
+import { periodeDepuisEvenement } from "@/lib/regle-periode";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
 import { basculerEvenements, useChoixEvenements } from "@/data/evenements-speciaux-client";
@@ -41,6 +47,9 @@ export function EvenementsSpeciauxApp() {
   const [horizon, setHorizon] = useState<Horizon>("12-mois");
   const [ajout, setAjout] = useState(false);
   const [origine, setOrigine] = useState(false);
+  const peutFinances = useDroit("mod-finances");
+  // T4 : « Règle tarifaire » d'une ligne ouvre le panneau prérempli avec les dates de l'événement.
+  const [regleEvenement, setRegleEvenement] = useState<InitialRegle | null>(null);
 
   const liste = useMemo(() => listeEvenementsSpeciaux(session.evenements), [session.evenements]);
   const sejours = useMemo(
@@ -267,6 +276,17 @@ export function EvenementsSpeciauxApp() {
                     reservations={reservations}
                     actif={estActif(choix, e.id)}
                     onChange={(v) => void appliquer([e.id], v)}
+                    {...(peutFinances
+                      ? {
+                          onRegle: () =>
+                            setRegleEvenement({
+                              nom: e.titre,
+                              type: "evenement",
+                              bienIds: biens.map((b) => b.id),
+                              ...periodeDepuisEvenement(e),
+                            }),
+                        }
+                      : {})}
                   />
                 ))
               )}
@@ -275,6 +295,11 @@ export function EvenementsSpeciauxApp() {
         </div>
       </section>
 
+      <PanneauRegleTarifaire
+        ouvert={Boolean(regleEvenement)}
+        onFermer={() => setRegleEvenement(null)}
+        initial={regleEvenement ?? undefined}
+      />
       <CreateEventDialog
         ouvert={ajout}
         onFermer={() => setAjout(false)}
@@ -312,12 +337,14 @@ function LigneEvenement({
   reservations,
   actif,
   onChange,
+  onRegle,
 }: {
   evenement: EvenementSpecial;
   noms: string[];
   reservations: number;
   actif: boolean;
   onChange: (actif: boolean) => void;
+  onRegle?: () => void;
 }) {
   const jours = nombreDeJours(e.debut, e.fin);
   return (
@@ -351,14 +378,15 @@ function LigneEvenement({
       </td>
       <td className="px-2 py-3 align-middle text-[#151a33]">{reservations}</td>
       <td className="px-2 py-3 text-right align-middle">
-        <span
-          title="Bientôt : la règle tarifaire arrive avec l'étape Tarifs"
-          className="inline-block"
+        <button
+          type="button"
+          disabled={!onRegle}
+          onClick={onRegle}
+          title={onRegle ? undefined : "Réservé aux personnes qui modifient les finances"}
+          className={BOUTON_SECONDAIRE}
         >
-          <button type="button" disabled className={BOUTON_SECONDAIRE}>
-            Règle tarifaire
-          </button>
-        </span>
+          Règle tarifaire
+        </button>
       </td>
     </tr>
   );

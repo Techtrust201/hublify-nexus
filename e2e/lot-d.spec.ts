@@ -162,10 +162,16 @@ test("tarifs : vues, cellule et ensembles", async ({ page }) => {
   // le bouton « Règle tarifaire » de la barre.
   await cellule.click();
   await expect(page.getByTestId("barre-selection-tarifs")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Créer une règle de tarification" })).toHaveCount(0);
-  await page.getByRole("button", { name: "Règle tarifaire" }).click();
-  await expect(page.getByRole("heading", { name: "Créer une règle de tarification" })).toBeVisible();
-  await page.getByRole("button", { name: "Annuler" }).last().click();
+  await expect(page.getByTestId("panneau-regle-tarifaire")).toHaveCount(0);
+  // Tarifs T4 : le bouton de la barre ouvre le panneau latéral « Règle tarifaire ».
+  await page
+    .getByTestId("barre-selection-tarifs")
+    .getByRole("button", { name: "Règle tarifaire" })
+    .click();
+  const panneau = page.getByTestId("panneau-regle-tarifaire");
+  await expect(panneau.getByRole("heading", { name: "Règle tarifaire" })).toBeVisible();
+  await panneau.getByRole("button", { name: "Annuler" }).click();
+  await expect(panneau).toHaveCount(0);
 
   await page.getByRole("button", { name: "Gérer les ensembles de règles" }).click();
   await expect(page.getByText(/ensemble/i).first()).toBeVisible();
