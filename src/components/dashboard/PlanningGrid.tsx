@@ -2131,10 +2131,20 @@ function ContenuPrixNuit({
       ) : null}
       {nuit.regle ? (
         <Bloc
+          data-testid="pastille-regle"
           className={cn(
             "mt-1 flex items-center justify-between gap-1 rounded bg-surface px-1 text-[10px] text-ink-body",
             compact && "justify-start",
           )}
+          // T4 : couleur choisie dans le panneau (teinte claire, texte inchangé pour rester lisible).
+          {...(nuit.regle.couleur
+            ? {
+                style: {
+                  backgroundColor: `${nuit.regle.couleur}59`,
+                  boxShadow: `inset 3px 0 0 ${nuit.regle.couleur}`,
+                },
+              }
+            : {})}
         >
           <span>
             {emojiType(nuit.regle.type)}{" "}
