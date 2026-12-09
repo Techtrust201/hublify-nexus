@@ -44,7 +44,6 @@ import {
   dateCourtIso,
   emojiType,
   isoJour,
-  prixDuJour,
   reservationCouvre,
   couloirsSejours,
   styleBarreResa,
@@ -80,14 +79,34 @@ import {
   titreBarreBlocage,
 } from "@/lib/blocage-barres";
 import { confirmer, toastOk } from "@/lib/feedback";
+import { afficherConfirmationSombre } from "@/lib/confirmation-sombre";
 import { useChoixEvenements } from "@/data/evenements-speciaux-client";
 import { useParametragesAnnonce, type EtatParametrage } from "@/data/parametrage-annonce-client";
 import {
   formaterMajoration,
   parametrageDuBien,
-  prixAvecMajoration,
   resumeParametrage,
 } from "@/lib/parametrage-annonce";
+import { prixOngletTarifs, type ResumePrixNuit } from "@/lib/tarifs-affichage";
+import {
+  POURCENTAGE_AJUSTEMENT_DEFAUT,
+  caseSelectionnee,
+  cliquerCase,
+  formaterAjustement,
+  libelleSelection,
+  messageAjustement,
+  plageSelection,
+  validerSaisieAjustement,
+  type AjustementsParBien,
+  type PlageSelection,
+  type SaisieAjustement,
+  type SelectionTarifs,
+} from "@/lib/ajustement-ponctuel";
+import { appliquerAjustement, useAjustementsTarif } from "@/data/ajustements-tarif-client";
+import {
+  AjustementPrixControle,
+  BarreSelectionTarifs,
+} from "@/components/dashboard/AjustementPrix";
 import {
   evenementsDuJour,
   evenementsPourPlanning,
@@ -258,6 +277,10 @@ export function PlanningGrid({
   // Tarifs T2 : logements cochés pour le paramétrage de l'annonce.
   const [biensCoches, setBiensCoches] = useState<string[]>([]);
   const parametrages = useParametragesAnnonce();
+  // Tarifs T3 : nuits sélectionnées dans la grille et ajustement −/+ %.
+  const ajustements = useAjustementsTarif();
+  const [selectionTarifs, setSelectionTarifs] = useState<SelectionTarifs | null>(null);
+  const [pourcentageAjustement, setPourcentageAjustement] = useState(POURCENTAGE_AJUSTEMENT_DEFAUT);
   const cocherBien = (id: string) =>
     setBiensCoches((l) => (l.includes(id) ? l.filter((x) => x !== id) : [...l, id]));
   const [periode, setPeriode] = useState<{ bienId: string; debut: string } | null>(null);
@@ -452,6 +475,34 @@ export function PlanningGrid({
     filtreBienTarif === "tous"
       ? biensFiltres
       : biensFiltres.filter((b) => b.id === filtreBienTarif);
+
+  const ordreTarifs = (vue === "mois" ? biensTarif.slice(0, 1) : biensFiltres).map((b) => b.id);
+  const plageTarifs = onglet === "tarifs" ? plageSelection(selectionTarifs, ordreTarifs) : null;
+  const nomsBiens = Object.fromEntries(biens.map((b) => [b.id, b.nom]));
+  const envoyerAjustement = async (pourcentage: number | null) => {
+    if (!plageTarifs) return;
+    const saisie: SaisieAjustement = {
+      bienIds: plageTarifs.bienIds,
+      debut: plageTarifs.debut,
+      fin: plageTarifs.fin,
+      pourcentage,
+    };
+    const v = validerSaisieAjustement(saisie);
+    if (!v.ok) {
+      afficherConfirmationSombre(v.message);
+      return;
+    }
+    const r = await appliquerAjustement(v.valeur);
+    afficherConfirmationSombre(r.ok ? messageAjustement(v.valeur) : r.message);
+    if (r.ok) setSelectionTarifs(null);
+  };
+  const selectionAjustee = Boolean(
+    plageTarifs?.bienIds.some((id) =>
+      Object.keys(ajustements.parBien[id] ?? {}).some(
+        (j) => j >= plageTarifs.debut && j <= plageTarifs.fin,
+      ),
+    ),
+  );
 
   const reglesActives = regles.filter((r) => ensembles.find((e) => e.id === r.ensembleId)?.actif);
   const ensemblesActifs = ensembles.filter((e) => e.actif).length;
@@ -842,6 +893,17 @@ export function PlanningGrid({
 
             {onglet === "tarifs" ? (
               <div className="flex flex-wrap items-center gap-3">
+                {peutFinances ? (
+                  <div data-testid="ajuster-les-prix">
+                    <AjustementPrixControle
+                      libelle="Ajuster les prix"
+                      pourcentage={pourcentageAjustement}
+                      onChanger={setPourcentageAjustement}
+                      onAppliquer={() => void envoyerAjustement(pourcentageAjustement)}
+                      actif={Boolean(plageTarifs) && ajustements.enregistrable}
+                    />
+                  </div>
+                ) : null}
                 <p className="flex items-center gap-2 text-xs text-ink-muted">
                   <Tag className="size-3" />
                   {reglesActives.length} règles actives sur {ensemblesActifs} ensemble
@@ -936,10 +998,11 @@ export function PlanningGrid({
               parametrages={parametrages}
               coches={biensCoches}
               onCocher={cocherBien}
-              onCreerRegle={(bienId, date) => {
+              ajustements={ajustements.parBien}
+              plage={plageTarifs}
+              onCase={(bienId, date, etendre) => {
                 if (!peutFinances) return;
-                setCibleRegle({ bienId, date });
-                setCreerRegle(true);
+                setSelectionTarifs((sel) => cliquerCase(sel, { bienId, jour: date }, etendre));
               }}
             />
           ) : (
@@ -954,10 +1017,11 @@ export function PlanningGrid({
               parametrages={parametrages}
               coches={biensCoches}
               onCocher={cocherBien}
-              onCreerRegle={(bienId, date) => {
+              ajustements={ajustements.parBien}
+              plage={plageTarifs}
+              onCase={(bienId, date, etendre) => {
                 if (!peutFinances) return;
-                setCibleRegle({ bienId, date });
-                setCreerRegle(true);
+                setSelectionTarifs((sel) => cliquerCase(sel, { bienId, jour: date }, etendre));
               }}
             />
           )
@@ -1080,6 +1144,27 @@ export function PlanningGrid({
           debut={blocageDemande?.debut ?? isoJour(ancre)}
           fin={blocageDemande?.fin ?? isoJour(ancre)}
         />
+        {plageTarifs && peutFinances ? (
+          <BarreSelectionTarifs
+            libelle={libelleSelection(plageTarifs, nomsBiens)}
+            pourcentage={pourcentageAjustement}
+            onChanger={setPourcentageAjustement}
+            onAppliquer={() => void envoyerAjustement(pourcentageAjustement)}
+            onRetirer={selectionAjustee ? () => void envoyerAjustement(null) : null}
+            onRegle={
+              plageTarifs.bienIds.length === 1
+                ? () => {
+                    setCibleRegle({
+                      bienId: plageTarifs.bienIds[0] as string,
+                      date: plageTarifs.debut,
+                    });
+                    setCreerRegle(true);
+                  }
+                : null
+            }
+            onAnnuler={() => setSelectionTarifs(null)}
+          />
+        ) : null}
         <ConfirmationSombre />
         <CreateEventDialog
           ouvert={Boolean(evenementContexte)}
@@ -1235,9 +1320,7 @@ function JoursMissions({
           isoJour={isoJour}
           friseMois={friseMois}
           nbLieux={biens.length}
-          {...(friseMois
-            ? { joursEvenement: joursAvecEvenement(evenements, jours.map(isoJour)) }
-            : {})}
+          joursEvenement={joursAvecEvenement(evenements, jours.map(isoJour))}
           {...(triEntete ? { tri: triEntete } : {})}
         />
         {biens.map((bien) => (
@@ -1363,7 +1446,8 @@ function LigneBien({
   // Vue Mois (P2c) : une barre « Bloqué · <motif> » par suite de nuits bloquées de même motif.
   const barresBloquees = friseMois ? barresBlocage(cles, datesBloquees) : [];
   // P5 : traits rouges des événements spéciaux actifs de la ville du logement (vue Mois).
-  const traitsEvt = friseMois ? traitsEvenements(evenements, bien.id, cles) : [];
+  // P5 / T3 : le trait rouge des événements spéciaux, en vue Mois comme en vues 3 et 5 jours.
+  const traitsEvt = traitsEvenements(evenements, bien.id, cles);
   const grille = useRef<HTMLDivElement>(null);
   // P3 : barre de blocage en cours de glisser (masquée, l'aperçu la remplace).
   const [periodeActive, setPeriodeActive] = useState<string | null>(null);
@@ -1722,12 +1806,14 @@ function TarifsJours({
   ensembles,
   regles,
   sejours,
-  onCreerRegle,
   evenements = [],
   edition = true,
   parametrages,
   coches = [],
   onCocher,
+  ajustements,
+  plage = null,
+  onCase,
 }: {
   jours: Date[];
   biens: BienMo1[];
@@ -1739,8 +1825,11 @@ function TarifsJours({
   parametrages?: EtatParametrage;
   coches?: string[];
   onCocher?: (bienId: string) => void;
-  onCreerRegle: (bienId: string, date: string) => void;
+  ajustements?: AjustementsParBien;
+  plage?: PlageSelection | null;
+  onCase: (bienId: string, date: string, etendre: boolean) => void;
 }) {
+  const cles = jours.map(isoJour);
   return (
     <CadreGrilleCalendrier>
       <div {...grilleJours(jours.length)}>
@@ -1787,61 +1876,50 @@ function TarifsJours({
                   />
                 ) : null}
               </div>
-              {jours.map((d) => {
-                const key = isoJour(d);
-                const reserve = sejours.some(
-                  (r) => r.bienId === bien.id && reservationCouvre(r, key),
+              {(() => {
+                const prixNuits = prixOngletTarifs(
+                  {
+                    bien,
+                    parametrage: stocke,
+                    regles,
+                    ensembles,
+                    ajustements: ajustements?.[bien.id],
+                    aujourdhui: AUJOURD_HUI_MO1,
+                  },
+                  cles,
                 );
-                const calcul = prixDuJour(bien, key, ensembles, regles);
-                const { base, variation, regle } = calcul;
-                const { prix, majoration } = prixAvecMajoration(
-                  calcul,
-                  stocke?.majorationsJour ?? {},
-                  key,
-                );
-                return (
-                  <button
-                    key={key}
-                    type="button"
-                    disabled={!edition}
-                    onClick={() => edition && onCreerRegle(bien.id, key)}
-                    aria-label={`${bien.nom} le ${key}, ${prix} euros${reserve ? ", réservé" : ""}`}
-                    className="relative min-h-[71px] border-b border-r border-surface-soft px-1 py-2 text-center"
-                  >
-                    <span className="absolute inset-x-0 top-0 h-2 bg-surface-soft" />
-                    <span className="mt-2 block text-[10px] text-ink-muted">
-                      {reserve ? "Réservé" : ""}
-                    </span>
-                    <span className="block text-xs font-medium text-ink">{prix}€</span>
-                    {(variation !== 0 || majoration !== null) && (
-                      <span className="block text-[9px] text-ink-muted line-through">{base}€</span>
-                    )}
-                    {majoration !== null && (
-                      <span
-                        className="block text-[10px] text-ink-body"
-                        data-testid="majoration-jour"
-                      >
-                        {formaterMajoration(majoration)}
+                return cles.map((key) => {
+                  const reserve = sejours.some(
+                    (r) => r.bienId === bien.id && reservationCouvre(r, key),
+                  );
+                  const nuit = prixNuits.get(key);
+                  const choisie = caseSelectionnee(plage, { bienId: bien.id, jour: key });
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      disabled={!edition}
+                      aria-pressed={edition ? choisie : undefined}
+                      data-case-tarif={`${bien.id}|${key}`}
+                      onClick={(e) => edition && onCase(bien.id, key, e.shiftKey)}
+                      aria-label={`${bien.nom} le ${key}, ${nuit?.prix ?? "sans"} euros${reserve ? ", réservé" : ""}`}
+                      className={cn(
+                        "relative min-h-[71px] border-b border-r border-surface-soft px-1 py-2 text-center",
+                        choisie && "bg-[#e8ebfb] ring-2 ring-inset ring-[#9aa4e6]",
+                      )}
+                    >
+                      <span className="absolute inset-x-0 top-0 h-2 bg-surface-soft" />
+                      <span className="mt-2 block text-[10px] text-ink-muted">
+                        {reserve ? "Réservé" : ""}
                       </span>
-                    )}
-                    {evenementsDuJour(evenements, bien.id, key).map((e) => (
-                      <BarreEvenement key={e.id} evenement={e} />
-                    ))}
-                    {regle && (
-                      <span className="mt-1 flex items-center justify-between rounded bg-surface px-1 text-[10px] text-ink-body">
-                        <span>
-                          {emojiType(regle.type)}{" "}
-                          {regle.nom.includes("Week") ? "Week-end" : regle.nom}
-                        </span>
-                        <span>
-                          {variation > 0 ? "+" : ""}
-                          {variation}%
-                        </span>
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
+                      <ContenuPrixNuit nuit={nuit} />
+                      {evenementsDuJour(evenements, bien.id, key).map((e) => (
+                        <BarreEvenement key={e.id} evenement={e} />
+                      ))}
+                    </button>
+                  );
+                });
+              })()}
             </div>
           );
         })}
@@ -1855,7 +1933,7 @@ function TarifsJours({
         </span>
         <span className="ml-auto">
           {edition
-            ? "Cliquez une cellule pour créer une règle sur ce bien et ce jour"
+            ? "Cliquez une nuit, puis Maj + clic pour étendre la sélection (plusieurs logements possibles)"
             : "Consultation des prix. La modification des règles demande le droit finances."}
         </span>
       </div>
@@ -1871,10 +1949,12 @@ function TarifsMois({
   regles,
   sejours,
   edition = true,
-  onCreerRegle,
   parametrages,
   coches = [],
   onCocher,
+  ajustements,
+  plage = null,
+  onCase,
 }: {
   jours: Date[];
   ancre: Date;
@@ -1886,7 +1966,9 @@ function TarifsMois({
   parametrages?: EtatParametrage;
   coches?: string[];
   onCocher?: (bienId: string) => void;
-  onCreerRegle: (bienId: string, date: string) => void;
+  ajustements?: AjustementsParBien;
+  plage?: PlageSelection | null;
+  onCase: (bienId: string, date: string, etendre: boolean) => void;
 }) {
   const bien = biens[0];
   if (!bien) {
@@ -1894,12 +1976,25 @@ function TarifsMois({
   }
   const stocke = parametrages?.parBien[bien.id];
   const resume = resumeParametrage(parametrageDuBien(bien.baseNuit, stocke));
+  const prixNuits = prixOngletTarifs(
+    {
+      bien,
+      parametrage: stocke,
+      regles,
+      ensembles,
+      ajustements: ajustements?.[bien.id],
+      aujourdhui: AUJOURD_HUI_MO1,
+    },
+    jours.map(isoJour),
+  );
   return (
     <CadreGrilleCalendrier>
       <div className="flex flex-wrap items-center gap-2 border-b border-surface-soft px-4 py-2 text-xs text-ink-muted">
         <p className="flex-1">
           Tarifs affichés : {bien.nom}.{resume ? ` ${resume}.` : ""}
-          {edition ? " Cliquez un jour pour créer une règle." : " Consultation seule."}
+          {edition
+            ? " Cliquez une nuit, puis Maj + clic pour étendre la sélection."
+            : " Consultation seule."}
         </p>
         {edition && onCocher ? (
           <CaseLogement
@@ -1923,27 +2018,25 @@ function TarifsMois({
         {jours.map((d) => {
           const key = isoJour(d);
           const hors = d.getMonth() !== ancre.getMonth();
-          const calcul = prixDuJour(bien, key, ensembles, regles);
-          const { base, variation, regle } = calcul;
-          const { prix, majoration } = prixAvecMajoration(
-            calcul,
-            stocke?.majorationsJour ?? {},
-            key,
-          );
+          const nuit = prixNuits.get(key);
+          const choisie = !hors && caseSelectionnee(plage, { bienId: bien.id, jour: key });
           const reserve = sejours.some((r) => reservationCouvre(r, key));
           return (
             <button
               key={key}
               type="button"
               disabled={hors || !edition}
-              onClick={() => {
+              aria-pressed={!hors && edition ? choisie : undefined}
+              data-case-tarif={`${bien.id}|${key}`}
+              onClick={(e) => {
                 if (hors || !edition) return;
-                onCreerRegle(bien.id, key);
+                onCase(bien.id, key, e.shiftKey);
               }}
               className={cn(
                 "min-h-[88px] min-w-0 border-b border-r border-line p-1 text-left sm:p-1.5",
                 hors && "bg-surface text-ink-muted",
                 key === AUJOURD_HUI_MO1 && "bg-surface",
+                choisie && "bg-[#e8ebfb] ring-2 ring-inset ring-[#9aa4e6]",
               )}
             >
               <p className="text-center text-xs text-ink-body">{d.getDate()}</p>
@@ -1957,21 +2050,7 @@ function TarifsMois({
                       <span className="sr-only sm:not-sr-only">Réservé</span>
                     </p>
                   )}
-                  <p className="text-xs font-medium text-ink">{prix}€</p>
-                  {(variation !== 0 || majoration !== null) && (
-                    <p className="text-[9px] text-ink-muted line-through">{base}€</p>
-                  )}
-                  {majoration !== null && (
-                    <p className="text-[10px] text-ink-body" data-testid="majoration-jour">
-                      {formaterMajoration(majoration)}
-                    </p>
-                  )}
-                  {regle && (
-                    <p className="text-[10px] text-ink-body">
-                      {emojiType(regle.type)} {variation > 0 ? "+" : ""}
-                      {variation}%
-                    </p>
-                  )}
+                  <ContenuPrixNuit nuit={nuit} compact />
                 </>
               )}
             </button>
@@ -1979,6 +2058,63 @@ function TarifsMois({
         })}
       </div>
     </CadreGrilleCalendrier>
+  );
+}
+
+/**
+ * Tarifs T3 : contenu d'une case de prix, calculé par le moteur (`prixOngletTarifs`) : prix,
+ * ancien prix barré, puis l'étape qui l'a changé (règle, majoration du jour, ajustement).
+ */
+function ContenuPrixNuit({
+  nuit,
+  compact = false,
+}: {
+  nuit: ResumePrixNuit | undefined;
+  compact?: boolean;
+}) {
+  if (!nuit) return null;
+  const change = nuit.prix !== nuit.prixStandard;
+  const Bloc = compact ? "p" : "span";
+  return (
+    <>
+      <Bloc className="block text-xs font-medium text-ink" data-testid="prix-nuit">
+        {nuit.prix === null ? "—" : `${nuit.prix}€`}
+      </Bloc>
+      {change && nuit.prixStandard !== null ? (
+        <Bloc className="block text-[9px] text-ink-muted line-through">{nuit.prixStandard}€</Bloc>
+      ) : null}
+      {nuit.majorationJour !== null ? (
+        <Bloc className="block text-[10px] text-ink-body" data-testid="majoration-jour">
+          {formaterMajoration(nuit.majorationJour)}
+        </Bloc>
+      ) : null}
+      {nuit.ajustement !== null ? (
+        <Bloc
+          className="mx-auto mt-0.5 block w-fit rounded bg-[#e8ebfb] px-1 text-[10px] font-bold text-[#1d2fa0]"
+          data-testid="ajustement-nuit"
+        >
+          {formaterAjustement(nuit.ajustement)}
+        </Bloc>
+      ) : null}
+      {nuit.regle ? (
+        <Bloc
+          className={cn(
+            "mt-1 flex items-center justify-between gap-1 rounded bg-surface px-1 text-[10px] text-ink-body",
+            compact && "justify-start",
+          )}
+        >
+          <span>
+            {emojiType(nuit.regle.type)}{" "}
+            {compact ? "" : nuit.regle.nom.includes("Week") ? "Week-end" : nuit.regle.nom}
+          </span>
+          <span>
+            {nuit.pourcentageRegle !== null
+              ? formaterMajoration(nuit.pourcentageRegle)
+              : "prix fixe"}
+          </span>
+        </Bloc>
+      ) : null}
+    </>
   );
 }
 

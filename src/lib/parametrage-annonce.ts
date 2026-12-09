@@ -1,8 +1,6 @@
 import {
   JOURS_SEMAINE,
   SEJOUR_MINIMUM_MAX,
-  appliquerPourcentage,
-  jourSemaineDe,
   verifierConfiguration,
   type JourSemaine,
   type ParametrageAnnonce,
@@ -290,24 +288,4 @@ export function messageEnregistrement(saisie: SaisieParametrage): string {
     );
   }
   return `${textes.join(" · ")} · ${logements}.`;
-}
-
-/**
- * Prix affiché d'une nuit dans l'onglet Tarifs, en attendant que T3/T4 rebranchent la grille
- * sur le moteur : `prixDuJour` (règles existantes) reste la référence ; s'il n'applique aucune
- * règle à cette nuit, la majoration du jour de la semaine s'ajoute au tarif standard, avec
- * l'arrondi du moteur (`appliquerPourcentage`). Une nuit couverte par une règle de période
- * garde le prix de la règle, comme dans le moteur (le % d'une règle part du tarif standard).
- */
-export function prixAvecMajoration(
-  calcul: { prix: number; base: number; variation: number; regle?: unknown },
-  majorations: MajorationsJour,
-  jour: string,
-): { prix: number; majoration: number | null } {
-  if (calcul.regle || calcul.variation !== 0 || !(calcul.base > 0)) {
-    return { prix: calcul.prix, majoration: null };
-  }
-  const m = majorations[jourSemaineDe(jour)];
-  if (typeof m !== "number" || m === 0) return { prix: calcul.prix, majoration: null };
-  return { prix: appliquerPourcentage(calcul.base, m), majoration: m };
 }

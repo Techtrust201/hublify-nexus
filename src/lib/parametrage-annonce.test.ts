@@ -8,7 +8,6 @@ import {
   normaliserMajorations,
   parametrageDuBien,
   pourcentageCommun,
-  prixAvecMajoration,
   resumeParametrage,
   validerSaisieParametrage,
   valeurCommune,
@@ -197,35 +196,5 @@ describe("affichage", () => {
     expect(messageEnregistrement({ bienIds: ["a"], majorations: { lundi: null } })).toBe(
       "Tarif spécial retiré : Lun · 1 logement.",
     );
-  });
-});
-
-describe("prixAvecMajoration (onglet Tarifs)", () => {
-  const maj = { samedi: 20, dimanche: 20 };
-  it("ajoute la majoration du jour quand aucune règle ne s'applique", () => {
-    expect(prixAvecMajoration({ prix: 150, base: 150, variation: 0 }, maj, "2027-05-08")).toEqual({
-      prix: 180,
-      majoration: 20,
-    });
-    expect(prixAvecMajoration({ prix: 150, base: 150, variation: 0 }, maj, "2027-05-10")).toEqual({
-      prix: 150,
-      majoration: null,
-    });
-  });
-
-  it("une règle de période garde son prix (le % part du standard, comme le moteur)", () => {
-    expect(
-      prixAvecMajoration({ prix: 210, base: 150, variation: 40, regle: {} }, maj, "2027-05-08"),
-    ).toEqual({ prix: 210, majoration: null });
-  });
-
-  it("arrondi du moteur et logement non tarifé", () => {
-    expect(
-      prixAvecMajoration({ prix: 125, base: 125, variation: 0 }, { samedi: 10 }, "2027-05-08"),
-    ).toEqual({ prix: 138, majoration: 10 });
-    expect(prixAvecMajoration({ prix: 0, base: 0, variation: 0 }, maj, "2027-05-08")).toEqual({
-      prix: 0,
-      majoration: null,
-    });
   });
 });

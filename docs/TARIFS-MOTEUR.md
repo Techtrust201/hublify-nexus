@@ -64,7 +64,7 @@ ou plusieurs logements, puis : séjour minimum (nuits), tarif standard (€), ta
   seul le tarif standard est enregistrable (message clair pour le reste).
 * **Serveur** : `src/data/parametrage-annonce-serveur.ts`. Droit « Modifier les finances », tous les logements
   doivent appartenir au compte sinon rien n'est écrit (une seule requête).
-* **Affichage des prix** : la grille utilise encore `prixDuJour`. Une nuit sans règle reçoit la majoration de son
+* **Affichage des prix** (état de T2, remplacé en T3, voir § 4) : la grille utilisait encore `prixDuJour`. Une nuit sans règle reçoit la majoration de son
   jour (150 € → 180 € le samedi à +20 %, arrondi du moteur) ; une nuit couverte par une règle existante garde le
   prix de la règle (le % d'une règle part du standard, comme dans le moteur).
 
@@ -76,12 +76,38 @@ tarif standard de 1 à 100 000 € ; séjour minimum de 1 à 365 nuits.
 Pas encore fait : le séjour minimum n'est pas imposé dans le formulaire de réservation ni envoyé aux plateformes ;
 pas de « Recommandation Price Lab » ; en vue Mois, seul le logement affiché se coche.
 
-## 4. Ce qui n'est pas branché
+## 4. T3 : ajustement ponctuel des prix et affichage de l'onglet Tarifs par le moteur
 
-- L'onglet Tarifs (`PlanningGrid`) utilise toujours `prixDuJour` (T2 y ajoute seulement la majoration du jour). Il n'a **pas** été rebranché sur le moteur :
-  le faire changerait l'affichage (règles cumulées par addition, `biens` ignoré, fin exclue, et 1 002 cas
-  sur 600 000 testés où l'ancien arrondi se trompe d'un euro, par ex. 25 € à −34 %). T3 et T4 feront
-  le changement en même temps que leurs écrans.
-- T2 a ajouté deux colonnes (031) ; T3 à T5 décideront du stockage (le `payload` JSON de `public.regles`
-  accepte déjà `prixFixe`, `modif` et `sejourMinimum`).
+- **Usage** : dans l'onglet Tarifs, un clic sélectionne une nuit, Maj + clic étend la sélection (rectangle, plusieurs
+  logements possibles). Le réglage « Ajuster les prix [−][10][%] Appliquer » (en haut, ou dans la barre sombre en bas)
+  change aussitôt le prix des nuits choisies (198 € devient 178 € à −10 %). « Retirer l'ajustement » le supprime,
+  « Règle tarifaire » ouvre l'ancien formulaire (un seul logement sélectionné). Le clic sur une case n'ouvre plus
+  « Créer une règle de tarification ».
+- **Stockage** : migration `032-ajustements-tarif.sql` : table `public.ajustements_tarif` (une ligne par logement et
+  par nuit, `pourcentage` de −100 exclu à +1 000, 0 interdit). Retour arrière : `db/rollback/032-ajustements-tarif.down.sql`.
+  La table `regles` n'a pas de colonne pour un ajustement d'une seule nuit ; c'est pourquoi la 032 était nécessaire.
+- **Moteur** : l'ajustement est une étape `ajustement` du moteur T1 (après la règle de période, avant la promotion),
+  donc il s'applique au prix déjà réglé. Un nouvel ajustement remplace l'ancien sur la même nuit (pas d'empilement).
+- **Affichage** : `src/lib/tarifs-affichage.ts` (`prixOngletTarifs`) remplace `prixDuJour` et `prixAvecMajoration` dans la grille.
+  Trois défauts disparaissent : une règle réservée à un logement ne s'applique plus à tous ; deux règles qui se
+  chevauchent ne s'additionnent plus (une seule règle s'applique : celle du logement, puis la plus courte, puis la
+  plus récente) ; l'arrondi est celui du moteur (25 € à −34 % donne 17 €). Les prix affichés **changent donc** là
+  où des règles se chevauchent (relevé sur la base locale : `/workspace/hublify-t3/releve-prix-local.txt`, hors dépôt).
+- **Serveur** : `src/data/ajustements-tarif-serveur.ts`, droit « Modifier les finances » ; tous les logements doivent
+  appartenir au compte, sinon rien n'est écrit (une seule requête). Lecture : nuits des 400 derniers jours et à venir.
+- **Trait rouge** : les événements spéciaux (trait sous la ligne et marque dans l'en-tête) s'affichent aussi en vues 3 et 5 jours.
+
+Choix par défaut (à confirmer par Yannick) : −10 % proposé ; un ajustement remplace le précédent ; sélection en
+rectangle en ordre d'affichage des logements ; un clic sur la seule case sélectionnée la désélectionne ; au plus
+366 nuits et 200 logements par envoi ; le message dit « du 13 mai au 15 mai » (jour de départ, comme la maquette) ;
+« Hausse » pour un pourcentage positif.
+
+Pas encore fait : bouton « Bloquer » de la barre sombre ; grille mois × logements de la maquette (la vue Mois reste
+sur un seul logement) ; Price Lab.
+
+## 5. Ce qui n'est pas branché
+
+- Les règles de période créées par le formulaire « Créer une règle » ne stockent toujours pas de prix fixe ni de
+  séjour minimum dans `public.regles` (T4).
 - Les événements spéciaux (P5) ne créent pas encore de règle de période (T4).
+- Le séjour minimum n'est pas imposé dans la réservation ni envoyé aux plateformes.

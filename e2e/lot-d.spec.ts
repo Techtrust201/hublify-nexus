@@ -158,9 +158,14 @@ test("tarifs : vues, cellule et ensembles", async ({ page }) => {
 
   const cellule = page.getByRole("button", { name: /Suzette le / }).first();
   await expect(cellule).toBeVisible();
+  // Tarifs T3 : un clic sélectionne la nuit (barre « Ajuster les prix ») ; la règle s'ouvre depuis
+  // le bouton « Règle tarifaire » de la barre.
   await cellule.click();
+  await expect(page.getByTestId("barre-selection-tarifs")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Créer une règle de tarification" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Règle tarifaire" }).click();
   await expect(page.getByRole("heading", { name: "Créer une règle de tarification" })).toBeVisible();
-  await page.getByRole("button", { name: "Annuler" }).click();
+  await page.getByRole("button", { name: "Annuler" }).last().click();
 
   await page.getByRole("button", { name: "Gérer les ensembles de règles" }).click();
   await expect(page.getByText(/ensemble/i).first()).toBeVisible();
