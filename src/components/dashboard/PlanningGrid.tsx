@@ -260,6 +260,7 @@ export function PlanningGrid({
     bienId: string;
     debut: string;
     fin: string;
+    bienIds?: string[];
   } | null>(null);
   /** Assistant « Configurer la mission » (P6), ouvert depuis « Nouvelle action › Autre prestation ». */
   const [missionAssistee, setMissionAssistee] = useState<{
@@ -1183,6 +1184,7 @@ export function PlanningGrid({
           onEnregistre={() => setSelectionTarifs(null)}
           biens={biens}
           bienId={blocageDemande?.bienId}
+          bienIds={blocageDemande?.bienIds}
           debut={blocageDemande?.debut ?? isoJour(ancre)}
           fin={blocageDemande?.fin ?? isoJour(ancre)}
         />
@@ -1199,15 +1201,13 @@ export function PlanningGrid({
                 ...periodeDepuisSelection(plageTarifs),
               })
             }
-            onBloquer={
-              plageTarifs.bienIds.length === 1
-                ? () =>
-                    setBlocageDemande({
-                      bienId: plageTarifs.bienIds[0] as string,
-                      debut: plageTarifs.debut,
-                      fin: plageTarifs.fin,
-                    })
-                : null
+            onBloquer={() =>
+              setBlocageDemande({
+                bienId: plageTarifs.bienIds[0] as string,
+                bienIds: [...plageTarifs.bienIds],
+                debut: plageTarifs.debut,
+                fin: plageTarifs.fin,
+              })
             }
             onAnnuler={() => setSelectionTarifs(null)}
           />

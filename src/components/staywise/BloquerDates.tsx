@@ -36,6 +36,7 @@ export function BloquerDates({
   onFermer,
   biens,
   bienId: bienInitial,
+  bienIds: biensInitiaux,
   debut: debutInitial,
   fin: finInitial,
   onEnregistre,
@@ -44,14 +45,23 @@ export function BloquerDates({
   onFermer: () => void;
   biens: Array<{ id: string; nom: string }>;
   bienId?: string | undefined;
+  /** Écarts lot 2 : plusieurs logements cochés (sélection de l'onglet Tarifs). */
+  bienIds?: string[] | undefined;
   debut: string;
   fin: string;
   /** Appelé après un enregistrement réussi (rafraîchir la sélection, etc.). */
   onEnregistre?: (() => void) | undefined;
 }) {
   const premier = biens[0]?.id ?? "";
-  const initial = bienInitial && biens.some((b) => b.id === bienInitial) ? bienInitial : premier;
-  const [bienId, setBienId] = useState(initial);
+  const initialListe = (biensInitiaux ?? []).filter((id) => biens.some((b) => b.id === id));
+  const initial =
+    initialListe.length > 0
+      ? initialListe.join("|")
+      : bienInitial && biens.some((b) => b.id === bienInitial)
+        ? bienInitial
+        : premier;
+  // Écarts lot 2 : un ou plusieurs logements (clé « a|b » pour garder une dépendance stable).
+  const [bienIds, setBienIds] = useState<string[]>(initial ? initial.split("|") : []);
   const [debut, setDebut] = useState(debutInitial);
   const [fin, setFin] = useState(finInitial);
   const [motifTexte, setMotifTexte] = useState<string>(MOTIFS_BLOCAGE[0]);
@@ -66,7 +76,7 @@ export function BloquerDates({
 
   useEffect(() => {
     if (!ouvert) return;
-    setBienId(initial);
+    setBienIds(initial ? initial.split("|") : []);
     setDebut(debutInitial);
     setFin(finInitial && finInitial >= debutInitial ? finInitial : debutInitial);
     setMotifTexte(MOTIFS_BLOCAGE[0]);
@@ -92,7 +102,7 @@ export function BloquerDates({
     return () => document.removeEventListener("mousedown", fermer);
   }, [listeMotifs, listeLogements]);
 
-  const logement = biens.find((b) => b.id === bienId);
+  const choisis = biens.filter((b) => bienIds.includes(b.id));
   const motifNormalise = motifTexte.trim().toLowerCase();
   const suggestions = suggestionsMotif(motifTexte);
 
@@ -104,38 +114,63 @@ export function BloquerDates({
 
   const enregistrer = async () => {
     if (envoi) return;
-    // Motif libre (maquette : « peinture ») : non vide, 60 caractères max, pas un motif de bail.
-    const controle = validerBlocage({ bienId, debut, fin, motif: motifTexte, note });
-    if (!controle.ok) {
-      setErreur(controle.message);
+    if (choisis.length === 0) {
+      setErreur("Choisissez au moins un logement.");
       return;
     }
-    setEnvoi(true);
-    setErreur(null);
-    try {
-      const r = await creerBlocageMotifDistant({
-        data: { bienId, debut, fin, motif: controle.valeur.motif, note },
-      });
-      if (!r.ok) {
-        setErreur(r.message);
+    // Motif libre (maquette : « peinture ») : non vide, 60 caractères max, pas un motif de bail.
+    for (const b of choisis) {
+      const controle = validerBlocage({ bienId: b.id, debut, fin, motif: motifTexte, note });
+      if (!controle.ok) {
+        setErreur(choisis.length > 1 ? `${b.nom} : ${controle.message}` : controle.message);
         return;
       }
-      void rechargerSessionDistante();
-      afficherConfirmationSombre(
-        messageConfirmationBlocage({
-          debut: r.debut,
-          fin: r.fin,
-          nuits: r.nuits,
-          logement: logement?.nom ?? "",
-        }),
-      );
-      onEnregistre?.();
-      onFermer();
+    }
+    const motif = validerBlocage({ bienId: choisis[0]!.id, debut, fin, motif: motifTexte, note });
+    if (!motif.ok) return;
+    setEnvoi(true);
+    setErreur(null);
+    // Un logement après l'autre : chacun a ses garde-fous (réservation, bail) côté serveur.
+    const reussis: { id: string; nom: string; debut: string; fin: string; nuits: number }[] = [];
+    const echecs: string[] = [];
+    try {
+      for (const b of choisis) {
+        const r = await creerBlocageMotifDistant({
+          data: { bienId: b.id, debut, fin, motif: motif.valeur.motif, note },
+        });
+        if (r.ok)
+          reussis.push({ id: b.id, nom: b.nom, debut: r.debut, fin: r.fin, nuits: r.nuits });
+        else echecs.push(choisis.length > 1 ? `${b.nom} : ${r.message}` : r.message);
+      }
     } catch {
-      setErreur("Impossible d'enregistrer le blocage. Vérifiez votre connexion et réessayez.");
+      echecs.push("Impossible d'enregistrer le blocage. Vérifiez votre connexion et réessayez.");
     } finally {
       setEnvoi(false);
     }
+    if (reussis.length > 0) {
+      void rechargerSessionDistante();
+      const premier = reussis[0]!;
+      afficherConfirmationSombre(
+        messageConfirmationBlocage({
+          debut: premier.debut,
+          fin: premier.fin,
+          nuits: premier.nuits,
+          logement: reussis.map((x) => x.nom).join(", "),
+        }),
+      );
+    }
+    if (echecs.length > 0) {
+      // Ceux qui ont réussi sont retirés de la liste : « Bloquer » ne les refait pas.
+      setBienIds((l) => l.filter((id) => !reussis.some((x) => x.id === id)));
+      setErreur(
+        reussis.length > 0
+          ? `Bloqué pour ${reussis.map((x) => x.nom).join(", ")}. Non bloqué : ${echecs.join(" · ")}`
+          : echecs.join(" · "),
+      );
+      return;
+    }
+    onEnregistre?.();
+    onFermer();
   };
 
   return (
@@ -158,7 +193,7 @@ export function BloquerDates({
           Le logement ne pourra pas être réservé sur ces dates, ni sur les plateformes ni en direct.
         </DialogDescription>
 
-        {/* Logements : un seul logement pour l'instant (compteur « 1/N » de la maquette). */}
+        {/* Logements : un ou plusieurs (compteur « N/total » de la maquette). */}
         <div className="mt-2.5" ref={zoneLogements}>
           <p className={LABEL}>Logements</p>
           <div className="relative mt-1.5">
@@ -170,35 +205,51 @@ export function BloquerDates({
               onClick={() => setListeLogements((v) => !v)}
               className={`${CHAMP} flex items-center justify-between gap-2 text-left`}
             >
-              <span className="inline-flex max-w-[70%] truncate rounded-[6px] bg-[#e3e7f6] px-2.5 py-1 text-[13px] font-semibold text-[#2c3aa8]">
-                {logement?.nom ?? "—"}
+              <span className="flex max-w-[75%] flex-wrap gap-1">
+                {choisis.length === 0 ? (
+                  <span className="text-[13px] text-[#8a8fa8]">—</span>
+                ) : (
+                  choisis.map((b) => (
+                    <span
+                      key={b.id}
+                      className="inline-flex max-w-full truncate rounded-[6px] bg-[#e3e7f6] px-2.5 py-1 text-[13px] font-semibold text-[#2c3aa8]"
+                    >
+                      {b.nom}
+                    </span>
+                  ))
+                )}
               </span>
               <span className="flex items-center gap-2 text-[13px] font-semibold text-[#3f9b57]">
-                {logement ? 1 : 0}/{biens.length}
+                {choisis.length}/{biens.length}
                 <ChevronDown className="size-4 text-[#151a33]" strokeWidth={2.5} aria-hidden />
               </span>
             </button>
             {listeLogements ? (
               <ul
                 role="listbox"
-                aria-label="Choisir un logement"
+                aria-multiselectable="true"
+                aria-label="Choisir les logements"
                 className="absolute left-0 right-0 top-[calc(100%+4px)] z-20 max-h-56 overflow-y-auto rounded-[10px] border border-[#e3e4ea] bg-white py-1 shadow-[0_10px_30px_rgba(0,0,0,0.15)]"
               >
                 {biens.map((b) => (
-                  <li key={b.id} role="option" aria-selected={b.id === bienId}>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setBienId(b.id);
-                        setListeLogements(false);
-                        setErreur(null);
-                      }}
-                      className={`block w-full px-3 py-2 text-left text-[14px] hover:bg-[#f2f3f8] ${
-                        b.id === bienId ? "font-semibold text-[#2c3aa8]" : "text-[#151a33]"
+                  <li key={b.id} role="option" aria-selected={bienIds.includes(b.id)}>
+                    <label
+                      className={`flex w-full items-center gap-2 px-3 py-2 text-left text-[14px] hover:bg-[#f2f3f8] ${
+                        bienIds.includes(b.id) ? "font-semibold text-[#2c3aa8]" : "text-[#151a33]"
                       }`}
                     >
+                      <input
+                        type="checkbox"
+                        checked={bienIds.includes(b.id)}
+                        onChange={() => {
+                          setBienIds((l) =>
+                            l.includes(b.id) ? l.filter((x) => x !== b.id) : [...l, b.id],
+                          );
+                          setErreur(null);
+                        }}
+                      />
                       {b.nom}
-                    </button>
+                    </label>
                   </li>
                 ))}
               </ul>
