@@ -38,6 +38,13 @@ import type { SaisieBlocage } from "@/lib/blocage-motif";
 import type { SaisieRedimension } from "@/lib/poignees-periode";
 import type { SaisieAssistant, SaisieRetraitPeriode } from "@/lib/assistant-periode";
 import { validerChoix } from "@/lib/evenements-speciaux";
+import { chargerCalendrierScolaire } from "@/data/vacances-scolaires-serveur";
+import {
+  ZONE_SCOLAIRE_DEFAUT,
+  estZoneScolaire,
+  finFenetreVacances,
+} from "@/lib/vacances-scolaires";
+import { estJourValide } from "@/lib/poignees-periode";
 import { validerSaisieParametrage } from "@/lib/parametrage-annonce";
 import { validerSaisieAjustement } from "@/lib/ajustement-ponctuel";
 import { validerListePromotions } from "@/lib/promotions-auto";
@@ -213,9 +220,37 @@ export const appliquerAssistantPeriodeDistant = createServerFn({ method: "POST" 
       fin: s.fin,
       reste: s.reste,
       preparation: s.preparation,
+      modele: s.modele,
+      zone: s.zone,
     } satisfies SaisieAssistant;
   })
   .handler(({ data }) => appliquerAssistantPeriode(deps, data));
+
+/**
+ * Écarts lot 3 : calendrier des vacances scolaires d'une zone (API officielle data.education.gouv.fr
+ * mise en cache sur le serveur, sinon données statiques). Lecture seule, réservé aux sessions
+ * connectées ; renvoie la fenêtre couverte et la fin proposée pour deux ans de planning.
+ */
+export const calendrierScolaireDistant = createServerFn({ method: "GET" })
+  .validator((input: { zone?: unknown; debut?: unknown }) => ({
+    zone: input?.zone,
+    debut: input?.debut,
+  }))
+  .handler(async ({ data }) => {
+    const org = await deps.sessionOrg();
+    if (!org) return { ok: false as const, message: "Vous devez être connecté." };
+    const zone = estZoneScolaire(data.zone) ? data.zone : ZONE_SCOLAIRE_DEFAUT;
+    const c = await chargerCalendrierScolaire(zone);
+    const debut = typeof data.debut === "string" && estJourValide(data.debut) ? data.debut : null;
+    return {
+      ok: true as const,
+      zone,
+      source: c.source,
+      couvertureDebut: c.couvertureDebut,
+      couvertureFin: c.couvertureFin,
+      fin: debut && debut >= c.couvertureDebut ? finFenetreVacances(c, debut) : null,
+    };
+  });
 
 /** Écarts lot 3 : bouton « Retirer » d'une période dans l'assistant. */
 export const retirerPeriodeDistant = createServerFn({ method: "POST" })

@@ -3,6 +3,7 @@ import type { DepsEtat } from "@/data/etat-distant";
 import {
   MOTIFS_REMPLACABLES,
   calculerEcritures,
+  calculerEcrituresVacances,
   messageRetrait,
   planifierPeriode,
   validerAssistant,
@@ -15,6 +16,13 @@ import {
   type TypeLocation,
 } from "@/lib/assistant-periode";
 import { MOTIF_PREPARATION, nombreDeNuits } from "@/lib/blocage-motif";
+import { chargerCalendrierScolaire } from "@/data/vacances-scolaires-serveur";
+import {
+  couvre,
+  nuitsVacances,
+  ZONES_SCOLAIRES,
+  type NuitVacances,
+} from "@/lib/vacances-scolaires";
 import { jourMaquette } from "@/lib/poignees-periode";
 import type { Sql } from "@/lib/sql";
 
@@ -66,6 +74,11 @@ export type ResultatAssistant =
       nuitsPeriode: number;
       preparation: number;
       reste: TypeLocation | null;
+      modele?: "vacances";
+      /** Libellé de la zone du calendrier scolaire (modèle « vacances »). */
+      zone?: string;
+      /** Origine du calendrier scolaire : API officielle ou données statiques. */
+      sourceCalendrier?: "api" | "statique";
       /** Nuits écrites ou réécrites, tous logements confondus. */
       nuitsEcrites: number;
       /** Nuits du reste de l'année laissées en place (réservation ou blocage). */
@@ -143,7 +156,22 @@ export async function appliquerAssistantPeriode(
   }
   const nomDe = new Map(biens.map((b) => [b.id, b.nom]));
 
-  const plan = planifierPeriode(v);
+  let plan = planifierPeriode(v);
+  let nuitsScolaires: NuitVacances[] | null = null;
+  let sourceCalendrier: "api" | "statique" | undefined;
+  if (v.modele === "vacances") {
+    const calendrier = await chargerCalendrierScolaire(v.zone ?? "ABC");
+    if (!couvre(calendrier, v.debut, v.fin)) {
+      return {
+        ok: false,
+        raison: "invalide",
+        message: `Le calendrier scolaire n'est connu que du ${jourMaquette(calendrier.couvertureDebut)} au ${jourMaquette(calendrier.couvertureFin)}. Choisissez des dates dans cette fenêtre.`,
+      };
+    }
+    sourceCalendrier = calendrier.source;
+    nuitsScolaires = nuitsVacances(calendrier, v.debut, v.fin, v.preparation);
+    plan = { ...plan, zone: { debut: v.debut, fin: v.fin }, preparation: null, reste: null };
+  }
   const nuits = (await sql.query(
     `select bien_id, jour::text as jour, motif
        from public.dates_bloquees
@@ -167,11 +195,14 @@ export async function appliquerAssistantPeriode(
   const jourSup: string[] = [];
   let ignorees = 0;
   for (const bienId of v.bienIds) {
-    const r = calculerEcritures(
-      plan,
-      nuits.filter((n) => n.bien_id === bienId),
-      reservations.filter((x) => x.bien_id === bienId),
-    );
+    const nuitsBien = nuits.filter((n) => n.bien_id === bienId);
+    const resaBien = reservations.filter((x) => x.bien_id === bienId);
+    const r = nuitsScolaires
+      ? {
+          ok: true as const,
+          valeur: calculerEcrituresVacances(nuitsScolaires, nuitsBien, resaBien),
+        }
+      : calculerEcritures(plan, nuitsBien, resaBien);
     if (!r.ok) {
       return {
         ok: false,
@@ -238,6 +269,13 @@ export async function appliquerAssistantPeriode(
     nuitsPeriode: nombreDeNuits(v.debut, v.fin),
     preparation: v.preparation,
     reste: plan.reste?.type ?? null,
+    ...(v.modele === "vacances"
+      ? {
+          modele: "vacances" as const,
+          zone: ZONES_SCOLAIRES.find((z) => z.id === v.zone)?.libelle ?? "",
+          ...(sourceCalendrier ? { sourceCalendrier } : {}),
+        }
+      : {}),
     nuitsEcrites: ids.length,
     nuitsIgnorees: ignorees,
     preparationEnregistree: avecPreparation,
