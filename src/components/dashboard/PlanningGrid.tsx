@@ -2,7 +2,7 @@
 
 import { Link, useNavigate } from "@tanstack/react-router";
 import { estMotifOuverture } from "@/lib/blocage-motif";
-import { ChevronLeft, ChevronRight, Plus, SlidersHorizontal, Tag } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus, SlidersHorizontal, Sparkles, Tag } from "lucide-react";
 import {
   useEffect,
   useLayoutEffect,
@@ -89,6 +89,13 @@ import {
 } from "@/lib/parametrage-annonce";
 import { prixOngletTarifs, type ResumePrixNuit } from "@/lib/tarifs-affichage";
 import { periodeDepuisSelection } from "@/lib/regle-periode";
+import {
+  DEFINITIONS_PROMOTION,
+  formaterRemise,
+  type PromotionStockee,
+} from "@/lib/promotions-auto";
+import { usePromotionsAuto } from "@/data/promotions-auto-client";
+import { ReglePromotionDialog } from "@/components/tarifs/ReglePromotionDialog";
 import {
   PanneauRegleTarifaire,
   type InitialRegle,
@@ -286,6 +293,9 @@ export function PlanningGrid({
   const parametrages = useParametragesAnnonce();
   // Tarifs T3 : nuits sélectionnées dans la grille et ajustement −/+ %.
   const ajustements = useAjustementsTarif();
+  // Tarifs T5 : règles de promotion automatique du compte.
+  const promotionsAuto = usePromotionsAuto();
+  const [reglesPromotion, setReglesPromotion] = useState(false);
   const [selectionTarifs, setSelectionTarifs] = useState<SelectionTarifs | null>(null);
   const [pourcentageAjustement, setPourcentageAjustement] = useState(POURCENTAGE_AJUSTEMENT_DEFAUT);
   const cocherBien = (id: string) =>
@@ -921,6 +931,21 @@ export function PlanningGrid({
                     />
                   </div>
                 ) : null}
+                {peutFinances ? (
+                  <button
+                    type="button"
+                    onClick={() => setReglesPromotion(true)}
+                    className="inline-flex h-11 items-center gap-1.5 rounded-lg border border-line bg-white px-3 text-xs font-medium text-ink md:h-[30px]"
+                  >
+                    <Sparkles className="size-3" />
+                    Règle automatique de promotion
+                    {promotionsAuto.promotions.length > 0 ? (
+                      <span className="rounded-full bg-[#e3e7fb] px-1.5 text-[10px] font-bold text-[#1d2fa0]">
+                        {promotionsAuto.promotions.length}
+                      </span>
+                    ) : null}
+                  </button>
+                ) : null}
                 <p className="flex items-center gap-2 text-xs text-ink-muted">
                   <Tag className="size-3" />
                   {reglesActives.length} règles actives sur {ensemblesActifs} ensemble
@@ -1016,6 +1041,7 @@ export function PlanningGrid({
               coches={biensCoches}
               onCocher={cocherBien}
               ajustements={ajustements.parBien}
+              promotions={promotionsAuto.promotions}
               plage={plageTarifs}
               onCase={(bienId, date, etendre) => {
                 if (!peutFinances) return;
@@ -1035,6 +1061,7 @@ export function PlanningGrid({
               coches={biensCoches}
               onCocher={cocherBien}
               ajustements={ajustements.parBien}
+              promotions={promotionsAuto.promotions}
               plage={plageTarifs}
               onCase={(bienId, date, etendre) => {
                 if (!peutFinances) return;
@@ -1250,6 +1277,13 @@ export function PlanningGrid({
             }
             setRegles((list) => [...list, { ...r, ensembleId: ensembleCible || r.ensembleId }]);
           }}
+        />
+        <ReglePromotionDialog
+          ouvert={reglesPromotion}
+          onFermer={() => setReglesPromotion(false)}
+          biens={biens}
+          promotions={promotionsAuto.promotions}
+          enregistrable={promotionsAuto.enregistrable}
         />
         <PanneauRegleTarifaire
           ouvert={Boolean(regleTarifaire)}
@@ -1846,6 +1880,7 @@ function TarifsJours({
   onCocher,
   ajustements,
   plage = null,
+  promotions = [],
   onCase,
 }: {
   jours: Date[];
@@ -1860,6 +1895,7 @@ function TarifsJours({
   onCocher?: (bienId: string) => void;
   ajustements?: AjustementsParBien;
   plage?: PlageSelection | null;
+  promotions?: readonly PromotionStockee[];
   onCase: (bienId: string, date: string, etendre: boolean) => void;
 }) {
   const cles = jours.map(isoJour);
@@ -1917,6 +1953,8 @@ function TarifsJours({
                     regles,
                     ensembles,
                     ajustements: ajustements?.[bien.id],
+                    promotions,
+                    reservations: sejours,
                     aujourdhui: AUJOURD_HUI_MO1,
                   },
                   cles,
@@ -1987,6 +2025,7 @@ function TarifsMois({
   onCocher,
   ajustements,
   plage = null,
+  promotions = [],
   onCase,
 }: {
   jours: Date[];
@@ -2001,6 +2040,7 @@ function TarifsMois({
   onCocher?: (bienId: string) => void;
   ajustements?: AjustementsParBien;
   plage?: PlageSelection | null;
+  promotions?: readonly PromotionStockee[];
   onCase: (bienId: string, date: string, etendre: boolean) => void;
 }) {
   const bien = biens[0];
@@ -2016,6 +2056,8 @@ function TarifsMois({
       regles,
       ensembles,
       ajustements: ajustements?.[bien.id],
+      promotions,
+      reservations: sejours,
       aujourdhui: AUJOURD_HUI_MO1,
     },
     jours.map(isoJour),
@@ -2127,6 +2169,16 @@ function ContenuPrixNuit({
           data-testid="ajustement-nuit"
         >
           {formaterAjustement(nuit.ajustement)}
+        </Bloc>
+      ) : null}
+      {nuit.promotion ? (
+        <Bloc
+          className="mx-auto mt-0.5 block w-fit rounded bg-[#fde4e4] px-1 text-[10px] font-bold text-[#b42318]"
+          data-testid="promotion-nuit"
+          title={`Promotion automatique : ${DEFINITIONS_PROMOTION[nuit.promotion.type].libelle}`}
+        >
+          {compact ? "" : `${DEFINITIONS_PROMOTION[nuit.promotion.type].libelle} `}
+          {formaterRemise(nuit.promotion.pourcentage)}
         </Bloc>
       ) : null}
       {nuit.regle ? (

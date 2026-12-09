@@ -134,6 +134,36 @@ modification » modifie la règle choisie, décoché une nouvelle règle est cr�
 
 Pas encore fait : ajustement en € (la maquette propose « € / % », seul le % existe) ; Price Lab ; envoi aux plateformes.
 
-## 6. Ce qui n'est pas branché
+## 6. T5 : promotions automatiques
+
+- **Usage** : onglet Tarifs, bouton « Règle automatique de promotion » (maquette Yannick, vidéo 2, 02:57 à 04:34). La
+  fenêtre propose : appartements concernés (« Tous les logements » par défaut), condition de déclenchement (créneau
+  vacant, nuit isolée, réservation anticipée, très anticipée, dernière minute, moins de 48h, durée du séjour), le
+  paramètre de la condition, la réduction en %. « Ajouter la règle » l'ajoute à « Règles définies » (supprimable),
+  « Appliquer » enregistre la liste entière, « Annuler » ne change rien.
+- **Calcul** : étape 5 du moteur T1, inchangée : après le tarif standard, la majoration du jour, la règle de période et
+  l'ajustement ponctuel ; pas de cumul, seule la plus forte remise s'applique (les autres sont dans
+  `promotionsEcartees`). Créneau vacant et nuit isolée lisent les réservations non annulées du logement (les blocages
+  ne comptent pas).
+- **Affichage** : la grille de l'onglet Tarifs montre le prix remisé, l'ancien prix barré et une pastille rouge
+  « Nuit isolée −20 % ». Chaque case est chiffrée comme l'arrivée d'un séjour d'une nuit (`calculerNuits`) : la
+  promotion « Durée du séjour » ne s'y voit donc jamais ; elle ne joue que dans `calculerSejour`.
+- **Stockage** : migration `034-promotions-auto.sql` : table `public.promotions_auto` (une ligne par règle ; `type`,
+  `pourcentage` de −99 à −1, `biens` text[] ou NULL = tous, `parametre`, `actif`). Retour arrière :
+  `db/rollback/034-promotions-auto.down.sql`. Sans la 034 : lecture vide, « Appliquer » désactivé.
+- **Code** : logique `src/lib/promotions-auto.ts` ; serveur `src/data/promotions-auto-serveur.ts` (droit « Modifier les
+  finances », tous les logements visés doivent appartenir au compte, écriture atomique) ; magasin
+  `src/data/promotions-auto-client.ts` ; fenêtre `src/components/tarifs/ReglePromotionDialog.tsx` ; affichage
+  `prixOngletTarifs` (champ `promotion`).
+
+Choix par défaut (à confirmer par Yannick) : réduction seulement (la maquette écrit « − réduction · + majoration », le
+moteur n'accepte que des remises) ; −10 % proposé ; créneau vacant 1 à 3 nuits ; dernière minute 7 jours ; anticipée
+30 jours ; très anticipée 90 jours ; durée du séjour 7 nuits ; « moins de 48h » = arrivée aujourd'hui ou demain ; au
+plus 50 règles ; « tous les logements » cochés = la règle suit aussi les logements ajoutés plus tard.
+
+Pas encore fait : les promotions ne sont pas imposées dans le formulaire de réservation ni envoyées aux plateformes ;
+pas d'activation / désactivation d'une règle sans la supprimer (la colonne `actif` existe).
+
+## 7. Ce qui n'est pas branché
 
 - Le séjour minimum n'est pas imposé dans la réservation ni envoyé aux plateformes.
