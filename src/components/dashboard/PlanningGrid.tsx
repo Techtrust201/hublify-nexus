@@ -102,6 +102,7 @@ import {
   type PromotionStockee,
 } from "@/lib/promotions-auto";
 import { usePromotionsAuto } from "@/data/promotions-auto-client";
+import { useHeuresArrivee } from "@/data/heures-arrivee-client";
 import { ReglePromotionDialog } from "@/components/tarifs/ReglePromotionDialog";
 import {
   PanneauRegleTarifaire,
@@ -303,6 +304,7 @@ export function PlanningGrid({
   const ajustements = useAjustementsTarif();
   // Tarifs T5 : règles de promotion automatique du compte.
   const promotionsAuto = usePromotionsAuto();
+  const heuresArrivee = useHeuresArrivee();
   const [reglesPromotion, setReglesPromotion] = useState(false);
   const [selectionTarifs, setSelectionTarifs] = useState<SelectionTarifs | null>(null);
   const [pourcentageAjustement, setPourcentageAjustement] = useState(POURCENTAGE_AJUSTEMENT_DEFAUT);
@@ -1047,6 +1049,7 @@ export function PlanningGrid({
               ajustements={ajustements.parBien}
               promotions={promotionsAuto.promotions}
               resolution={promotionsAuto.reglages.resolution}
+              heuresArrivee={heuresArrivee}
               plage={plageTarifs}
               onCase={(bienId, date, etendre) => {
                 if (!peutFinances) return;
@@ -1068,6 +1071,7 @@ export function PlanningGrid({
               ajustements={ajustements.parBien}
               promotions={promotionsAuto.promotions}
               resolution={promotionsAuto.reglages.resolution}
+              heuresArrivee={heuresArrivee}
               plage={plageTarifs}
               onCase={(bienId, date, etendre) => {
                 if (!peutFinances) return;
@@ -1988,6 +1992,7 @@ function TarifsJours({
   plage = null,
   promotions = [],
   resolution,
+  heuresArrivee,
   onCase,
   friseMois = false,
 }: {
@@ -2006,6 +2011,8 @@ function TarifsJours({
   promotions?: readonly PromotionStockee[];
   /** Écarts lot 4 : règle de résolution des promotions du compte. */
   resolution?: ResolutionPromotions;
+  /** Écarts lot 4 : heure d'arrivée de chaque logement (fiche lieu), pour les délais en heures. */
+  heuresArrivee?: Record<string, string>;
   onCase: (bienId: string, date: string, etendre: boolean) => void;
   /** Écarts lot 2 : un mois entier, tous les logements en lignes (cases resserrées). */
   friseMois?: boolean;
@@ -2081,6 +2088,7 @@ function TarifsJours({
                     aujourdhui: AUJOURD_HUI_MO1,
                     maintenant: maintenantParisIso(),
                     resolution,
+                    heureArrivee: heuresArrivee?.[bien.id],
                   },
                   cles,
                 );

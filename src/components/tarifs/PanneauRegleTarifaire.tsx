@@ -1,5 +1,5 @@
 import { ChevronDown, ChevronRight, Pencil, Settings } from "lucide-react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import type { EnsembleRegles, TypeRegle } from "@/data/planning-mo1";
@@ -11,18 +11,23 @@ import {
   COULEURS_REGLE,
   COULEUR_REGLE_DEFAUT,
   POURCENTAGE_REGLE_DEFAUT,
-  anneeDuReport,
   appliquerRegles,
   construireRegles,
   libelleAppliquer,
   messageRegle,
   nuitsRegle,
-  reporterAnneeSuivante,
   saisieDepuisRegle,
   validerSaisieRegle,
   type ModeRegle,
   type SaisieRegle,
 } from "@/lib/regle-periode";
+import {
+  modeleDepuisSaisie,
+  resumeModele,
+  saisieDepuisModele,
+  type ModeleRegle,
+} from "@/lib/modeles-regles";
+import { REPORT_K_MAX, reporterSurAnnee, type ModeReport } from "@/lib/report-annee";
 import { cn } from "@/lib/utils";
 
 /** Préremplissage du panneau (sélection T3, événement spécial, bouton de la barre d'outils). */
@@ -90,7 +95,11 @@ export function PanneauRegleTarifaire({
   const biens = session.biens;
   const tousLesBiens = useMemo(() => biens.map((b) => b.id), [biens]);
   const [saisie, setSaisie] = useState<SaisieRegle>(() => saisieInitiale(initial, biens[0]?.id));
+  // « regle:ID » (règle en place) ou « modele:ID » (modèle) ; vide : rien de choisi.
   const [regleSource, setRegleSource] = useState("");
+  // Écarts lot 4 : « Reporter sur l'année N+k ».
+  const [ecartAnnees, setEcartAnnees] = useState(1);
+  const [modeReport, setModeReport] = useState<ModeReport>("semaine");
   const [sauvegarder, setSauvegarder] = useState(false);
   const [listeBiens, setListeBiens] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
@@ -99,6 +108,8 @@ export function PanneauRegleTarifaire({
     if (!ouvert) return;
     setSaisie(saisieInitiale(initial, biens[0]?.id));
     setRegleSource("");
+    setEcartAnnees(1);
+    setModeReport("semaine");
     setSauvegarder(false);
     setListeBiens(false);
     setErreur(null);
@@ -135,15 +146,89 @@ export function PanneauRegleTarifaire({
         : { unite: "€", montant: signe * (valeurAbsolue || 20) },
     );
   };
-  const existante = session.regles.find((r) => r.id === regleSource) ?? null;
+  // Écarts lot 4 : modèles de règles (migration 037).
+  const client = useQueryClient();
+  const { data: lectureModeles } = useQuery({
+    queryKey: ["modeles-regles"],
+    queryFn: async () => (await import("@/data/session-remote")).lireModelesReglesDistant(),
+    enabled: ouvert,
+    staleTime: 60_000,
+  });
+  const modeles: ModeleRegle[] = lectureModeles?.ok ? lectureModeles.modeles : [];
+  const modelesDisponibles = Boolean(lectureModeles?.ok && lectureModeles.disponible);
+  const modeleChoisi = regleSource.startsWith("modele:")
+    ? (modeles.find((m) => m.id === regleSource.slice(7)) ?? null)
+    : null;
+  const existante = regleSource.startsWith("regle:")
+    ? (session.regles.find((r) => r.id === regleSource.slice(6)) ?? null)
+    : null;
   const nomsCoches = biens.filter((b) => saisie.bienIds.includes(b.id));
 
-  const partirDe = (id: string) => {
-    setRegleSource(id);
-    const r = session.regles.find((x) => x.id === id);
+  const partirDe = (valeur: string) => {
+    setRegleSource(valeur);
+    setErreur(null);
+    if (valeur.startsWith("modele:")) {
+      // Un modèle donne la règle ; période et logements restent ceux du panneau.
+      const m = modeles.find((x) => x.id === valeur.slice(7));
+      if (m) setSaisie((s) => saisieDepuisModele(m, s));
+      setSauvegarder(false);
+      return;
+    }
+    const r = session.regles.find((x) => x.id === valeur.slice(6));
     if (r) setSaisie(saisieDepuisRegle(r, tousLesBiens));
     setSauvegarder(Boolean(r));
-    setErreur(null);
+  };
+
+  const enregistrerModele = async () => {
+    if (!modelesDisponibles) {
+      setErreur("Les modèles de règles seront disponibles après la mise à jour de la base.");
+      return;
+    }
+    if (!saisie.nom.trim()) {
+      setErreur("Donnez un nom à la règle : il sera celui du modèle.");
+      return;
+    }
+    const id =
+      modeleChoisi?.nom === saisie.nom.trim() ? modeleChoisi.id : `mr-${Date.now().toString(36)}`;
+    const v = modeleDepuisSaisie(saisie, saisie.nom, id);
+    if (!v.ok) {
+      setErreur(v.message);
+      return;
+    }
+    const r = await (
+      await import("@/data/session-remote")
+    ).enregistrerModeleRegleDistant({ data: v.valeur });
+    if (!r.ok) {
+      setErreur(r.message);
+      return;
+    }
+    await client.invalidateQueries({ queryKey: ["modeles-regles"] });
+    setRegleSource(`modele:${id}`);
+    toastOk(`Modèle « ${v.valeur.nom} » enregistré.`);
+  };
+
+  const supprimerModele = async () => {
+    if (!modeleChoisi) return;
+    const r = await (
+      await import("@/data/session-remote")
+    ).supprimerModeleRegleDistant({ data: { id: modeleChoisi.id } });
+    if (!r.ok) {
+      setErreur(r.message);
+      return;
+    }
+    await client.invalidateQueries({ queryKey: ["modeles-regles"] });
+    setRegleSource("");
+    toastOk(`Modèle « ${modeleChoisi.nom} » supprimé.`);
+  };
+
+  const anneeCible = Number(saisie.debut.slice(0, 4)) + ecartAnnees;
+  const reporter = () => {
+    const r = reporterSurAnnee(saisie, ecartAnnees, modeReport);
+    if (!r.ok) {
+      setErreur(r.message);
+      return;
+    }
+    maj({ debut: r.debut, depart: r.depart });
   };
 
   const appliquer = () => {
@@ -218,12 +303,23 @@ export function PanneauRegleTarifaire({
               aria-label="Partir d'une règle enregistrée"
             >
               <option value="">Choisir une règle existante</option>
-              {session.regles.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {r.nom}
-                  {r.biens === "tous" ? " · tous les logements" : ""}
-                </option>
-              ))}
+              {modeles.length > 0 ? (
+                <optgroup label="Modèles">
+                  {modeles.map((m) => (
+                    <option key={m.id} value={`modele:${m.id}`}>
+                      {m.nom} · {resumeModele(m.contenu)}
+                    </option>
+                  ))}
+                </optgroup>
+              ) : null}
+              <optgroup label="Règles en place">
+                {session.regles.map((r) => (
+                  <option key={r.id} value={`regle:${r.id}`}>
+                    {r.nom}
+                    {r.biens === "tous" ? " · tous les logements" : ""}
+                  </option>
+                ))}
+              </optgroup>
             </select>
           </label>
 
@@ -425,16 +521,56 @@ export function PanneauRegleTarifaire({
             </label>
           </div>
 
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-xs text-[#646a8a]">Pour l'année suivante</span>
+          <fieldset
+            className="space-y-2 rounded-lg border border-[#e3e6ef] p-3"
+            data-testid="report-annee"
+          >
+            <legend className="px-1 text-xs text-[#646a8a]">Reporter sur une autre année</legend>
+            <label className="flex items-center gap-2 text-sm text-[#151a33]">
+              Année N +
+              <input
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={REPORT_K_MAX}
+                value={ecartAnnees}
+                aria-label="Nombre d'années à ajouter (k)"
+                onChange={(e) =>
+                  setEcartAnnees(Math.max(1, Math.trunc(Number(e.target.value)) || 1))
+                }
+                className="h-9 w-16 rounded-lg bg-[#eef0f7] px-2 text-center outline-none focus:ring-2 focus:ring-[#1d2fa0]"
+              />
+              <span className="text-xs text-[#646a8a]">soit {anneeCible}</span>
+            </label>
+            <div role="radiogroup" aria-label="Façon de reporter" className="space-y-1 text-sm">
+              <label className="flex items-center gap-2">
+                <input
+                  type="radio"
+                  name="mode-report"
+                  checked={modeReport === "semaine"}
+                  onChange={() => setModeReport("semaine")}
+                />
+                Garder les jours de la semaine
+              </label>
+              <label className="flex items-center gap-2">
+                <input
+                  type="radio"
+                  name="mode-report"
+                  checked={modeReport === "dates"}
+                  onChange={() => setModeReport("dates")}
+                />
+                Garder les dates
+              </label>
+            </div>
             <button
               type="button"
-              onClick={() => maj(reporterAnneeSuivante(saisie))}
+              onClick={reporter}
               className={BOUTON_CLAIR}
+              data-testid="reporter"
             >
-              Reporter en {anneeDuReport(saisie.debut)} ↗
+              Reporter sur {anneeCible} ↗
             </button>
-          </div>
+          </fieldset>
 
           <div>
             <span className={LIBELLE}>Choisir une couleur pour cette règle</span>
@@ -505,6 +641,26 @@ export function PanneauRegleTarifaire({
               <button type="button" onClick={onGererRegles} className={BOUTON_CLAIR}>
                 <Settings className="size-3.5" />
                 Gérer les règles
+              </button>
+            ) : null}
+          </div>
+          <div className="flex flex-wrap justify-center gap-2">
+            <button
+              type="button"
+              onClick={() => void enregistrerModele()}
+              className={BOUTON_CLAIR}
+              data-testid="enregistrer-modele"
+            >
+              Enregistrer comme modèle
+            </button>
+            {modeleChoisi ? (
+              <button
+                type="button"
+                onClick={() => void supprimerModele()}
+                className={BOUTON_CLAIR}
+                data-testid="supprimer-modele"
+              >
+                Supprimer le modèle
               </button>
             ) : null}
           </div>

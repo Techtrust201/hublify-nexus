@@ -46,6 +46,7 @@ import { useParametragesAnnonce } from "@/data/parametrage-annonce-client";
 import { useAjustementsTarif } from "@/data/ajustements-tarif-client";
 import { usePromotionsAuto } from "@/data/promotions-auto-client";
 import { AUJOURD_HUI_MO1 } from "@/data/planning-mo1";
+import { useHeuresArrivee } from "@/data/heures-arrivee-client";
 import { maintenantParisIso } from "@/lib/jour-local";
 import {
   devisReservation,
@@ -192,6 +193,7 @@ export function FormulaireReservation({
   const parametrages = useParametragesAnnonce();
   const ajustements = useAjustementsTarif();
   const promotionsAuto = usePromotionsAuto();
+  const heuresArrivee = useHeuresArrivee();
   const devis = useMemo(() => {
     const bien = session.biens.find((b) => b.id === logement);
     if (!bien || !checkIn || !checkOut || checkOut <= checkIn) return null;
@@ -209,6 +211,7 @@ export function FormulaireReservation({
         aujourdhui: AUJOURD_HUI_MO1,
         maintenant: maintenantParisIso(),
         resolution: promotionsAuto.reglages.resolution,
+        heureArrivee: heuresArrivee[bien.id],
       },
       checkIn,
       nuitsEntre(checkIn, checkOut),
@@ -225,6 +228,7 @@ export function FormulaireReservation({
     ajustements.parBien,
     promotionsAuto.promotions,
     promotionsAuto.reglages.resolution,
+    heuresArrivee,
     reservationId,
   ]);
 

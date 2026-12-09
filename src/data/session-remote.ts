@@ -30,6 +30,12 @@ import {
 import { appliquerAjustementTarif, lireAjustementsTarif } from "@/data/ajustements-tarif-serveur";
 import { enregistrerPromotionsAuto, lirePromotionsAuto } from "@/data/promotions-auto-serveur";
 import {
+  enregistrerModeleRegle,
+  lireModelesRegles,
+  supprimerModeleRegle,
+} from "@/data/modeles-regles-serveur";
+import { lireHeuresArrivee } from "@/data/heures-arrivee-serveur";
+import {
   enregistrerParametrageAnnonce,
   lireParametragesAnnonce,
 } from "@/data/parametrage-annonce-serveur";
@@ -43,6 +49,7 @@ import { ZONE_SCOLAIRE_DEFAUT, normaliserZone, finFenetreVacances } from "@/lib/
 import { estJourValide } from "@/lib/poignees-periode";
 import { validerSaisieParametrage } from "@/lib/parametrage-annonce";
 import { validerSaisieAjustement } from "@/lib/ajustement-ponctuel";
+import { validerModele } from "@/lib/modeles-regles";
 import { validerListePromotions, validerReglagesPromotions } from "@/lib/promotions-auto";
 import { sessionDepuisRequete } from "@/lib/session-serveur.server";
 import { getSql } from "@/lib/sql";
@@ -349,3 +356,27 @@ export const enregistrerPromotionsAutoDistant = createServerFn({ method: "POST" 
     return { liste: v.valeur, reglages: r?.ok ? r.valeur : undefined };
   })
   .handler(({ data }) => enregistrerPromotionsAuto(deps, data.liste, data.reglages));
+
+/** Écarts lot 4 : modèles de règles tarifaires du compte (migration 037). */
+export const lireModelesReglesDistant = createServerFn({ method: "GET" }).handler(() =>
+  lireModelesRegles(deps),
+);
+
+export const enregistrerModeleRegleDistant = createServerFn({ method: "POST" })
+  .validator((input: unknown) => {
+    const v = validerModele(input);
+    if (!v.ok) throw new Error(v.message);
+    return v.valeur;
+  })
+  .handler(({ data }) => enregistrerModeleRegle(deps, data));
+
+export const supprimerModeleRegleDistant = createServerFn({ method: "POST" })
+  .validator((input: { id?: unknown }) => ({
+    id: typeof input?.id === "string" ? input.id.slice(0, 80) : "",
+  }))
+  .handler(({ data }) => supprimerModeleRegle(deps, data.id));
+
+/** Écarts lot 4 : heure d'arrivée des logements (fiche lieu), pour les promotions en heures. */
+export const heuresArriveeDistant = createServerFn({ method: "GET" }).handler(() =>
+  lireHeuresArrivee(deps),
+);
