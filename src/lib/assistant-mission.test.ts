@@ -9,6 +9,7 @@ import {
   nombreEtapes,
   datesSelonRegle,
   passagesAVenir,
+  regleDeSaisie,
   regleDepuisFrequence,
   serieDe,
   resumeRecurrence,
@@ -74,6 +75,9 @@ const base: SaisieAssistantMission = {
   photos: [],
   recurrente: false,
   frequence: "7",
+  intervalle: 1,
+  unite: "semaine",
+  joursSemaine: [],
   finRecurrence: "2027-08-06",
 };
 
@@ -452,5 +456,37 @@ describe("récurrence générique", () => {
     expect(
       datesSelonRegle("2027-01-31", "2027-06-30", { unite: "mois", intervalle: 2, jourDuMois: 31 }),
     ).toEqual(["2027-01-31", "2027-03-31", "2027-05-31"]);
+  });
+});
+
+describe("récurrence personnalisée de l'assistant", () => {
+  const perso = (partiel: Partial<SaisieAssistantMission>) =>
+    saisieVierge({
+      bienId: "b1",
+      type: "Menage",
+      debut: "2027-01-05",
+      fin: "2027-01-05",
+      recurrente: true,
+      frequence: "P",
+      finRecurrence: "2027-02-15",
+      ...partiel,
+    });
+
+  it("toutes les 3 semaines, lundi et jeudi : une mission par passage", () => {
+    const s = perso({ intervalle: 3, unite: "semaine", joursSemaine: [1, 4] });
+    expect(regleDeSaisie(s)).toEqual({ unite: "semaine", intervalle: 3, joursSemaine: [1, 4] });
+    const ms = construireMissions(s, "ms-p", CTX);
+    expect(ms.map((m) => m.date)).toEqual(["2027-01-07", "2027-01-25", "2027-01-28", "2027-02-15"]);
+    expect(resumeRecurrence(s)).toContain("4 passages : toutes les 3 semaines, le lundi, jeudi");
+  });
+
+  it("refuse un intervalle invalide", () => {
+    const e = erreurEtape(5, perso({ intervalle: 0 }), { sejours: [], logementsValides: ["b1"] });
+    expect(e).toContain("intervalle");
+  });
+
+  it("les raccourcis de la maquette ignorent la règle personnalisée", () => {
+    const s = perso({ frequence: "14", intervalle: 5, unite: "jour" });
+    expect(regleDeSaisie(s)).toEqual({ unite: "semaine", intervalle: 2 });
   });
 });

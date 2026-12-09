@@ -36,6 +36,9 @@ import {
   titresEtapes,
   type EtapeMission,
   type FrequenceRecurrence,
+  type UniteRecurrence,
+  JOURS_SEMAINE_COURTS,
+  JOURS_SEMAINE_LONGS,
   type LingeSaisie,
   type PaiementAssistant,
   type PhotoBrouillon,
@@ -710,6 +713,72 @@ export function AssistantMission({
                     ))}
                   </select>
                 </label>
+                {s.frequence === "P" ? (
+                  <div className="sm:col-span-2" data-testid="mission-recurrence-perso">
+                    <div className="flex flex-wrap items-end gap-2">
+                      <label className="block">
+                        <span className={ETIQUETTE}>Toutes les</span>
+                        <input
+                          type="number"
+                          min={1}
+                          max={99}
+                          aria-label="Toutes les N"
+                          value={s.intervalle}
+                          onChange={(e) => maj({ intervalle: Math.floor(Number(e.target.value)) })}
+                          className={`${CHAMP} w-[80px]`}
+                        />
+                      </label>
+                      <label className="block">
+                        <span className={ETIQUETTE}>Unité</span>
+                        <select
+                          aria-label="Unité de récurrence"
+                          value={s.unite}
+                          onChange={(e) => maj({ unite: e.target.value as UniteRecurrence })}
+                          className={CHAMP}
+                        >
+                          <option value="jour">jour(s)</option>
+                          <option value="semaine">semaine(s)</option>
+                          <option value="mois">mois</option>
+                        </select>
+                      </label>
+                    </div>
+                    {s.unite === "semaine" ? (
+                      <div
+                        role="group"
+                        aria-label="Jours de la semaine"
+                        className="mt-2 flex flex-wrap gap-1.5"
+                      >
+                        {JOURS_SEMAINE_COURTS.map((libelle, i) => {
+                          const jour = i + 1;
+                          const actif = s.joursSemaine.includes(jour);
+                          return (
+                            <label
+                              key={jour}
+                              className={`flex min-h-[40px] min-w-[44px] cursor-pointer items-center justify-center rounded-[10px] px-2 text-[13px] font-semibold ${
+                                actif ? "bg-[#2c45d1] text-white" : "bg-[#f2f3f8] text-[#151a33]"
+                              }`}
+                            >
+                              <input
+                                type="checkbox"
+                                className="sr-only"
+                                aria-label={JOURS_SEMAINE_LONGS[i]!}
+                                checked={actif}
+                                onChange={() =>
+                                  maj({
+                                    joursSemaine: actif
+                                      ? s.joursSemaine.filter((j) => j !== jour)
+                                      : [...s.joursSemaine, jour].sort((x, y) => x - y),
+                                  })
+                                }
+                              />
+                              {libelle}
+                            </label>
+                          );
+                        })}
+                      </div>
+                    ) : null}
+                  </div>
+                ) : null}
                 <label className="block">
                   <span className={ETIQUETTE}>Jusqu'au</span>
                   <input

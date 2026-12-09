@@ -342,3 +342,50 @@ test("« Supprimer la série » retire les passages à venir de la série", asyn
     nettoyer();
   }
 });
+
+test("Ménage : récurrence personnalisée (toutes les 2 semaines, lundi et jeudi)", async ({
+  page,
+}) => {
+  test.setTimeout(150_000);
+  nettoyer();
+  try {
+    const ligne = await ouvrirPlanningMois(page);
+    const plage = await selectionner(page, ligne, 12, 12);
+    await page
+      .getByRole("dialog", { name: "Nouvelle action" })
+      .getByRole("button", { name: "Ménage", exact: true })
+      .click();
+    const assistant = page.getByTestId("assistant-mission");
+    const suivant = () => assistant.getByRole("button", { name: /Valider et continuer/ }).click();
+    await suivant();
+    await suivant();
+    await suivant();
+    await suivant();
+    const fin = new Date(`${plage.debut}T12:00:00Z`);
+    fin.setUTCDate(fin.getUTCDate() + 42);
+    const finIso = fin.toISOString().slice(0, 10);
+    await assistant.getByRole("button", { name: "Mission récurrente" }).click();
+    await assistant.getByLabel("Fréquence").selectOption("P");
+    await assistant.getByLabel("Toutes les N").fill("2");
+    await assistant.getByLabel("Unité de récurrence").selectOption("semaine");
+    await assistant.getByLabel("Lundi").check({ force: true });
+    await assistant.getByLabel("Jeudi").check({ force: true });
+    await assistant.getByLabel("Jusqu'au").fill(finIso);
+    const resume = assistant.getByTestId("mission-resume-recurrence");
+    await expect(resume).toContainText("toutes les 2 semaines, le lundi, jeudi");
+    const n = Number(/^(\d+) passage/.exec((await resume.textContent()) ?? "")?.[1]);
+    expect(n).toBeGreaterThanOrEqual(2);
+    await suivant();
+    await assistant.getByLabel("Consignes pour le prestataire").fill("e2e-p6 série perso");
+    await assistant.getByTestId("mission-creer").click();
+    await expect(assistant).toHaveCount(0);
+    const requete = `select jour::text, extract(isodow from jour)::int from public.missions where org_id = '${ORG}' and description like '%e2e-p6 série perso%' order by jour`;
+    await expect.poll(() => sql(requete).split("\n").length, { timeout: 20_000 }).toBe(n);
+    const jours = sql(requete)
+      .split("\n")
+      .map((l) => Number(l.split("|")[1]));
+    expect(jours.every((j) => j === 1 || j === 4)).toBe(true);
+  } finally {
+    nettoyer();
+  }
+});

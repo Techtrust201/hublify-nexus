@@ -50,11 +50,23 @@ export const SOUS_TYPE_MAX = 60;
 export const TARIF_MAX = 100_000;
 export const PHOTOS_MAX = 8;
 
-export type FrequenceRecurrence = "7" | "14" | "M";
+export const JOURS_SEMAINE_COURTS = ["L", "M", "M", "J", "V", "S", "D"] as const;
+export const JOURS_SEMAINE_LONGS = [
+  "Lundi",
+  "Mardi",
+  "Mercredi",
+  "Jeudi",
+  "Vendredi",
+  "Samedi",
+  "Dimanche",
+] as const;
+
+export type FrequenceRecurrence = "7" | "14" | "M" | "P";
 export const FREQUENCES_RECURRENCE: Array<{ id: FrequenceRecurrence; label: string }> = [
   { id: "7", label: "Chaque semaine" },
   { id: "14", label: "Toutes les 2 semaines" },
   { id: "M", label: "Chaque mois" },
+  { id: "P", label: "Personnalisée…" },
 ];
 
 export function aDesSousTypes(type: TypeAssistantMission) {
@@ -275,6 +287,11 @@ export type SaisieAssistantMission = {
   photos: PhotoBrouillon[];
   recurrente: boolean;
   frequence: FrequenceRecurrence;
+  /** Récurrence personnalisée (frequence "P") : toutes les N unités, sur ces jours de la semaine. */
+  intervalle: number;
+  unite: UniteRecurrence;
+  /** 1 = lundi … 7 = dimanche ; vide = le jour de début. */
+  joursSemaine: number[];
   /** AAAA-MM-JJ, inclus. */
   finRecurrence: string;
 };
@@ -368,6 +385,7 @@ export type RegleRecurrence = {
 };
 
 export function regleDepuisFrequence(frequence: FrequenceRecurrence): RegleRecurrence {
+  if (frequence === "P") return { unite: "semaine", intervalle: 1 };
   if (frequence === "M") return { unite: "mois", intervalle: 1 };
   return { unite: "semaine", intervalle: frequence === "14" ? 2 : 1 };
 }
@@ -433,6 +451,14 @@ export function datesSelonRegle(
   return dates;
 }
 
+/** Règle effective d'une saisie : les raccourcis de la maquette ou la règle personnalisée. */
+export function regleDeSaisie(
+  s: Pick<SaisieAssistantMission, "frequence" | "intervalle" | "unite" | "joursSemaine">,
+): RegleRecurrence {
+  if (s.frequence !== "P") return regleDepuisFrequence(s.frequence);
+  return { unite: s.unite, intervalle: s.intervalle, joursSemaine: s.joursSemaine };
+}
+
 export function datesRecurrence(
   debut: string,
   finRecurrence: string,
@@ -441,21 +467,47 @@ export function datesRecurrence(
   return datesSelonRegle(debut, finRecurrence, regleDepuisFrequence(frequence));
 }
 
+function libelleFrequence(
+  s: Pick<SaisieAssistantMission, "debut" | "frequence" | "intervalle" | "unite" | "joursSemaine">,
+) {
+  if (s.frequence === "M") return `le ${Number(s.debut.slice(8))} de chaque mois`;
+  if (s.frequence === "14") return `chaque ${jourSemaine(s.debut)} (une semaine sur deux)`;
+  if (s.frequence === "7") return `chaque ${jourSemaine(s.debut)}`;
+  const n = Math.max(1, Math.floor(s.intervalle) || 1);
+  if (s.unite === "jour") return n === 1 ? "chaque jour" : `tous les ${n} jours`;
+  if (s.unite === "mois") {
+    return `le ${Number(s.debut.slice(8))} ${n === 1 ? "de chaque mois" : `tous les ${n} mois`}`;
+  }
+  const jours = (s.joursSemaine.length ? [...s.joursSemaine].sort() : [isoJourSemaine(s.debut)])
+    .map((j) => JOURS_FR[j % 7]!)
+    .join(", ");
+  return `${n === 1 ? "chaque semaine" : `toutes les ${n} semaines`}, le ${jours}`;
+}
+
+function isoJourSemaine(iso: string) {
+  const j = new Date(`${iso}T12:00:00Z`).getUTCDay();
+  return j === 0 ? 7 : j;
+}
+
 export function resumeRecurrence(
   s: Pick<
     SaisieAssistantMission,
-    "debut" | "fin" | "heureDebut" | "heureFin" | "frequence" | "finRecurrence" | "recurrente"
+    | "debut"
+    | "fin"
+    | "heureDebut"
+    | "heureFin"
+    | "frequence"
+    | "intervalle"
+    | "unite"
+    | "joursSemaine"
+    | "finRecurrence"
+    | "recurrente"
   >,
 ) {
   if (!s.recurrente) return "";
-  const dates = datesRecurrence(s.debut, s.finRecurrence, s.frequence);
+  const dates = datesSelonRegle(s.debut, s.finRecurrence, regleDeSaisie(s));
   if (dates.length === 0) return "";
-  const freq =
-    s.frequence === "M"
-      ? `le ${Number(s.debut.slice(8))} de chaque mois`
-      : s.frequence === "14"
-        ? `chaque ${jourSemaine(s.debut)} (une semaine sur deux)`
-        : `chaque ${jourSemaine(s.debut)}`;
+  const freq = libelleFrequence(s);
   const finLib = court(s.finRecurrence);
   return `${dates.length} passage${dates.length > 1 ? "s" : ""} : ${freq}, de ${s.heureDebut} à ${s.heureFin}, du ${court(s.debut)} au ${finLib}. Chaque passage est une mission distincte, modifiable ou supprimable ; toute la série peut être supprimée en une fois.`;
 }
@@ -524,11 +576,14 @@ export function erreurEtape(
       return "Un paiement attribué au résident doit être associé à une réservation (étape 1).";
     }
     if (s.recurrente) {
+      if (s.frequence === "P" && (!Number.isInteger(s.intervalle) || s.intervalle < 1)) {
+        return "L'intervalle de la récurrence est un nombre entier d'au moins 1.";
+      }
       if (!estJourValide(s.finRecurrence)) return "Indiquez la date de fin de la récurrence.";
       if (s.finRecurrence < s.debut) {
         return "La récurrence doit finir après le premier passage.";
       }
-      if (datesRecurrence(s.debut, s.finRecurrence, s.frequence).length === 0) {
+      if (datesSelonRegle(s.debut, s.finRecurrence, regleDeSaisie(s)).length === 0) {
         return "Aucun passage dans cette récurrence.";
       }
     }
@@ -653,7 +708,7 @@ export function construireMissions(
   };
 
   if (s.recurrente) {
-    const dates = datesRecurrence(s.debut, s.finRecurrence, s.frequence);
+    const dates = datesSelonRegle(s.debut, s.finRecurrence, regleDeSaisie(s));
     return dates.map((date, index) => ({
       id: index === 0 ? baseId : `${baseId}-${index}`,
       date,
@@ -697,6 +752,9 @@ export function saisieVierge(
     photos: [],
     recurrente: false,
     frequence: "7",
+    intervalle: 1,
+    unite: "semaine",
+    joursSemaine: [],
     finRecurrence: ajouterMois(partial.debut, 3),
     ...partial,
   };
