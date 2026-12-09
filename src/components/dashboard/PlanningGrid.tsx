@@ -267,6 +267,7 @@ export function PlanningGrid({
     bienId: string;
     debut: string;
     fin: string;
+    type?: MissionMo1["type"] | undefined;
   } | null>(null);
   const [prestationsSeules, setPrestationsSeules] = useState(false);
   const ensembles = session.ensembles;
@@ -1246,6 +1247,7 @@ export function PlanningGrid({
           bienId={missionAssistee?.bienId}
           debut={missionAssistee?.debut ?? isoJour(ancre)}
           fin={missionAssistee?.fin}
+          typeInitial={missionAssistee?.type}
         />
         <AssistantPeriode
           ouvert={Boolean(periode)}

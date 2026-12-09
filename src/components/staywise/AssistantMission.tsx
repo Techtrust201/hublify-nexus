@@ -1,5 +1,7 @@
-import { Check } from "lucide-react";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Camera, Check } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useAuth } from "@/auth/auth-context";
 import {
   Dialog,
   DialogClose,
@@ -8,53 +10,57 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { ajouterMission, ajouterNotif, idNouveau, useSession } from "@/data/session";
+import { apercuTarifMissionDistant } from "@/data/session-remote";
 import {
   CONSIGNES_MAX,
   DESCRIPTION_MAX,
-  HEURE_DEBUT_DEFAUT,
-  HEURE_FIN_DEFAUT,
+  FREQUENCES_RECURRENCE,
+  PHOTOS_MAX,
   SOUS_TYPES_MAINTENANCE,
   SOUS_TYPE_AUTRE,
   TYPES_ASSISTANT_MISSION,
   aDesSousTypes,
   construireMissions,
+  creneauEntreReservations,
   erreurEtape,
-  fenetreEntreReservations,
+  estMenage,
+  etapeMetier,
+  nombreEtapes,
   premiereErreur,
   resumePeriode,
+  resumeRecurrence,
+  saisieVierge,
   sejoursEnLimite,
   sejoursLiables,
-  tarifSaisi,
   titreAssistant,
+  titresEtapes,
   type EtapeMission,
+  type FrequenceRecurrence,
+  type LingeSaisie,
   type PaiementAssistant,
+  type PhotoBrouillon,
   type SaisieAssistantMission,
   type SejourMission,
   type TypeAssistantMission,
 } from "@/lib/assistant-mission";
+import { decoderChoixAssigne } from "@/lib/fenetre-mission";
 import { toastErreur, toastOk } from "@/lib/feedback";
+import { deposerPhotosConsignes } from "@/lib/photos-consignes";
+import { preparerFichier, urlDepuisBase64 } from "@/lib/fichiers-client";
 import { jourCourt } from "@/lib/selection-plage";
 
 /**
- * Assistant « Configurer la mission » en 4 étapes (Planning P6), d'après la maquette Yannick
- * (vidéo 1, 03:51–04:16) : accordéon « Logement », « Période d'intervention », « Prestataire et
- * paiement », « Consignes pour le prestataire », puis « Créer la mission ».
- * Ouvert par « Nouvelle action › Autre prestation » depuis une sélection du planning : logement
- * et dates sont déjà remplis. Les règles sont dans `@/lib/assistant-mission` ; l'écriture passe
- * par `ajouterMission`, comme la fenêtre « Créer une Mission », et « Proposer sur le marketplace »
- * pose la même méta (`marketplace`) que le panneau de la mission.
+ * Assistant « Configurer la mission » (Planning P6), d'après la maquette Yannick.
+ * Ménage : 6 étapes (Logement, Période d'intervention, Literie, Linge et consommables,
+ * Prestataire et paiement, Consignes pour le prestataire). Autres types : 4 étapes.
+ * Ouvert par « Nouvelle action › Ménage » ou « › Autre prestation » depuis une sélection du
+ * planning : logement et dates sont déjà remplis. Règles dans `@/lib/assistant-mission`.
  */
-
-const TITRES: Record<EtapeMission, string> = {
-  1: "Logement",
-  2: "Période d'intervention",
-  3: "Prestataire et paiement",
-  4: "Consignes pour le prestataire",
-};
 
 const CHAMP =
   "h-[40px] w-full rounded-[10px] border border-[#e3e4ea] bg-[#f2f3f8] px-3 text-[14px] text-[#151a33] outline-none focus:border-[#2c45d1] focus:ring-2 focus:ring-[#2c45d1]/25";
 const ETIQUETTE = "mb-1 block text-[12.5px] text-[#6b6f8a]";
+const BOITE = "rounded-[10px] border border-[#e9ebf2] px-3 py-2.5";
 const BOUTON_PRIMAIRE =
   "inline-flex h-[38px] items-center rounded-[10px] bg-[#1d2a8f] px-4 text-[13.5px] font-bold text-white hover:bg-[#2c45d1] disabled:opacity-50";
 const BOUTON_SECONDAIRE =
@@ -66,9 +72,59 @@ const PAIEMENTS: Array<{ id: Exclude<PaiementAssistant, "">; label: string }> = 
   { id: "mandataire", label: "Gestionnaire" },
 ];
 
+const SOURCES_LINGE: Array<{ id: LingeSaisie["source"]; label: string }> = [
+  { id: "logement", label: "Dans le logement" },
+  { id: "gestionnaire", label: "À récupérer" },
+  { id: "prestataire", label: "Fourni par le prestataire" },
+];
+
+const LINGE_SALE: Array<{ id: LingeSaisie["sale"]; label: string }> = [
+  { id: "laisser", label: "Laisser dans le logement" },
+  { id: "emporter", label: "Emporter et laver" },
+  { id: "blanchisserie", label: "Déposer à la blanchisserie" },
+];
+
 function frCourt(iso: string) {
   const [a, m, j] = iso.split("-");
   return `${j}/${m}/${a}`;
+}
+
+function Segment<T extends string>({
+  label,
+  options,
+  valeur,
+  onChange,
+}: {
+  label: string;
+  options: Array<{ id: T; label: string; desactive?: boolean }>;
+  valeur: T | "";
+  onChange: (v: T) => void;
+}) {
+  return (
+    <div
+      role="group"
+      aria-label={label}
+      className="mt-1.5 grid gap-1"
+      style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}
+    >
+      {options.map((o) => (
+        <button
+          key={o.id}
+          type="button"
+          aria-pressed={valeur === o.id}
+          disabled={o.desactive}
+          onClick={() => onChange(o.id)}
+          className={`min-h-[44px] rounded-[10px] px-2 text-[13px] font-semibold disabled:opacity-40 ${
+            valeur === o.id
+              ? "bg-[#1d2a8f] text-white"
+              : "bg-white text-[#151a33] hover:bg-[#f2f3f8]"
+          }`}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
 }
 
 export function AssistantMission({
@@ -89,23 +145,23 @@ export function AssistantMission({
   typeInitial?: TypeAssistantMission | undefined;
 }) {
   const session = useSession();
+  const auth = useAuth();
   const [etape, setEtape] = useState<EtapeMission>(1);
   const [valides, setValides] = useState<Set<EtapeMission>>(new Set());
-  const [bienId, setBienId] = useState("");
-  const [type, setType] = useState<TypeAssistantMission>(typeInitial);
+  const [s, setS] = useState<SaisieAssistantMission>(() =>
+    saisieVierge({ bienId: "", type: typeInitial, debut: debutInitial, fin: debutInitial }),
+  );
   const [sousListe, setSousListe] = useState("");
   const [sousLibre, setSousLibre] = useState("");
-  const [description, setDescription] = useState("");
-  const [reservationId, setReservationId] = useState("");
-  const [debut, setDebut] = useState(debutInitial);
-  const [fin, setFin] = useState(finInitiale ?? debutInitial);
-  const [heureDebut, setHeureDebut] = useState(HEURE_DEBUT_DEFAUT);
-  const [heureFin, setHeureFin] = useState(HEURE_FIN_DEFAUT);
-  const [attribution, setAttribution] = useState<PaiementAssistant>("");
-  const [assigne, setAssigne] = useState("");
-  const [tarif, setTarif] = useState("");
-  const [consignes, setConsignes] = useState("");
+  const [tarifTouche, setTarifTouche] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
+  const [info, setInfo] = useState<string | null>(null);
+  const champPhoto = useRef<HTMLInputElement>(null);
+
+  const maj = (patch: Partial<SaisieAssistantMission>) => {
+    setS((x) => ({ ...x, ...patch }));
+    setErreur(null);
+  };
 
   useEffect(() => {
     if (!ouvert) return;
@@ -113,21 +169,19 @@ export function AssistantMission({
       bienInitial && biens.some((b) => b.id === bienInitial) ? bienInitial : (biens[0]?.id ?? "");
     setEtape(1);
     setValides(new Set());
-    setBienId(initial);
-    setType(typeInitial);
+    setS(
+      saisieVierge({
+        bienId: initial,
+        type: typeInitial,
+        debut: debutInitial,
+        fin: finInitiale && finInitiale >= debutInitial ? finInitiale : debutInitial,
+      }),
+    );
     setSousListe("");
     setSousLibre("");
-    setDescription("");
-    setReservationId("");
-    setDebut(debutInitial);
-    setFin(finInitiale && finInitiale >= debutInitial ? finInitiale : debutInitial);
-    setHeureDebut(HEURE_DEBUT_DEFAUT);
-    setHeureFin(HEURE_FIN_DEFAUT);
-    setAttribution("");
-    setAssigne("");
-    setTarif("");
-    setConsignes("");
+    setTarifTouche(false);
     setErreur(null);
+    setInfo(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ouvert]);
 
@@ -150,42 +204,62 @@ export function AssistantMission({
     [sejours, biens],
   );
 
-  const sousType = !aDesSousTypes(type)
+  const sousType = !aDesSousTypes(s.type)
     ? ""
     : sousListe === SOUS_TYPE_AUTRE
       ? sousLibre.trim()
       : sousListe;
-  const liables = sejoursLiables(sejours, bienId, debut, fin);
-  const resaEffective = liables.some((s) => s.id === reservationId) ? reservationId : "";
-
+  const liables = sejoursLiables(sejours, s.bienId, s.debut, s.fin);
+  const resaEffective = liables.some((x) => x.id === s.reservationId) ? s.reservationId : "";
   const saisie = (marketplace: boolean): SaisieAssistantMission => ({
-    bienId,
-    type,
+    ...s,
     sousType,
-    description,
-    debut,
-    fin,
-    heureDebut,
-    heureFin,
-    assigne,
-    attribution,
-    tarif,
     reservationId: resaEffective,
-    consignes,
     marketplace,
   });
 
-  const bien = session.biens.find((b) => b.id === bienId);
-  const nomBien = biens.find((b) => b.id === bienId)?.nom ?? bien?.nom ?? "";
+  // Tarif indicatif prérempli d'après la grille du prestataire ou de l'agence (lecture seule).
+  const decode = decoderChoixAssigne(s.assigne);
+  const { data: apercu } = useQuery({
+    queryKey: [
+      "apercu-tarif-assistant",
+      auth?.orgId,
+      s.type,
+      decode.porteur,
+      decode.nom,
+      s.attribution,
+    ],
+    queryFn: () =>
+      apercuTarifMissionDistant({
+        data: {
+          type: s.type,
+          assigne: decode.nom,
+          porteur: decode.porteur,
+          attribution: s.attribution || null,
+        },
+      }),
+    enabled: ouvert && Boolean(auth?.orgId),
+    staleTime: 30_000,
+  });
+  const tarifAuto = apercu?.ok && apercu.tarif ? apercu.tarif.centimes / 100 : null;
+  const sourceAuto =
+    apercu?.ok && apercu.tarif
+      ? apercu.tarif.source === "prestataire"
+        ? "la grille du prestataire"
+        : "la grille de l'agence (contrat)"
+      : null;
+  useEffect(() => {
+    if (!tarifTouche && tarifAuto != null) setS((x) => ({ ...x, tarif: String(tarifAuto) }));
+  }, [tarifAuto, tarifTouche]);
+
+  const bien = session.biens.find((b) => b.id === s.bienId);
+  const nomBien = biens.find((b) => b.id === s.bienId)?.nom ?? bien?.nom ?? "";
   const sousTitre = [nomBien, bien?.adresse].filter(Boolean).join(" · ");
-  // Fenêtre libre autour des dates saisies ; si elles recouvrent déjà un séjour, autour de la
-  // sélection de départ, pour que le bouton serve justement à se remettre entre deux réservations.
-  const fenetre =
-    fenetreEntreReservations(sejours, bienId, debut, fin) ??
-    fenetreEntreReservations(sejours, bienId, debutInitial, finInitiale ?? debutInitial);
-  const limites = sejoursEnLimite(sejours, bienId, debut, fin);
+  const limites = sejoursEnLimite(sejours, s.bienId, s.debut, s.fin);
   const conflit = erreurEtape(2, saisie(false), contexte);
-  const tarifTexte = tarifSaisi(tarif);
+  const n = nombreEtapes(s.type);
+  const titres = titresEtapes(s.type);
+  const etapes = Array.from({ length: n }, (_, i) => (i + 1) as EtapeMission);
 
   const valider = (e: EtapeMission) => {
     const m = erreurEtape(e, saisie(false), contexte);
@@ -195,19 +269,24 @@ export function AssistantMission({
     }
     setErreur(null);
     setValides((v) => new Set(v).add(e));
-    if (e < 4) setEtape((e + 1) as EtapeMission);
+    if (e < n) setEtape((e + 1) as EtapeMission);
   };
 
   const creer = (marketplace: boolean) => {
-    const s = saisie(marketplace);
-    const probleme = premiereErreur(s, contexte);
+    const x = saisie(marketplace);
+    const probleme = premiereErreur(x, contexte);
     if (probleme) {
       setEtape(probleme.etape);
       setErreur(probleme.message);
       return;
     }
-    const missions = construireMissions(s, idNouveau("ms"), contexte);
+    const missions = construireMissions(x, idNouveau("ms"), contexte);
     for (const m of missions) ajouterMission(m);
+    if (x.photos.length > 0) {
+      void deposerPhotosConsignes(missions, x.photos).then((r) => {
+        if (!r.ok) toastErreur(r.erreur);
+      });
+    }
     const titre = missions[0]?.titre ?? "Mission";
     if (marketplace) {
       ajouterNotif({
@@ -219,44 +298,74 @@ export function AssistantMission({
     toastOk(
       marketplace
         ? "Mission créée et proposée sur la marketplace."
-        : missions.length > 1
-          ? `Mission créée sur ${missions.length} jours. Le prestataire choisira son horaire dans la période.`
-          : "Mission créée.",
+        : x.recurrente
+          ? `Série créée : ${missions.length} passage${missions.length > 1 ? "s" : ""}.`
+          : missions.length > 1
+            ? `Mission créée sur ${missions.length} jours. Le prestataire choisira son horaire dans la période.`
+            : "Mission créée.",
     );
     onFermer();
   };
 
-  const contenu: Record<EtapeMission, ReactNode> = {
-    1: (
-      <div className="space-y-3">
-        <label className="block">
-          <span className={ETIQUETTE}>Logement</span>
-          <select
-            aria-label="Logement"
-            value={bienId}
-            onChange={(e) => {
-              setBienId(e.target.value);
-              setErreur(null);
-            }}
-            className={CHAMP}
-          >
-            {biens.map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.nom}
-              </option>
-            ))}
-          </select>
-        </label>
+  const ajouterPhotos = async (fichiers: FileList | null) => {
+    if (!fichiers) return;
+    const ajout: PhotoBrouillon[] = [];
+    for (const f of Array.from(fichiers)) {
+      if (s.photos.length + ajout.length >= PHOTOS_MAX) {
+        toastErreur(`Au plus ${PHOTOS_MAX} photos.`);
+        break;
+      }
+      const r = await preparerFichier(f, "mission");
+      if (!r.ok) {
+        toastErreur(r.erreur);
+        continue;
+      }
+      ajout.push({ id: idNouveau("ph"), ...r.fichier });
+    }
+    if (ajout.length) setS((x) => ({ ...x, photos: [...x.photos, ...ajout] }));
+  };
+
+  const apercus = useMemo(
+    () =>
+      s.photos.map((p) => ({
+        id: p.id,
+        nom: p.nom,
+        url: typeof URL.createObjectURL === "function" ? urlDepuisBase64(p.mime, p.base64) : "",
+      })),
+    [s.photos],
+  );
+  useEffect(
+    () => () => {
+      for (const a of apercus) if (a.url) URL.revokeObjectURL(a.url);
+    },
+    [apercus],
+  );
+
+  const blocLogement = (
+    <div className="space-y-3">
+      <label className="block">
+        <span className={ETIQUETTE}>Logement</span>
+        <select
+          aria-label="Logement"
+          value={s.bienId}
+          onChange={(e) => maj({ bienId: e.target.value })}
+          className={CHAMP}
+        >
+          {biens.map((b) => (
+            <option key={b.id} value={b.id}>
+              {b.nom}
+            </option>
+          ))}
+        </select>
+      </label>
+      {!estMenage(s.type) ? (
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="block">
             <span className={ETIQUETTE}>Type de prestation</span>
             <select
               aria-label="Type de prestation"
-              value={type}
-              onChange={(e) => {
-                setType(e.target.value as TypeAssistantMission);
-                setErreur(null);
-              }}
+              value={s.type}
+              onChange={(e) => maj({ type: e.target.value as TypeAssistantMission })}
               className={CHAMP}
             >
               {TYPES_ASSISTANT_MISSION.map((t) => (
@@ -266,7 +375,7 @@ export function AssistantMission({
               ))}
             </select>
           </label>
-          {aDesSousTypes(type) ? (
+          {aDesSousTypes(s.type) ? (
             <label className="block">
               <span className={ETIQUETTE}>Sous-type</span>
               <select
@@ -279,9 +388,9 @@ export function AssistantMission({
                 className={CHAMP}
               >
                 <option value="">Non précisé</option>
-                {SOUS_TYPES_MAINTENANCE.map((s) => (
-                  <option key={s} value={s}>
-                    {s}
+                {SOUS_TYPES_MAINTENANCE.map((x) => (
+                  <option key={x} value={x}>
+                    {x}
                   </option>
                 ))}
                 <option value={SOUS_TYPE_AUTRE}>Autre…</option>
@@ -289,256 +398,489 @@ export function AssistantMission({
             </label>
           ) : null}
         </div>
-        {aDesSousTypes(type) && sousListe === SOUS_TYPE_AUTRE ? (
-          <label className="block">
-            <span className={ETIQUETTE}>Nom du sous-type</span>
-            <input
-              aria-label="Nom du sous-type"
-              value={sousLibre}
-              maxLength={60}
-              onChange={(e) => setSousLibre(e.target.value)}
-              placeholder="ex. Serrurerie"
-              className={CHAMP}
-            />
-          </label>
-        ) : null}
+      ) : null}
+      {aDesSousTypes(s.type) && sousListe === SOUS_TYPE_AUTRE ? (
+        <label className="block">
+          <span className={ETIQUETTE}>Nom du sous-type</span>
+          <input
+            aria-label="Nom du sous-type"
+            value={sousLibre}
+            maxLength={60}
+            onChange={(e) => setSousLibre(e.target.value)}
+            placeholder="ex. Serrurerie"
+            className={CHAMP}
+          />
+        </label>
+      ) : null}
+      {!estMenage(s.type) ? (
         <label className="block">
           <span className={ETIQUETTE}>Description</span>
           <input
             aria-label="Description"
-            value={description}
+            value={s.description}
             maxLength={DESCRIPTION_MAX}
-            onChange={(e) => setDescription(e.target.value)}
+            onChange={(e) => maj({ description: e.target.value })}
             placeholder="ex. Fuite sous l'évier"
             className={CHAMP}
           />
         </label>
-        <div className="rounded-[10px] border border-[#e9ebf2] px-3 py-2.5">
-          <p className="text-[13px] font-semibold text-[#151a33]">Réservation liée</p>
-          {liables.length === 0 ? (
-            <p className="mt-1 text-[12.5px] text-[#6b6f8a]">
-              Aucun résident inscrit sur cette période.
-            </p>
-          ) : (
-            <select
-              aria-label="Réservation liée"
-              value={resaEffective}
-              onChange={(e) => setReservationId(e.target.value)}
-              className={`${CHAMP} mt-1.5`}
-            >
-              <option value="">Aucune</option>
-              {liables.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.occupant || "Voyageur"} · {frCourt(s.arrivee)} → {frCourt(s.depart)}
-                </option>
-              ))}
-            </select>
-          )}
-        </div>
+      ) : null}
+      <div className={BOITE}>
+        <p className="text-[13px] font-semibold text-[#151a33]">Réservation liée</p>
+        {liables.length === 0 ? (
+          <p className="mt-1 text-[12.5px] text-[#6b6f8a]">
+            Aucun résident inscrit sur cette période.
+          </p>
+        ) : (
+          <select
+            aria-label="Réservation liée"
+            value={resaEffective}
+            onChange={(e) => maj({ reservationId: e.target.value })}
+            className={`${CHAMP} mt-1.5`}
+          >
+            <option value="">Aucune</option>
+            {liables.map((x) => (
+              <option key={x.id} value={x.id}>
+                {x.occupant || "Voyageur"} · {frCourt(x.arrivee)} → {frCourt(x.depart)}
+              </option>
+            ))}
+          </select>
+        )}
       </div>
-    ),
-    2: (
-      <div className="space-y-3">
-        <div className="rounded-[10px] border border-[#e9ebf2] px-3 py-3">
-          <p className="text-[12.5px] text-[#6b6f8a]">Période d'intervention</p>
-          <button
-            type="button"
-            data-testid="mission-entre-reservations"
-            disabled={!fenetre}
-            onClick={() => {
-              if (!fenetre) return;
-              setDebut(fenetre.debut);
-              setFin(fenetre.fin);
-              setErreur(null);
-            }}
-            className={`${BOUTON_SECONDAIRE} mt-1.5`}
-          >
-            ⇤ Entre les deux réservations ⇥
-          </button>
-          {fenetre ? (
-            <p className="mt-1.5 text-[12px] text-[#6b6f8a]">
-              {fenetre.precedent
-                ? `Après le départ de ${fenetre.precedent.occupant || "la réservation précédente"} (${frCourt(fenetre.precedent.depart)})`
-                : "Aucune réservation avant"}
-              {" · "}
-              {fenetre.suivant
-                ? `avant l'arrivée de ${fenetre.suivant.occupant || "la réservation suivante"} (${frCourt(fenetre.suivant.arrivee)})`
-                : "aucune réservation après"}
-              .
-            </p>
-          ) : null}
-          <div className="mt-3 grid grid-cols-[auto_1fr_auto] items-center gap-x-2 gap-y-2">
-            <span className="text-[12.5px] text-[#6b6f8a]">Début</span>
-            <input
-              type="date"
-              aria-label="Début de la période"
-              value={debut}
-              onChange={(e) => {
-                setDebut(e.target.value);
-                setErreur(null);
-              }}
-              className={CHAMP}
-            />
-            <input
-              type="time"
-              aria-label="Heure de début"
-              value={heureDebut}
-              onChange={(e) => setHeureDebut(e.target.value)}
-              className={`${CHAMP} w-[110px]`}
-            />
-            <span className="text-[12.5px] text-[#6b6f8a]">Fin</span>
-            <input
-              type="date"
-              aria-label="Fin de la période"
-              value={fin}
-              min={debut}
-              onChange={(e) => {
-                setFin(e.target.value);
-                setErreur(null);
-              }}
-              className={CHAMP}
-            />
-            <input
-              type="time"
-              aria-label="Heure de fin"
-              value={heureFin}
-              onChange={(e) => setHeureFin(e.target.value)}
-              className={`${CHAMP} w-[110px]`}
-            />
-          </div>
-          <p data-testid="mission-resume-periode" className="mt-2 text-[12.5px] text-[#6b6f8a]">
-            {resumePeriode({ debut, fin, heureDebut, heureFin })}
-          </p>
-          <p className="mt-1.5 text-[12.5px] text-[#6b6f8a]">
-            Le prestataire extérieur choisit son créneau dans cette période et le propose avec son
-            devis.
-          </p>
-        </div>
-        {conflit?.startsWith("Cette période recouvre") ? (
-          <p
-            role="alert"
-            data-testid="mission-conflit"
-            className="text-[12.5px] font-semibold text-[#c62828]"
-          >
-            {conflit}
+    </div>
+  );
+
+  const blocPeriode = (
+    <div className="space-y-3">
+      <div className="rounded-[10px] border border-[#e9ebf2] px-3 py-3">
+        <button
+          type="button"
+          data-testid="mission-entre-reservations"
+          onClick={() => {
+            const c = creneauEntreReservations(sejours, s.bienId, s.debut);
+            if (!c) {
+              toastErreur("Aucune réservation autour de cette date.");
+              setInfo("Aucune réservation autour de cette date.");
+              return;
+            }
+            maj({
+              debut: c.debut,
+              fin: c.fin,
+              heureDebut: c.heureDebut,
+              heureFin: c.heureFin,
+              reservationId: c.precedent.id,
+            });
+            setInfo(
+              c.suivant
+                ? `Créneau entre le départ de ${c.precedent.occupant || "la réservation précédente"} (${frCourt(c.precedent.depart)} ${c.heureDebut}) et l'arrivée de ${c.suivant.occupant || "la réservation suivante"} (${frCourt(c.suivant.arrivee)}).`
+                : `Après le départ de ${c.precedent.occupant || "la réservation précédente"} (${frCourt(c.precedent.depart)} ${c.heureDebut}) : aucune arrivée ensuite.`,
+            );
+          }}
+          className={BOUTON_SECONDAIRE}
+        >
+          ⇤ Entre les deux réservations ⇥
+        </button>
+        {info ? (
+          <p data-testid="mission-info-creneau" className="mt-1.5 text-[12px] text-[#6b6f8a]">
+            {info}
           </p>
         ) : null}
-        {limites.map(({ sejour, cote }) => (
-          <p key={`${sejour.id}-${cote}`} className="text-[12.5px] text-[#8a5a00]">
-            {cote === "depart"
-              ? `Le ${jourCourt(debut)} est le jour de départ de ${sejour.occupant || "la réservation précédente"}${sejour.heureDepart ? ` (départ à ${sejour.heureDepart})` : ""} : intervenez après son départ.`
-              : `Le ${jourCourt(fin)} est le jour d'arrivée de ${sejour.occupant || "la réservation suivante"}${sejour.heureArrivee ? ` (arrivée à ${sejour.heureArrivee})` : ""} : terminez avant son arrivée.`}
-          </p>
-        ))}
-      </div>
-    ),
-    3: (
-      <div className="space-y-3">
-        <div className="rounded-[10px] border border-[#e9ebf2] px-3 py-2.5">
-          <p className="text-[12.5px] text-[#6b6f8a]">Paiement de la prestation attribué à</p>
-          <div
-            role="group"
-            aria-label="Paiement attribué à"
-            className="mt-1.5 grid grid-cols-3 gap-1"
-          >
-            {PAIEMENTS.map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                aria-pressed={attribution === p.id}
-                onClick={() => {
-                  setAttribution(attribution === p.id ? "" : p.id);
-                  setErreur(null);
-                }}
-                className={`min-h-[44px] rounded-[10px] px-2 text-[13px] font-semibold ${
-                  attribution === p.id
-                    ? "bg-[#1d2a8f] text-white"
-                    : "bg-white text-[#151a33] hover:bg-[#f2f3f8]"
-                }`}
-              >
-                {p.label}
-              </button>
-            ))}
-          </div>
-        </div>
-        <label className="block">
-          <span className={ETIQUETTE}>Qui intervient</span>
-          <select
-            aria-label="Qui intervient"
-            value={assigne}
-            onChange={(e) => setAssigne(e.target.value)}
+        <div className="mt-3 grid grid-cols-[auto_1fr_auto] items-center gap-x-2 gap-y-2">
+          <span className="text-[12.5px] text-[#6b6f8a]">Début</span>
+          <input
+            type="date"
+            aria-label="Début de la période"
+            value={s.debut}
+            onChange={(e) => maj({ debut: e.target.value })}
             className={CHAMP}
-          >
-            <option value="">En attente · à attribuer plus tard</option>
-            <option value="proprio">Propriétaire (je le fais moi-même)</option>
-            {session.prestataires
-              .filter((p) => p.actif)
-              .map((p) => (
-                <option key={p.id} value={`presta:${p.nom}`}>
-                  {p.nom}
-                </option>
-              ))}
-          </select>
+          />
+          <input
+            type="time"
+            aria-label="Heure de début"
+            value={s.heureDebut}
+            onChange={(e) => maj({ heureDebut: e.target.value })}
+            className={`${CHAMP} w-[110px]`}
+          />
+          <span className="text-[12.5px] text-[#6b6f8a]">Fin</span>
+          <input
+            type="date"
+            aria-label="Fin de la période"
+            value={s.fin}
+            min={s.debut}
+            onChange={(e) => maj({ fin: e.target.value })}
+            className={CHAMP}
+          />
+          <input
+            type="time"
+            aria-label="Heure de fin"
+            value={s.heureFin}
+            onChange={(e) => maj({ heureFin: e.target.value })}
+            className={`${CHAMP} w-[110px]`}
+          />
+        </div>
+        <p data-testid="mission-resume-periode" className="mt-2 text-[12.5px] text-[#6b6f8a]">
+          {resumePeriode(s)}
+        </p>
+        <p className="mt-1.5 text-[12.5px] text-[#6b6f8a]">
+          {decode.porteur === "teammate" || decode.porteur === "proprietaire"
+            ? "Mission interne : choisissez votre créneau dans cette période."
+            : "Le prestataire extérieur choisit son créneau dans cette période et le propose avec son devis."}
+        </p>
+      </div>
+      {conflit?.startsWith("Cette période recouvre") ? (
+        <p
+          role="alert"
+          data-testid="mission-conflit"
+          className="text-[12.5px] font-semibold text-[#c62828]"
+        >
+          {conflit}
+        </p>
+      ) : null}
+      {limites.map(({ sejour, cote }) => (
+        <p key={`${sejour.id}-${cote}`} className="text-[12.5px] text-[#8a5a00]">
+          {cote === "depart"
+            ? `Le ${jourCourt(s.debut)} est le jour de départ de ${sejour.occupant || "la réservation précédente"}${sejour.heureDepart ? ` (départ à ${sejour.heureDepart})` : ""} : intervenez après son départ.`
+            : `Le ${jourCourt(s.fin)} est le jour d'arrivée de ${sejour.occupant || "la réservation suivante"}${sejour.heureArrivee ? ` (arrivée à ${sejour.heureArrivee})` : ""} : terminez avant son arrivée.`}
+        </p>
+      ))}
+    </div>
+  );
+
+  const blocLiterie = (
+    <div className="space-y-3">
+      <div className={BOITE}>
+        <p className="text-[13px] font-semibold text-[#151a33]">Configuration des lits</p>
+        <label className="mt-2 block">
+          <span className={ETIQUETTE}>Lits à préparer</span>
+          <input
+            aria-label="Lits à préparer"
+            type="number"
+            min={0}
+            max={50}
+            value={s.literie.litsAPreparer ?? ""}
+            onChange={(e) =>
+              maj({
+                literie: {
+                  ...s.literie,
+                  litsAPreparer: e.target.value === "" ? null : Math.round(Number(e.target.value)),
+                },
+              })
+            }
+            placeholder="ex. 2"
+            className={`${CHAMP} w-[120px]`}
+          />
         </label>
-        <div className="rounded-[10px] border border-[#e9ebf2] px-3 py-2.5">
-          <p className="text-[13px] font-semibold text-[#151a33]">
-            {tarifTexte === null ? "Pas de tarif proposé" : "Tarif proposé"}
-          </p>
-          <p className="text-[12px] text-[#6b6f8a]">
-            Facultatif : sans tarif, le prestataire propose librement son prix dans son devis.
-          </p>
+        <label className="mt-2 block">
+          <span className={ETIQUETTE}>Précisions literie</span>
+          <input
+            aria-label="Précisions literie"
+            value={s.literie.note}
+            maxLength={CONSIGNES_MAX}
+            onChange={(e) => maj({ literie: { ...s.literie, note: e.target.value } })}
+            placeholder="ex. canapé-lit du salon non utilisé"
+            className={CHAMP}
+          />
+        </label>
+        <p className="mt-1.5 text-[12px] text-[#6b6f8a]">
+          Décochez mentalement les lits qui ne serviront pas (ex. 2 voyageurs dans un logement à
+          plusieurs chambres) : le linge à installer est calculé sur les lits à préparer.
+          {resaEffective
+            ? " Configuration modifiable aussi par le résident lors de son check-in."
+            : " Reliez la mission à une réservation pour reprendre la configuration choisie par le résident."}
+        </p>
+      </div>
+    </div>
+  );
+
+  const blocLinge = (
+    <div className="space-y-3">
+      <div className={BOITE}>
+        <p className="text-[13px] font-semibold text-[#151a33]">
+          Linge et consommables{" "}
+          <span className="ml-1 rounded-full bg-[#e3f6e7] px-2 py-0.5 text-[11px] font-bold text-[#2e7a43]">
+            Options de base
+          </span>
+        </p>
+        <p className="mt-2 text-[12.5px] text-[#6b6f8a]">Linge propre</p>
+        <Segment
+          label="Linge propre"
+          options={SOURCES_LINGE}
+          valeur={s.linge.source}
+          onChange={(v) => maj({ linge: { ...s.linge, source: v } })}
+        />
+        {s.linge.source !== "prestataire" ? (
           <label className="mt-2 block">
-            <span className={ETIQUETTE}>Tarif indicatif de la prestation (€)</span>
+            <span className={ETIQUETTE}>
+              {s.linge.source === "gestionnaire"
+                ? "Lieu où récupérer le linge"
+                : "Emplacement du linge dans le logement"}
+            </span>
             <input
-              aria-label="Tarif indicatif"
-              inputMode="decimal"
-              value={tarif}
-              onChange={(e) => {
-                setTarif(e.target.value);
-                setErreur(null);
-              }}
-              placeholder="ex. 80"
+              aria-label="Emplacement du linge"
+              value={s.linge.emplacement}
+              maxLength={200}
+              onChange={(e) => maj({ linge: { ...s.linge, emplacement: e.target.value } })}
+              placeholder={
+                s.linge.source === "gestionnaire"
+                  ? "ex. local à linge, cave (lot 12)"
+                  : "ex. placard de l'entrée"
+              }
               className={CHAMP}
             />
           </label>
-        </div>
-      </div>
-    ),
-    4: (
-      <div>
-        <label className="block">
-          <span className={ETIQUETTE}>
-            Descriptif de la mission · consignes pour le prestataire
-          </span>
-          <span className="mb-1.5 inline-block rounded-full bg-[#e3e7f6] px-2.5 py-0.5 text-[11.5px] font-bold text-[#2c3aa8]">
-            Visible par le prestataire
-          </span>
-          <textarea
-            aria-label="Consignes pour le prestataire"
-            value={consignes}
+        ) : null}
+        <label className="mt-2 block">
+          <span className={ETIQUETTE}>Linge sale</span>
+          <select
+            aria-label="Linge sale"
+            value={s.linge.sale}
+            onChange={(e) =>
+              maj({ linge: { ...s.linge, sale: e.target.value as LingeSaisie["sale"] } })
+            }
+            className={CHAMP}
+          >
+            {LINGE_SALE.map((x) => (
+              <option key={x.id} value={x.id}>
+                {x.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="mt-2 block">
+          <span className={ETIQUETTE}>Consommables à installer</span>
+          <input
+            aria-label="Consommables à installer"
+            value={s.linge.note}
             maxLength={CONSIGNES_MAX}
-            onChange={(e) => setConsignes(e.target.value)}
-            rows={4}
-            placeholder="Écrivez ici vos consignes pour le prestataire : ex. clé chez la gardienne"
-            className="w-full rounded-[10px] border border-[#e3e4ea] bg-[#f2f3f8] px-3 py-2 text-[14px] text-[#151a33] outline-none focus:border-[#2c45d1] focus:ring-2 focus:ring-[#2c45d1]/25"
+            onChange={(e) => maj({ linge: { ...s.linge, note: e.target.value } })}
+            placeholder="ex. papier toilette, savon, capsules café"
+            className={CHAMP}
           />
         </label>
-        <dl className="mt-3 rounded-[10px] bg-[#f6f7fb] px-3 py-2.5 text-[12.5px] text-[#151a33]">
-          <div className="flex gap-2">
-            <dt className="text-[#6b6f8a]">Mission</dt>
-            <dd data-testid="mission-recap-type" className="font-semibold">
-              {aDesSousTypes(type) && sousType
-                ? `Maintenance · ${sousType}`
-                : (TYPES_ASSISTANT_MISSION.find((t) => t.id === type)?.label ?? type)}
-            </dd>
-          </div>
-          <div className="flex gap-2">
-            <dt className="text-[#6b6f8a]">Période</dt>
-            <dd>{resumePeriode({ debut, fin, heureDebut, heureFin })}</dd>
-          </div>
-        </dl>
+        <p className="mt-1.5 text-[12px] text-[#6b6f8a]">
+          Repris dans la rubrique « Linge et consommables » de la mission, dans l'application mobile
+          du prestataire.
+        </p>
       </div>
-    ),
+    </div>
+  );
+
+  const resume = resumeRecurrence(s);
+  const blocPrestataire = (
+    <div className="space-y-3">
+      <div className={BOITE}>
+        <p className="text-[12.5px] text-[#6b6f8a]">Paiement de la prestation attribué à</p>
+        <Segment
+          label="Paiement attribué à"
+          options={PAIEMENTS.map((p) => ({
+            ...p,
+            desactive: p.id === "locataire" && !resaEffective,
+          }))}
+          valeur={s.attribution}
+          onChange={(v) => maj({ attribution: s.attribution === v ? "" : v })}
+        />
+      </div>
+      {estMenage(s.type) || s.type === "Maintenance" ? (
+        <div className={BOITE} data-testid="mission-recurrence">
+          <p className="text-[12.5px] text-[#6b6f8a]">Récurrence</p>
+          <Segment
+            label="Récurrence"
+            options={[
+              { id: "ponctuelle", label: "Mission ponctuelle" },
+              { id: "recurrente", label: "Mission récurrente" },
+            ]}
+            valeur={s.recurrente ? "recurrente" : "ponctuelle"}
+            onChange={(v) => maj({ recurrente: v === "recurrente" })}
+          />
+          {s.recurrente ? (
+            <>
+              <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                <label className="block">
+                  <span className={ETIQUETTE}>Fréquence</span>
+                  <select
+                    aria-label="Fréquence"
+                    value={s.frequence}
+                    onChange={(e) => maj({ frequence: e.target.value as FrequenceRecurrence })}
+                    className={CHAMP}
+                  >
+                    {FREQUENCES_RECURRENCE.map((f) => (
+                      <option key={f.id} value={f.id}>
+                        {f.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="block">
+                  <span className={ETIQUETTE}>Jusqu'au</span>
+                  <input
+                    type="date"
+                    aria-label="Jusqu'au"
+                    value={s.finRecurrence}
+                    min={s.debut}
+                    onChange={(e) => maj({ finRecurrence: e.target.value })}
+                    className={CHAMP}
+                  />
+                </label>
+              </div>
+              <p
+                data-testid="mission-resume-recurrence"
+                className="mt-1.5 text-[12.5px] text-[#6b6f8a]"
+              >
+                {resume}
+              </p>
+            </>
+          ) : null}
+        </div>
+      ) : null}
+      <label className="block">
+        <span className={ETIQUETTE}>Attribution</span>
+        <select
+          aria-label="Qui intervient"
+          value={s.assigne}
+          onChange={(e) => maj({ assigne: e.target.value })}
+          className={CHAMP}
+        >
+          <option value="">En attente · à attribuer plus tard</option>
+          <option value="proprio">Propriétaire (je le fais moi-même)</option>
+          {session.prestataires
+            .filter((p) => p.actif)
+            .map((p) => (
+              <option key={p.id} value={`presta:${p.nom}`}>
+                {p.nom}
+              </option>
+            ))}
+        </select>
+      </label>
+      <div className={BOITE}>
+        <label className="flex items-center gap-2 text-[13px]">
+          <input
+            type="checkbox"
+            aria-label="Pas de tarif proposé"
+            checked={s.pasDeTarif}
+            onChange={(e) => maj({ pasDeTarif: e.target.checked })}
+          />
+          <b>Pas de tarif proposé</b>
+          <span className="text-[12px] text-[#6b6f8a]">
+            le prestataire propose librement son prix dans son devis
+          </span>
+        </label>
+        {s.pasDeTarif ? (
+          <p className="mt-2 rounded-[8px] bg-[#f6f7fb] px-2.5 py-2 text-[12px] text-[#6b6f8a]">
+            ⓘ Aucun tarif indiqué : le prestataire verra « Tarif libre, proposez votre prix » et
+            fixera le montant dans son devis, que vous validerez ensuite.
+          </p>
+        ) : (
+          <div className="mt-2 grid items-end gap-2 sm:grid-cols-2">
+            <label className="block">
+              <span className={ETIQUETTE}>Tarif indicatif de la prestation (€)</span>
+              <input
+                aria-label="Tarif indicatif"
+                inputMode="decimal"
+                value={s.tarif}
+                onChange={(e) => {
+                  setTarifTouche(true);
+                  maj({ tarif: e.target.value });
+                }}
+                placeholder="ex. 80"
+                className={CHAMP}
+              />
+            </label>
+            <p data-testid="mission-source-tarif" className="text-[12px] text-[#6b6f8a]">
+              {sourceAuto && !tarifTouche
+                ? `Proposé d'après ${sourceAuto} ; modifiable.`
+                : "Proposé d'après la grille du prestataire ou le contrat ; modifiable."}
+            </p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+
+  const blocConsignes = (
+    <div>
+      <label className="block">
+        <span className={ETIQUETTE}>Descriptif de la mission · consignes pour le prestataire</span>
+        <span className="mb-1.5 inline-block rounded-full bg-[#e3e7f6] px-2.5 py-0.5 text-[11.5px] font-bold text-[#2c3aa8]">
+          Visible par le prestataire
+        </span>
+        <textarea
+          aria-label="Consignes pour le prestataire"
+          value={s.consignes}
+          maxLength={CONSIGNES_MAX}
+          onChange={(e) => maj({ consignes: e.target.value })}
+          rows={4}
+          placeholder="Écrivez ici vos consignes pour le prestataire : ex. clé chez la gardienne"
+          className="w-full rounded-[10px] border border-[#e3e4ea] bg-[#f2f3f8] px-3 py-2 text-[14px] text-[#151a33] outline-none focus:border-[#2c45d1] focus:ring-2 focus:ring-[#2c45d1]/25"
+        />
+      </label>
+      <div className="mt-2 flex flex-wrap gap-2" data-testid="mission-photos">
+        {apercus.map((p) => (
+          <span
+            key={p.id}
+            className="relative size-[72px] overflow-hidden rounded-[10px] border border-[#e3e4ea]"
+          >
+            {p.url ? <img src={p.url} alt={p.nom} className="size-full object-cover" /> : null}
+            <button
+              type="button"
+              aria-label={`Retirer la photo ${p.nom}`}
+              onClick={() => setS((x) => ({ ...x, photos: x.photos.filter((y) => y.id !== p.id) }))}
+              className="absolute right-0.5 top-0.5 grid size-5 place-items-center rounded-full bg-white/90 text-[12px]"
+            >
+              ×
+            </button>
+          </span>
+        ))}
+        <button
+          type="button"
+          onClick={() => champPhoto.current?.click()}
+          className="grid size-[72px] place-items-center rounded-[10px] border border-dashed border-[#b9c0ea] text-center text-[11px] text-[#2c3aa8]"
+        >
+          <span>
+            <Camera className="mx-auto size-4" aria-hidden />
+            Ajouter une photo
+          </span>
+        </button>
+        <input
+          ref={champPhoto}
+          type="file"
+          accept="image/*"
+          multiple
+          hidden
+          aria-label="Photo pour le prestataire"
+          onChange={(e) => {
+            void ajouterPhotos(e.target.files);
+            e.target.value = "";
+          }}
+        />
+      </div>
+      <p className="mt-1.5 text-[12px] text-[#6b6f8a]">
+        Ex. emplacement de la boîte à clés, appareil à vérifier, tache à traiter. Les photos sont
+        visibles par le prestataire dans le détail de la mission.
+      </p>
+      <dl className="mt-3 rounded-[10px] bg-[#f6f7fb] px-3 py-2.5 text-[12.5px] text-[#151a33]">
+        <div className="flex gap-2">
+          <dt className="text-[#6b6f8a]">Mission</dt>
+          <dd data-testid="mission-recap-type" className="font-semibold">
+            {aDesSousTypes(s.type) && sousType
+              ? `Maintenance · ${sousType}`
+              : (TYPES_ASSISTANT_MISSION.find((t) => t.id === s.type)?.label ?? s.type)}
+          </dd>
+        </div>
+        <div className="flex gap-2">
+          <dt className="text-[#6b6f8a]">Période</dt>
+          <dd>{s.recurrente ? resume : resumePeriode(s)}</dd>
+        </div>
+      </dl>
+    </div>
+  );
+
+  const contenu: Record<EtapeMission, ReactNode> = {
+    1: blocLogement,
+    2: blocPeriode,
+    3: blocLiterie,
+    4: blocLinge,
+    5: blocPrestataire,
+    6: blocConsignes,
   };
 
   return (
@@ -555,14 +897,14 @@ export function AssistantMission({
           ×
         </DialogClose>
         <DialogTitle className="pr-12 text-[22px] font-bold text-[#151a33]">
-          {titreAssistant(type, sousType)}
+          {titreAssistant(s.type, sousType)}
         </DialogTitle>
         <DialogDescription className="text-[13.5px] text-[#6b6f8a]">
           {sousTitre || "Logement, période d'intervention, paiement et consignes."}
         </DialogDescription>
 
         <ol className="mt-3 space-y-2">
-          {([1, 2, 3, 4] as EtapeMission[]).map((e) => {
+          {etapes.map((e) => {
             const active = etape === e;
             const fait = valides.has(e) && !active;
             return (
@@ -593,10 +935,12 @@ export function AssistantMission({
                       active || fait ? "font-bold text-[#151a33]" : "font-medium text-[#6b6f8a]"
                     }`}
                   >
-                    {TITRES[e]}
+                    {titres[e]}
                   </h3>
                   {active ? (
-                    <span className="text-[11.5px] text-[#9a9db3]">Étape {e} sur 4</span>
+                    <span className="text-[11.5px] text-[#9a9db3]">
+                      Étape {e} sur {n}
+                    </span>
                   ) : fait ? (
                     <button
                       type="button"
@@ -612,7 +956,7 @@ export function AssistantMission({
                 </div>
                 {active ? (
                   <div className="px-3 pb-3">
-                    {contenu[e]}
+                    {contenu[etapeMetier(s.type, e)]}
                     {erreur ? (
                       <p role="alert" className="mt-3 text-[12.5px] font-semibold text-[#c62828]">
                         {erreur}
@@ -633,7 +977,7 @@ export function AssistantMission({
                       ) : (
                         <span />
                       )}
-                      {e < 4 ? (
+                      {e < n ? (
                         <button
                           type="button"
                           onClick={() => valider(e)}
@@ -650,10 +994,10 @@ export function AssistantMission({
           })}
         </ol>
 
-        {etape === 4 ? (
+        {etape === n ? (
           <div className="mt-4 flex flex-wrap gap-2.5">
             <button type="button" onClick={onFermer} className={BOUTON_SECONDAIRE}>
-              Fermer
+              Annuler
             </button>
             <button
               type="button"

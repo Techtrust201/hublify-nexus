@@ -5,6 +5,7 @@ import {
   ecrireDescription,
   heureAffichee,
   joursPrestation,
+  lireMetaPrestation,
   plageValide,
   type AttributionPrestation,
   type MetaPrestation,
@@ -13,19 +14,12 @@ import { decoderChoixAssigne, fusionnerMetaFenetre } from "@/lib/fenetre-mission
 import { decalerJour, ecartJours, estJourValide } from "@/lib/poignees-periode";
 
 /**
- * Planning P6 : assistant « Configurer la mission » en 4 étapes — règles pures.
- * Maquette Yannick, vidéo 1, 03:51–04:16 (« une autre prestation, de la maintenance, plomberie,
- * fuite sous l'évier, valider, continuer, là t'as ton créneau, la date de créneau qui a été définie
- * en faisant la sélection, pas de tarif parce que c'est moi qui le fais, créer la mission ») :
- * 1. Logement, type de prestation, sous-type, description, réservation liée ;
- * 2. Période d'intervention : dates de la sélection, « Entre les deux réservations » ;
- * 3. Prestataire et paiement : qui paie, qui intervient, tarif facultatif ;
- * 4. Consignes pour le prestataire, puis « Créer la mission » ou « Proposer sur le marketplace ».
- *
- * Aucune nouvelle table : une mission est une ligne `missions` par jour, avec sa méta JSON dans
- * `description` (même format que la fenêtre « Créer une Mission »). Le sous-type est le « type
- * libre » existant (`meta.typeLibre`), le marketplace est `meta.marketplace`, comme l'action
- * « Proposer sur le marketplace » du panneau de la mission.
+ * Planning P6 : assistant « Configurer la mission ».
+ * Maquette Yannick (Ménage, 6 étapes) : Logement → Période d'intervention → Literie →
+ * Linge et consommables → Prestataire et paiement → Consignes (photo visible par le
+ * prestataire). Les autres types restent en 4 étapes (Logement, Période, Prestataire,
+ * Consignes). Une mission récurrente produit une série (un passage = une mission,
+ * liées par `meta.serie`) ; on n'écrit pas une ligne par jour de la fenêtre d'intervention.
  */
 
 export type TypeAssistantMission = MissionMo1["type"];
@@ -38,7 +32,6 @@ export const TYPES_ASSISTANT_MISSION: Array<{ id: TypeAssistantMission; label: s
   { id: "Inventaire", label: "État des lieux" },
 ];
 
-/** Sous-types proposés pour une maintenance (liste de la maquette). */
 export const SOUS_TYPES_MAINTENANCE = [
   "Buanderie",
   "Plomberie",
@@ -49,22 +42,38 @@ export const SOUS_TYPES_MAINTENANCE = [
 ] as const;
 
 export const SOUS_TYPE_AUTRE = "__autre__";
-export const HEURE_DEBUT_DEFAUT = "10:00";
-export const HEURE_FIN_DEFAUT = "14:00";
+export const HEURE_DEBUT_DEFAUT = "11:00";
+export const HEURE_FIN_DEFAUT = "15:00";
 export const DESCRIPTION_MAX = 200;
 export const CONSIGNES_MAX = 2000;
 export const SOUS_TYPE_MAX = 60;
 export const TARIF_MAX = 100_000;
+export const PHOTOS_MAX = 8;
+
+export type FrequenceRecurrence = "7" | "14" | "M";
+export const FREQUENCES_RECURRENCE: Array<{ id: FrequenceRecurrence; label: string }> = [
+  { id: "7", label: "Chaque semaine" },
+  { id: "14", label: "Toutes les 2 semaines" },
+  { id: "M", label: "Chaque mois" },
+];
 
 export function aDesSousTypes(type: TypeAssistantMission) {
   return type === "Maintenance";
+}
+
+export function estMenage(type: TypeAssistantMission) {
+  return type === "Menage";
+}
+
+export function nombreEtapes(type: TypeAssistantMission): 4 | 6 {
+  return estMenage(type) ? 6 : 4;
 }
 
 export function libelleTypeMission(type: TypeAssistantMission) {
   return TYPES_ASSISTANT_MISSION.find((t) => t.id === type)?.label ?? type;
 }
 
-/** Titre de la fenêtre : « Configurer la mission · Plomberie ». */
+/** Titre de la fenêtre : « Configurer la mission · Ménage ». */
 export function titreAssistant(type: TypeAssistantMission, sousType: string) {
   const propre = sousType.trim();
   return `Configurer la mission · ${aDesSousTypes(type) && propre ? propre : libelleTypeMission(type)}`;
@@ -85,11 +94,6 @@ function actifs(sejours: readonly SejourMission[], bienId: string) {
   return sejours.filter((s) => s.bienId === bienId && s.statut !== "Annulé");
 }
 
-/**
- * Séjours qui recouvrent la période d'intervention. Même règle que le planning
- * (`reservationChevauchePeriode`) : un séjour occupe [arrivée, départ[ — intervenir le jour de
- * son départ, ou finir le jour de son arrivée, ne le recouvre pas.
- */
 export function sejoursEnConflit(
   sejours: readonly SejourMission[],
   bienId: string,
@@ -100,7 +104,6 @@ export function sejoursEnConflit(
   return actifs(sejours, bienId).filter((s) => debut < s.depart && fin > s.arrivee);
 }
 
-/** Séjours qui touchent la période par leur jour de départ ou d'arrivée (avertissement seulement). */
 export function sejoursEnLimite(
   sejours: readonly SejourMission[],
   bienId: string,
@@ -117,26 +120,73 @@ export function sejoursEnLimite(
 }
 
 export type FenetreLibre = {
-  /** Début conseillé : jour de départ du séjour précédent (ou le début de la sélection). */
   debut: string;
-  /** Fin conseillée : jour d'arrivée du séjour suivant (ou la fin de la sélection). */
   fin: string;
-  precedent: SejourMission | null;
+  heureDebut: string;
+  heureFin: string;
+  precedent: SejourMission;
   suivant: SejourMission | null;
 };
 
 /**
- * « Entre les deux réservations » : la fenêtre libre qui contient la sélection, du jour de départ
- * du séjour précédent au jour d'arrivée du séjour suivant. `null` si la sélection recouvre déjà
- * un séjour (aucune fenêtre libre à proposer). La fenêtre est plafonnée à
- * `JOURS_MAX_PRESTATION` jours à partir du début.
+ * « Entre les deux réservations » (maquette) : cale le créneau après le départ précédent et
+ * avant l'arrivée suivante. `null` s'il n'y a aucune réservation autour de la date → toast
+ * « Aucune réservation autour de cette date. »
  */
+export function creneauEntreReservations(
+  sejours: readonly SejourMission[],
+  bienId: string,
+  autourDe: string,
+): FenetreLibre | null {
+  if (!estJourValide(autourDe)) return null;
+  const liste = actifs(sejours, bienId).sort((a, b) => a.arrivee.localeCompare(b.arrivee));
+  if (liste.length === 0) return null;
+  // Date tombée pendant un séjour : on se cale après son départ.
+  const precedent =
+    liste.find((s) => s.arrivee < autourDe && autourDe < s.depart) ??
+    [...liste].reverse().find((s) => s.depart <= autourDe) ??
+    liste.find((s) => s.depart >= autourDe);
+  if (!precedent) return null;
+  const suivant = liste.find((s) => s !== precedent && s.arrivee >= precedent.depart) ?? null;
+  const heureDebut =
+    precedent.heureDepart && /^\d{2}:\d{2}$/.test(precedent.heureDepart)
+      ? precedent.heureDepart
+      : HEURE_DEBUT_DEFAUT;
+  let heureFin = HEURE_FIN_DEFAUT;
+  let fin = suivant ? suivant.arrivee : precedent.depart;
+  const debut = precedent.depart;
+  if (suivant) {
+    const inn =
+      suivant.heureArrivee && /^\d{2}:\d{2}$/.test(suivant.heureArrivee)
+        ? suivant.heureArrivee
+        : "16:00";
+    if (suivant.arrivee === precedent.depart) {
+      fin = debut;
+      heureFin = avancerHeure(heureDebut, 60, inn, -30);
+    } else {
+      heureFin = reculerHeure(inn, 30);
+    }
+  } else {
+    heureFin = "18:00";
+  }
+  if (nbJoursPeriode(debut, fin) > JOURS_MAX_PRESTATION) {
+    fin = decalerJour(debut, JOURS_MAX_PRESTATION - 1);
+  }
+  return { debut, fin, heureDebut, heureFin, precedent, suivant };
+}
+
+/** Fenêtre libre large (sélection) : conserve le comportement historique pour les tests. */
 export function fenetreEntreReservations(
   sejours: readonly SejourMission[],
   bienId: string,
   debut: string,
   fin: string,
-): FenetreLibre | null {
+): {
+  debut: string;
+  fin: string;
+  precedent: SejourMission | null;
+  suivant: SejourMission | null;
+} | null {
   if (!estJourValide(debut) || !estJourValide(fin) || fin < debut) return null;
   if (sejoursEnConflit(sejours, bienId, debut, fin).length > 0) return null;
   let precedent: SejourMission | null = null;
@@ -148,7 +198,6 @@ export function fenetreEntreReservations(
   let debutLibre = precedent ? precedent.depart : debut;
   let finLibre = suivant ? suivant.arrivee : fin;
   if (nbJoursPeriode(debutLibre, finLibre) > JOURS_MAX_PRESTATION) {
-    // Grand vide : on garde la sélection comme point de départ, plafonnée à 31 jours.
     debutLibre = debut;
     const plafond = decalerJour(debut, JOURS_MAX_PRESTATION - 1);
     finLibre = finLibre < plafond ? finLibre : plafond;
@@ -157,7 +206,21 @@ export function fenetreEntreReservations(
   return { debut: debutLibre, fin: finLibre, precedent, suivant };
 }
 
-/** Séjours du logement qui couvrent la période (proposés comme « réservation liée »). */
+function minutes(h: string) {
+  const [a, b] = h.split(":").map(Number) as [number, number];
+  return a * 60 + b;
+}
+function formatMinutes(m: number) {
+  const x = Math.max(0, Math.min(23 * 60 + 59, m));
+  return `${String(Math.floor(x / 60)).padStart(2, "0")}:${String(x % 60).padStart(2, "0")}`;
+}
+function avancerHeure(base: string, plus: number, plafond: string, moinsPlafond: number) {
+  return formatMinutes(Math.max(minutes(base) + plus, minutes(plafond) + moinsPlafond));
+}
+function reculerHeure(base: string, moins: number) {
+  return formatMinutes(minutes(base) - moins);
+}
+
 export function sejoursLiables(
   sejours: readonly SejourMission[],
   bienId: string,
@@ -169,28 +232,84 @@ export function sejoursLiables(
 
 export type PaiementAssistant = "" | AttributionPrestation;
 
+export type LiterieSaisie = {
+  /** Texte libre : configuration ou consignes de literie. */
+  note: string;
+  litsAPreparer: number | null;
+};
+
+export type LingeSaisie = {
+  source: "logement" | "gestionnaire" | "prestataire";
+  emplacement: string;
+  sale: "laisser" | "emporter" | "blanchisserie";
+  note: string;
+};
+
+export type PhotoBrouillon = {
+  /** Identifiant local du brouillon (avant dépôt) ou id fichier déjà déposé. */
+  id: string;
+  nom: string;
+  mime: string;
+  base64: string;
+};
+
 export type SaisieAssistantMission = {
   bienId: string;
   type: TypeAssistantMission;
-  /** Sous-type (liste ou texte libre) ; seule une maintenance en a un. */
   sousType: string;
   description: string;
   debut: string;
   fin: string;
   heureDebut: string;
   heureFin: string;
-  /** Même codage que la fenêtre « Créer une Mission » : "", "proprio", "presta:<nom>", "team:<nom>", "ouvert". */
   assigne: string;
   attribution: PaiementAssistant;
-  /** Euros, texte saisi. Vide : pas de tarif imposé, le prestataire propose le sien. */
   tarif: string;
+  /** Case « Pas de tarif proposé » (maquette). */
+  pasDeTarif: boolean;
   reservationId: string;
   consignes: string;
-  /** « Proposer sur le marketplace » : la mission est ouverte à tous les prestataires. */
   marketplace: boolean;
+  literie: LiterieSaisie;
+  linge: LingeSaisie;
+  photos: PhotoBrouillon[];
+  recurrente: boolean;
+  frequence: FrequenceRecurrence;
+  /** AAAA-MM-JJ, inclus. */
+  finRecurrence: string;
 };
 
-export type EtapeMission = 1 | 2 | 3 | 4;
+export type EtapeMission = 1 | 2 | 3 | 4 | 5 | 6;
+
+/** Titres des étapes selon le type. */
+export function titresEtapes(type: TypeAssistantMission): Record<EtapeMission, string> {
+  if (estMenage(type)) {
+    return {
+      1: "Logement",
+      2: "Période d'intervention",
+      3: "Literie",
+      4: "Linge et consommables",
+      5: "Prestataire et paiement",
+      6: "Consignes pour le prestataire",
+    };
+  }
+  return {
+    1: "Logement",
+    2: "Période d'intervention",
+    3: "Prestataire et paiement",
+    4: "Consignes pour le prestataire",
+    5: "",
+    6: "",
+  };
+}
+
+/** Mappe une étape affichée (1…N) vers la logique métier (Literie/Linge seulement en Ménage). */
+export function etapeMetier(type: TypeAssistantMission, etape: EtapeMission): EtapeMission {
+  if (estMenage(type)) return etape;
+  if (etape === 3) return 5;
+  if (etape === 4) return 6;
+  return etape;
+}
 
 export function tarifSaisi(texte: string): number | null | "invalide" {
   const t = texte.trim().replace(",", ".");
@@ -205,13 +324,78 @@ export function nbJoursPeriode(debut: string, fin: string) {
   return ecartJours(debut, fin) + 1;
 }
 
-/** Erreur bloquante d'une étape, ou `null`. Les étapes sont validées dans l'ordre. */
+const JOURS_FR = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"] as const;
+
+function jourSemaine(iso: string) {
+  return JOURS_FR[new Date(`${iso}T12:00:00Z`).getUTCDay()]!;
+}
+
+function court(iso: string) {
+  return new Date(`${iso}T12:00:00Z`).toLocaleDateString("fr-FR", {
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+  });
+}
+
+function ajouterMois(iso: string, mois: number) {
+  const [a, m, j] = iso.split("-").map(Number) as [number, number, number];
+  const d = new Date(Date.UTC(a, m - 1 + mois, j));
+  // Si le jour n'existe pas (31 → février), on reste sur le dernier jour du mois cible.
+  if (d.getUTCDate() !== j) d.setUTCDate(0);
+  return d.toISOString().slice(0, 10);
+}
+
+/**
+ * Dates des passages d'une série : une date par occurrence (jour de début de la période),
+ * jusqu'à `finRecurrence` inclus. Pas une ligne par jour de la fenêtre d'intervention.
+ */
+export function datesRecurrence(
+  debut: string,
+  finRecurrence: string,
+  frequence: FrequenceRecurrence,
+): string[] {
+  if (!estJourValide(debut) || !estJourValide(finRecurrence) || finRecurrence < debut) return [];
+  const dates: string[] = [];
+  let courant = debut;
+  let garde = 0;
+  while (courant <= finRecurrence && garde < 400) {
+    dates.push(courant);
+    courant =
+      frequence === "M"
+        ? ajouterMois(debut, dates.length)
+        : decalerJour(courant, frequence === "14" ? 14 : 7);
+    garde += 1;
+  }
+  return dates;
+}
+
+export function resumeRecurrence(
+  s: Pick<
+    SaisieAssistantMission,
+    "debut" | "fin" | "heureDebut" | "heureFin" | "frequence" | "finRecurrence" | "recurrente"
+  >,
+) {
+  if (!s.recurrente) return "";
+  const dates = datesRecurrence(s.debut, s.finRecurrence, s.frequence);
+  if (dates.length === 0) return "";
+  const freq =
+    s.frequence === "M"
+      ? `le ${Number(s.debut.slice(8))} de chaque mois`
+      : s.frequence === "14"
+        ? `chaque ${jourSemaine(s.debut)} (une semaine sur deux)`
+        : `chaque ${jourSemaine(s.debut)}`;
+  const finLib = court(s.finRecurrence);
+  return `${dates.length} passage${dates.length > 1 ? "s" : ""} : ${freq}, de ${s.heureDebut} à ${s.heureFin}, du ${court(s.debut)} au ${finLib}. Chaque passage est une mission distincte, modifiable ou supprimable ; toute la série peut être supprimée en une fois.`;
+}
+
 export function erreurEtape(
   etape: EtapeMission,
   s: SaisieAssistantMission,
   contexte: { sejours: readonly SejourMission[]; logementsValides: readonly string[] },
 ): string | null {
-  if (etape === 1) {
+  const metier = etapeMetier(s.type, etape);
+  if (metier === 1) {
     if (!s.bienId || !contexte.logementsValides.includes(s.bienId))
       return "Choisissez un logement.";
     if (!TYPES_ASSISTANT_MISSION.some((t) => t.id === s.type))
@@ -224,7 +408,7 @@ export function erreurEtape(
     }
     return null;
   }
-  if (etape === 2) {
+  if (metier === 2) {
     if (!estJourValide(s.debut) || !estJourValide(s.fin))
       return "Indiquez le début et la fin de la période.";
     if (s.fin < s.debut) return "La période doit finir après son début.";
@@ -241,67 +425,91 @@ export function erreurEtape(
     }
     return null;
   }
-  if (etape === 3) {
-    if (tarifSaisi(s.tarif) === "invalide") return "Le tarif est un montant en euros, positif.";
+  if (metier === 3) {
+    if (s.literie.note.length > CONSIGNES_MAX) {
+      return `La note de literie ne dépasse pas ${CONSIGNES_MAX} caractères.`;
+    }
+    if (
+      s.literie.litsAPreparer != null &&
+      (!Number.isFinite(s.literie.litsAPreparer) ||
+        s.literie.litsAPreparer < 0 ||
+        s.literie.litsAPreparer > 50)
+    ) {
+      return "Le nombre de lits à préparer est un entier entre 0 et 50.";
+    }
+    return null;
+  }
+  if (metier === 4) {
+    if (s.linge.emplacement.length > 200 || s.linge.note.length > CONSIGNES_MAX) {
+      return "Les consignes de linge sont trop longues.";
+    }
+    return null;
+  }
+  if (metier === 5) {
+    if (!s.pasDeTarif && tarifSaisi(s.tarif) === "invalide") {
+      return "Le tarif est un montant en euros, positif.";
+    }
     if (s.attribution === "locataire" && !s.reservationId) {
       return "Un paiement attribué au résident doit être associé à une réservation (étape 1).";
+    }
+    if (s.recurrente) {
+      if (!estJourValide(s.finRecurrence)) return "Indiquez la date de fin de la récurrence.";
+      if (s.finRecurrence < s.debut) {
+        return "La récurrence doit finir après le premier passage.";
+      }
+      if (datesRecurrence(s.debut, s.finRecurrence, s.frequence).length === 0) {
+        return "Aucun passage dans cette récurrence.";
+      }
     }
     return null;
   }
   if (s.consignes.trim().length > CONSIGNES_MAX) {
     return `Les consignes ne dépassent pas ${CONSIGNES_MAX} caractères.`;
   }
+  if (s.photos.length > PHOTOS_MAX) {
+    return `Au plus ${PHOTOS_MAX} photos.`;
+  }
   return null;
 }
 
-/** Première erreur sur l'ensemble des étapes (garde finale avant l'écriture). */
 export function premiereErreur(
   s: SaisieAssistantMission,
   contexte: { sejours: readonly SejourMission[]; logementsValides: readonly string[] },
 ): { etape: EtapeMission; message: string } | null {
-  for (const etape of [1, 2, 3, 4] as const) {
+  const n = nombreEtapes(s.type);
+  for (let i = 1; i <= n; i += 1) {
+    const etape = i as EtapeMission;
     const message = erreurEtape(etape, s, contexte);
     if (message) return { etape, message };
   }
   return null;
 }
 
-/** « Période de 2 jours : du 6 mai au 7 mai, de 10:00 à 14:00 chaque jour. » */
 export function resumePeriode(
   s: Pick<SaisieAssistantMission, "debut" | "fin" | "heureDebut" | "heureFin">,
 ) {
   const n = nbJoursPeriode(s.debut, s.fin);
   if (n === 0) return "";
-  const court = (iso: string) =>
+  const long = (iso: string) =>
     new Date(`${iso}T12:00:00Z`).toLocaleDateString("fr-FR", {
       day: "numeric",
       month: "long",
       timeZone: "UTC",
     });
-  const jours =
-    n === 1
-      ? `Période de 1 jour : le ${court(s.debut)}`
-      : `Période de ${n} jours : du ${court(s.debut)} au ${court(s.fin)}`;
-  return `${jours}, de ${s.heureDebut} à ${s.heureFin}${n > 1 ? " chaque jour" : ""}.`;
+  if (n === 1) {
+    return `Le ${court(s.debut)} de ${s.heureDebut} à ${s.heureFin}. Pour une période sur plusieurs jours, changez la date de fin.`;
+  }
+  return `Période de ${n} jours : du ${long(s.debut)} à ${s.heureDebut} au ${long(s.fin)} à ${s.heureFin}.`;
 }
 
 export type MissionAssistant = Omit<MissionMo1, "id"> & { id: string };
 
-/**
- * Missions à écrire : une par jour de la période (comme la fenêtre « Créer une Mission »),
- * toutes avec la même méta. Le premier jour garde `baseId`, les suivants `baseId-1`, `baseId-2`…
- * Lève une erreur si la saisie est invalide (la garde finale doit avoir été appelée avant).
- */
-export function construireMissions(
+function metaDe(
   s: SaisieAssistantMission,
-  baseId: string,
-  contexte: { sejours: readonly SejourMission[]; logementsValides: readonly string[] },
-): MissionAssistant[] {
-  const erreur = premiereErreur(s, contexte);
-  if (erreur) throw new Error(erreur.message);
-  const decode = decoderChoixAssigne(s.marketplace ? "ouvert" : s.assigne);
-  const sousType = aDesSousTypes(s.type) ? s.sousType.trim() : "";
-  const tarif = tarifSaisi(s.tarif);
+  decode: ReturnType<typeof decoderChoixAssigne>,
+  serie: string | undefined,
+): MetaPrestation {
+  const tarif = s.pasDeTarif ? null : tarifSaisi(s.tarif);
   const meta: MetaPrestation = fusionnerMetaFenetre(
     {},
     {
@@ -312,13 +520,55 @@ export function construireMissions(
       attribution: decode.porteur === "proprietaire" ? "" : s.attribution,
       tarif: typeof tarif === "number" ? tarif : null,
       reservationId: s.reservationId,
-      typeLibre: sousType,
+      typeLibre: aDesSousTypes(s.type) ? s.sousType.trim() : "",
       porteur: decode.porteur,
       ouvert: s.marketplace,
       choixInchange: false,
     },
   );
+  if (estMenage(s.type)) {
+    meta.menage = true;
+    meta.linge = true;
+    meta.consommable = true;
+  }
+  if (serie) (meta as MetaPrestation & { serie?: string }).serie = serie;
+  const extras: string[] = [];
+  if (s.literie.note.trim()) extras.push(`Literie : ${s.literie.note.trim()}`);
+  if (s.literie.litsAPreparer != null) {
+    extras.push(`${s.literie.litsAPreparer} lit(s) à préparer`);
+  }
+  if (s.linge.emplacement.trim() || s.linge.note.trim()) {
+    const src =
+      s.linge.source === "prestataire"
+        ? "linge fourni par le prestataire"
+        : s.linge.source === "gestionnaire"
+          ? `linge chez le gestionnaire${s.linge.emplacement ? ` (${s.linge.emplacement})` : ""}`
+          : `linge dans le logement${s.linge.emplacement ? ` (${s.linge.emplacement})` : ""}`;
+    extras.push(src);
+    if (s.linge.note.trim()) extras.push(s.linge.note.trim());
+  }
+  if (extras.length) meta.note = extras.join(" · ");
+  return meta;
+}
+
+/**
+ * Missions à écrire.
+ * - Ponctuelle : une mission par jour de la période (comportement historique).
+ * - Récurrente : une mission par occurrence (jour de début), liées par `meta.serie` —
+ *   pas une ligne par jour de la fenêtre d'intervention.
+ */
+export function construireMissions(
+  s: SaisieAssistantMission,
+  baseId: string,
+  contexte: { sejours: readonly SejourMission[]; logementsValides: readonly string[] },
+): MissionAssistant[] {
+  const erreur = premiereErreur(s, contexte);
+  if (erreur) throw new Error(erreur.message);
+  const decode = decoderChoixAssigne(s.marketplace ? "ouvert" : s.assigne);
+  const sousType = aDesSousTypes(s.type) ? s.sousType.trim() : "";
   const libelle = sousType || libelleTypeMission(s.type);
+  const serie = s.recurrente ? `serie-${baseId}` : undefined;
+  const meta = metaDe(s, decode, serie);
   const visible = [s.description.trim(), s.consignes.trim()].filter(Boolean).join("\n\n");
   const commun = {
     type: s.type,
@@ -330,9 +580,74 @@ export function construireMissions(
     bienId: s.bienId,
     statut: "a_faire" as const,
   };
+
+  if (s.recurrente) {
+    const dates = datesRecurrence(s.debut, s.finRecurrence, s.frequence);
+    return dates.map((date, index) => ({
+      id: index === 0 ? baseId : `${baseId}-${index}`,
+      date,
+      ...commun,
+    }));
+  }
+
   return joursPrestation(s.debut, s.fin).map((date, index) => ({
     id: index === 0 ? baseId : `${baseId}-${index}`,
     date,
     ...commun,
   }));
+}
+
+export function literieParDefaut(): LiterieSaisie {
+  return { note: "", litsAPreparer: null };
+}
+
+export function lingeParDefaut(): LingeSaisie {
+  return { source: "logement", emplacement: "", sale: "laisser", note: "" };
+}
+
+export function saisieVierge(
+  partial: Partial<SaisieAssistantMission> &
+    Pick<SaisieAssistantMission, "bienId" | "type" | "debut" | "fin">,
+): SaisieAssistantMission {
+  return {
+    sousType: "",
+    description: "",
+    heureDebut: HEURE_DEBUT_DEFAUT,
+    heureFin: HEURE_FIN_DEFAUT,
+    assigne: "",
+    attribution: estMenage(partial.type) ? "proprietaire" : "",
+    tarif: "",
+    pasDeTarif: false,
+    reservationId: "",
+    consignes: "",
+    marketplace: false,
+    literie: literieParDefaut(),
+    linge: lingeParDefaut(),
+    photos: [],
+    recurrente: false,
+    frequence: "7",
+    finRecurrence: ajouterMois(partial.debut, 3),
+    ...partial,
+  };
+}
+
+/** Identifiant de série d'une mission récurrente (méta `serie`), ou "". */
+export function serieDe(description: string): string {
+  const meta = lireMetaPrestation(description) as { serie?: unknown };
+  return typeof meta.serie === "string" ? meta.serie : "";
+}
+
+/**
+ * Passages à venir d'une série (non terminés, à partir d'aujourd'hui) : ce que supprime
+ * « Supprimer la série ». Les passages réalisés restent, pour l'historique et la facturation.
+ */
+export function passagesAVenir<
+  M extends { id: string; date: string; statut: string; description: string },
+>(missions: readonly M[], serie: string, aujourdhui: string): M[] {
+  if (!serie) return [];
+  return missions
+    .filter(
+      (m) => serieDe(m.description) === serie && m.date >= aujourdhui && m.statut !== "terminee",
+    )
+    .sort((a, b) => a.date.localeCompare(b.date));
 }

@@ -259,7 +259,8 @@ export const DEFINITIONS_EVENEMENTS: readonly DefinitionEvenement[] = [
         debut: "2027-04-10",
         fin: "2027-04-19",
         estimee: true,
-        remarque: "Dates relevées sur un agenda : le site de l'organisateur ne les publie pas encore.",
+        remarque:
+          "Dates relevées sur un agenda : le site de l'organisateur ne les publie pas encore.",
       },
     ],
   },
@@ -341,7 +342,8 @@ export const DEFINITIONS_EVENEMENTS: readonly DefinitionEvenement[] = [
     categorie: "Salon / congrès",
     ville: "Cannes",
     impact: "Impact modéré",
-    sourceUrl: "https://www.cannesyachtingfestival.com/fr-fr/infos-pratiques/preparer-votre-visit.html",
+    sourceUrl:
+      "https://www.cannesyachtingfestival.com/fr-fr/infos-pratiques/preparer-votre-visit.html",
     occurrences: [{ annee: 2027, debut: "2027-09-07", fin: "2027-09-12", estimee: false }],
   },
   {

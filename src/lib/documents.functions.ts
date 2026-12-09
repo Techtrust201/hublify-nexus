@@ -229,10 +229,16 @@ function rattacheSql(contexte: "patrimoine" | "mission") {
         )
     )`;
   }
-  return `exists (
+  // Photos d'un rapport d'intervention, ou photos des consignes posées dans la méta de la
+  // mission (assistant « Configurer la mission ») : les deux sont rattachées.
+  return `(exists (
     select 1 from public.rapports_intervention r
     where r.org_id = f.org_id and r.mission_id = f.ref_id and f.id = any(r.photos)
-  )`;
+  ) or exists (
+    select 1 from public.missions m
+    where m.org_id = f.org_id and m.id = f.ref_id
+      and position(f.id in m.description) > 0
+  ))`;
 }
 
 async function libererQuota(

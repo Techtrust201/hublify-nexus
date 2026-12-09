@@ -67,6 +67,9 @@ function sql(requete: string) {
 const ORG = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1";
 
 function nettoyer() {
+  sql(
+    `delete from public.fichiers_deposes f where f.org_id = '${ORG}' and f.contexte = 'mission' and exists (select 1 from public.missions m where m.org_id = f.org_id and m.id = f.ref_id and m.description like '%e2e-p6%')`,
+  );
   sql(`delete from public.missions where org_id = '${ORG}' and description like '%e2e-p6%'`);
   sql(`delete from public.reservations_dossier where org_id = '${ORG}' and id like 'e2e-p6-%'`);
 }
@@ -78,7 +81,8 @@ test("Autre prestation ouvre l'assistant mission avec logement et dates repris d
   const erreurs: string[] = [];
   page.on("pageerror", (e) => erreurs.push(String(e)));
   const ligne = await ouvrirPlanningMois(page);
-  const plage = await selectionner(page, ligne, 3, 4);
+  // Après le 10 : le séjour de démonstration de Jean Martin (colette) finit le 10 décembre 2026.
+  const plage = await selectionner(page, ligne, 12, 13);
 
   await page
     .getByRole("dialog", { name: "Nouvelle action" })
@@ -168,10 +172,12 @@ test("signale un chevauchement avec une réservation, puis propose la mission su
     await assistant.getByLabel("Description").fill("e2e-p6 ampoule");
     await assistant.getByRole("button", { name: /Valider et continuer/ }).click();
 
-    // « Entre les deux réservations » : du départ du dernier séjour à la fin de la sélection.
+    // « Entre les deux réservations » (maquette) : au départ du dernier séjour ; sans
+    // séjour suivant, le créneau s'arrête le jour même à 18:00.
     await assistant.getByTestId("mission-entre-reservations").click();
     await expect(assistant.getByLabel("Début de la période")).toHaveValue("2026-12-18");
-    await expect(assistant.getByLabel("Fin de la période")).toHaveValue("2026-12-22");
+    await expect(assistant.getByLabel("Fin de la période")).toHaveValue("2026-12-18");
+    await expect(assistant.getByLabel("Heure de fin")).toHaveValue("18:00");
 
     // Début le 17 : recouvre le séjour du 16 au 18, on ne peut pas continuer.
     await assistant.getByLabel("Début de la période").fill("2026-12-17");
@@ -198,18 +204,95 @@ test("signale un chevauchement avec une réservation, puis propose la mission su
           ),
         { timeout: 20_000 },
       )
-      .toBe("5");
+      .toBe("1");
     const lignes = sql(
       `select jour::text || '|' || ouverte || '|' || assigne || '|' || coalesce(tarif_manuel_centimes::text, '-') from public.missions where org_id = '${ORG}' and description like '%e2e-p6 ampoule%' order by jour`,
     ).split("\n");
-    expect(lignes).toEqual([
-      "2026-12-18|true|Non assigné|8000",
-      "2026-12-19|true|Non assigné|8000",
-      "2026-12-20|true|Non assigné|8000",
-      "2026-12-21|true|Non assigné|8000",
-      "2026-12-22|true|Non assigné|8000",
-    ]);
+    expect(lignes).toEqual(["2026-12-18|true|Non assigné|8000"]);
   } finally {
     nettoyer();
   }
+});
+
+// PNG 1×1 transparent.
+const PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
+  "base64",
+);
+
+test("Ménage : assistant en 6 étapes, série hebdomadaire et photo pour le prestataire", async ({
+  page,
+}) => {
+  test.setTimeout(150_000);
+  nettoyer();
+  const erreurs: string[] = [];
+  page.on("pageerror", (e) => erreurs.push(String(e)));
+  try {
+    const ligne = await ouvrirPlanningMois(page);
+    const plage = await selectionner(page, ligne, 12, 12);
+    await page
+      .getByRole("dialog", { name: "Nouvelle action" })
+      .getByRole("button", { name: "Ménage", exact: true })
+      .click();
+    const assistant = page.getByTestId("assistant-mission");
+    await expect(assistant).toBeVisible();
+    await expect(assistant.getByText("Étape 1 sur 6")).toBeVisible();
+    await expect(assistant.getByLabel("Type de prestation")).toHaveCount(0);
+    const suivant = () => assistant.getByRole("button", { name: /Valider et continuer/ }).click();
+    await suivant();
+
+    // Période : créneau 11:00–15:00 par défaut.
+    await expect(assistant.getByLabel("Heure de début")).toHaveValue("11:00");
+    await expect(assistant.getByLabel("Heure de fin")).toHaveValue("15:00");
+    await suivant();
+    await assistant.getByLabel("Lits à préparer").fill("2");
+    await suivant();
+    await expect(assistant.getByLabel("Emplacement du linge")).toBeVisible();
+    await suivant();
+
+    // Prestataire et paiement : récurrence chaque semaine sur 3 semaines.
+    const fin = new Date(`${plage.debut}T12:00:00Z`);
+    fin.setUTCDate(fin.getUTCDate() + 21);
+    const finIso = fin.toISOString().slice(0, 10);
+    await assistant.getByRole("button", { name: "Mission récurrente" }).click();
+    await assistant.getByLabel("Fréquence").selectOption("7");
+    await assistant.getByLabel("Jusqu'au").fill(finIso);
+    await expect(assistant.getByTestId("mission-resume-recurrence")).toContainText(
+      "4 passages : chaque",
+    );
+    await expect(assistant.getByTestId("mission-resume-recurrence")).toContainText(
+      "de 11:00 à 15:00",
+    );
+    await suivant();
+
+    // Consignes, avec une photo.
+    await expect(assistant.getByText("Étape 6 sur 6")).toBeVisible();
+    await assistant.getByLabel("Consignes pour le prestataire").fill("e2e-p6 ménage série");
+    await assistant
+      .getByLabel("Photo pour le prestataire")
+      .setInputFiles({ name: "boite-a-cles.png", mimeType: "image/png", buffer: PNG });
+    await expect(assistant.getByTestId("mission-photos").locator("img")).toHaveCount(1);
+    await assistant.getByTestId("mission-creer").click();
+    await expect(assistant).toHaveCount(0);
+    await expect(page.getByText("Série créée : 4 passages.")).toBeVisible();
+
+    const requete = `select jour::text || '|' || type_mission || '|' || (description like '%"serie":"serie-%') from public.missions where org_id = '${ORG}' and description like '%e2e-p6 ménage série%' order by jour`;
+    await expect.poll(() => sql(requete).split("\n").length, { timeout: 20_000 }).toBe(4);
+    const lignes = sql(requete).split("\n");
+    expect(lignes[0]).toBe(`${plage.debut}|Menage|true`);
+    expect(lignes[3]).toBe(`${finIso}|Menage|true`);
+    // La photo est déposée sur le premier passage et référencée par chacun.
+    await expect
+      .poll(
+        () =>
+          sql(
+            `select count(*) from public.missions m where m.org_id = '${ORG}' and m.description like '%e2e-p6 ménage série%' and m.description like '%photosConsignes%' and exists (select 1 from public.fichiers_deposes f where f.org_id = m.org_id and position(f.id in m.description) > 0)`,
+          ),
+        { timeout: 30_000 },
+      )
+      .toBe("4");
+  } finally {
+    nettoyer();
+  }
+  expect(erreurs, erreurs.join("\n")).toEqual([]);
 });
