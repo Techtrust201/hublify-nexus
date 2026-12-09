@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { EvenementMo1 } from "@/data/planning-mo1";
 import {
-  ANNEE_HORIZON_CATALOGUE,
+  catalogueDepuisDefinitions,
+  horizonCatalogue,
   CATALOGUE_EVENEMENTS_SPECIAUX,
   DEFINITIONS_EVENEMENTS,
   ID_EVENEMENT_MAX,
@@ -85,7 +86,7 @@ describe("catalogue", () => {
       const annees = CATALOGUE_EVENEMENTS_SPECIAUX.filter((e) =>
         e.id.startsWith(`spe-${d.slug}-`),
       ).map((e) => Number(e.id.slice(-4)));
-      expect(annees.at(-1)).toBe(ANNEE_HORIZON_CATALOGUE);
+      expect(annees.at(-1)).toBe(horizonCatalogue());
       expect(new Set(annees).size).toBe(annees.length);
     }
   });
@@ -426,5 +427,16 @@ describe("validerChoix", () => {
     expect(
       validerChoix(Array.from({ length: 501 }, (_, i) => ({ id: `e${i}`, actif: true }))),
     ).toBeNull();
+  });
+});
+
+describe("horizon glissant", () => {
+  it("projette pour n'importe quelle année, sans borne 2028", () => {
+    expect(horizonCatalogue("2026-12-09")).toBe(2028);
+    expect(horizonCatalogue("2031-01-15")).toBe(2033);
+    const cat = catalogueDepuisDefinitions(DEFINITIONS_EVENEMENTS, horizonCatalogue("2031-01-15"));
+    const annees = new Set(cat.map((e) => Number(e.id.slice(-4))));
+    expect(Math.max(...annees)).toBe(2033);
+    expect(cat.filter((e) => e.id.endsWith("-2033")).every((e) => e.estimee)).toBe(true);
   });
 });

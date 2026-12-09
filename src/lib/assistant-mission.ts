@@ -350,24 +350,95 @@ function ajouterMois(iso: string, mois: number) {
  * Dates des passages d'une série : une date par occurrence (jour de début de la période),
  * jusqu'à `finRecurrence` inclus. Pas une ligne par jour de la fenêtre d'intervention.
  */
+/**
+ * Règle de récurrence générique : toutes les `intervalle` unités (jour, semaine, mois), sur un
+ * ou plusieurs jours de la semaine (semaine) ou un jour du mois (mois, borné au dernier jour).
+ * Les trois choix de la maquette (chaque semaine, toutes les 2 semaines, chaque mois) ne sont
+ * que des raccourcis vers cette règle.
+ */
+export type UniteRecurrence = "jour" | "semaine" | "mois";
+export type RegleRecurrence = {
+  unite: UniteRecurrence;
+  /** Tous les N (1 = chaque, 2 = un sur deux…). */
+  intervalle: number;
+  /** Jours de la semaine retenus, 1 = lundi … 7 = dimanche (unité semaine). Vide = jour du début. */
+  joursSemaine?: number[];
+  /** Jour du mois (unité mois). Absent = jour du début. */
+  jourDuMois?: number;
+};
+
+export function regleDepuisFrequence(frequence: FrequenceRecurrence): RegleRecurrence {
+  if (frequence === "M") return { unite: "mois", intervalle: 1 };
+  return { unite: "semaine", intervalle: frequence === "14" ? 2 : 1 };
+}
+
+/** 1 = lundi … 7 = dimanche. */
+function jourSemaineIso(iso: string) {
+  const j = new Date(`${iso}T12:00:00Z`).getUTCDay();
+  return j === 0 ? 7 : j;
+}
+
+function lundiDe(iso: string) {
+  return decalerJour(iso, 1 - jourSemaineIso(iso));
+}
+
+function jourDuMoisBorne(annee: number, mois0: number, jour: number) {
+  const dernier = new Date(Date.UTC(annee, mois0 + 1, 0)).getUTCDate();
+  const d = new Date(Date.UTC(annee, mois0, Math.min(Math.max(1, jour), dernier)));
+  return d.toISOString().slice(0, 10);
+}
+
+/** Garde-fou : nombre maximal de passages d'une série. */
+export const PASSAGES_MAX = 400;
+
+/** Dates des passages selon une règle générique, du début à `finRecurrence` inclus. */
+export function datesSelonRegle(
+  debut: string,
+  finRecurrence: string,
+  regle: RegleRecurrence,
+): string[] {
+  if (!estJourValide(debut) || !estJourValide(finRecurrence) || finRecurrence < debut) return [];
+  const n = Math.max(1, Math.floor(regle.intervalle) || 1);
+  const dates: string[] = [];
+  if (regle.unite === "jour") {
+    for (let d = debut; d <= finRecurrence && dates.length < PASSAGES_MAX; d = decalerJour(d, n))
+      dates.push(d);
+    return dates;
+  }
+  if (regle.unite === "semaine") {
+    const jours = [
+      ...new Set(regle.joursSemaine?.length ? regle.joursSemaine : [jourSemaineIso(debut)]),
+    ]
+      .filter((j) => j >= 1 && j <= 7)
+      .sort((a, b) => a - b);
+    for (let lundi = lundiDe(debut); lundi <= finRecurrence; lundi = decalerJour(lundi, 7 * n)) {
+      for (const j of jours) {
+        const d = decalerJour(lundi, j - 1);
+        if (d >= debut && d <= finRecurrence && dates.length < PASSAGES_MAX) dates.push(d);
+      }
+    }
+    return dates;
+  }
+  const [a0, m0, j0] = debut.split("-").map(Number) as [number, number, number];
+  const jour = regle.jourDuMois ?? j0;
+  for (let k = 0; dates.length < PASSAGES_MAX; k += n) {
+    const total = m0 - 1 + k;
+    const annee = a0 + Math.floor(total / 12);
+    const mois0 = total % 12;
+    const d = jourDuMoisBorne(annee, mois0, jour);
+    if (d > finRecurrence) break;
+    if (d >= debut) dates.push(d);
+    if (k > 12 * 200) break;
+  }
+  return dates;
+}
+
 export function datesRecurrence(
   debut: string,
   finRecurrence: string,
   frequence: FrequenceRecurrence,
 ): string[] {
-  if (!estJourValide(debut) || !estJourValide(finRecurrence) || finRecurrence < debut) return [];
-  const dates: string[] = [];
-  let courant = debut;
-  let garde = 0;
-  while (courant <= finRecurrence && garde < 400) {
-    dates.push(courant);
-    courant =
-      frequence === "M"
-        ? ajouterMois(debut, dates.length)
-        : decalerJour(courant, frequence === "14" ? 14 : 7);
-    garde += 1;
-  }
-  return dates;
+  return datesSelonRegle(debut, finRecurrence, regleDepuisFrequence(frequence));
 }
 
 export function resumeRecurrence(

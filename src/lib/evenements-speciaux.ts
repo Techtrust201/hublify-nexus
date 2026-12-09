@@ -15,6 +15,7 @@
  * ou tant que la migration n'est pas appliquée, tout est actif.
  */
 import type { EvenementMo1, ImpactEvenement } from "@/data/planning-mo1";
+import { jourLocalIso } from "@/lib/jour-local";
 import { intervalleDepuisLibelle } from "@/lib/periode-demo";
 
 export type CategorieEvenement = "Culture" | "Salon / congrès" | "Festival" | "Sport" | "Ajouté";
@@ -80,8 +81,16 @@ export type DefinitionEvenement = {
   occurrences: readonly OccurrenceEvenement[];
 };
 
-/** Dernière année couverte par le catalogue (projections comprises). */
-export const ANNEE_HORIZON_CATALOGUE = 2028;
+/**
+ * Nombre d'années projetées au-delà de l'année en cours (réglable). L'horizon n'est pas une
+ * année figée : il suit le calendrier, donc la projection marche pour n'importe quelle année.
+ */
+export const ANNEES_PROJECTION_AVANCE = 2;
+
+/** Dernière année couverte par le catalogue (projections comprises) pour une date donnée. */
+export function horizonCatalogue(aujourdhui: string = jourLocalIso()): number {
+  return Number(aujourdhui.slice(0, 4)) + ANNEES_PROJECTION_AVANCE;
+}
 
 /** 52 semaines : la projection garde le même jour de la semaine. */
 const JOURS_PROJECTION = 364;
@@ -101,7 +110,7 @@ function decalerIso(jour: string, jours: number) {
  */
 export function projeterOccurrences(
   def: Pick<DefinitionEvenement, "occurrences">,
-  horizon: number = ANNEE_HORIZON_CATALOGUE,
+  horizon: number = horizonCatalogue(),
 ): OccurrenceEvenement[] {
   const connues = [...def.occurrences].sort((a, b) => a.annee - b.annee);
   const premiere = connues[0];
@@ -395,7 +404,7 @@ export const DEFINITIONS_EVENEMENTS: readonly DefinitionEvenement[] = [
 /** Toutes les éditions du catalogue (connues et projetées jusqu'à l'horizon), en lignes. */
 export function catalogueDepuisDefinitions(
   definitions: readonly DefinitionEvenement[],
-  horizon: number = ANNEE_HORIZON_CATALOGUE,
+  horizon: number = horizonCatalogue(),
 ): EvenementSpecial[] {
   return definitions.flatMap((def) =>
     projeterOccurrences(def, horizon).map((o) => {
@@ -417,8 +426,16 @@ export function catalogueDepuisDefinitions(
   );
 }
 
+/** Catalogue pour une date donnée (éditions connues et projetées jusqu'à l'horizon). */
+export function catalogueEvenementsSpeciaux(
+  aujourdhui: string = jourLocalIso(),
+  definitions: readonly DefinitionEvenement[] = DEFINITIONS_EVENEMENTS,
+): EvenementSpecial[] {
+  return catalogueDepuisDefinitions(definitions, horizonCatalogue(aujourdhui));
+}
+
 export const CATALOGUE_EVENEMENTS_SPECIAUX: readonly EvenementSpecial[] =
-  catalogueDepuisDefinitions(DEFINITIONS_EVENEMENTS);
+  catalogueEvenementsSpeciaux();
 
 /** Longueur maximale d'un identifiant d'événement (contrainte de la migration 030). */
 export const ID_EVENEMENT_MAX = 120;

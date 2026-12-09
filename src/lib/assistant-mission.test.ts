@@ -7,7 +7,9 @@ import {
   datesRecurrence,
   etapeMetier,
   nombreEtapes,
+  datesSelonRegle,
   passagesAVenir,
+  regleDepuisFrequence,
   serieDe,
   resumeRecurrence,
   saisieVierge,
@@ -419,5 +421,36 @@ describe("série", () => {
       "2027-06-22",
     ]);
     expect(passagesAVenir(ms, "", "2027-06-01")).toEqual([]);
+  });
+});
+
+describe("récurrence générique", () => {
+  it("les raccourcis de la maquette donnent la même chose que la règle générique", () => {
+    for (const f of ["7", "14", "M"] as const) {
+      expect(datesRecurrence("2027-01-05", "2027-04-30", f)).toEqual(
+        datesSelonRegle("2027-01-05", "2027-04-30", regleDepuisFrequence(f)),
+      );
+    }
+  });
+
+  it("n'importe quel intervalle et n'importe quels jours de la semaine", () => {
+    // Mardi 5 janvier 2027 ; lundi et jeudi, une semaine sur trois.
+    expect(
+      datesSelonRegle("2027-01-05", "2027-02-15", {
+        unite: "semaine",
+        intervalle: 3,
+        joursSemaine: [1, 4],
+      }),
+    ).toEqual(["2027-01-07", "2027-01-25", "2027-01-28", "2027-02-15"]);
+    expect(datesSelonRegle("2027-03-01", "2027-03-10", { unite: "jour", intervalle: 3 })).toEqual([
+      "2027-03-01",
+      "2027-03-04",
+      "2027-03-07",
+      "2027-03-10",
+    ]);
+    // Tous les 2 mois, le 31 : borné au dernier jour du mois.
+    expect(
+      datesSelonRegle("2027-01-31", "2027-06-30", { unite: "mois", intervalle: 2, jourDuMois: 31 }),
+    ).toEqual(["2027-01-31", "2027-03-31", "2027-05-31"]);
   });
 });

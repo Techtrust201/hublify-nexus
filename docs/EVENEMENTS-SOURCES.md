@@ -18,8 +18,8 @@ officielle qui est retenue.
   tourisme.
 - **Date estimée** (`estimee: true`, libellé discret « date estimée » dans la liste et au survol
   dans le planning) : édition pas encore publiée, ou seulement annoncée par un agenda ou la presse.
-- **Projection** : pour chaque année jusqu'à 2028 (`ANNEE_HORIZON_CATALOGUE`) sans édition
-  connue, la dernière édition connue est décalée de 52 semaines par année (même semaine, même
+- **Projection** : pour chaque année sans édition connue, jusqu'à l'horizon glissant
+  `horizonCatalogue()` = année en cours + `ANNEES_PROJECTION_AVANCE` (2 par défaut, réglable), la dernière édition connue est décalée de 52 semaines par année (même semaine, même
   jour de la semaine — règle de la maquette). Une projection est toujours « date estimée ».
 - **Mise à jour annuelle** : ajouter l'édition officielle dans `occurrences` ; elle remplace la
   projection de son année. Mettre à jour ce tableau en même temps.
