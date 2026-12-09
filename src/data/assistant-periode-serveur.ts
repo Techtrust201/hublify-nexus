@@ -3,15 +3,21 @@ import type { DepsEtat } from "@/data/etat-distant";
 import {
   MOTIFS_REMPLACABLES,
   calculerEcritures,
+  calculerEcrituresVacances,
+  messageRetrait,
   planifierPeriode,
   validerAssistant,
+  validerRetraitPeriode,
   type ConflitPlan,
   type NuitExistante,
   type ReservationPlan,
   type SaisieAssistant,
+  type SaisieRetraitPeriode,
   type TypeLocation,
 } from "@/lib/assistant-periode";
-import { nombreDeNuits } from "@/lib/blocage-motif";
+import { MOTIF_PREPARATION, nombreDeNuits } from "@/lib/blocage-motif";
+import { chargerCalendrierEtZones } from "@/data/vacances-scolaires-serveur";
+import { couvre, nuitsVacances, libelleZone, type NuitVacances } from "@/lib/vacances-scolaires";
 import { jourMaquette } from "@/lib/poignees-periode";
 import type { Sql } from "@/lib/sql";
 
@@ -63,6 +69,11 @@ export type ResultatAssistant =
       nuitsPeriode: number;
       preparation: number;
       reste: TypeLocation | null;
+      modele?: "vacances";
+      /** Libellé de la zone du calendrier scolaire (modèle « vacances »). */
+      zone?: string;
+      /** Origine du calendrier scolaire : API officielle ou données statiques. */
+      sourceCalendrier?: "api" | "statique";
       /** Nuits écrites ou réécrites, tous logements confondus. */
       nuitsEcrites: number;
       /** Nuits du reste de l'année laissées en place (réservation ou blocage). */
@@ -140,7 +151,33 @@ export async function appliquerAssistantPeriode(
   }
   const nomDe = new Map(biens.map((b) => [b.id, b.nom]));
 
-  const plan = planifierPeriode(v);
+  let plan = planifierPeriode(v);
+  let nuitsScolaires: NuitVacances[] | null = null;
+  let sourceCalendrier: "api" | "statique" | undefined;
+  if (v.modele === "vacances") {
+    const charge = await chargerCalendrierEtZones(v.zone ?? "ABC");
+    if (!charge.ok) {
+      return {
+        ok: false,
+        raison: "invalide",
+        message:
+          charge.raison === "zone_inconnue"
+            ? "Cette zone de vacances scolaires n'est pas publiée par le calendrier officiel. Choisissez une autre zone."
+            : "Le calendrier scolaire de cette zone est indisponible pour le moment (API officielle injoignable). Réessayez plus tard ou choisissez une autre zone.",
+      };
+    }
+    const calendrier = charge.calendrier;
+    if (!couvre(calendrier, v.debut, v.fin)) {
+      return {
+        ok: false,
+        raison: "invalide",
+        message: `Le calendrier scolaire n'est connu que du ${jourMaquette(calendrier.couvertureDebut)} au ${jourMaquette(calendrier.couvertureFin)}. Choisissez des dates dans cette fenêtre.`,
+      };
+    }
+    sourceCalendrier = calendrier.source;
+    nuitsScolaires = nuitsVacances(calendrier, v.debut, v.fin, v.preparation);
+    plan = { ...plan, zone: { debut: v.debut, fin: v.fin }, preparation: null, reste: null };
+  }
   const nuits = (await sql.query(
     `select bien_id, jour::text as jour, motif
        from public.dates_bloquees
@@ -164,11 +201,14 @@ export async function appliquerAssistantPeriode(
   const jourSup: string[] = [];
   let ignorees = 0;
   for (const bienId of v.bienIds) {
-    const r = calculerEcritures(
-      plan,
-      nuits.filter((n) => n.bien_id === bienId),
-      reservations.filter((x) => x.bien_id === bienId),
-    );
+    const nuitsBien = nuits.filter((n) => n.bien_id === bienId);
+    const resaBien = reservations.filter((x) => x.bien_id === bienId);
+    const r = nuitsScolaires
+      ? {
+          ok: true as const,
+          valeur: calculerEcrituresVacances(nuitsScolaires, nuitsBien, resaBien),
+        }
+      : calculerEcritures(plan, nuitsBien, resaBien);
     if (!r.ok) {
       return {
         ok: false,
@@ -235,6 +275,13 @@ export async function appliquerAssistantPeriode(
     nuitsPeriode: nombreDeNuits(v.debut, v.fin),
     preparation: v.preparation,
     reste: plan.reste?.type ?? null,
+    ...(v.modele === "vacances"
+      ? {
+          modele: "vacances" as const,
+          zone: libelleZone(v.zone ?? "ABC"),
+          ...(sourceCalendrier ? { sourceCalendrier } : {}),
+        }
+      : {}),
     nuitsEcrites: ids.length,
     nuitsIgnorees: ignorees,
     preparationEnregistree: avecPreparation,
@@ -258,5 +305,68 @@ export async function lireJoursPreparation(
   return {
     ok: true,
     parBien: Object.fromEntries(rows.map((r) => [r.id, Number(r.jours_preparation)])),
+  };
+}
+
+export type ResultatRetrait =
+  | { ok: true; nuitsRetirees: number; message: string }
+  | { ok: false; raison: RaisonAssistant; message: string };
+
+/**
+ * Écarts lot 3 : bouton « Retirer » d'une période (maquette vidéo 1, 02:05). Supprime les nuits
+ * de la période (motifs d'ouverture du type) et ses nuits « Préparation » qui suivent.
+ * Ne touche ni aux réservations ni aux blocages à motif libre.
+ */
+export async function retirerPeriode(
+  deps: DepsEtat,
+  saisie: SaisieRetraitPeriode,
+): Promise<ResultatRetrait> {
+  const ctx = await contexteBlocage(deps);
+  if (!ctx.ok) {
+    return ctx.raison === "interdit"
+      ? {
+          ok: false,
+          raison: "interdit",
+          message: "Vous n'avez pas le droit de retirer des périodes.",
+        }
+      : ctx;
+  }
+  const { org, sql } = ctx;
+  const v = validerRetraitPeriode(saisie);
+  if (!v.ok) return { ok: false, raison: "invalide", message: v.message };
+  const r = v.valeur;
+  const bien = (await sql.query(
+    `select nom from public.biens where org_id = $1::uuid and id = $2`,
+    [org.orgId, r.bienId],
+  )) as { nom: string }[];
+  if (!bien[0]) return { ok: false, raison: "introuvable", message: "Logement introuvable." };
+  const supprimees = (await sql.query(
+    `delete from public.dates_bloquees
+      where org_id = $1::uuid and bien_id = $2
+        and ((jour between $3::date and $4::date and motif = any($5::text[]))
+          or ($6::date is not null and jour between $6::date and $7::date and motif = $8))
+      returning jour`,
+    [
+      org.orgId,
+      r.bienId,
+      r.debut,
+      r.fin,
+      r.motifs,
+      r.preparation?.debut ?? null,
+      r.preparation?.fin ?? null,
+      MOTIF_PREPARATION,
+    ],
+  )) as { jour: string }[];
+  if (supprimees.length === 0) {
+    return {
+      ok: false,
+      raison: "introuvable",
+      message: "Cette période n'existe plus : rechargez le planning.",
+    };
+  }
+  return {
+    ok: true,
+    nuitsRetirees: supprimees.length,
+    message: messageRetrait(bien[0].nom, { type: saisie.type, debut: r.debut, fin: r.fin }),
   };
 }

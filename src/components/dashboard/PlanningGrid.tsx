@@ -28,12 +28,12 @@ import { PoigneesPeriode } from "@/components/dashboard/PoigneesPeriode";
 import { BloquerDates } from "@/components/staywise/BloquerDates";
 import { AssistantMission } from "@/components/staywise/AssistantMission";
 import { AssistantPeriode } from "@/components/staywise/AssistantPeriode";
+import { nombrePeriodes } from "@/lib/assistant-periode";
 import { ConfirmationSombre } from "@/components/staywise/ConfirmationSombre";
 import { ParametrageAnnonceBarre } from "@/components/dashboard/ParametrageAnnonceBarre";
 import { NouvelleAction } from "@/components/staywise/NouvelleAction";
 import {
   CreateEventDialog,
-  CreateRegleDialog,
   GererReglesPanel,
   MissionInfoDialog,
 } from "@/components/dashboard/DashboardDialogs";
@@ -74,6 +74,11 @@ import {
 } from "@/lib/selection-plage";
 import {
   barresBlocage,
+  LIBELLE_SANS_PERIODE,
+  ajusterLibelleBlocage,
+  avecPeriodes,
+  barresSansPeriode,
+  type LibelleAjuste,
   libelleBarreBlocage,
   motifSeulBarreBlocage,
   titreBarreBlocage,
@@ -92,6 +97,8 @@ import { periodeDepuisSelection } from "@/lib/regle-periode";
 import {
   DEFINITIONS_PROMOTION,
   formaterRemise,
+  libelleDuree,
+  promotionsDureeDuBien,
   type PromotionStockee,
 } from "@/lib/promotions-auto";
 import { usePromotionsAuto } from "@/data/promotions-auto-client";
@@ -261,6 +268,7 @@ export function PlanningGrid({
     bienId: string;
     debut: string;
     fin: string;
+    bienIds?: string[];
   } | null>(null);
   /** Assistant « Configurer la mission » (P6), ouvert depuis « Nouvelle action › Autre prestation ». */
   const [missionAssistee, setMissionAssistee] = useState<{
@@ -282,8 +290,6 @@ export function PlanningGrid({
     const resolu = typeof next === "function" ? next(regles) : next;
     modifierSession((e) => ({ ...e, regles: resolu }));
   };
-  const [creerRegle, setCreerRegle] = useState(false);
-  const [cibleRegle, setCibleRegle] = useState<{ bienId?: string; date?: string }>({});
   const [gererRegles, setGererRegles] = useState(false);
   // Tarifs T4 : panneau « Règle tarifaire » (préremplissage figé à l'ouverture).
   const [regleTarifaire, setRegleTarifaire] = useState<InitialRegle | null>(null);
@@ -341,12 +347,6 @@ export function PlanningGrid({
     const debut = new Date(ancre.getFullYear(), ancre.getMonth(), 1);
     const n = new Date(ancre.getFullYear(), ancre.getMonth() + 1, 0).getDate();
     return Array.from({ length: n }, (_, i) => ajouterJours(debut, i));
-  }, [ancre]);
-
-  const joursMois = useMemo(() => {
-    const debut = new Date(ancre.getFullYear(), ancre.getMonth(), 1);
-    const decalage = (debut.getDay() + 6) % 7;
-    return Array.from({ length: 42 }, (_, i) => ajouterJours(ajouterJours(debut, -decalage), i));
   }, [ancre]);
 
   const biensFiltres = useMemo(() => {
@@ -494,7 +494,8 @@ export function PlanningGrid({
       ? biensFiltres
       : biensFiltres.filter((b) => b.id === filtreBienTarif);
 
-  const ordreTarifs = (vue === "mois" ? biensTarif.slice(0, 1) : biensFiltres).map((b) => b.id);
+  // Écarts lot 2 : la vue Mois montre tous les logements en lignes (maquette v2_94s).
+  const ordreTarifs = (vue === "mois" ? biensTarif : biensFiltres).map((b) => b.id);
   const plageTarifs = onglet === "tarifs" ? plageSelection(selectionTarifs, ordreTarifs) : null;
   const nomsBiens = Object.fromEntries(biens.map((b) => [b.id, b.nom]));
   const envoyerAjustement = async (pourcentage: number | null) => {
@@ -1030,13 +1031,14 @@ export function PlanningGrid({
         ) : null}
         {onglet === "tarifs" && voirTarifs ? (
           vue === "mois" ? (
-            <TarifsMois
-              jours={joursMois}
-              ancre={ancre}
+            <TarifsJours
+              friseMois
+              jours={joursFriseMois}
               biens={biensTarif}
               ensembles={ensembles}
               regles={regles}
               sejours={sejoursCal}
+              evenements={evenementsActifs}
               edition={peutFinances}
               parametrages={parametrages}
               coches={biensCoches}
@@ -1082,6 +1084,9 @@ export function PlanningGrid({
             datesBloquees={datesBloquees}
             sejoursGardes={sejoursCal}
             poignees={peutReserver}
+            {...(peutReserver
+              ? { onPeriodes: (bienId: string) => setPeriode({ bienId, debut: AUJOURD_HUI_MO1 }) }
+              : {})}
             onMission={choisirMission}
             selectedMissionId={selectedMissionId}
             selectedResaId={selectedResaId}
@@ -1187,6 +1192,7 @@ export function PlanningGrid({
           onEnregistre={() => setSelectionTarifs(null)}
           biens={biens}
           bienId={blocageDemande?.bienId}
+          bienIds={blocageDemande?.bienIds}
           debut={blocageDemande?.debut ?? isoJour(ancre)}
           fin={blocageDemande?.fin ?? isoJour(ancre)}
         />
@@ -1203,15 +1209,13 @@ export function PlanningGrid({
                 ...periodeDepuisSelection(plageTarifs),
               })
             }
-            onBloquer={
-              plageTarifs.bienIds.length === 1
-                ? () =>
-                    setBlocageDemande({
-                      bienId: plageTarifs.bienIds[0] as string,
-                      debut: plageTarifs.debut,
-                      fin: plageTarifs.fin,
-                    })
-                : null
+            onBloquer={() =>
+              setBlocageDemande({
+                bienId: plageTarifs.bienIds[0] as string,
+                bienIds: [...plageTarifs.bienIds],
+                debut: plageTarifs.debut,
+                fin: plageTarifs.fin,
+              })
             }
             onAnnuler={() => setSelectionTarifs(null)}
           />
@@ -1258,34 +1262,13 @@ export function PlanningGrid({
           fin={finPeriode}
           datesBloquees={datesBloquees}
         />
-        <CreateRegleDialog
-          ouvert={creerRegle}
-          onFermer={() => {
-            setCreerRegle(false);
-            setCibleRegle({});
-          }}
-          ensembles={ensembles}
-          {...(cibleRegle.bienId ? { bienIdInitial: cibleRegle.bienId } : {})}
-          {...(cibleRegle.date ? { dateInitiale: cibleRegle.date } : {})}
-          onCreer={(r, nouvelEnsemble) => {
-            if (nouvelEnsemble) {
-              const id = `en-${Date.now()}`;
-              setEnsembles((list) => [
-                ...list,
-                { id, nom: nouvelEnsemble, description: "Ensemble créé", actif: true },
-              ]);
-              setRegles((list) => [...list, { ...r, ensembleId: id }]);
-              return;
-            }
-            setRegles((list) => [...list, { ...r, ensembleId: ensembleCible || r.ensembleId }]);
-          }}
-        />
         <ReglePromotionDialog
           ouvert={reglesPromotion}
           onFermer={() => setReglesPromotion(false)}
           biens={biens}
           promotions={promotionsAuto.promotions}
           enregistrable={promotionsAuto.enregistrable}
+          majorations={promotionsAuto.majorations}
         />
         <PanneauRegleTarifaire
           ouvert={Boolean(regleTarifaire)}
@@ -1311,10 +1294,10 @@ export function PlanningGrid({
           }}
           onSupprimerRegle={(id) => setRegles((list) => list.filter((r) => r.id !== id))}
           onAjouterRegle={(id) => {
+            // Écarts lot 2 : la fenêtre T4 « Règle tarifaire » remplace l'ancien formulaire.
             setEnsembleCible(id);
-            setCibleRegle({});
             setGererRegles(false);
-            setCreerRegle(true);
+            setRegleTarifaire({});
           }}
         />
       </div>
@@ -1355,10 +1338,12 @@ function JoursMissions({
   selectionActive,
   evenements = [],
   friseMois = false,
+  onPeriodes,
   triEntete,
   sejoursGardes,
   poignees = false,
 }: {
+  onPeriodes?: ((bienId: string) => void) | undefined;
   jours: Date[];
   biens: (BienMo1 & BienCalendrierChrome)[];
   missions: MissionMo1[];
@@ -1384,6 +1369,8 @@ function JoursMissions({
   selectedMissionId?: string | null | undefined;
   selectionActive?: boolean | undefined;
 }) {
+  // Écarts lot 3 : « Bloqué · aucune période » seulement si l'organisation utilise les périodes.
+  const orgAvecPeriodes = useMemo(() => avecPeriodes(datesBloquees), [datesBloquees]);
   return (
     <CadreGrilleCalendrier>
       <div {...grilleJours(jours.length, friseMois)}>
@@ -1406,6 +1393,8 @@ function JoursMissions({
             datesBloquees={datesBloquees.filter((d) => d.bienId === bien.id)}
             sejoursGardes={(sejoursGardes ?? sejours).filter((r) => r.bienId === bien.id)}
             poignees={poignees && friseMois}
+            onPeriodes={onPeriodes}
+            organisationAvecPeriodes={orgAvecPeriodes}
             evenements={evenements}
             friseMois={friseMois}
             onMission={onMission}
@@ -1435,26 +1424,24 @@ const TOLERANCE_APPUI_LONG_PX = 10;
  */
 let canvasMesureTexte: HTMLCanvasElement | null = null;
 
-function LibelleBarreBlocage({ motif }: { motif: string }) {
-  const ref = useRef<HTMLSpanElement>(null);
-  const complet = libelleBarreBlocage(motif);
-  const seul = motifSeulBarreBlocage(motif);
-  const [court, setCourt] = useState(false);
+/** Largeur d'un texte avec la police de l'élément, à une taille donnée (px). */
+function mesureurTexte(el: HTMLElement, taille: number) {
+  const style = getComputedStyle(el);
+  const canvas = (canvasMesureTexte ??= document.createElement("canvas"));
+  const ctx = canvas.getContext("2d");
+  return (texte: string) => {
+    if (!ctx) return 0;
+    ctx.font = `${style.fontStyle} ${style.fontWeight} ${taille}px ${style.fontFamily}`;
+    return ctx.measureText(texte).width;
+  };
+}
 
+/** Remesure à chaque changement de taille et quand la police web est chargée. */
+function useMesure(ref: React.RefObject<HTMLElement | null>, mesurer: () => void, cle: string) {
   useLayoutEffect(() => {
     const el = ref.current;
-    if (!el || complet === seul) return;
-    const mesurer = () => {
-      const style = getComputedStyle(el);
-      const canvas = (canvasMesureTexte ??= document.createElement("canvas"));
-      const ctx = canvas.getContext("2d");
-      if (!ctx) return;
-      ctx.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-      const dispo = el.clientWidth;
-      setCourt(ctx.measureText(complet).width > dispo);
-    };
+    if (!el) return;
     mesurer();
-    // La police web peut arriver après le premier rendu : on remesure une fois chargée.
     let actif = true;
     void document.fonts?.ready.then(() => {
       if (actif) mesurer();
@@ -1465,15 +1452,82 @@ function LibelleBarreBlocage({ motif }: { motif: string }) {
       actif = false;
       observateur.disconnect();
     };
-  }, [complet, seul]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cle]);
+}
 
+/**
+ * Écarts lot 3 : à 1 440 px, une barre de 2 nuits (≈ 60 px, poignées comprises) affiche
+ * « Bloqué · » / « Travaux » sur deux lignes, ou « Prépa- » / « ration » : jamais tronquée
+ * tant que c'est lisible (`ajusterLibelleBlocage`). L'infobulle de la barre garde le libellé.
+ */
+function LibelleBarreBlocage({ motif }: { motif: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [libelle, setLibelle] = useState<LibelleAjuste>({
+    mode: "complet",
+    lignes: [libelleBarreBlocage(motif)],
+  });
+  useMesure(
+    ref,
+    () => {
+      const el = ref.current;
+      if (!el) return;
+      const r = ajusterLibelleBlocage(
+        motif,
+        el.clientWidth,
+        mesureurTexte(el, 11),
+        mesureurTexte(el, 9.5),
+      );
+      setLibelle((avant) =>
+        avant.mode === r.mode && avant.lignes.join("|") === r.lignes.join("|") ? avant : r,
+      );
+    },
+    motif,
+  );
+  const deuxLignes = libelle.lignes.length === 2;
   return (
     <span
       ref={ref}
-      data-libelle={court ? "motif" : "complet"}
-      className="block min-w-0 flex-1 truncate text-[11px] font-semibold text-[#5f6278]"
+      data-libelle={libelle.mode}
+      className={cn(
+        "block min-w-0 flex-1 font-semibold text-[#5f6278]",
+        deuxLignes ? "text-center text-[9.5px] leading-[10px]" : "truncate text-[11px]",
+      )}
     >
-      {court ? seul : complet}
+      {deuxLignes ? (
+        <>
+          <span className="block whitespace-nowrap">{libelle.lignes[0]}</span>
+          <span className="block whitespace-nowrap">{libelle.lignes[1]}</span>
+        </>
+      ) : (
+        libelle.lignes[0]
+      )}
+    </span>
+  );
+}
+
+/** « Bloqué · aucune période », « Aucune période », ou rien si la barre est trop courte. */
+function LibelleSansPeriode() {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [texte, setTexte] = useState(LIBELLE_SANS_PERIODE);
+  useMesure(
+    ref,
+    () => {
+      const el = ref.current;
+      if (!el) return;
+      const m = mesureurTexte(el, 11);
+      const choix =
+        [LIBELLE_SANS_PERIODE, "Aucune période"].find((t) => m(t) <= el.clientWidth) ?? "";
+      setTexte(choix);
+    },
+    "sans-periode",
+  );
+  return (
+    <span
+      ref={ref}
+      className="block min-w-0 flex-1 truncate text-[11px] font-medium text-[#7a7e96]"
+    >
+      {texte}
     </span>
   );
 }
@@ -1494,6 +1548,8 @@ function LigneBien({
   friseMois = false,
   sejoursGardes = [],
   poignees = false,
+  onPeriodes,
+  organisationAvecPeriodes = false,
 }: {
   bien: BienMo1 & BienCalendrierChrome;
   jours: Date[];
@@ -1511,6 +1567,10 @@ function LigneBien({
   selectedResaId?: string | null | undefined;
   selectedMissionId?: string | null | undefined;
   selectionActive?: boolean | undefined;
+  /** Écarts lot 3 : pastille « Période N » → assistant « Définir période de location ». */
+  onPeriodes?: ((bienId: string) => void) | undefined;
+  /** Écarts lot 3 : l'organisation a au moins une période (affiche « aucune période »). */
+  organisationAvecPeriodes?: boolean;
 }) {
   const visibles = sejours.filter((r) => styleBarreResa(r, jours));
   const { couloirs, nombre } = couloirsSejours(visibles);
@@ -1518,6 +1578,15 @@ function LigneBien({
   const cles = jours.map(isoJour);
   // Vue Mois (P2c) : une barre « Bloqué · <motif> » par suite de nuits bloquées de même motif.
   const barresBloquees = friseMois ? barresBlocage(cles, datesBloquees) : [];
+  // Écarts lot 3 : « Bloqué · aucune période » sur les nuits hors période (vue Mois).
+  const barresHorsPeriode = friseMois
+    ? barresSansPeriode(
+        cles,
+        datesBloquees,
+        sejoursGardes.length ? sejoursGardes : sejours,
+        organisationAvecPeriodes,
+      )
+    : [];
   // P5 : traits rouges des événements spéciaux actifs de la ville du logement (vue Mois).
   // P5 / T3 : le trait rouge des événements spéciaux, en vue Mois comme en vues 3 et 5 jours.
   const traitsEvt = traitsEvenements(evenements, bien.id, cles);
@@ -1664,7 +1733,16 @@ function LigneBien({
 
   return (
     <div className="contents">
-      <ColonneBienCalendrier bien={bien} friseMois={friseMois} />
+      <ColonneBienCalendrier
+        bien={bien}
+        friseMois={friseMois}
+        {...(friseMois
+          ? {
+              periodes: nombrePeriodes(datesBloquees),
+              onPeriodes: onPeriodes ? () => onPeriodes(bien.id) : undefined,
+            }
+          : {})}
+      />
       <div
         className="relative flex flex-col border-b border-line"
         style={{
@@ -1765,6 +1843,24 @@ function LigneBien({
               </div>
             );
           })}
+          {barresHorsPeriode.map((barre) => (
+            <div
+              key={`sans-periode-${barre.debut}`}
+              aria-hidden
+              data-testid="barre-sans-periode"
+              data-debut={barre.debut}
+              data-fin={barre.fin}
+              title={LIBELLE_SANS_PERIODE}
+              className="pointer-events-none absolute z-0 flex h-[26px] items-center overflow-hidden rounded-[6px] bg-[repeating-linear-gradient(-45deg,#eceef4,#eceef4_5px,#f7f8fb_5px,#f7f8fb_10px)] px-1.5"
+              style={{
+                top: 6,
+                left: `${(barre.premier / jours.length) * 100}%`,
+                width: `${(barre.nbJours / jours.length) * 100}%`,
+              }}
+            >
+              <LibelleSansPeriode />
+            </div>
+          ))}
           {barresBloquees
             .filter((barre) => periodeActive !== `blocage-${barre.debut}`)
             .map((barre) => (
@@ -1775,7 +1871,11 @@ function LigneBien({
                 data-fin={barre.fin}
                 data-motif={barre.motif}
                 title={titreBarreBlocage(barre)}
-                className="absolute z-[1] flex h-[26px] items-center overflow-hidden rounded-[6px] border border-[#dfe1ea] bg-[repeating-linear-gradient(-45deg,#e6e7ee,#e6e7ee_5px,#f3f4f8_5px,#f3f4f8_10px)] px-1"
+                className={cn(
+                  "absolute z-[1] flex h-[26px] items-center overflow-hidden rounded-[6px] border border-[#dfe1ea] bg-[repeating-linear-gradient(-45deg,#e6e7ee,#e6e7ee_5px,#f3f4f8_5px,#f3f4f8_10px)]",
+                  // Barres courtes : le texte s'écarte des poignées de redimensionnement (P3).
+                  barre.nbJours <= 2 ? "px-[7px]" : "px-1",
+                )}
                 style={{
                   top: 6,
                   // Pas de retrait latéral : la barre va du début de la première nuit bloquée
@@ -1888,6 +1988,7 @@ function TarifsJours({
   plage = null,
   promotions = [],
   onCase,
+  friseMois = false,
 }: {
   jours: Date[];
   biens: BienMo1[];
@@ -1903,11 +2004,23 @@ function TarifsJours({
   plage?: PlageSelection | null;
   promotions?: readonly PromotionStockee[];
   onCase: (bienId: string, date: string, etendre: boolean) => void;
+  /** Écarts lot 2 : un mois entier, tous les logements en lignes (cases resserrées). */
+  friseMois?: boolean;
 }) {
   const cles = jours.map(isoJour);
   return (
     <CadreGrilleCalendrier>
-      <div {...grilleJours(jours.length)}>
+      {friseMois ? (
+        // Ancienne légende de la vue Mois (TarifsMois), conservée : e2e/pilotage-gestionnaire l'attend.
+        <p className="border-b border-surface-soft px-4 py-2 text-xs text-ink-muted">
+          Tarifs affichés :{" "}
+          {biens.length === 1 && biens[0] ? biens[0].nom : `${biens.length} logements`}.
+          {edition
+            ? " Cliquez une nuit, puis Maj + clic pour étendre la sélection (plusieurs logements possibles)."
+            : " Consultation seule."}
+        </p>
+      ) : null}
+      <div {...grilleJours(jours.length, friseMois)}>
         <div className="sticky left-0 z-[5] border-b border-r border-line bg-white px-3 pb-2 pt-8 text-[10px] text-ink-muted">
           Bien
         </div>
@@ -1942,6 +2055,7 @@ function TarifsJours({
                       {resume}
                     </p>
                   ) : null}
+                  <IndicateurDuree promotions={promotions} bienId={bien.id} />
                 </div>
                 {edition && onCocher ? (
                   <CaseLogement
@@ -1981,18 +2095,30 @@ function TarifsJours({
                       onClick={(e) => edition && onCase(bien.id, key, e.shiftKey)}
                       aria-label={`${bien.nom} le ${key}, ${nuit?.prix ?? "sans"} euros${reserve ? ", réservé" : ""}`}
                       className={cn(
-                        "relative min-h-[71px] border-b border-r border-surface-soft px-1 py-2 text-center",
+                        "relative border-b border-r border-surface-soft text-center",
+                        friseMois
+                          ? "min-h-[64px] overflow-hidden px-0 py-1"
+                          : "min-h-[71px] px-1 py-2",
                         choisie && "bg-[#e8ebfb] ring-2 ring-inset ring-[#9aa4e6]",
                       )}
                     >
                       <span className="absolute inset-x-0 top-0 h-2 bg-surface-soft" />
-                      <span className="mt-2 block text-[10px] text-ink-muted">
+                      <span
+                        className={cn(
+                          "mt-2 block text-[10px] text-ink-muted",
+                          friseMois && "mt-1 text-[8px] leading-tight",
+                        )}
+                      >
                         {reserve ? "Réservé" : ""}
                       </span>
-                      <ContenuPrixNuit nuit={nuit} />
-                      {evenementsDuJour(evenements, bien.id, key).map((e) => (
-                        <BarreEvenement key={e.id} evenement={e} />
-                      ))}
+                      <ContenuPrixNuit nuit={nuit} compact={friseMois} />
+                      {/* Vue Mois : une barre d'événement par case (≈ 30 px) déborderait sur les
+                          voisines ; le trait rouge de l'en-tête signale l'événement. */}
+                      {friseMois
+                        ? null
+                        : evenementsDuJour(evenements, bien.id, key).map((e) => (
+                            <BarreEvenement key={e.id} evenement={e} />
+                          ))}
                     </button>
                   );
                 });
@@ -2018,127 +2144,41 @@ function TarifsJours({
   );
 }
 
-function TarifsMois({
-  jours,
-  ancre,
-  biens,
-  ensembles,
-  regles,
-  sejours,
-  edition = true,
-  parametrages,
-  coches = [],
-  onCocher,
-  ajustements,
-  plage = null,
-  promotions = [],
-  onCase,
+/**
+ * Écarts lot 1 : la promotion « Durée du séjour » dépend de la longueur du séjour, pas de la nuit :
+ * elle ne peut pas changer le prix d'une case. On l'indique sur la ligne du logement
+ * (« Séjours de 7 nuits ou plus : −10 % »), et elle est appliquée au prix du séjour dans le
+ * formulaire de réservation.
+ */
+function IndicateurDuree({
+  promotions,
+  bienId,
+  enLigne = false,
 }: {
-  jours: Date[];
-  ancre: Date;
-  biens: BienMo1[];
-  ensembles: EnsembleRegles[];
-  regles: RegleTarif[];
-  sejours: ReservationMo1[];
-  edition?: boolean;
-  parametrages?: EtatParametrage;
-  coches?: string[];
-  onCocher?: (bienId: string) => void;
-  ajustements?: AjustementsParBien;
-  plage?: PlageSelection | null;
-  promotions?: readonly PromotionStockee[];
-  onCase: (bienId: string, date: string, etendre: boolean) => void;
+  promotions: readonly PromotionStockee[];
+  bienId: string;
+  enLigne?: boolean;
 }) {
-  const bien = biens[0];
-  if (!bien) {
-    return <p className="p-4 text-sm text-ink-muted">Aucun bien pour afficher les tarifs.</p>;
-  }
-  const stocke = parametrages?.parBien[bien.id];
-  const resume = resumeParametrage(parametrageDuBien(bien.baseNuit, stocke));
-  const prixNuits = prixOngletTarifs(
-    {
-      bien,
-      parametrage: stocke,
-      regles,
-      ensembles,
-      ajustements: ajustements?.[bien.id],
-      promotions,
-      reservations: sejours,
-      aujourdhui: AUJOURD_HUI_MO1,
-    },
-    jours.map(isoJour),
-  );
+  const durees = promotionsDureeDuBien(promotions, bienId);
+  if (durees.length === 0) return null;
   return (
-    <CadreGrilleCalendrier>
-      <div className="flex flex-wrap items-center gap-2 border-b border-surface-soft px-4 py-2 text-xs text-ink-muted">
-        <p className="flex-1">
-          Tarifs affichés : {bien.nom}.{resume ? ` ${resume}.` : ""}
-          {edition
-            ? " Cliquez une nuit, puis Maj + clic pour étendre la sélection."
-            : " Consultation seule."}
-        </p>
-        {edition && onCocher ? (
-          <CaseLogement
-            nom={bien.nom}
-            coche={coches.includes(bien.id)}
-            onCocher={() => onCocher(bien.id)}
-          />
-        ) : null}
-      </div>
-      <div className="grid grid-cols-7 border-b border-line">
-        {JOURS_SEM.map((j) => (
-          <div
-            key={j}
-            className="whitespace-nowrap px-0.5 py-2 text-center text-[10px] uppercase text-ink-muted sm:px-2 sm:text-xs"
-          >
-            {j}
-          </div>
-        ))}
-      </div>
-      <div className="grid grid-cols-7">
-        {jours.map((d) => {
-          const key = isoJour(d);
-          const hors = d.getMonth() !== ancre.getMonth();
-          const nuit = prixNuits.get(key);
-          const choisie = !hors && caseSelectionnee(plage, { bienId: bien.id, jour: key });
-          const reserve = sejours.some((r) => reservationCouvre(r, key));
-          return (
-            <button
-              key={key}
-              type="button"
-              disabled={hors || !edition}
-              aria-pressed={!hors && edition ? choisie : undefined}
-              data-case-tarif={`${bien.id}|${key}`}
-              onClick={(e) => {
-                if (hors || !edition) return;
-                onCase(bien.id, key, e.shiftKey);
-              }}
-              className={cn(
-                "min-h-[88px] min-w-0 border-b border-r border-line p-1 text-left sm:p-1.5",
-                hors && "bg-surface text-ink-muted",
-                key === AUJOURD_HUI_MO1 && "bg-surface",
-                choisie && "bg-[#e8ebfb] ring-2 ring-inset ring-[#9aa4e6]",
-              )}
-            >
-              <p className="text-center text-xs text-ink-body">{d.getDate()}</p>
-              {!hors && (
-                <>
-                  {reserve && (
-                    <p className="text-[10px] text-ink-muted" title="Réservé">
-                      <span aria-hidden className="sm:hidden">
-                        ●
-                      </span>
-                      <span className="sr-only sm:not-sr-only">Réservé</span>
-                    </p>
-                  )}
-                  <ContenuPrixNuit nuit={nuit} compact />
-                </>
-              )}
-            </button>
-          );
-        })}
-      </div>
-    </CadreGrilleCalendrier>
+    <span
+      className={cn("flex flex-wrap gap-1", enLigne ? "inline-flex" : "mt-1")}
+      data-testid="promotion-duree"
+    >
+      {durees.map((d) => (
+        <span
+          key={`${d.nuitsMin}-${d.pourcentage}`}
+          title="S'applique au prix du séjour entier, à partir de ce nombre de nuits"
+          className={cn(
+            "rounded px-1 text-[10px] font-bold",
+            d.pourcentage < 0 ? "bg-[#fde4e4] text-[#b42318]" : "bg-[#dcf3e5] text-[#1a7f37]",
+          )}
+        >
+          {libelleDuree(d)}
+        </span>
+      ))}
+    </span>
   );
 }
 
@@ -2158,20 +2198,45 @@ function ContenuPrixNuit({
   const Bloc = compact ? "p" : "span";
   return (
     <>
-      <Bloc className="block text-xs font-medium text-ink" data-testid="prix-nuit">
-        {nuit.prix === null ? "—" : `${nuit.prix}€`}
+      <Bloc
+        className={cn(
+          "block text-xs font-medium text-ink",
+          compact && "whitespace-nowrap text-[10px] leading-tight tracking-tight",
+        )}
+        data-testid="prix-nuit"
+      >
+        {nuit.prix === null ? (
+          "—"
+        ) : (
+          <>
+            {nuit.prix}
+            {/* Vue Mois : le « € » est gardé pour les tests et lecteurs d'écran, masqué à l'écran. */}
+            <span className={cn(compact && "sr-only")}>€</span>
+          </>
+        )}
       </Bloc>
       {change && nuit.prixStandard !== null ? (
-        <Bloc className="block text-[9px] text-ink-muted line-through">{nuit.prixStandard}€</Bloc>
+        <Bloc className={cn("block text-[9px] text-ink-muted line-through", compact && "sr-only")}>
+          {nuit.prixStandard}€
+        </Bloc>
       ) : null}
       {nuit.majorationJour !== null ? (
-        <Bloc className="block text-[10px] text-ink-body" data-testid="majoration-jour">
+        <Bloc
+          className={cn(
+            "block text-[10px] text-ink-body",
+            compact && "whitespace-nowrap text-[8px] leading-tight",
+          )}
+          data-testid="majoration-jour"
+        >
           {formaterMajoration(nuit.majorationJour)}
         </Bloc>
       ) : null}
       {nuit.ajustement !== null ? (
         <Bloc
-          className="mx-auto mt-0.5 block w-fit rounded bg-[#e8ebfb] px-1 text-[10px] font-bold text-[#1d2fa0]"
+          className={cn(
+            "mx-auto mt-0.5 block w-fit rounded bg-[#e8ebfb] px-1 text-[10px] font-bold text-[#1d2fa0]",
+            compact && "max-w-full overflow-hidden whitespace-nowrap px-0 text-[8px] leading-tight",
+          )}
           data-testid="ajustement-nuit"
         >
           {formaterAjustement(nuit.ajustement)}
@@ -2179,9 +2244,15 @@ function ContenuPrixNuit({
       ) : null}
       {nuit.promotion ? (
         <Bloc
-          className="mx-auto mt-0.5 block w-fit rounded bg-[#fde4e4] px-1 text-[10px] font-bold text-[#b42318]"
+          className={cn(
+            "mx-auto mt-0.5 block w-fit rounded px-1 text-[10px] font-bold",
+            nuit.promotion.pourcentage < 0
+              ? "bg-[#fde4e4] text-[#b42318]"
+              : "bg-[#dcf3e5] text-[#1a7f37]",
+            compact && "max-w-full overflow-hidden whitespace-nowrap px-0 text-[8px] leading-tight",
+          )}
           data-testid="promotion-nuit"
-          title={`Promotion automatique : ${DEFINITIONS_PROMOTION[nuit.promotion.type].libelle}`}
+          title={`${nuit.promotion.pourcentage < 0 ? "Promotion" : "Majoration"} automatique : ${DEFINITIONS_PROMOTION[nuit.promotion.type].libelle}`}
         >
           {compact ? "" : `${DEFINITIONS_PROMOTION[nuit.promotion.type].libelle} `}
           {formaterRemise(nuit.promotion.pourcentage)}
@@ -2192,7 +2263,8 @@ function ContenuPrixNuit({
           data-testid="pastille-regle"
           className={cn(
             "mt-1 flex items-center justify-between gap-1 rounded bg-surface px-1 text-[10px] text-ink-body",
-            compact && "justify-start",
+            compact &&
+              "mt-0.5 justify-center gap-0 overflow-hidden whitespace-nowrap px-0 text-[8px] leading-tight",
           )}
           // T4 : couleur choisie dans le panneau (teinte claire, texte inchangé pour rester lisible).
           {...(nuit.regle.couleur
@@ -2211,7 +2283,9 @@ function ContenuPrixNuit({
           <span>
             {nuit.pourcentageRegle !== null
               ? formaterMajoration(nuit.pourcentageRegle)
-              : "prix fixe"}
+              : nuit.regle.modif === "montant" && typeof nuit.regle.montant === "number"
+                ? `${nuit.regle.montant > 0 ? "+" : "−"}${Math.abs(nuit.regle.montant)} €`
+                : "prix fixe"}
           </span>
         </Bloc>
       ) : null}

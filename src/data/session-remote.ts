@@ -18,7 +18,11 @@ import {
 } from "@/data/etat-distant";
 import { creerBlocageMotif, modifierBlocageMotif } from "@/data/blocage-serveur";
 import { redimensionnerPeriode } from "@/data/periode-serveur";
-import { appliquerAssistantPeriode, lireJoursPreparation } from "@/data/assistant-periode-serveur";
+import {
+  appliquerAssistantPeriode,
+  lireJoursPreparation,
+  retirerPeriode,
+} from "@/data/assistant-periode-serveur";
 import {
   enregistrerChoixEvenements,
   lireChoixEvenements,
@@ -32,8 +36,11 @@ import {
 import { estCollectionMetier, type CollectionMetier, type EtatSession } from "@/data/etat-session";
 import type { SaisieBlocage } from "@/lib/blocage-motif";
 import type { SaisieRedimension } from "@/lib/poignees-periode";
-import type { SaisieAssistant } from "@/lib/assistant-periode";
+import type { SaisieAssistant, SaisieRetraitPeriode } from "@/lib/assistant-periode";
 import { validerChoix } from "@/lib/evenements-speciaux";
+import { chargerCalendrierEtZones } from "@/data/vacances-scolaires-serveur";
+import { ZONE_SCOLAIRE_DEFAUT, normaliserZone, finFenetreVacances } from "@/lib/vacances-scolaires";
+import { estJourValide } from "@/lib/poignees-periode";
 import { validerSaisieParametrage } from "@/lib/parametrage-annonce";
 import { validerSaisieAjustement } from "@/lib/ajustement-ponctuel";
 import { validerListePromotions } from "@/lib/promotions-auto";
@@ -137,6 +144,15 @@ export const gestionReservationDistant = createServerFn({ method: "GET" }).handl
   lireDisponibiliteGestion(deps),
 );
 
+/** Écarts lot 2 : la règle de période en euros (migration 036) est-elle disponible ? */
+export const reglesMontantDisponibleDistant = createServerFn({ method: "GET" }).handler(
+  async () => {
+    const { schemaReglesMontantPret } = await import("@/data/regles-periode-serveur");
+    const sql = deps.sql();
+    return { disponible: sql ? await schemaReglesMontantPret(sql) : false };
+  },
+);
+
 /** Marketplace (PR 5) : missions ouvertes, sept champs seulement. */
 export const missionsOuvertesDistant = createServerFn({ method: "GET" }).handler(() =>
   lireMissionsOuvertes(deps),
@@ -209,9 +225,63 @@ export const appliquerAssistantPeriodeDistant = createServerFn({ method: "POST" 
       fin: s.fin,
       reste: s.reste,
       preparation: s.preparation,
+      modele: s.modele,
+      zone: s.zone,
     } satisfies SaisieAssistant;
   })
   .handler(({ data }) => appliquerAssistantPeriode(deps, data));
+
+/**
+ * Écarts lot 3 : calendrier des vacances scolaires d'une zone (API officielle data.education.gouv.fr
+ * mise en cache sur le serveur, sinon données statiques). Lecture seule, réservé aux sessions
+ * connectées ; renvoie la fenêtre couverte et la fin proposée pour deux ans de planning.
+ */
+export const calendrierScolaireDistant = createServerFn({ method: "GET" })
+  .validator((input: { zone?: unknown; debut?: unknown }) => ({
+    zone: input?.zone,
+    debut: input?.debut,
+  }))
+  .handler(async ({ data }) => {
+    const org = await deps.sessionOrg();
+    if (!org) return { ok: false as const, message: "Vous devez être connecté." };
+    const zone = normaliserZone(data.zone) ?? ZONE_SCOLAIRE_DEFAUT;
+    const charge = await chargerCalendrierEtZones(zone);
+    const debut = typeof data.debut === "string" && estJourValide(data.debut) ? data.debut : null;
+    if (!charge.ok) {
+      return {
+        ok: false as const,
+        message:
+          charge.raison === "zone_inconnue"
+            ? "Cette zone de vacances scolaires n'est pas publiée par le calendrier officiel."
+            : "Le calendrier scolaire de cette zone est indisponible pour le moment (API officielle injoignable).",
+        zones: charge.zones,
+      };
+    }
+    const c = charge.calendrier;
+    return {
+      ok: true as const,
+      zones: charge.zones,
+      zone,
+      source: c.source,
+      couvertureDebut: c.couvertureDebut,
+      couvertureFin: c.couvertureFin,
+      fin: debut && debut >= c.couvertureDebut ? finFenetreVacances(c, debut) : null,
+    };
+  });
+
+/** Écarts lot 3 : bouton « Retirer » d'une période dans l'assistant. */
+export const retirerPeriodeDistant = createServerFn({ method: "POST" })
+  .validator((input: SaisieRetraitPeriode) => {
+    const s = input ?? {};
+    return {
+      bienId: s.bienId,
+      type: s.type,
+      debut: s.debut,
+      fin: s.fin,
+      preparation: s.preparation,
+    } satisfies SaisieRetraitPeriode;
+  })
+  .handler(({ data }) => retirerPeriode(deps, data));
 
 /** Planning P4 : temps de préparation mémorisé par logement (migration 029). */
 export const lireJoursPreparationDistant = createServerFn({ method: "GET" }).handler(() =>

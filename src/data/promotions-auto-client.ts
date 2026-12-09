@@ -13,6 +13,8 @@ export type EtatPromotions = {
   charge: boolean;
   /** Faux tant que la migration 034 n'est pas appliquée. */
   enregistrable: boolean;
+  /** Écarts lot 1 : faux tant que la migration 035 (majorations) n'est pas appliquée. */
+  majorations: boolean;
 };
 
 export type DistantPromotions = {
@@ -22,7 +24,12 @@ export type DistantPromotions = {
 
 export type RetourPromotions = { ok: true } | { ok: false; message: string };
 
-const VIDE: EtatPromotions = { promotions: [], charge: false, enregistrable: false };
+const VIDE: EtatPromotions = {
+  promotions: [],
+  charge: false,
+  enregistrable: false,
+  majorations: false,
+};
 
 export function creerMagasinPromotions(distant: DistantPromotions) {
   let etat: EtatPromotions = VIDE;
@@ -52,7 +59,12 @@ export function creerMagasinPromotions(distant: DistantPromotions) {
         .then((r) => {
           if (pour !== compte) return;
           if (r.ok)
-            publier({ promotions: r.promotions, charge: true, enregistrable: r.enregistrable });
+            publier({
+              promotions: r.promotions,
+              charge: true,
+              enregistrable: r.enregistrable,
+              majorations: r.majorations,
+            });
           else publier({ ...etat, charge: true });
         })
         .catch(() => {
@@ -69,7 +81,11 @@ export function creerMagasinPromotions(distant: DistantPromotions) {
         publier({
           ...etat,
           promotions: avant,
-          ...(r.raison === "migration_absente" ? { enregistrable: false } : {}),
+          ...(r.raison === "migration_absente"
+            ? liste.some((p) => p.pourcentage > 0)
+              ? { majorations: false }
+              : { enregistrable: false }
+            : {}),
         });
         return { ok: false, message: r.message };
       } catch {
