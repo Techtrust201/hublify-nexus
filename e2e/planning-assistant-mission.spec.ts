@@ -296,3 +296,49 @@ test("Ménage : assistant en 6 étapes, série hebdomadaire et photo pour le pre
   }
   expect(erreurs, erreurs.join("\n")).toEqual([]);
 });
+
+test("« Supprimer la série » retire les passages à venir de la série", async ({ page }) => {
+  test.setTimeout(150_000);
+  nettoyer();
+  try {
+    const ligne = await ouvrirPlanningMois(page);
+    const plage = await selectionner(page, ligne, 12, 12);
+    await page
+      .getByRole("dialog", { name: "Nouvelle action" })
+      .getByRole("button", { name: "Ménage", exact: true })
+      .click();
+    const assistant = page.getByTestId("assistant-mission");
+    const suivant = () => assistant.getByRole("button", { name: /Valider et continuer/ }).click();
+    await suivant();
+    await suivant();
+    await suivant();
+    await suivant();
+    const fin = new Date(`${plage.debut}T12:00:00Z`);
+    fin.setUTCDate(fin.getUTCDate() + 14);
+    const finIso = fin.toISOString().slice(0, 10);
+    await assistant.getByRole("button", { name: "Mission récurrente" }).click();
+    await assistant.getByLabel("Fréquence").selectOption("7");
+    await assistant.getByLabel("Jusqu'au").fill(finIso);
+    await expect(assistant.getByTestId("mission-resume-recurrence")).toContainText("3 passages");
+    await suivant();
+    await assistant.getByLabel("Consignes pour le prestataire").fill("e2e-p6 série à supprimer");
+    await assistant.getByTestId("mission-creer").click();
+    await expect(assistant).toHaveCount(0);
+
+    const compte = `select count(*) from public.missions where org_id = '${ORG}' and description like '%e2e-p6 série à supprimer%'`;
+    await expect.poll(() => sql(compte), { timeout: 20_000 }).toBe("3");
+
+    // Ouvre le premier passage dans le panneau de détail, puis supprime la série.
+    const caseJour = ligne.locator(`[data-jour="${plage.debut}"]`);
+    await caseJour.locator('button[title^="Ménage"]').first().click();
+    const supprimerSerie = page.getByTestId("mission-supprimer-serie");
+    await expect(supprimerSerie).toBeVisible();
+    await supprimerSerie.click();
+    const confirmation = page.getByRole("dialog", { name: "Supprimer la série ?" });
+    await expect(confirmation).toContainText("3 passages à venir");
+    await confirmation.getByRole("button", { name: "Supprimer la série" }).click();
+    await expect.poll(() => sql(compte), { timeout: 20_000 }).toBe("0");
+  } finally {
+    nettoyer();
+  }
+});
