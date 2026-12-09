@@ -16,13 +16,8 @@ import {
   type TypeLocation,
 } from "@/lib/assistant-periode";
 import { MOTIF_PREPARATION, nombreDeNuits } from "@/lib/blocage-motif";
-import { chargerCalendrierScolaire } from "@/data/vacances-scolaires-serveur";
-import {
-  couvre,
-  nuitsVacances,
-  ZONES_SCOLAIRES,
-  type NuitVacances,
-} from "@/lib/vacances-scolaires";
+import { chargerCalendrierEtZones } from "@/data/vacances-scolaires-serveur";
+import { couvre, nuitsVacances, libelleZone, type NuitVacances } from "@/lib/vacances-scolaires";
 import { jourMaquette } from "@/lib/poignees-periode";
 import type { Sql } from "@/lib/sql";
 
@@ -160,7 +155,18 @@ export async function appliquerAssistantPeriode(
   let nuitsScolaires: NuitVacances[] | null = null;
   let sourceCalendrier: "api" | "statique" | undefined;
   if (v.modele === "vacances") {
-    const calendrier = await chargerCalendrierScolaire(v.zone ?? "ABC");
+    const charge = await chargerCalendrierEtZones(v.zone ?? "ABC");
+    if (!charge.ok) {
+      return {
+        ok: false,
+        raison: "invalide",
+        message:
+          charge.raison === "zone_inconnue"
+            ? "Cette zone de vacances scolaires n'est pas publiée par le calendrier officiel. Choisissez une autre zone."
+            : "Le calendrier scolaire de cette zone est indisponible pour le moment (API officielle injoignable). Réessayez plus tard ou choisissez une autre zone.",
+      };
+    }
+    const calendrier = charge.calendrier;
     if (!couvre(calendrier, v.debut, v.fin)) {
       return {
         ok: false,
@@ -272,7 +278,7 @@ export async function appliquerAssistantPeriode(
     ...(v.modele === "vacances"
       ? {
           modele: "vacances" as const,
-          zone: ZONES_SCOLAIRES.find((z) => z.id === v.zone)?.libelle ?? "",
+          zone: libelleZone(v.zone ?? "ABC"),
           ...(sourceCalendrier ? { sourceCalendrier } : {}),
         }
       : {}),

@@ -6,16 +6,23 @@ import {
 } from "@/lib/assistant-periode";
 import {
   calendrierDepuisApi,
-  calendrierStatique,
+  calendrierStatique as calendrierStatiqueBrut,
   couvre,
   finFenetreVacances,
   jourParis,
   nuitsVacances,
 } from "@/lib/vacances-scolaires";
 
+/** Secours statique, qui existe toujours pour les zones A, B, C, Corse et ABC. */
+function statique(zone: string) {
+  const c = calendrierStatiqueBrut(zone);
+  if (!c) throw new Error("secours absent");
+  return c;
+}
+
 describe("calendrier scolaire statique", () => {
   it("zone C : hiver du 6 au 21 février 2027 (reprise le 22), sans pont de l'Ascension", () => {
-    const c = calendrierStatique("C");
+    const c = statique("C");
     expect(c.vacances).toContainEqual({
       nom: "Vacances d'hiver",
       debut: "2027-02-06",
@@ -26,7 +33,7 @@ describe("calendrier scolaire statique", () => {
   });
 
   it("zones A, B, C réunies : les trois hivers se fondent en une seule plage", () => {
-    const c = calendrierStatique("ABC");
+    const c = statique("ABC");
     expect(c.vacances).toContainEqual({
       nom: "Vacances d'hiver",
       debut: "2027-02-06",
@@ -35,24 +42,24 @@ describe("calendrier scolaire statique", () => {
   });
 
   it("été : du 3 juillet à la veille de la rentrée du 2 septembre 2027", () => {
-    const v = calendrierStatique("A").vacances;
+    const v = statique("A").vacances;
     expect(v).toContainEqual({ nom: "Vacances d'été", debut: "2027-07-03", fin: "2027-09-01" });
     expect(v).toContainEqual({ nom: "Vacances d'été", debut: "2026-07-04", fin: "2026-08-31" });
   });
 
   it("couverture : jusqu'au 3 juillet 2028 (été 2028 non borné) ; Corse jusqu'en 2027", () => {
-    const c = calendrierStatique("ABC");
+    const c = statique("ABC");
     expect(c.couvertureFin).toBe("2028-07-03");
     expect(couvre(c, "2026-09-01", "2028-07-03")).toBe(true);
     expect(couvre(c, "2026-09-01", "2028-08-31")).toBe(false);
-    expect(calendrierStatique("Corse").couvertureFin).toBe("2027-07-02");
+    expect(statique("Corse").couvertureFin).toBe("2027-07-02");
   });
 
   it("fenêtre par défaut : deux ans, bornée par la couverture", () => {
-    const c = calendrierStatique("ABC");
+    const c = statique("ABC");
     expect(finFenetreVacances(c, "2026-12-09")).toBe("2028-07-03");
     expect(finFenetreVacances(c, "2026-09-01")).toBe("2028-07-03");
-    expect(finFenetreVacances(calendrierStatique("Corse"), "2026-12-09")).toBe("2027-07-02");
+    expect(finFenetreVacances(statique("Corse"), "2026-12-09")).toBe("2027-07-02");
   });
 });
 
@@ -139,7 +146,7 @@ describe("calendrier depuis l'API officielle", () => {
 });
 
 describe("nuits du modèle « vacances »", () => {
-  const c = calendrierStatique("A");
+  const c = statique("A");
 
   it("saisonnier pendant les vacances, bail le reste, préparation à chaque changement", () => {
     const n = nuitsVacances(c, "2026-10-14", "2026-11-04", 2);
@@ -164,7 +171,7 @@ describe("nuits du modèle « vacances »", () => {
 });
 
 describe("écritures du modèle « vacances »", () => {
-  const c = calendrierStatique("A");
+  const c = statique("A");
   const nuits = nuitsVacances(c, "2026-10-14", "2026-10-21", 1);
 
   it("n'écrase ni réservation ni blocage libre, remplace les périodes existantes", () => {
@@ -206,7 +213,10 @@ describe("validation du modèle « vacances »", () => {
   });
 
   it("refuse zone ou modèle inconnus", () => {
-    expect(validerAssistant({ ...base, zone: "Z" }).ok).toBe(false);
+    // La validité d'une zone se vérifie côté serveur, sur la liste publiée par l'API.
+    expect(validerAssistant({ ...base, zone: "Z" }).ok).toBe(true);
+    expect(validerAssistant({ ...base, zone: "x".repeat(80) }).ok).toBe(false);
+    expect(validerAssistant({ ...base, zone: 3 }).ok).toBe(false);
     expect(validerAssistant({ ...base, modele: "autre" }).ok).toBe(false);
     const sans = validerAssistant({ ...base, modele: undefined });
     expect(sans.ok).toBe(false);

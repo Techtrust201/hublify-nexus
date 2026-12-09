@@ -35,6 +35,8 @@ import {
   ZONES_SCOLAIRES,
   ZONE_SCOLAIRE_DEFAUT,
   estZoneScolaire,
+  libelleZone,
+  type ZoneProposee,
   type ZoneScolaire,
 } from "@/lib/vacances-scolaires";
 
@@ -121,6 +123,8 @@ export function AssistantPeriode({
   // Modèle rapide « Vacances scolaires en saisonnier, bail le reste » (3 étapes).
   const [vacances, setVacances] = useState(false);
   const [zone, setZone] = useState<ZoneScolaire>(ZONE_SCOLAIRE_DEFAUT);
+  // Zones publiées par l'API officielle (Corse, outre-mer…), données par le serveur.
+  const [zones, setZones] = useState<ZoneProposee[]>([...ZONES_SCOLAIRES]);
   const [calendrier, setCalendrier] = useState<{
     source: "api" | "statique";
     debut: string;
@@ -212,6 +216,7 @@ export function AssistantPeriode({
     setErreur(null);
     try {
       const r = await calendrierScolaireDistant({ data: { zone: z, debut } });
+      if (r.zones?.length) setZones(r.zones);
       if (!r.ok) {
         setErreur(r.message);
         return;
@@ -453,9 +458,7 @@ export function AssistantPeriode({
           <div data-testid="assistant-modele-vacances" className="mt-2.5">
             <p className="text-[12.5px] leading-[1.5] text-[#6b6f8a]">
               Modèle rapide sélectionné : saisonnier pendant les vacances scolaires (
-              {ZONES_SCOLAIRES.find((z) => z.id === zone)
-                ?.libelle.replace("Zones ", "")
-                .replace("Zone ", "") ?? ""}
+              {libelleZone(zone).replace(/^Zones? /, "")}
               ), bail le reste de l'année.{" "}
               <button
                 type="button"
@@ -476,7 +479,7 @@ export function AssistantPeriode({
                 }}
                 className={`${CHAMP} mt-1`}
               >
-                {ZONES_SCOLAIRES.map((z) => (
+                {zones.map((z) => (
                   <option key={z.id} value={z.id}>
                     {z.libelle}
                   </option>

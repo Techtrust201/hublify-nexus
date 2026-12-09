@@ -15,21 +15,75 @@ import { decalerJour, estJourValide } from "@/lib/poignees-periode";
  * vacances. Les ponts (Ascension) ne sont pas des vacances scolaires et sont ignorés.
  */
 
-export type ZoneScolaire = "ABC" | "A" | "B" | "C" | "Corse";
+/**
+ * Zone de vacances scolaires : « ABC » (zones A, B, C réunies) ou une valeur du champ `zones` de
+ * l'API officielle (« Zone A », « Corse », « Réunion », « Guadeloupe »…). La liste des zones vient
+ * de l'API (voir `zonesDepuisApi`) : aucune zone d'outre-mer n'est codée en dur.
+ */
+export type ZoneScolaire = string;
 
-export const ZONES_SCOLAIRES: readonly { id: ZoneScolaire; libelle: string }[] = [
-  { id: "ABC", libelle: "Zones A, B, C" },
-  { id: "A", libelle: "Zone A" },
-  { id: "B", libelle: "Zone B" },
-  { id: "C", libelle: "Zone C" },
+/** Identifiant de la réunion des zones A, B et C. */
+export const ZONE_ABC = "ABC";
+
+export type ZoneProposee = { id: ZoneScolaire; libelle: string };
+
+/** Zones proposées sans l'API (données de secours : zones A, B, C et Corse seulement). */
+export const ZONES_SCOLAIRES: readonly ZoneProposee[] = [
+  { id: ZONE_ABC, libelle: "Zones A, B, C" },
+  { id: "Zone A", libelle: "Zone A" },
+  { id: "Zone B", libelle: "Zone B" },
+  { id: "Zone C", libelle: "Zone C" },
   { id: "Corse", libelle: "Corse" },
 ];
 
 /** Par défaut : zones A, B et C réunies, comme le modèle de la maquette (« vacances scolaires (A, B, C) »). */
-export const ZONE_SCOLAIRE_DEFAUT: ZoneScolaire = "ABC";
+export const ZONE_SCOLAIRE_DEFAUT: ZoneScolaire = ZONE_ABC;
+
+const ANCIENS_IDENTIFIANTS: Record<string, string> = { A: "Zone A", B: "Zone B", C: "Zone C" };
+
+/** Identifiant de zone normalisé (« A » → « Zone A »), ou null si la forme est invalide. */
+export function normaliserZone(v: unknown): ZoneScolaire | null {
+  if (typeof v !== "string") return null;
+  const t = v.normalize("NFC").trim();
+  if (!t || t.length > 60) return null;
+  return ANCIENS_IDENTIFIANTS[t] ?? t;
+}
 
 export function estZoneScolaire(v: unknown): v is ZoneScolaire {
-  return ZONES_SCOLAIRES.some((z) => z.id === v);
+  return normaliserZone(v) !== null;
+}
+
+export function libelleZone(zone: ZoneScolaire): string {
+  return zone === ZONE_ABC ? "Zones A, B, C" : zone;
+}
+
+/** Valeurs du champ `zones` de l'API qui composent la zone choisie. */
+function zonesApiDe(zone: ZoneScolaire): (v: string) => boolean {
+  if (zone === ZONE_ABC) return (v) => v === "Zone A" || v === "Zone B" || v === "Zone C";
+  return (v) => v === zone;
+}
+
+/**
+ * Zones proposées à partir des lignes de l'API : toutes les valeurs du champ `zones` publiées pour
+ * la population générale, à partir de « ABC ». Ordre : ABC, zones A/B/C, puis les autres par ordre
+ * alphabétique. Sans ligne exploitable, la liste de secours.
+ */
+export function zonesDepuisApi(lignes: readonly LigneApiScolaire[] | null): ZoneProposee[] {
+  const noms = new Set<string>();
+  for (const l of lignes ?? []) {
+    if (l.population !== undefined && l.population !== "-") continue;
+    if (typeof l.zones === "string" && l.zones.trim()) noms.add(l.zones.normalize("NFC").trim());
+  }
+  if (noms.size === 0) return [...ZONES_SCOLAIRES];
+  const trio = ["Zone A", "Zone B", "Zone C"];
+  const autres = [...noms]
+    .filter((n) => !trio.includes(n))
+    .sort((a, b) => a.localeCompare(b, "fr"));
+  return [
+    { id: ZONE_ABC, libelle: "Zones A, B, C" },
+    ...trio.filter((n) => noms.has(n)).map((n) => ({ id: n, libelle: n })),
+    ...autres.map((n) => ({ id: n, libelle: n })),
+  ];
 }
 
 /** Nuits de vacances, bornes incluses : `debut` = premier soir, `fin` = veille de la reprise. */
@@ -134,13 +188,19 @@ function fusionner(plages: VacancesPlage[]): VacancesPlage[] {
   return out;
 }
 
-function zonesDe(zone: ZoneScolaire): ("A" | "B" | "C" | "Corse")[] {
-  return zone === "ABC" ? ["A", "B", "C"] : [zone];
-}
+const VERS_CLE_STATIQUE: Record<string, "A" | "B" | "C" | "Corse"> = {
+  "Zone A": "A",
+  "Zone B": "B",
+  "Zone C": "C",
+  Corse: "Corse",
+};
 
-/** Calendrier de secours pour une zone (« ABC » : réunion des trois zones). */
-export function calendrierStatique(zone: ZoneScolaire): CalendrierScolaire {
-  const zs = zonesDe(zone);
+/** Calendrier de secours pour une zone (« ABC » : réunion des trois zones). null : aucun secours. */
+export function calendrierStatique(zoneBrute: ZoneScolaire): CalendrierScolaire | null {
+  const zone = normaliserZone(zoneBrute) ?? zoneBrute;
+  const zs: ("A" | "B" | "C" | "Corse")[] =
+    zone === ZONE_ABC ? ["A", "B", "C"] : VERS_CLE_STATIQUE[zone] ? [VERS_CLE_STATIQUE[zone]!] : [];
+  if (zs.length === 0) return null;
   const vacances = fusionner(
     STATIQUE.filter((l) => zs.includes(l[0])).map((l) => plageDepuisLigne(l)),
   );
@@ -167,12 +227,12 @@ export type LigneApiScolaire = {
 const FUSEAU = "Europe/Paris";
 
 /** Jour calendaire en heure de Paris d'un horodatage ISO de l'API (minuit local = 22 h/23 h UTC). */
-export function jourParis(horodatage: unknown): string | null {
+export function jourParis(horodatage: unknown, fuseau: string = FUSEAU): string | null {
   if (typeof horodatage !== "string") return null;
   const t = Date.parse(horodatage);
   if (Number.isNaN(t)) return null;
   const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: FUSEAU,
+    timeZone: fuseau,
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
@@ -180,12 +240,29 @@ export function jourParis(horodatage: unknown): string | null {
   return estJourValide(parts) ? parts : null;
 }
 
-function zoneApi(zones: unknown): "A" | "B" | "C" | "Corse" | null {
-  if (zones === "Zone A") return "A";
-  if (zones === "Zone B") return "B";
-  if (zones === "Zone C") return "C";
-  if (zones === "Corse") return "Corse";
-  return null;
+/** Fuseaux où les grandes vacances sont l'été austral (décembre-janvier). */
+const HEMISPHERE_SUD = new Set([
+  "Réunion",
+  "Mayotte",
+  "Polynésie",
+  "Nouvelle Calédonie",
+  "Wallis et Futuna",
+]);
+
+/**
+ * Les horodatages de l'API sont des minuits en heure de Paris (23 h ou 22 h UTC), y compris pour
+ * les territoires d'outre-mer : la date se lit donc toujours dans le fuseau de Paris.
+ */
+
+/** Ponts, journées isolées et débuts d'été ne sont pas des périodes de vacances nommées. */
+function estVacancesNommees(nom: string): boolean {
+  const n = nom.toLowerCase();
+  if (!n.startsWith("vacances")) return false;
+  if (/pont|journ[ée]e/.test(n)) return false;
+  // Été : traité à part (seul le début est publié), sauf l'été austral qui a une fin.
+  if (/d.[ée]t[ée]/.test(n) && !/austral/.test(n)) return false;
+  if (/d.hivers?\s+austral/.test(n)) return false;
+  return true;
 }
 
 /**
@@ -198,7 +275,7 @@ export function calendrierDepuisApi(
   zone: ZoneScolaire,
   lignes: readonly LigneApiScolaire[],
 ): CalendrierScolaire | null {
-  const zs = zonesDe(zone);
+  const zs = zonesApiDe(normaliserZone(zone) ?? zone);
   const plages: VacancesPlage[] = [];
   let finConnue = "";
   let premiereAnnee = "";
@@ -209,8 +286,7 @@ export function calendrierDepuisApi(
   };
   for (const l of lignes) {
     if (l.population !== undefined && l.population !== "-") continue;
-    const z = zoneApi(l.zones);
-    if (!z || !zs.includes(z)) continue;
+    if (typeof l.zones !== "string" || !zs(l.zones.normalize("NFC").trim())) continue;
     const nom = typeof l.description === "string" ? l.description.normalize("NFC").trim() : "";
     const debut = jourParis(l.start_date);
     if (!debut) continue;
@@ -218,11 +294,14 @@ export function calendrierDepuisApi(
     if (/^\d{4}$/.test(annee) && (!premiereAnnee || annee < premiereAnnee)) premiereAnnee = annee;
     const reprise = jourParis(l.end_date);
     if (/^d[ée]but des vacances d.[ée]t[ée]$/i.test(nom)) {
-      // Seul le début est publié : l'été court jusqu'à la rentrée de l'année suivante.
-      const rentree = rentreeDeLAnnee(debut.slice(0, 4));
-      if (rentree.jour > debut) {
-        if (rentree.estimee) estimee = true;
-        noter({ nom: "Vacances d'été", debut, fin: decalerJour(rentree.jour, -1) });
+      // Seul le début est publié : l'été court jusqu'à la rentrée de septembre. Dans l'hémisphère
+      // sud, les grandes vacances sont l'été austral (publié avec sa fin) : rien n'est estimé.
+      if (!(typeof l.zones === "string" && HEMISPHERE_SUD.has(l.zones))) {
+        const rentree = rentreeDeLAnnee(debut.slice(0, 4));
+        if (rentree.jour > debut) {
+          if (rentree.estimee) estimee = true;
+          noter({ nom: "Vacances d'été", debut, fin: decalerJour(rentree.jour, -1) });
+        }
       }
       continue;
     }
@@ -230,7 +309,7 @@ export function calendrierDepuisApi(
       if (reprise && reprise > debut) noter({ nom, debut, fin: decalerJour(reprise, -1) });
       continue;
     }
-    if (!/^vacances (de la toussaint|de no[ëe]l|d.hiver|de printemps)$/i.test(nom)) continue;
+    if (!estVacancesNommees(nom)) continue;
     if (!reprise || reprise <= debut) continue;
     noter({ nom, debut, fin: decalerJour(reprise, -1) });
   }

@@ -5,7 +5,7 @@ import {
   estMotifOuverture,
   nombreDeNuits,
 } from "@/lib/blocage-motif";
-import { ZONE_SCOLAIRE_DEFAUT, estZoneScolaire, type ZoneScolaire } from "@/lib/vacances-scolaires";
+import { ZONE_SCOLAIRE_DEFAUT, normaliserZone, type ZoneScolaire } from "@/lib/vacances-scolaires";
 
 /**
  * Planning P4 : assistant « Définir période de location » en 4 étapes — règles pures.
@@ -309,7 +309,7 @@ export function validerAssistant(
   if (s.modele !== undefined && s.modele !== null && !vacances) {
     return { ok: false, message: "Modèle rapide inconnu." };
   }
-  if (vacances && s.zone !== undefined && !estZoneScolaire(s.zone)) {
+  if (vacances && s.zone !== undefined && normaliserZone(s.zone) === null) {
     return { ok: false, message: "Zone de vacances scolaires inconnue." };
   }
   if (!vacances && s.type !== "bail" && s.type !== "saisonnier") {
@@ -345,7 +345,7 @@ export function validerAssistant(
         reste: "rien",
         preparation: p,
         modele: "vacances",
-        zone: estZoneScolaire(s.zone) ? s.zone : ZONE_SCOLAIRE_DEFAUT,
+        zone: normaliserZone(s.zone) ?? ZONE_SCOLAIRE_DEFAUT,
       },
     };
   }

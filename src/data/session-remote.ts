@@ -38,12 +38,8 @@ import type { SaisieBlocage } from "@/lib/blocage-motif";
 import type { SaisieRedimension } from "@/lib/poignees-periode";
 import type { SaisieAssistant, SaisieRetraitPeriode } from "@/lib/assistant-periode";
 import { validerChoix } from "@/lib/evenements-speciaux";
-import { chargerCalendrierScolaire } from "@/data/vacances-scolaires-serveur";
-import {
-  ZONE_SCOLAIRE_DEFAUT,
-  estZoneScolaire,
-  finFenetreVacances,
-} from "@/lib/vacances-scolaires";
+import { chargerCalendrierEtZones } from "@/data/vacances-scolaires-serveur";
+import { ZONE_SCOLAIRE_DEFAUT, normaliserZone, finFenetreVacances } from "@/lib/vacances-scolaires";
 import { estJourValide } from "@/lib/poignees-periode";
 import { validerSaisieParametrage } from "@/lib/parametrage-annonce";
 import { validerSaisieAjustement } from "@/lib/ajustement-ponctuel";
@@ -239,11 +235,23 @@ export const calendrierScolaireDistant = createServerFn({ method: "GET" })
   .handler(async ({ data }) => {
     const org = await deps.sessionOrg();
     if (!org) return { ok: false as const, message: "Vous devez être connecté." };
-    const zone = estZoneScolaire(data.zone) ? data.zone : ZONE_SCOLAIRE_DEFAUT;
-    const c = await chargerCalendrierScolaire(zone);
+    const zone = normaliserZone(data.zone) ?? ZONE_SCOLAIRE_DEFAUT;
+    const charge = await chargerCalendrierEtZones(zone);
     const debut = typeof data.debut === "string" && estJourValide(data.debut) ? data.debut : null;
+    if (!charge.ok) {
+      return {
+        ok: false as const,
+        message:
+          charge.raison === "zone_inconnue"
+            ? "Cette zone de vacances scolaires n'est pas publiée par le calendrier officiel."
+            : "Le calendrier scolaire de cette zone est indisponible pour le moment (API officielle injoignable).",
+        zones: charge.zones,
+      };
+    }
+    const c = charge.calendrier;
     return {
       ok: true as const,
+      zones: charge.zones,
       zone,
       source: c.source,
       couvertureDebut: c.couvertureDebut,
