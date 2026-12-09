@@ -43,7 +43,7 @@ import { ZONE_SCOLAIRE_DEFAUT, normaliserZone, finFenetreVacances } from "@/lib/
 import { estJourValide } from "@/lib/poignees-periode";
 import { validerSaisieParametrage } from "@/lib/parametrage-annonce";
 import { validerSaisieAjustement } from "@/lib/ajustement-ponctuel";
-import { validerListePromotions } from "@/lib/promotions-auto";
+import { validerListePromotions, validerReglagesPromotions } from "@/lib/promotions-auto";
 import { sessionDepuisRequete } from "@/lib/session-serveur.server";
 import { getSql } from "@/lib/sql";
 
@@ -337,8 +337,15 @@ export const lirePromotionsAutoDistant = createServerFn({ method: "GET" }).handl
 /** Tarifs T5 : remplacer la liste des règles de promotion automatique du compte. */
 export const enregistrerPromotionsAutoDistant = createServerFn({ method: "POST" })
   .validator((input: unknown) => {
-    const v = validerListePromotions(input);
+    // Écarts lot 4 : `{ liste, reglages }` ; une liste seule (client antérieur) reste acceptée.
+    const brut = Array.isArray(input)
+      ? { liste: input }
+      : ((input ?? {}) as Record<string, unknown>);
+    const v = validerListePromotions(brut["liste"]);
     if (!v.ok) throw new Error(v.message);
-    return v.valeur;
+    const r =
+      brut["reglages"] === undefined ? undefined : validerReglagesPromotions(brut["reglages"]);
+    if (r && !r.ok) throw new Error(r.message);
+    return { liste: v.valeur, reglages: r?.ok ? r.valeur : undefined };
   })
-  .handler(({ data }) => enregistrerPromotionsAuto(deps, data));
+  .handler(({ data }) => enregistrerPromotionsAuto(deps, data.liste, data.reglages));

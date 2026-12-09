@@ -1,6 +1,11 @@
 import {
   PROMOTION_MAJORATION_MAX,
+  conditionDePromotion,
+  erreursCondition,
+  RESOLUTIONS_PROMOTIONS,
+  type ConditionPromotion,
   type PromotionAuto,
+  type ResolutionPromotions,
   type TypePromotion,
 } from "@/lib/moteur-tarifs";
 
@@ -11,13 +16,14 @@ import {
  * condition de déclenchement, paramètre de la condition, remise en %. Le calcul est celui du
  * moteur T1 (étape 5) : pas de cumul, seule la plus forte remise s'applique.
  *
- * Choix par défaut (à confirmer par Yannick) :
- * - remise (−1 à −99 %) ou majoration (+1 à +100 %), comme la maquette (« − réduction ·
- *   + majoration ») ; les majorations demandent la migration 035 (contrainte élargie) ;
- * - −10 % proposé ; créneau vacant de 1 à 3 nuits ; dernière minute 7 jours ; réservation
- *   anticipée 30 jours, très anticipée 90 jours ; durée du séjour 7 nuits ;
- * - « Moins de 48 h » : arrivée aujourd'hui ou demain ; une réservation existante compte comme
- *   occupée, un blocage non ;
+ * Écarts lot 4 : chaque règle porte une CONDITION GÉNÉRIQUE (`ConditionPromotion` du moteur :
+ * délai avant l'arrivée en heures ou en jours dans les deux sens, nuits vacantes de N à M, durée
+ * du séjour). Les sept conditions de la maquette ne sont plus que des préréglages
+ * (`PREREGLAGES_PROMOTION`) dont tous les seuils restent modifiables. Les règles antérieures
+ * (colonne `parametre`) gardent exactement leur comportement.
+ *
+ * - remise (−1 à −99 %) ou majoration (+1 à +100 %) ; les majorations demandent la 035 ;
+ * - une réservation existante compte comme occupée, un blocage non ;
  * - au plus 50 règles par compte ; « Appliquer » enregistre la liste entière.
  */
 
@@ -33,7 +39,10 @@ export const TYPES_PROMOTION_MAQUETTE: readonly TypePromotion[] = [
 
 export type DefinitionPromotion = {
   libelle: string;
-  /** `null` : la condition n'a pas de paramètre. */
+  /**
+   * Règles antérieures au lot 4 (colonne `parametre`) : bornes et valeur par défaut du seul
+   * paramètre de l'ancien formulaire. `null` : pas de paramètre.
+   */
   parametre: { min: number; max: number; defaut: number; unite: "nuits" | "jours" } | null;
 };
 
@@ -62,42 +71,89 @@ export const DEFINITIONS_PROMOTION: Record<TypePromotion, DefinitionPromotion> =
   },
 };
 
-export const POURCENTAGE_PROMOTION_DEFAUT = -10;
+/**
+ * Écarts lot 4 : préréglages. Choisir une condition dans la liste ne fait que PRÉREMPLIR la
+ * phrase ; chaque seuil (nombre, unité, sens) reste modifiable. Les valeurs reprennent les
+ * exemples de la maquette, rien de plus.
+ */
+export const PREREGLAGES_PROMOTION: Record<TypePromotion, ConditionPromotion> = {
+  creneau_vacant: { genre: "creneau", min: 1, max: 3 },
+  nuit_isolee: { genre: "creneau", min: 1, max: 1 },
+  anticipee: { genre: "delai", sens: "au_moins", valeur: 30, unite: "jours" },
+  tres_anticipee: { genre: "delai", sens: "au_moins", valeur: 90, unite: "jours" },
+  derniere_minute: { genre: "delai", sens: "au_plus", valeur: 72, unite: "heures" },
+  moins_48h: { genre: "delai", sens: "au_plus", valeur: 48, unite: "heures" },
+  duree_sejour: { genre: "duree", min: 7 },
+};
+
+/** Pourcentage proposé à l'ouverture si le compte n'en a pas choisi d'autre (réglages). */
+export const POURCENTAGE_PROMOTION_DEFAUT = -12;
 export const PROMOTIONS_MAX = 50;
 
 export type PromotionStockee = {
   id: string;
+  /** Préréglage d'origine (libellé de la règle). */
   type: TypePromotion;
   /** Remise (entier de −99 à −1) ou majoration (de +1 à +100, migration 035). */
   pourcentage: number;
   /** `null` : tous les logements du compte. */
   biens: string[] | null;
+  /** Règles antérieures au lot 4 : seuil unique ; `null` dès qu'une `condition` est donnée. */
   parametre: number | null;
   actif: boolean;
+  /** Écarts lot 4 (migration 037) : condition générique ; absente sur les règles antérieures. */
+  condition?: ConditionPromotion | null;
 };
 
 function estEntier(v: unknown, min: number, max: number): v is number {
   return typeof v === "number" && Number.isInteger(v) && v >= min && v <= max;
 }
 
-/** Phrase de la condition, comme dans la maquette. */
-export function phraseCondition(type: TypePromotion, parametre: number | null): string {
-  const p = parametre ?? DEFINITIONS_PROMOTION[type].parametre?.defaut ?? 0;
-  switch (type) {
-    case "creneau_vacant":
-      return `Dans le cas où 1 à ${p} nuit${p > 1 ? "s" : ""} sont disponibles entre 2 réservations, la règle applique une promotion automatique.`;
-    case "nuit_isolee":
-      return "Quand une seule nuit reste libre entre 2 réservations, la règle applique une promotion automatique.";
-    case "anticipee":
-    case "tres_anticipee":
-      return `Quand l'arrivée est dans ${p} jours ou plus, la règle applique une promotion automatique.`;
-    case "derniere_minute":
-      return `Quand l'arrivée est dans ${p} jour${p > 1 ? "s" : ""} ou moins, la règle applique une promotion automatique.`;
-    case "moins_48h":
-      return "Quand l'arrivée est aujourd'hui ou demain, la règle applique une promotion automatique.";
-    case "duree_sejour":
-      return `Pour les séjours de ${p} nuits ou plus, la règle applique une promotion automatique.`;
+/** Condition réellement appliquée (générique, ou déduite de l'ancien paramètre). */
+export function conditionEffective(p: Pick<PromotionStockee, "type" | "parametre" | "condition">) {
+  return conditionDePromotion(
+    versMoteur({ id: "x", pourcentage: -1, biens: null, actif: true, ...p }),
+  );
+}
+
+const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? "s" : ""}`;
+
+function texteDelai(c: Extract<ConditionPromotion, { genre: "delai" }>): string {
+  return c.unite === "heures" ? `${c.valeur} h` : pluriel(c.valeur, "jour");
+}
+
+/** Résumé court : « arrivée dans 72 h ou moins », « 1 à 3 nuits vacantes »… */
+export function resumeCondition(c: ConditionPromotion): string {
+  switch (c.genre) {
+    case "delai":
+      return `arrivée dans ${texteDelai(c)} ${c.sens === "au_moins" ? "ou plus" : "ou moins"}`;
+    case "creneau":
+      return c.min === c.max
+        ? `${pluriel(c.min, "nuit")} ${c.min > 1 ? "vacantes" : "vacante"} entre 2 réservations`
+        : `${c.min} à ${c.max} nuits vacantes`;
+    case "duree":
+      return c.max == null
+        ? `séjour de ${pluriel(c.min, "nuit")} ou plus`
+        : `séjour de ${c.min} à ${c.max} nuits`;
   }
+}
+
+/** Phrase de la condition, comme dans la maquette. */
+export function phraseConditionGenerique(c: ConditionPromotion): string {
+  const fin = ", la règle applique une promotion automatique.";
+  switch (c.genre) {
+    case "delai":
+      return `Quand l'arrivée est dans ${texteDelai(c)} ${c.sens === "au_moins" ? "ou plus" : "ou moins"}${fin}`;
+    case "creneau":
+      return `Dans le cas où ${c.min} à ${pluriel(c.max, "nuit")} sont disponibles entre 2 réservations${fin}`;
+    case "duree":
+      return `Pour les séjours de ${pluriel(c.min, "nuit")} ou plus${fin}`;
+  }
+}
+
+/** Phrase de la condition d'un préréglage ou d'un ancien paramètre (compatibilité T5). */
+export function phraseCondition(type: TypePromotion, parametre: number | null): string {
+  return phraseConditionGenerique(conditionEffective({ type, parametre, condition: null }));
 }
 
 export type ValidationPromotion =
@@ -124,7 +180,14 @@ export function validerPromotion(entree: unknown): ValidationPromotion {
     };
   }
   let parametre: number | null = null;
-  if (def.parametre) {
+  let condition: ConditionPromotion | null = null;
+  if (p["condition"] !== undefined && p["condition"] !== null) {
+    const erreurs = erreursCondition(p["condition"]);
+    if (erreurs.length > 0) {
+      return { ok: false, message: `${def.libelle} : ${erreurs.join(", ")}.` };
+    }
+    condition = normaliserCondition(p["condition"] as ConditionPromotion);
+  } else if (def.parametre) {
     const { min, max, unite } = def.parametre;
     if (!estEntier(p["parametre"], min, max)) {
       return { ok: false, message: `${def.libelle} : de ${min} à ${max} ${unite}.` };
@@ -152,8 +215,23 @@ export function validerPromotion(entree: unknown): ValidationPromotion {
       biens,
       parametre,
       actif: p["actif"] !== false,
+      ...(condition ? { condition } : {}),
     },
   };
+}
+
+/** Ne garde que les champs connus (rien d'autre n'est enregistré dans la colonne jsonb). */
+export function normaliserCondition(c: ConditionPromotion): ConditionPromotion {
+  switch (c.genre) {
+    case "delai":
+      return { genre: "delai", sens: c.sens, valeur: c.valeur, unite: c.unite };
+    case "creneau":
+      return { genre: "creneau", min: c.min, max: c.max };
+    case "duree":
+      return c.max == null
+        ? { genre: "duree", min: c.min }
+        : { genre: "duree", min: c.min, max: c.max };
+  }
 }
 
 export type ValidationListe =
@@ -176,6 +254,50 @@ export function validerListePromotions(entree: unknown): ValidationListe {
   return { ok: true, valeur };
 }
 
+export type ReglagesSaisis = {
+  resolution: ResolutionPromotions;
+  pourcentageDefaut: number | null;
+};
+
+/** Écarts lot 4 : réglages du compte (règle de résolution, pourcentage proposé). */
+export function validerReglagesPromotions(
+  entree: unknown,
+): { ok: true; valeur: ReglagesSaisis } | { ok: false; message: string } {
+  if (!entree || typeof entree !== "object") return { ok: false, message: "Réglages invalides." };
+  const r = entree as Record<string, unknown>;
+  if (!(RESOLUTIONS_PROMOTIONS as readonly unknown[]).includes(r["resolution"])) {
+    return { ok: false, message: "Règle de résolution inconnue." };
+  }
+  const p = r["pourcentageDefaut"] ?? null;
+  if (p !== null && !estEntier(p, -99, -1) && !estEntier(p, 1, PROMOTION_MAJORATION_MAX)) {
+    return { ok: false, message: "Pourcentage proposé invalide." };
+  }
+  return {
+    ok: true,
+    valeur: {
+      resolution: r["resolution"] as ResolutionPromotions,
+      pourcentageDefaut: p as number | null,
+    },
+  };
+}
+
+/** Libellés des règles de résolution (fenêtre des promotions, documentation). */
+export const LIBELLES_RESOLUTION: Record<ResolutionPromotions, { titre: string; aide: string }> = {
+  reduction_prioritaire: {
+    titre: "La réduction la plus avantageuse pour le voyageur s'applique",
+    aide: "Une majoration ne s'applique que si aucune réduction ne se déclenche. Jamais de cumul.",
+  },
+  compensation: {
+    titre: "La plus forte réduction et la plus forte majoration se compensent",
+    aide: "Exemple : −15 % et +10 % donnent −5 %. Deux réductions ne se cumulent jamais.",
+  },
+};
+
+/** Vrai si au moins une règle porte une condition générique (demande la migration 037). */
+export function contientConditions(liste: readonly PromotionStockee[]): boolean {
+  return liste.some((p) => Boolean(p.condition));
+}
+
 /** Traduction pour le moteur (`PromotionAuto`). */
 export function versMoteur(p: PromotionStockee): PromotionAuto {
   const base = {
@@ -183,19 +305,23 @@ export function versMoteur(p: PromotionStockee): PromotionAuto {
     pourcentage: p.pourcentage,
     biens: p.biens ?? "tous",
     actif: p.actif,
+    libelle: DEFINITIONS_PROMOTION[p.type].libelle,
   };
+  if (p.condition) return { ...base, type: p.type, condition: p.condition };
   const param = p.parametre ?? DEFINITIONS_PROMOTION[p.type].parametre?.defaut ?? 0;
   switch (p.type) {
     case "nuit_isolee":
+      return { ...base, type: "nuit_isolee" };
     case "moins_48h":
-      return { ...base, type: p.type };
+      return { ...base, type: "moins_48h" };
     case "creneau_vacant":
       return { ...base, type: p.type, nuitsMax: param };
     case "derniere_minute":
       return { ...base, type: p.type, delaiMaxJours: param };
     case "anticipee":
+      return { ...base, type: "anticipee", delaiMinJours: param };
     case "tres_anticipee":
-      return { ...base, type: p.type, delaiMinJours: param };
+      return { ...base, type: "tres_anticipee", delaiMinJours: param };
     case "duree_sejour":
       return { ...base, type: p.type, nuitsMin: param };
   }
@@ -212,83 +338,46 @@ export function contientMajoration(liste: readonly PromotionStockee[]): boolean 
 }
 
 /**
- * Phrase de la condition coupée autour du paramètre, pour mettre le champ DANS la phrase comme la
- * maquette (« Dans le cas où 1 à [3] nuits sont disponibles… »). `apres` vide : pas de champ.
- */
-export function partiesCondition(
-  type: TypePromotion,
-  parametre: number | null,
-): { avant: string; apres: string; champ: boolean } {
-  const p = parametre ?? DEFINITIONS_PROMOTION[type].parametre?.defaut ?? 0;
-  const s = p > 1 ? "s" : "";
-  switch (type) {
-    case "creneau_vacant":
-      return {
-        avant: "Dans le cas où 1 à",
-        apres: `nuit${s} sont disponibles entre 2 réservations, la règle applique une promotion automatique.`,
-        champ: true,
-      };
-    case "anticipee":
-    case "tres_anticipee":
-      return {
-        avant: "Quand l'arrivée est dans",
-        apres: `jour${s} ou plus, la règle applique une promotion automatique.`,
-        champ: true,
-      };
-    case "derniere_minute":
-      return {
-        avant: "Quand l'arrivée est dans",
-        apres: `jour${s} ou moins, la règle applique une promotion automatique.`,
-        champ: true,
-      };
-    case "duree_sejour":
-      return {
-        avant: "Pour les séjours de",
-        apres: `nuit${s} ou plus, la règle applique une promotion automatique.`,
-        champ: true,
-      };
-    case "nuit_isolee":
-    case "moins_48h":
-      return { avant: phraseCondition(type, null), apres: "", champ: false };
-  }
-}
-
-/**
  * Promotions « durée du séjour » actives qui visent ce logement, la plus forte d'abord (pour
- * l'indicateur de la grille : « Séjours de 7 nuits ou plus : −10 % »).
+ * l'indicateur de la grille : « Séjours de 7 nuits ou plus : −10 % »). Toute règle dont la
+ * condition est une durée compte, quel que soit son préréglage d'origine.
  */
 export function promotionsDureeDuBien(
   liste: readonly PromotionStockee[],
   bienId: string,
-): { nuitsMin: number; pourcentage: number }[] {
+): { nuitsMin: number; nuitsMax?: number; pourcentage: number }[] {
   return liste
+    .filter((p) => p.actif && (p.biens === null || p.biens.includes(bienId)))
+    .map((p) => ({ c: conditionEffective(p), pourcentage: p.pourcentage }))
     .filter(
-      (p) => p.type === "duree_sejour" && p.actif && (p.biens === null || p.biens.includes(bienId)),
+      (x): x is { c: Extract<ConditionPromotion, { genre: "duree" }>; pourcentage: number } =>
+        x.c.genre === "duree",
     )
-    .map((p) => ({
-      nuitsMin: p.parametre ?? DEFINITIONS_PROMOTION.duree_sejour.parametre?.defaut ?? 7,
-      pourcentage: p.pourcentage,
+    .map((x) => ({
+      nuitsMin: x.c.min,
+      ...(x.c.max != null ? { nuitsMax: x.c.max } : {}),
+      pourcentage: x.pourcentage,
     }))
     .sort((a, b) => a.nuitsMin - b.nuitsMin || a.pourcentage - b.pourcentage);
 }
 
 /** « Séjours de 7 nuits ou plus : −10 % ». */
-export function libelleDuree(d: { nuitsMin: number; pourcentage: number }): string {
-  return `Séjours de ${d.nuitsMin} nuits ou plus : ${formaterRemise(d.pourcentage)}`;
+export function libelleDuree(d: {
+  nuitsMin: number;
+  nuitsMax?: number;
+  pourcentage: number;
+}): string {
+  const bornes =
+    d.nuitsMax == null ? `${d.nuitsMin} nuits ou plus` : `${d.nuitsMin} à ${d.nuitsMax} nuits`;
+  return `Séjours de ${bornes} : ${formaterRemise(d.pourcentage)}`;
 }
 
-/** « Créneau vacant (1 à 3 nuits) · −12 % · Tous les logements ». */
+/** « Créneau vacant · 1 à 3 nuits vacantes · −12 % · Tous les logements ». */
 export function libelleRegle(p: PromotionStockee, noms: Record<string, string>): string {
   const def = DEFINITIONS_PROMOTION[p.type];
-  const cond =
-    p.type === "creneau_vacant"
-      ? `${def.libelle} (1 à ${p.parametre} nuits)`
-      : def.parametre
-        ? `${def.libelle} (${p.parametre} ${def.parametre.unite})`
-        : def.libelle;
   const cible =
     p.biens === null ? "Tous les logements" : p.biens.map((id) => noms[id] ?? id).join(", ");
-  return `${cond} · ${formaterRemise(p.pourcentage)} · ${cible}${p.actif ? "" : " · En pause"}`;
+  return `${def.libelle} · ${resumeCondition(conditionEffective(p))} · ${formaterRemise(p.pourcentage)} · ${cible}${p.actif ? "" : " · En pause"}`;
 }
 
 /** « tous » (null) si chaque logement du compte est coché. */

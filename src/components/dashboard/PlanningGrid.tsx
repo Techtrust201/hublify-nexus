@@ -136,6 +136,8 @@ import {
 } from "@/lib/evenements-speciaux";
 import { genreDuMotif } from "@/lib/poignees-periode";
 import { idDossierPourCalendrier } from "@/data/v1-metier";
+import { maintenantParisIso } from "@/lib/jour-local";
+import type { ResolutionPromotions } from "@/lib/moteur-tarifs";
 import { cn } from "@/lib/utils";
 
 const JOURS_SEM = ["lun", "mar", "mer", "jeu", "ven", "sam", "dim"];
@@ -1044,6 +1046,7 @@ export function PlanningGrid({
               onCocher={cocherBien}
               ajustements={ajustements.parBien}
               promotions={promotionsAuto.promotions}
+              resolution={promotionsAuto.reglages.resolution}
               plage={plageTarifs}
               onCase={(bienId, date, etendre) => {
                 if (!peutFinances) return;
@@ -1064,6 +1067,7 @@ export function PlanningGrid({
               onCocher={cocherBien}
               ajustements={ajustements.parBien}
               promotions={promotionsAuto.promotions}
+              resolution={promotionsAuto.reglages.resolution}
               plage={plageTarifs}
               onCase={(bienId, date, etendre) => {
                 if (!peutFinances) return;
@@ -1267,6 +1271,8 @@ export function PlanningGrid({
           promotions={promotionsAuto.promotions}
           enregistrable={promotionsAuto.enregistrable}
           majorations={promotionsAuto.majorations}
+          conditions={promotionsAuto.conditions}
+          reglages={promotionsAuto.reglages}
         />
         <PanneauRegleTarifaire
           ouvert={Boolean(regleTarifaire)}
@@ -1981,6 +1987,7 @@ function TarifsJours({
   ajustements,
   plage = null,
   promotions = [],
+  resolution,
   onCase,
   friseMois = false,
 }: {
@@ -1997,6 +2004,8 @@ function TarifsJours({
   ajustements?: AjustementsParBien;
   plage?: PlageSelection | null;
   promotions?: readonly PromotionStockee[];
+  /** Écarts lot 4 : règle de résolution des promotions du compte. */
+  resolution?: ResolutionPromotions;
   onCase: (bienId: string, date: string, etendre: boolean) => void;
   /** Écarts lot 2 : un mois entier, tous les logements en lignes (cases resserrées). */
   friseMois?: boolean;
@@ -2070,6 +2079,8 @@ function TarifsJours({
                     promotions,
                     reservations: sejours,
                     aujourdhui: AUJOURD_HUI_MO1,
+                    maintenant: maintenantParisIso(),
+                    resolution,
                   },
                   cles,
                 );

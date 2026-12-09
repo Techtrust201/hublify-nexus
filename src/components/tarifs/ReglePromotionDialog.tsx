@@ -3,15 +3,24 @@ import { useEffect, useMemo, useState } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { enregistrerPromotions } from "@/data/promotions-auto-client";
 import { toastOk } from "@/lib/feedback";
-import type { TypePromotion } from "@/lib/moteur-tarifs";
+import {
+  BORNES_CONDITION,
+  RESOLUTIONS_PROMOTIONS,
+  RESOLUTION_PROMOTIONS_DEFAUT,
+  type ConditionPromotion,
+  type ResolutionPromotions,
+  type TypePromotion,
+} from "@/lib/moteur-tarifs";
 import {
   DEFINITIONS_PROMOTION,
+  LIBELLES_RESOLUTION,
   POURCENTAGE_PROMOTION_DEFAUT,
+  PREREGLAGES_PROMOTION,
   PROMOTIONS_MAX,
   TYPES_PROMOTION_MAQUETTE,
   cibleDepuisCoches,
+  conditionEffective,
   libelleRegle,
-  partiesCondition,
   validerPromotion,
   type PromotionStockee,
 } from "@/lib/promotions-auto";
@@ -24,6 +33,10 @@ const LIBELLE = "mb-1 block text-xs text-[#646a8a]";
 /**
  * Tarifs T5 : fenêtre « Règle automatique de promotion » (maquette Yannick, vidéo 2, 02:57 à 04:34).
  * « Ajouter la règle » l'ajoute à « Règles définies » ; « Appliquer » enregistre la liste.
+ *
+ * Écarts lot 4 : la liste « Condition de déclenchement » ne fait que préremplir la phrase ; chaque
+ * seuil y reste modifiable (nombre, heures ou jours, « ou plus » / « ou moins », nuits de N à M).
+ * La règle de résolution et le pourcentage proposé sont des réglages du compte.
  */
 export function ReglePromotionDialog({
   ouvert,
@@ -32,6 +45,8 @@ export function ReglePromotionDialog({
   promotions,
   enregistrable,
   majorations = true,
+  conditions = true,
+  reglages = { resolution: RESOLUTION_PROMOTIONS_DEFAUT, pourcentageDefaut: null },
 }: {
   ouvert: boolean;
   onFermer: () => void;
@@ -40,15 +55,25 @@ export function ReglePromotionDialog({
   enregistrable: boolean;
   /** Écarts lot 1 : faux tant que la migration 035 (majorations) n'est pas appliquée. */
   majorations?: boolean;
+  /** Écarts lot 4 : faux tant que la migration 037 (seuils libres) n'est pas appliquée. */
+  conditions?: boolean;
+  reglages?: { resolution: ResolutionPromotions; pourcentageDefaut: number | null };
 }) {
   const tousLesBiens = useMemo(() => biens.map((b) => b.id), [biens]);
   const noms = useMemo(() => Object.fromEntries(biens.map((b) => [b.id, b.nom])), [biens]);
   const [coches, setCoches] = useState<string[]>(tousLesBiens);
   const [type, setType] = useState<TypePromotion>("creneau_vacant");
-  const [parametre, setParametre] = useState<number>(3);
-  const [remise, setRemise] = useState(Math.abs(POURCENTAGE_PROMOTION_DEFAUT));
+  const [condition, setCondition] = useState<ConditionPromotion>(
+    PREREGLAGES_PROMOTION.creneau_vacant,
+  );
+  const pourcentagePropose = reglages.pourcentageDefaut ?? POURCENTAGE_PROMOTION_DEFAUT;
+  const [remise, setRemise] = useState(Math.abs(pourcentagePropose));
   // Écarts lot 1 : « − réduction · + majoration », comme la maquette.
-  const [signe, setSigne] = useState<-1 | 1>(-1);
+  const [signe, setSigne] = useState<-1 | 1>(pourcentagePropose > 0 ? 1 : -1);
+  const [resolution, setResolution] = useState<ResolutionPromotions>(reglages.resolution);
+  const [proposeParDefaut, setProposeParDefaut] = useState(false);
+  // Écarts lot 4 : règle en cours de modification (« Modifier » dans Règles définies).
+  const [enEdition, setEnEdition] = useState<string | null>(null);
   const [liste, setListe] = useState<PromotionStockee[]>([]);
   const [listeBiens, setListeBiens] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
@@ -58,9 +83,12 @@ export function ReglePromotionDialog({
     if (!ouvert) return;
     setCoches(tousLesBiens);
     setType("creneau_vacant");
-    setParametre(DEFINITIONS_PROMOTION.creneau_vacant.parametre?.defaut ?? 3);
-    setRemise(Math.abs(POURCENTAGE_PROMOTION_DEFAUT));
-    setSigne(-1);
+    setCondition(PREREGLAGES_PROMOTION.creneau_vacant);
+    setRemise(Math.abs(pourcentagePropose));
+    setSigne(pourcentagePropose > 0 ? 1 : -1);
+    setResolution(reglages.resolution);
+    setProposeParDefaut(false);
+    setEnEdition(null);
     setListe([...promotions]);
     setListeBiens(false);
     setErreur(null);
@@ -69,10 +97,18 @@ export function ReglePromotionDialog({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ouvert]);
 
-  const def = DEFINITIONS_PROMOTION[type];
   const choisirType = (t: TypePromotion) => {
     setType(t);
-    setParametre(DEFINITIONS_PROMOTION[t].parametre?.defaut ?? 0);
+    setCondition(PREREGLAGES_PROMOTION[t]);
+    setErreur(null);
+  };
+  const modifier = (p: PromotionStockee) => {
+    setEnEdition(p.id);
+    setType(p.type);
+    setCondition(conditionEffective(p));
+    setRemise(Math.abs(p.pourcentage));
+    setSigne(p.pourcentage > 0 ? 1 : -1);
+    setCoches(p.biens ?? tousLesBiens);
     setErreur(null);
   };
   const tous = coches.length === biens.length && biens.length > 0;
@@ -92,25 +128,46 @@ export function ReglePromotionDialog({
       );
       return;
     }
+    const existante = enEdition ? liste.find((p) => p.id === enEdition) : undefined;
     const v = validerPromotion({
-      id: `pa-${Date.now().toString(36)}-${liste.length}`,
+      id: existante?.id ?? `pa-${Date.now().toString(36)}-${liste.length}`,
       type,
       pourcentage: signe * Math.abs(remise),
       biens: cibleDepuisCoches(coches, tousLesBiens),
-      parametre: def.parametre ? parametre : null,
-      actif: true,
+      parametre: null,
+      condition,
+      actif: existante?.actif ?? true,
     });
     if (!v.ok) {
       setErreur(v.message);
       return;
     }
+    if (!conditions) {
+      setErreur(
+        "Les seuils libres des promotions seront disponibles après la mise à jour de la base.",
+      );
+      return;
+    }
     setErreur(null);
-    setListe((l) => [...l, v.valeur]);
+    setEnEdition(null);
+    setListe((l) =>
+      existante ? l.map((p) => (p.id === existante.id ? v.valeur : p)) : [...l, v.valeur],
+    );
   };
 
   const appliquer = async () => {
     setEnvoi(true);
-    const r = await enregistrerPromotions(liste);
+    const r = await enregistrerPromotions(
+      liste,
+      conditions
+        ? {
+            resolution,
+            pourcentageDefaut: proposeParDefaut
+              ? signe * Math.abs(remise)
+              : reglages.pourcentageDefaut,
+          }
+        : undefined,
+    );
     setEnvoi(false);
     if (!r.ok) {
       setErreur(r.message);
@@ -233,26 +290,7 @@ export function ReglePromotionDialog({
         </label>
 
         <div className="mt-3 text-sm leading-9 text-[#151a33]" data-testid="phrase-condition">
-          {(() => {
-            const morceaux = partiesCondition(type, def.parametre ? parametre : null);
-            if (!def.parametre || !morceaux.champ) return <p>{morceaux.avant}</p>;
-            return (
-              <p>
-                {morceaux.avant}{" "}
-                <input
-                  type="number"
-                  inputMode="numeric"
-                  min={def.parametre.min}
-                  max={def.parametre.max}
-                  value={parametre}
-                  aria-label={`Paramètre (${def.parametre.unite})`}
-                  onChange={(e) => setParametre(Number(e.target.value))}
-                  className="mx-0.5 inline-block h-9 w-16 rounded-lg bg-[#eef0f7] px-2 text-center align-middle outline-none focus:ring-2 focus:ring-[#1d2fa0]"
-                />{" "}
-                {morceaux.apres}
-              </p>
-            );
-          })()}
+          <PhraseCondition condition={condition} onChanger={setCondition} />
         </div>
 
         <div className="mt-4 flex flex-wrap items-center justify-center gap-3 rounded-xl border border-[#e3e6ef] px-3 py-2">
@@ -297,8 +335,20 @@ export function ReglePromotionDialog({
             onClick={ajouter}
             className="h-11 rounded-lg bg-[#1d2fa0] px-4 text-sm font-bold text-white"
           >
-            Ajouter la règle
+            {enEdition ? "Mettre à jour la règle" : "Ajouter la règle"}
           </button>
+          {enEdition ? (
+            <button
+              type="button"
+              onClick={() => {
+                setEnEdition(null);
+                choisirType(type);
+              }}
+              className="ml-2 h-11 rounded-lg border border-[#e3e6ef] px-4 text-sm font-bold text-[#151a33]"
+            >
+              Annuler la modification
+            </button>
+          ) : null}
         </div>
 
         <div className="mt-5">
@@ -319,6 +369,14 @@ export function ReglePromotionDialog({
                   <span className={cn("flex-1", !p.actif && "line-through decoration-[#c3c6d6]")}>
                     {libelleRegle(p, noms)}
                   </span>
+                  <button
+                    type="button"
+                    onClick={() => modifier(p)}
+                    aria-label={`Modifier la règle ${DEFINITIONS_PROMOTION[p.type].libelle}`}
+                    className="rounded px-1.5 text-xs font-bold text-[#1d2fa0] hover:bg-[#e3e7fb]"
+                  >
+                    Modifier
+                  </button>
                   <button
                     type="button"
                     aria-label={`${p.actif ? "Mettre en pause" : "Réactiver"} la règle ${DEFINITIONS_PROMOTION[p.type].libelle}`}
@@ -342,11 +400,37 @@ export function ReglePromotionDialog({
               ))
             )}
           </ul>
-          <p className="mt-2 text-xs text-[#646a8a]">
-            Si plusieurs règles se déclenchent sur une réservation, seule la promotion la plus
-            élevée s'applique, sur l'ensemble du séjour. Exemple : séjour de 5 nuits −10 % et séjour
-            de 15 nuits −15 % → −15 % appliqués.
+          <label className="mt-3 block">
+            <span className={LIBELLE}>Si plusieurs règles se déclenchent sur une même nuit</span>
+            <select
+              value={resolution}
+              onChange={(e) => setResolution(e.target.value as ResolutionPromotions)}
+              disabled={!conditions}
+              aria-label="Si plusieurs règles se déclenchent"
+              className={CHAMP}
+            >
+              {RESOLUTIONS_PROMOTIONS.map((r) => (
+                <option key={r} value={r}>
+                  {LIBELLES_RESOLUTION[r].titre}
+                </option>
+              ))}
+            </select>
+          </label>
+          <p className="mt-1 text-xs text-[#646a8a]" data-testid="aide-resolution">
+            {LIBELLES_RESOLUTION[resolution].aide} Les promotions ne s'additionnent jamais entre
+            réductions : un séjour qui remplit « 5 nuits −10 % » et « 15 nuits −15 % » reçoit −15 %.
           </p>
+          {conditions ? (
+            <label className="mt-2 flex items-center gap-2 text-xs text-[#151a33]">
+              <input
+                type="checkbox"
+                checked={proposeParDefaut}
+                onChange={(e) => setProposeParDefaut(e.target.checked)}
+              />
+              Proposer {signe < 0 ? "−" : "+"}
+              {Math.abs(remise)} % par défaut pour les prochaines règles
+            </label>
+          ) : null}
         </div>
 
         {erreur ? (
@@ -379,5 +463,112 @@ export function ReglePromotionDialog({
         </div>
       </DialogContent>
     </Dialog>
+  );
+}
+
+const PETIT_CHAMP =
+  "mx-0.5 inline-block h-9 w-16 rounded-lg bg-[#eef0f7] px-2 text-center align-middle outline-none focus:ring-2 focus:ring-[#1d2fa0]";
+const PETITE_LISTE =
+  "mx-0.5 inline-block h-9 rounded-lg bg-[#eef0f7] px-2 align-middle text-sm outline-none focus:ring-2 focus:ring-[#1d2fa0]";
+
+function entier(v: string): number {
+  const n = Number(v);
+  return Number.isFinite(n) ? Math.trunc(n) : 0;
+}
+
+/**
+ * Écarts lot 4 : la phrase de la maquette, avec CHAQUE seuil modifiable dans la phrase même.
+ * Aucune valeur n'est figée : le préréglage choisi ne fait que la remplir.
+ */
+function PhraseCondition({
+  condition: c,
+  onChanger,
+}: {
+  condition: ConditionPromotion;
+  onChanger: (c: ConditionPromotion) => void;
+}) {
+  const fin = ", la règle applique une promotion automatique.";
+  if (c.genre === "delai") {
+    const max =
+      c.unite === "heures" ? BORNES_CONDITION.delaiHeuresMax : BORNES_CONDITION.delaiJoursMax;
+    return (
+      <p>
+        Quand l'arrivée est dans{" "}
+        <input
+          type="number"
+          inputMode="numeric"
+          min={0}
+          max={max}
+          value={c.valeur}
+          aria-label="Délai avant l'arrivée"
+          onChange={(e) => onChanger({ ...c, valeur: entier(e.target.value) })}
+          className={PETIT_CHAMP}
+        />{" "}
+        <select
+          value={c.unite}
+          aria-label="Unité du délai"
+          onChange={(e) => onChanger({ ...c, unite: e.target.value as "heures" | "jours" })}
+          className={PETITE_LISTE}
+        >
+          <option value="heures">heures</option>
+          <option value="jours">jours</option>
+        </select>{" "}
+        <select
+          value={c.sens}
+          aria-label="Sens du délai"
+          onChange={(e) => onChanger({ ...c, sens: e.target.value as "au_moins" | "au_plus" })}
+          className={PETITE_LISTE}
+        >
+          <option value="au_moins">ou plus</option>
+          <option value="au_plus">ou moins</option>
+        </select>
+        {fin}
+      </p>
+    );
+  }
+  if (c.genre === "creneau") {
+    return (
+      <p>
+        Dans le cas où{" "}
+        <input
+          type="number"
+          inputMode="numeric"
+          min={1}
+          max={BORNES_CONDITION.creneauNuitsMax}
+          value={c.min}
+          aria-label="Nuits vacantes minimum"
+          onChange={(e) => onChanger({ ...c, min: entier(e.target.value) })}
+          className={PETIT_CHAMP}
+        />{" "}
+        à{" "}
+        <input
+          type="number"
+          inputMode="numeric"
+          min={1}
+          max={BORNES_CONDITION.creneauNuitsMax}
+          value={c.max}
+          aria-label="Nuits vacantes maximum"
+          onChange={(e) => onChanger({ ...c, max: entier(e.target.value) })}
+          className={PETIT_CHAMP}
+        />{" "}
+        nuit{c.max > 1 ? "s" : ""} sont disponibles entre 2 réservations{fin}
+      </p>
+    );
+  }
+  return (
+    <p>
+      Pour les séjours de{" "}
+      <input
+        type="number"
+        inputMode="numeric"
+        min={1}
+        max={BORNES_CONDITION.dureeNuitsMax}
+        value={c.min}
+        aria-label="Nuits minimum du séjour"
+        onChange={(e) => onChanger({ ...c, min: entier(e.target.value) })}
+        className={PETIT_CHAMP}
+      />{" "}
+      nuit{c.min > 1 ? "s" : ""} ou plus{fin}
+    </p>
   );
 }

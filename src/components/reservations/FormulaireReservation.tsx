@@ -46,6 +46,7 @@ import { useParametragesAnnonce } from "@/data/parametrage-annonce-client";
 import { useAjustementsTarif } from "@/data/ajustements-tarif-client";
 import { usePromotionsAuto } from "@/data/promotions-auto-client";
 import { AUJOURD_HUI_MO1 } from "@/data/planning-mo1";
+import { maintenantParisIso } from "@/lib/jour-local";
 import {
   devisReservation,
   messageSejourMinimum,
@@ -206,6 +207,8 @@ export function FormulaireReservation({
           .filter((r) => r.statut !== "Annulé" && r.id !== reservationId && r.bienId === bien.id)
           .map((r) => ({ arrivee: r.arrivee, depart: r.depart, bienId: r.bienId })),
         aujourdhui: AUJOURD_HUI_MO1,
+        maintenant: maintenantParisIso(),
+        resolution: promotionsAuto.reglages.resolution,
       },
       checkIn,
       nuitsEntre(checkIn, checkOut),
@@ -221,6 +224,7 @@ export function FormulaireReservation({
     parametrages.parBien,
     ajustements.parBien,
     promotionsAuto.promotions,
+    promotionsAuto.reglages.resolution,
     reservationId,
   ]);
 

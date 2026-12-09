@@ -27,6 +27,8 @@ describe("magasin des promotions", () => {
       charge: true,
       enregistrable: true,
       majorations: true,
+      conditions: false,
+      reglages: { resolution: "reduction_prioritaire", pourcentageDefaut: null },
     });
     expect(await m.enregistrer([])).toEqual({ ok: true });
     expect(m.lire().promotions).toEqual([]);

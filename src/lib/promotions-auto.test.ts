@@ -6,7 +6,6 @@ import {
   formaterRemise,
   libelleDuree,
   libelleRegle,
-  partiesCondition,
   promotionsDureeDuBien,
   phraseCondition,
   validerListePromotions,
@@ -38,18 +37,15 @@ describe("validerPromotion", () => {
     expect(formaterRemise(15)).toBe("+15 %");
     expect(formaterRemise(-15)).toBe("−15 %");
   });
-  it("écarts lot 1 : la phrase est coupée autour du paramètre", () => {
-    expect(partiesCondition("duree_sejour", 7)).toEqual({
-      avant: "Pour les séjours de",
-      apres: "nuits ou plus, la règle applique une promotion automatique.",
-      champ: true,
-    });
-    expect(partiesCondition("creneau_vacant", 1).apres).toMatch(/^nuit sont/);
-    expect(partiesCondition("nuit_isolee", null).champ).toBe(false);
-    for (const t of ["creneau_vacant", "anticipee", "derniere_minute", "duree_sejour"] as const) {
-      const { avant, apres } = partiesCondition(t, 5);
-      expect(`${avant} 5 ${apres}`).toBe(phraseCondition(t, 5));
-    }
+  it("la phrase d'un ancien paramètre est celle de la maquette", () => {
+    expect(phraseCondition("duree_sejour", 7)).toBe(
+      "Pour les séjours de 7 nuits ou plus, la règle applique une promotion automatique.",
+    );
+    expect(phraseCondition("creneau_vacant", 1)).toMatch(/^Dans le cas où 1 à 1 nuit sont/);
+    expect(phraseCondition("nuit_isolee", null)).toMatch(/^Dans le cas où 1 à 1 nuit sont/);
+    expect(phraseCondition("derniere_minute", 5)).toMatch(
+      /^Quand l'arrivée est dans 5 jours ou moins/,
+    );
   });
   it("écarts lot 1 : promotions de durée d'un logement (actives seulement) et pause", () => {
     const duree: PromotionStockee = {
@@ -71,7 +67,7 @@ describe("validerPromotion", () => {
       "Séjours de 7 nuits ou plus : −10 %",
     );
     expect(libelleRegle({ ...duree, biens: null, actif: false }, {})).toBe(
-      "Durée du séjour (7 nuits) · −10 % · Tous les logements · En pause",
+      "Durée du séjour · séjour de 7 nuits ou plus · −10 % · Tous les logements · En pause",
     );
   });
   it("refuse 0 %, −100 %, un paramètre hors bornes ou un type inconnu", () => {
@@ -121,7 +117,7 @@ describe("traduction et libellés", () => {
       "Dans le cas où 1 à 3 nuits sont disponibles entre 2 réservations, la règle applique une promotion automatique.",
     );
     expect(libelleRegle(creneau, {})).toBe(
-      "Créneau vacant (1 à 3 nuits) · −12 % · Tous les logements",
+      "Créneau vacant · 1 à 3 nuits vacantes · −12 % · Tous les logements",
     );
     expect(cibleDepuisCoches(["b2", "b1"], ["b1", "b2"])).toBeNull();
     expect(cibleDepuisCoches(["b1"], ["b1", "b2"])).toEqual(["b1"]);
