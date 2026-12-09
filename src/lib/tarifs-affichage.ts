@@ -7,7 +7,10 @@ import {
   type ConfigurationTarifaire,
   type PrixNuit,
   type RegleTarifPeriode,
+  type SejourOccupe,
+  type TypePromotion,
 } from "@/lib/moteur-tarifs";
+import { versMoteur, type PromotionStockee } from "@/lib/promotions-auto";
 import { parametrageDuBien, type ParametrageStocke } from "@/lib/parametrage-annonce";
 
 /**
@@ -33,6 +36,8 @@ export type ResumePrixNuit = {
   majorationJour: number | null;
   /** Ajustement ponctuel appliqué (T3). */
   ajustement: number | null;
+  /** Promotion automatique retenue (T5) : la plus forte, jamais cumulée. */
+  promotion: { type: TypePromotion; pourcentage: number } | null;
   sejourMinimum: number;
 };
 
@@ -42,6 +47,9 @@ export type EntreesOnglet = {
   regles: readonly RegleTarif[];
   ensembles: readonly EnsembleRegles[];
   ajustements?: Record<string, number> | undefined;
+  /** T5 : règles de promotion du compte et séjours existants (créneau vacant, nuit isolée). */
+  promotions?: readonly PromotionStockee[] | undefined;
+  reservations?: readonly SejourOccupe[] | undefined;
   aujourdhui: string;
 };
 
@@ -77,6 +85,10 @@ export function prixOngletTarifs(
     ajustements: ajustementsMoteur(entrees.bien.id, entrees.ajustements).filter(
       (a) => a.pourcentage > -100 && a.pourcentage <= 1000,
     ),
+    promotions: (entrees.promotions ?? []).map(versMoteur),
+    reservations: (entrees.reservations ?? []).filter(
+      (r) => r.bienId === undefined || r.bienId === entrees.bien.id,
+    ),
     aujourdhui: entrees.aujourdhui,
   };
   let nuits: PrixNuit[];
@@ -96,8 +108,18 @@ export function prixOngletTarifs(
       pourcentageRegle: periode?.pourcentage ?? null,
       majorationJour: periode ? null : (etape("majoration_jour")?.pourcentage ?? null),
       ajustement: etape("ajustement_ponctuel")?.pourcentage ?? null,
+      promotion: promotionDe(n, config),
       sejourMinimum: n.sejourMinimum,
     });
   }
   return sortie;
+}
+
+function promotionDe(n: PrixNuit, config: ConfigurationTarifaire): ResumePrixNuit["promotion"] {
+  if (!n.promotionId) return null;
+  const p = config.promotions?.find((x) => x.id === n.promotionId);
+  const etape = n.etapes.find((e) => e.etape === "promotion");
+  return p && etape?.pourcentage !== undefined
+    ? { type: p.type, pourcentage: etape.pourcentage }
+    : null;
 }
