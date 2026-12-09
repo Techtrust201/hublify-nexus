@@ -1,6 +1,15 @@
 import { expect, test, type Page } from "@playwright/test";
 import { Pool } from "pg";
 
+/**
+ * 10 h, heure de Paris (été : UTC+2), quel que soit le fuseau de la machine : `new Date(a, m, j, 10)`
+ * suit le fuseau local, et la CI tourne en UTC (les seuils de promotion se comptent en heures).
+ */
+const paris = (annee: number, mois: number, jour: number) =>
+  new Date(
+    `${annee}-${String(mois).padStart(2, "0")}-${String(jour).padStart(2, "0")}T10:00:00+02:00`,
+  );
+
 // Tarifs T5 : « Règle automatique de promotion ». On ajoute deux règles (créneau vacant −12 %,
 // nuit isolée −20 %) : les nuits libres entre deux réservations baissent aussitôt, la plus forte
 // promotion l'emporte (pas de cumul), la liste est conservée au rechargement et se modifie.
@@ -88,7 +97,7 @@ async function connecter(page: Page) {
 }
 
 async function ouvrirTarifs(page: Page) {
-  await page.clock.setFixedTime(new Date(2027, 5, 10, 10, 0, 0));
+  await page.clock.setFixedTime(paris(2027, 6, 10));
   await page.goto("/tarifs");
   await expect(page.getByTestId("parametrage-annonce")).toBeVisible({ timeout: 30_000 });
   await page.getByRole("button", { name: "5 jours", exact: true }).click();

@@ -1,6 +1,15 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { Pool } from "pg";
 
+/**
+ * 10 h, heure de Paris (été : UTC+2), quel que soit le fuseau de la machine : `new Date(a, m, j, 10)`
+ * suit le fuseau local, et la CI tourne en UTC (les seuils de promotion se comptent en heures).
+ */
+const paris = (annee: number, mois: number, jour: number) =>
+  new Date(
+    `${annee}-${String(mois).padStart(2, "0")}-${String(jour).padStart(2, "0")}T10:00:00+02:00`,
+  );
+
 // Écarts lot 4 : promotion configurable (seuil en heures, heure d'arrivée de la fiche lieu), modèle
 // de règle enregistré puis appliqué ailleurs, report sur N+1, Price Lab (état vide et données),
 // barre « Bail · X €/mois CC » (Tarifs et vue Mois) et légende. Juin 2027 : aucune règle de la
@@ -129,7 +138,7 @@ async function connecter(page: Page) {
 async function ouvrirTarifs(
   page: Page,
   vue: "5 jours" | "Mois" = "5 jours",
-  date = new Date(2027, 5, 10, 10, 0, 0),
+  date = paris(2027, 6, 10),
 ) {
   await page.clock.setFixedTime(date);
   await page.goto("/tarifs");
@@ -365,7 +374,7 @@ test("Price Lab : état vide honnête, puis recommandations calculées et appliq
 }) => {
   test.setTimeout(150_000);
   await connecter(page);
-  await page.clock.setFixedTime(new Date(2027, 5, 10, 10, 0, 0));
+  await page.clock.setFixedTime(paris(2027, 6, 10));
   await page.goto("/outils/price-lab");
   const lab = page.getByTestId("price-lab");
   await expect(lab).toBeVisible({ timeout: 30_000 });
@@ -431,7 +440,7 @@ test("Price Lab : aucune période ouverte ce mois-ci → texte clair, « donnée
 }) => {
   test.setTimeout(150_000);
   await connecter(page);
-  await page.clock.setFixedTime(new Date(2027, 5, 10, 10, 0, 0));
+  await page.clock.setFixedTime(paris(2027, 6, 10));
   await page.goto("/outils/price-lab");
   const lab = page.getByTestId("price-lab");
   await expect(lab).toBeVisible({ timeout: 30_000 });
@@ -514,7 +523,7 @@ test("légende de l'onglet Tarifs : seulement ce qui est affiché (bail, événe
   ).toHaveCount(0);
 
   // 12 mai : le Festival de Cannes (11 → 22 mai) est affiché, plus de bail dans la fenêtre.
-  await ouvrirTarifs(page, "5 jours", new Date(2027, 4, 12, 10, 0, 0));
+  await ouvrirTarifs(page, "5 jours", paris(2027, 5, 12));
   await expect(legende.filter({ hasText: /Festival/ })).toHaveCount(1);
   await expect(legende.filter({ hasText: "Bail (loyer mensuel CC)" })).toHaveCount(0);
   await page.getByRole("button", { name: "Mois", exact: true }).first().click();
@@ -522,7 +531,7 @@ test("légende de l'onglet Tarifs : seulement ce qui est affiché (bail, événe
   await expect(legende.filter({ hasText: /Festival/ })).toHaveCount(1);
 
   // Vacances scolaires : rien tant que le bouton est éteint ; allumé, les vacances de la Toussaint 2027.
-  await ouvrirTarifs(page, "5 jours", new Date(2027, 9, 26, 10, 0, 0));
+  await ouvrirTarifs(page, "5 jours", paris(2027, 10, 26));
   await expect(
     page.locator('[data-testid="legende-tarifs-element"][data-genre="vacances"]'),
   ).toHaveCount(0);
