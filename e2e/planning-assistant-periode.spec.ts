@@ -215,7 +215,11 @@ test("trois logements en une fois : bail, préparation, reste en saisonnier, mé
     const prep = l.locator('[data-testid="barre-blocage"][data-motif="Préparation"]');
     await expect(prep).toHaveAttribute("data-debut", jours[18]!);
     await expect(prep).toHaveAttribute("data-fin", jours[19]!);
-    await expect(prep).toContainText("Préparation");
+    // Écarts lot 3 : 2 nuits à 1 440 px, libellé jamais tronqué (« Prépa- » / « ration »
+    // si « Préparation » ne tient pas sur une ligne) ; l'infobulle garde le libellé complet.
+    await expect(prep).toContainText(/Prépa-?\s*ration/);
+    await expect(prep.locator("[data-libelle]")).not.toHaveAttribute("data-libelle", "tronque");
+    await expect(prep).toHaveAttribute("title", /Bloqué · Préparation/);
     const saison = l.locator('[data-testid="barre-periode"][data-type="saisonnier"]');
     await expect(saison).toHaveAttribute("data-debut", jours[20]!);
   };
