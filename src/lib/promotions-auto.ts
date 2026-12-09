@@ -1,4 +1,8 @@
-import type { PromotionAuto, TypePromotion } from "@/lib/moteur-tarifs";
+import {
+  PROMOTION_MAJORATION_MAX,
+  type PromotionAuto,
+  type TypePromotion,
+} from "@/lib/moteur-tarifs";
 
 /**
  * Tarifs T5 : règles de promotion automatique (maquette Yannick, vidéo 2, 02:57 à 04:34).
@@ -8,8 +12,8 @@ import type { PromotionAuto, TypePromotion } from "@/lib/moteur-tarifs";
  * moteur T1 (étape 5) : pas de cumul, seule la plus forte remise s'applique.
  *
  * Choix par défaut (à confirmer par Yannick) :
- * - remise seulement (−1 à −99 %) : la maquette écrit « − réduction · + majoration », mais une
- *   « promotion » qui augmente le prix n'a pas de sens dans le moteur, qui l'exclut ;
+ * - remise (−1 à −99 %) ou majoration (+1 à +100 %), comme la maquette (« − réduction ·
+ *   + majoration ») ; les majorations demandent la migration 035 (contrainte élargie) ;
  * - −10 % proposé ; créneau vacant de 1 à 3 nuits ; dernière minute 7 jours ; réservation
  *   anticipée 30 jours, très anticipée 90 jours ; durée du séjour 7 nuits ;
  * - « Moins de 48 h » : arrivée aujourd'hui ou demain ; une réservation existante compte comme
@@ -64,7 +68,7 @@ export const PROMOTIONS_MAX = 50;
 export type PromotionStockee = {
   id: string;
   type: TypePromotion;
-  /** Remise, entier de −99 à −1. */
+  /** Remise (entier de −99 à −1) ou majoration (de +1 à +100, migration 035). */
   pourcentage: number;
   /** `null` : tous les logements du compte. */
   biens: string[] | null;
@@ -92,7 +96,7 @@ export function phraseCondition(type: TypePromotion, parametre: number | null): 
     case "moins_48h":
       return "Quand l'arrivée est aujourd'hui ou demain, la règle applique une promotion automatique.";
     case "duree_sejour":
-      return `Pour un séjour de ${p} nuits ou plus, la règle applique une promotion automatique.`;
+      return `Pour les séjours de ${p} nuits ou plus, la règle applique une promotion automatique.`;
   }
 }
 
@@ -110,8 +114,14 @@ export function validerPromotion(entree: unknown): ValidationPromotion {
     return { ok: false, message: "Condition de déclenchement inconnue." };
   }
   const def = DEFINITIONS_PROMOTION[type as TypePromotion];
-  if (!estEntier(p["pourcentage"], -99, -1)) {
-    return { ok: false, message: "La promotion doit être une réduction de 1 à 99 %." };
+  if (
+    !estEntier(p["pourcentage"], -99, -1) &&
+    !estEntier(p["pourcentage"], 1, PROMOTION_MAJORATION_MAX)
+  ) {
+    return {
+      ok: false,
+      message: `L'ajustement doit être une réduction de 1 à 99 % ou une majoration de 1 à ${PROMOTION_MAJORATION_MAX} %.`,
+    };
   }
   let parametre: number | null = null;
   if (def.parametre) {
@@ -191,8 +201,83 @@ export function versMoteur(p: PromotionStockee): PromotionAuto {
   }
 }
 
+/** « −10 % » (remise) ou « +15 % » (majoration). */
 export function formaterRemise(p: number): string {
-  return `−${Math.abs(p)} %`;
+  return `${p < 0 ? "−" : "+"}${Math.abs(p)} %`;
+}
+
+/** Vrai si au moins une règle est une majoration (demande la migration 035). */
+export function contientMajoration(liste: readonly PromotionStockee[]): boolean {
+  return liste.some((p) => p.pourcentage > 0);
+}
+
+/**
+ * Phrase de la condition coupée autour du paramètre, pour mettre le champ DANS la phrase comme la
+ * maquette (« Dans le cas où 1 à [3] nuits sont disponibles… »). `apres` vide : pas de champ.
+ */
+export function partiesCondition(
+  type: TypePromotion,
+  parametre: number | null,
+): { avant: string; apres: string; champ: boolean } {
+  const p = parametre ?? DEFINITIONS_PROMOTION[type].parametre?.defaut ?? 0;
+  const s = p > 1 ? "s" : "";
+  switch (type) {
+    case "creneau_vacant":
+      return {
+        avant: "Dans le cas où 1 à",
+        apres: `nuit${s} sont disponibles entre 2 réservations, la règle applique une promotion automatique.`,
+        champ: true,
+      };
+    case "anticipee":
+    case "tres_anticipee":
+      return {
+        avant: "Quand l'arrivée est dans",
+        apres: `jour${s} ou plus, la règle applique une promotion automatique.`,
+        champ: true,
+      };
+    case "derniere_minute":
+      return {
+        avant: "Quand l'arrivée est dans",
+        apres: `jour${s} ou moins, la règle applique une promotion automatique.`,
+        champ: true,
+      };
+    case "duree_sejour":
+      return {
+        avant: "Pour les séjours de",
+        apres: `nuit${s} ou plus, la règle applique une promotion automatique.`,
+        champ: true,
+      };
+    case "nuit_isolee":
+    case "moins_48h":
+      return { avant: phraseCondition(type, null), apres: "", champ: false };
+  }
+}
+
+/**
+ * Promotions « durée du séjour » actives qui visent ce logement, la plus forte d'abord (pour
+ * l'indicateur de la grille : « Séjours de 7 nuits ou plus : −10 % »).
+ */
+export function promotionsDureeDuBien(
+  liste: readonly PromotionStockee[],
+  bienId: string,
+): { nuitsMin: number; pourcentage: number }[] {
+  return liste
+    .filter(
+      (p) =>
+        p.type === "duree_sejour" &&
+        p.actif &&
+        (p.biens === null || p.biens.includes(bienId)),
+    )
+    .map((p) => ({
+      nuitsMin: p.parametre ?? DEFINITIONS_PROMOTION.duree_sejour.parametre?.defaut ?? 7,
+      pourcentage: p.pourcentage,
+    }))
+    .sort((a, b) => a.nuitsMin - b.nuitsMin || a.pourcentage - b.pourcentage);
+}
+
+/** « Séjours de 7 nuits ou plus : −10 % ». */
+export function libelleDuree(d: { nuitsMin: number; pourcentage: number }): string {
+  return `Séjours de ${d.nuitsMin} nuits ou plus : ${formaterRemise(d.pourcentage)}`;
 }
 
 /** « Créneau vacant (1 à 3 nuits) · −12 % · Tous les logements ». */
@@ -206,7 +291,7 @@ export function libelleRegle(p: PromotionStockee, noms: Record<string, string>):
         : def.libelle;
   const cible =
     p.biens === null ? "Tous les logements" : p.biens.map((id) => noms[id] ?? id).join(", ");
-  return `${cond} · ${formaterRemise(p.pourcentage)} · ${cible}`;
+  return `${cond} · ${formaterRemise(p.pourcentage)} · ${cible}${p.actif ? "" : " · En pause"}`;
 }
 
 /** « tous » (null) si chaque logement du compte est coché. */

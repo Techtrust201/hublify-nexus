@@ -1,4 +1,4 @@
-import { ChevronDown, Trash2, X } from "lucide-react";
+import { ChevronDown, Pause, Play, Trash2, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { enregistrerPromotions } from "@/data/promotions-auto-client";
@@ -11,7 +11,7 @@ import {
   TYPES_PROMOTION_MAQUETTE,
   cibleDepuisCoches,
   libelleRegle,
-  phraseCondition,
+  partiesCondition,
   validerPromotion,
   type PromotionStockee,
 } from "@/lib/promotions-auto";
@@ -31,12 +31,15 @@ export function ReglePromotionDialog({
   biens,
   promotions,
   enregistrable,
+  majorations = true,
 }: {
   ouvert: boolean;
   onFermer: () => void;
   biens: ReadonlyArray<{ id: string; nom: string }>;
   promotions: readonly PromotionStockee[];
   enregistrable: boolean;
+  /** Écarts lot 1 : faux tant que la migration 035 (majorations) n'est pas appliquée. */
+  majorations?: boolean;
 }) {
   const tousLesBiens = useMemo(() => biens.map((b) => b.id), [biens]);
   const noms = useMemo(() => Object.fromEntries(biens.map((b) => [b.id, b.nom])), [biens]);
@@ -44,6 +47,8 @@ export function ReglePromotionDialog({
   const [type, setType] = useState<TypePromotion>("creneau_vacant");
   const [parametre, setParametre] = useState<number>(3);
   const [remise, setRemise] = useState(Math.abs(POURCENTAGE_PROMOTION_DEFAUT));
+  // Écarts lot 1 : « − réduction · + majoration », comme la maquette.
+  const [signe, setSigne] = useState<-1 | 1>(-1);
   const [liste, setListe] = useState<PromotionStockee[]>([]);
   const [listeBiens, setListeBiens] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
@@ -55,6 +60,7 @@ export function ReglePromotionDialog({
     setType("creneau_vacant");
     setParametre(DEFINITIONS_PROMOTION.creneau_vacant.parametre?.defaut ?? 3);
     setRemise(Math.abs(POURCENTAGE_PROMOTION_DEFAUT));
+    setSigne(-1);
     setListe([...promotions]);
     setListeBiens(false);
     setErreur(null);
@@ -80,10 +86,16 @@ export function ReglePromotionDialog({
       setErreur(`Au plus ${PROMOTIONS_MAX} règles de promotion.`);
       return;
     }
+    if (signe > 0 && !majorations) {
+      setErreur(
+        "Les majorations automatiques seront disponibles après la mise à jour de la base. Choisissez une réduction (−).",
+      );
+      return;
+    }
     const v = validerPromotion({
       id: `pa-${Date.now().toString(36)}-${liste.length}`,
       type,
-      pourcentage: -Math.abs(remise),
+      pourcentage: signe * Math.abs(remise),
       biens: cibleDepuisCoches(coches, tousLesBiens),
       parametre: def.parametre ? parametre : null,
       actif: true,
@@ -220,40 +232,54 @@ export function ReglePromotionDialog({
           </select>
         </label>
 
-        <div className="mt-3 text-sm text-[#151a33]">
-          {def.parametre ? (
-            <label className="flex flex-wrap items-center gap-2">
-              <span className="sr-only">Paramètre de la condition</span>
-              <input
-                type="number"
-                inputMode="numeric"
-                min={def.parametre.min}
-                max={def.parametre.max}
-                value={parametre}
-                aria-label={`Paramètre (${def.parametre.unite})`}
-                onChange={(e) => setParametre(Number(e.target.value))}
-                className="h-9 w-16 rounded-lg bg-[#eef0f7] px-2 text-center outline-none"
-              />
-              <span className="text-xs text-[#646a8a]">{def.parametre.unite}</span>
-            </label>
-          ) : null}
-          <p className="mt-2" data-testid="phrase-condition">
-            {phraseCondition(type, def.parametre ? parametre : null)}
-          </p>
+        <div className="mt-3 text-sm leading-9 text-[#151a33]" data-testid="phrase-condition">
+          {(() => {
+            const morceaux = partiesCondition(type, def.parametre ? parametre : null);
+            if (!def.parametre || !morceaux.champ) return <p>{morceaux.avant}</p>;
+            return (
+              <p>
+                {morceaux.avant}{" "}
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  min={def.parametre.min}
+                  max={def.parametre.max}
+                  value={parametre}
+                  aria-label={`Paramètre (${def.parametre.unite})`}
+                  onChange={(e) => setParametre(Number(e.target.value))}
+                  className="mx-0.5 inline-block h-9 w-16 rounded-lg bg-[#eef0f7] px-2 text-center align-middle outline-none focus:ring-2 focus:ring-[#1d2fa0]"
+                />{" "}
+                {morceaux.apres}
+              </p>
+            );
+          })()}
         </div>
 
         <div className="mt-4 flex flex-wrap items-center justify-center gap-3 rounded-xl border border-[#e3e6ef] px-3 py-2">
           <span className="text-sm font-bold text-[#151a33]">Ajustement</span>
           <div className="flex h-11 overflow-hidden rounded-lg bg-[#eef0f7]">
-            <span className="flex w-11 items-center justify-center bg-[#fde4e4] text-lg font-bold text-[#b42318]">
-              −
-            </span>
+            <button
+              type="button"
+              onClick={() => setSigne((x) => (x < 0 ? 1 : -1))}
+              aria-label={
+                signe < 0
+                  ? "Réduction (cliquer pour une majoration)"
+                  : "Majoration (cliquer pour une réduction)"
+              }
+              data-testid="signe-ajustement"
+              className={cn(
+                "flex w-11 items-center justify-center text-lg font-bold",
+                signe < 0 ? "bg-[#fde4e4] text-[#b42318]" : "bg-[#dcf3e5] text-[#1a7f37]",
+              )}
+            >
+              {signe < 0 ? "−" : "+"}
+            </button>
             <input
               type="number"
               inputMode="numeric"
               min={1}
-              max={99}
-              aria-label="Pourcentage de réduction"
+              max={signe < 0 ? 99 : 100}
+              aria-label={signe < 0 ? "Pourcentage de réduction" : "Pourcentage de majoration"}
               value={remise}
               onChange={(e) => setRemise(Math.abs(Number(e.target.value)))}
               className="w-20 bg-transparent text-center text-lg font-medium text-[#151a33] outline-none"
@@ -262,7 +288,7 @@ export function ReglePromotionDialog({
               %
             </span>
           </div>
-          <span className="text-[11px] text-[#646a8a]">− réduction du prix de la nuit</span>
+          <span className="text-[11px] text-[#646a8a]">− réduction · + majoration</span>
         </div>
 
         <div className="mt-3 flex justify-center">
@@ -284,9 +310,26 @@ export function ReglePromotionDialog({
               liste.map((p) => (
                 <li
                   key={p.id}
-                  className="flex items-center justify-between gap-2 rounded-lg bg-[#f6f7fb] px-3 py-1.5"
+                  data-actif={p.actif ? "oui" : "non"}
+                  className={cn(
+                    "flex items-center justify-between gap-2 rounded-lg bg-[#f6f7fb] px-3 py-1.5",
+                    !p.actif && "text-[#8a8fa8]",
+                  )}
                 >
-                  <span>{libelleRegle(p, noms)}</span>
+                  <span className={cn("flex-1", !p.actif && "line-through decoration-[#c3c6d6]")}>
+                    {libelleRegle(p, noms)}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label={`${p.actif ? "Mettre en pause" : "Réactiver"} la règle ${DEFINITIONS_PROMOTION[p.type].libelle}`}
+                    title={p.actif ? "Mettre en pause" : "Réactiver"}
+                    onClick={() =>
+                      setListe((l) => l.map((x) => (x.id === p.id ? { ...x, actif: !x.actif } : x)))
+                    }
+                    className="flex size-8 items-center justify-center rounded text-[#1d2fa0] hover:bg-[#e3e7fb]"
+                  >
+                    {p.actif ? <Pause className="size-3.5" /> : <Play className="size-3.5" />}
+                  </button>
                   <button
                     type="button"
                     aria-label={`Supprimer la règle ${DEFINITIONS_PROMOTION[p.type].libelle}`}

@@ -24,13 +24,33 @@ export async function schemaPromotionsPret(sql: Sql): Promise<boolean> {
   return tablePrete;
 }
 
+let majorationsPretes = false;
+
+/** Écarts lot 1 : vrai quand la migration 035 (majorations permises) est appliquée. */
+export async function schemaMajorationsPret(sql: Sql): Promise<boolean> {
+  if (majorationsPretes) return true;
+  const rows = (await sql.query(
+    `select count(*)::int as n from pg_constraint
+      where conname = 'promotions_auto_pourcentage_signe'`,
+  )) as { n: number | string }[];
+  majorationsPretes = Number(rows[0]?.n ?? 0) === 1;
+  return majorationsPretes;
+}
+
 /** Pour les tests : oublie le résultat mis en cache. */
 export function oublierSchemaPromotions() {
   tablePrete = false;
+  majorationsPretes = false;
 }
 
 export type LecturePromotions =
-  | { ok: true; promotions: PromotionStockee[]; enregistrable: boolean }
+  | {
+      ok: true;
+      promotions: PromotionStockee[];
+      enregistrable: boolean;
+      /** Écarts lot 1 : faux tant que la migration 035 n'est pas appliquée. */
+      majorations: boolean;
+    }
   | { ok: false; raison: "non_authentifie" | "non_configure"; message: string };
 
 export async function lirePromotionsAuto(deps: DepsEtat): Promise<LecturePromotions> {
@@ -40,7 +60,10 @@ export async function lirePromotionsAuto(deps: DepsEtat): Promise<LecturePromoti
   if (!sql) {
     return { ok: false, raison: "non_configure", message: "Base de données non configurée." };
   }
-  if (!(await schemaPromotionsPret(sql))) return { ok: true, promotions: [], enregistrable: false };
+  if (!(await schemaPromotionsPret(sql))) {
+    return { ok: true, promotions: [], enregistrable: false, majorations: false };
+  }
+  const majorations = await schemaMajorationsPret(sql);
   const rows = (await sql.query(
     `select id, type, pourcentage::int as pourcentage, biens, parametre::int as parametre, actif
        from public.promotions_auto where org_id = $1::uuid order by updated_at, id`,
@@ -56,6 +79,7 @@ export async function lirePromotionsAuto(deps: DepsEtat): Promise<LecturePromoti
   return {
     ok: true,
     enregistrable: true,
+    majorations,
     promotions: rows.map((r) => ({
       id: r.id,
       type: r.type,
@@ -99,6 +123,14 @@ export async function enregistrerPromotionsAuto(
       ok: false,
       raison: "migration_absente",
       message: "Les promotions automatiques seront disponibles après la mise à jour de la base.",
+    };
+  }
+  if (liste.some((p) => p.pourcentage > 0) && !(await schemaMajorationsPret(sql))) {
+    return {
+      ok: false,
+      raison: "migration_absente",
+      message:
+        "Les majorations automatiques seront disponibles après la mise à jour de la base. Les réductions restent enregistrables.",
     };
   }
   const biens = [...new Set(liste.flatMap((p) => p.biens ?? []))];

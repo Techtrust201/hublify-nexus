@@ -487,6 +487,29 @@ describe("promotions automatiques", () => {
     expect(calculerSejour(c, "2026-12-30", 2).nuits.map((n) => n.prix)).toEqual([100, 100]); // 22 jours
   });
 
+  it("écarts lot 1 : une majoration automatique s'applique quand aucune remise ne se déclenche", () => {
+    const c = avecPromos([promo("derniere_minute", 20, { delaiMaxJours: 30 })], {
+      reservations: [],
+    });
+    expect(calculerSejour(c, "2026-12-20", 2).nuits.map((n) => n.prix)).toEqual([120, 120]);
+  });
+
+  it("écarts lot 1 : une remise déclenchée passe avant une majoration, sans cumul", () => {
+    const c = avecPromos(
+      [
+        promo("derniere_minute", 30, { delaiMaxJours: 30 }),
+        promo("derniere_minute", 10, { delaiMaxJours: 30 }, "p-faible"),
+        promo("duree_sejour", -10, { nuitsMin: 7 }),
+      ],
+      { reservations: [] },
+    );
+    const long = calculerSejour(c, "2026-12-20", 7);
+    expect(long.nuits.every((n) => n.prix === 90 && n.promotionId === "p-duree_sejour")).toBe(true);
+    const court = calculerSejour(c, "2026-12-20", 3);
+    expect(court.nuits.every((n) => n.prix === 130)).toBe(true);
+    expect(court.nuits[0]!.promotionsEcartees.map((p) => p.id)).toEqual(["p-faible"]);
+  });
+
   it("une nuit du séjour hérite du délai de l'ARRIVÉE", () => {
     const c = avecPromos([promo("anticipee", -5, { delaiMinJours: 30 })], { reservations: [] });
     const s = calculerSejour(c, "2027-01-05", 3); // arrivée à 28 jours : non
@@ -817,7 +840,8 @@ describe("valeurs invalides", () => {
 
   it("rejette une promotion invalide", () => {
     const ko = (p: PromotionAuto) => erreurs({ promotions: [p] });
-    expect(ko(promo("nuit_isolee", 10))).toHaveLength(1); // une promo est une remise
+    expect(ko(promo("nuit_isolee", 10))).toEqual([]); // écarts lot 1 : majoration permise
+    expect(ko(promo("nuit_isolee", 101))).toHaveLength(1);
     expect(ko(promo("nuit_isolee", 0))).toHaveLength(1);
     expect(ko(promo("nuit_isolee", -100))).toHaveLength(1);
     expect(ko(promo("nuit_isolee", Number.NaN))).toHaveLength(1);
