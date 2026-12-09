@@ -117,7 +117,7 @@ describe("appliquerSaisieAjustement", () => {
         debut: "2027-05-14",
         fin: "2027-05-20",
         pourcentage: null,
-      }).a,
+      })["a"],
     ).toEqual({ "2027-05-13": -10 });
     expect(etat.a).toEqual({ "2027-05-13": 5, "2027-05-20": 5 });
   });
