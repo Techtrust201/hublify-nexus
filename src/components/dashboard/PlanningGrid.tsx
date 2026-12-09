@@ -91,6 +91,8 @@ import { periodeDepuisSelection } from "@/lib/regle-periode";
 import {
   DEFINITIONS_PROMOTION,
   formaterRemise,
+  libelleDuree,
+  promotionsDureeDuBien,
   type PromotionStockee,
 } from "@/lib/promotions-auto";
 import { usePromotionsAuto } from "@/data/promotions-auto-client";
@@ -1255,6 +1257,7 @@ export function PlanningGrid({
           biens={biens}
           promotions={promotionsAuto.promotions}
           enregistrable={promotionsAuto.enregistrable}
+          majorations={promotionsAuto.majorations}
         />
         <PanneauRegleTarifaire
           ouvert={Boolean(regleTarifaire)}
@@ -1920,6 +1923,7 @@ function TarifsJours({
                       {resume}
                     </p>
                   ) : null}
+                  <IndicateurDuree promotions={promotions} bienId={bien.id} />
                 </div>
                 {edition && onCocher ? (
                   <CaseLogement
@@ -2009,6 +2013,44 @@ function TarifsJours({
 }
 
 /**
+ * Écarts lot 1 : la promotion « Durée du séjour » dépend de la longueur du séjour, pas de la nuit :
+ * elle ne peut pas changer le prix d'une case. On l'indique sur la ligne du logement
+ * (« Séjours de 7 nuits ou plus : −10 % »), et elle est appliquée au prix du séjour dans le
+ * formulaire de réservation.
+ */
+function IndicateurDuree({
+  promotions,
+  bienId,
+  enLigne = false,
+}: {
+  promotions: readonly PromotionStockee[];
+  bienId: string;
+  enLigne?: boolean;
+}) {
+  const durees = promotionsDureeDuBien(promotions, bienId);
+  if (durees.length === 0) return null;
+  return (
+    <span
+      className={cn("flex flex-wrap gap-1", enLigne ? "inline-flex" : "mt-1")}
+      data-testid="promotion-duree"
+    >
+      {durees.map((d) => (
+        <span
+          key={`${d.nuitsMin}-${d.pourcentage}`}
+          title="S'applique au prix du séjour entier, à partir de ce nombre de nuits"
+          className={cn(
+            "rounded px-1 text-[10px] font-bold",
+            d.pourcentage < 0 ? "bg-[#fde4e4] text-[#b42318]" : "bg-[#dcf3e5] text-[#1a7f37]",
+          )}
+        >
+          {libelleDuree(d)}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/**
  * Tarifs T3 : contenu d'une case de prix, calculé par le moteur (`prixOngletTarifs`) : prix,
  * ancien prix barré, puis l'étape qui l'a changé (règle, majoration du jour, ajustement).
  */
@@ -2071,11 +2113,14 @@ function ContenuPrixNuit({
       {nuit.promotion ? (
         <Bloc
           className={cn(
-            "mx-auto mt-0.5 block w-fit rounded bg-[#fde4e4] px-1 text-[10px] font-bold text-[#b42318]",
+            "mx-auto mt-0.5 block w-fit rounded px-1 text-[10px] font-bold",
+            nuit.promotion.pourcentage < 0
+              ? "bg-[#fde4e4] text-[#b42318]"
+              : "bg-[#dcf3e5] text-[#1a7f37]",
             compact && "max-w-full overflow-hidden whitespace-nowrap px-0 text-[8px] leading-tight",
           )}
           data-testid="promotion-nuit"
-          title={`Promotion automatique : ${DEFINITIONS_PROMOTION[nuit.promotion.type].libelle}`}
+          title={`${nuit.promotion.pourcentage < 0 ? "Promotion" : "Majoration"} automatique : ${DEFINITIONS_PROMOTION[nuit.promotion.type].libelle}`}
         >
           {compact ? "" : `${DEFINITIONS_PROMOTION[nuit.promotion.type].libelle} `}
           {formaterRemise(nuit.promotion.pourcentage)}
