@@ -772,7 +772,9 @@ export function AssistantPeriode({
           </h4>
           {selectionPeriodes.length === 0 ? (
             <p className="mt-2 rounded-[10px] border border-[#e9ebf2] px-3 py-2.5 text-[12.5px] text-[#6b6f8a]">
-              Aucune période définie pour {selection.length > 1 ? "ces logements" : "ce logement"}.
+              {nbTotal > 0
+                ? `Aucune période : ${selection.length > 1 ? "logements bloqués" : "logement bloqué"}.`
+                : `Aucune période définie pour ${selection.length > 1 ? "ces logements" : "ce logement"}.`}
             </p>
           ) : (
             <ul className="mt-2 space-y-1.5" data-testid="assistant-periodes-selection">
