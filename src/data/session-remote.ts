@@ -23,6 +23,7 @@ import {
   enregistrerChoixEvenements,
   lireChoixEvenements,
 } from "@/data/evenements-speciaux-serveur";
+import { appliquerAjustementTarif, lireAjustementsTarif } from "@/data/ajustements-tarif-serveur";
 import {
   enregistrerParametrageAnnonce,
   lireParametragesAnnonce,
@@ -33,6 +34,7 @@ import type { SaisieRedimension } from "@/lib/poignees-periode";
 import type { SaisieAssistant } from "@/lib/assistant-periode";
 import { validerChoix } from "@/lib/evenements-speciaux";
 import { validerSaisieParametrage } from "@/lib/parametrage-annonce";
+import { validerSaisieAjustement } from "@/lib/ajustement-ponctuel";
 import { sessionDepuisRequete } from "@/lib/session-serveur.server";
 import { getSql } from "@/lib/sql";
 
@@ -240,3 +242,17 @@ export const enregistrerParametrageAnnonceDistant = createServerFn({ method: "PO
     return v.valeur;
   })
   .handler(({ data }) => enregistrerParametrageAnnonce(deps, data));
+
+/** Tarifs T3 : ajustements ponctuels du compte (migration 032). */
+export const lireAjustementsTarifDistant = createServerFn({ method: "GET" }).handler(() =>
+  lireAjustementsTarif(deps),
+);
+
+/** Tarifs T3 : appliquer ou retirer un ajustement sur les nuits et logements sélectionnés. */
+export const appliquerAjustementTarifDistant = createServerFn({ method: "POST" })
+  .validator((input: unknown) => {
+    const v = validerSaisieAjustement(input);
+    if (!v.ok) throw new Error(v.message);
+    return v.valeur;
+  })
+  .handler(({ data }) => appliquerAjustementTarif(deps, data));
