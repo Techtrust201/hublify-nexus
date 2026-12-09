@@ -33,9 +33,11 @@ describe("calendrier scolaire côté serveur", () => {
     const deps = { fetch: f as unknown as typeof fetch, maintenant: () => t };
     const a = await chargerCalendrierScolaire("A", deps);
     expect(a.source).toBe("api");
-    expect(a.vacances).toEqual([
-      { nom: "Vacances de Noël", debut: "2026-12-19", fin: "2027-01-03" },
-    ]);
+    expect(a.vacances[0]).toEqual({
+      nom: "Vacances de Noël",
+      debut: "2026-12-19",
+      fin: "2027-01-03",
+    });
     await chargerCalendrierScolaire("A", deps);
     expect(f).toHaveBeenCalledTimes(1);
     t += 25 * 60 * 60 * 1000;

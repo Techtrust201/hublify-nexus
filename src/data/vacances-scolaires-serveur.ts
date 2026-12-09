@@ -10,7 +10,7 @@ import {
  * Écarts lot 3 : calendrier scolaire officiel côté serveur.
  *
  * Interroge une seule fois l'API publique data.education.gouv.fr (jeu « fr-en-calendrier-scolaire »,
- * zones A, B, C et Corse, vacances à partir de juillet 2026), puis garde les lignes en mémoire du
+ * zones A, B, C et Corse, toutes années publiées), puis garde les lignes en mémoire du
  * serveur : 24 h en cas de succès, 10 min en cas d'échec (on retombe alors sur les données
  * statiques 2026-2027 et 2027-2028 de `@/lib/vacances-scolaires`). Si l'API répond mais couvre
  * moins de dates que les données statiques, le statique est préféré. Aucune donnée personnelle
@@ -39,9 +39,9 @@ export function oublierCalendrierScolaire() {
 
 function urlApi(): string {
   const p = new URLSearchParams({
-    where:
-      "start_date >= date'2026-07-01' and population = '-' and zones in ('Zone A','Zone B','Zone C','Corse')",
-    select: "description,start_date,end_date,zones,population",
+    // Toutes les années publiées (aucune borne figée) : l'API est la source, le statique un secours.
+    where: "population = '-' and zones in ('Zone A','Zone B','Zone C','Corse')",
+    select: "description,start_date,end_date,zones,population,annee_scolaire",
   });
   return `${URL_API_SCOLAIRE}?${p.toString()}`;
 }

@@ -90,9 +90,42 @@ describe("calendrier depuis l'API officielle", () => {
     ]);
     expect(c?.vacances).toEqual([
       { nom: "Vacances de Noël", debut: "2026-12-19", fin: "2027-01-03" },
+      { nom: "Vacances d'été", debut: "2028-07-04", fin: "2028-08-31" },
     ]);
-    expect(c?.couvertureFin).toBe("2028-07-03");
+    // Rentrée 2028 non publiée : estimée (premier jour de semaine à partir du 1er septembre).
+    expect(c?.rentreeEstimee).toBe(true);
+    expect(c?.couvertureFin).toBe("2028-08-31");
     expect(c?.source).toBe("api");
+  });
+
+  it("n'importe quelle année : vacances et été d'une année absente des données de secours", () => {
+    const c = calendrierDepuisApi("B", [
+      {
+        description: "Vacances de la Toussaint",
+        start_date: "2031-10-24T22:00:00+00:00",
+        end_date: "2031-11-09T23:00:00+00:00",
+        zones: "Zone B",
+        population: "-",
+        annee_scolaire: "2031-2032",
+      },
+      {
+        description: "Vacances d'Été",
+        start_date: "2031-07-04T22:00:00+00:00",
+        end_date: "2031-09-01T22:00:00+00:00",
+        zones: "Zone B",
+        population: "-",
+        annee_scolaire: "2030-2031",
+      },
+    ]);
+    expect(c?.couvertureDebut).toBe("2030-09-01");
+    expect(c?.vacances).toEqual([
+      {
+        nom: "Vacances d'Été",
+        debut: "2031-07-05",
+        fin: "2031-09-01",
+      },
+      { nom: "Vacances de la Toussaint", debut: "2031-10-25", fin: "2031-11-09" },
+    ]);
   });
 
   it("sans ligne exploitable : null", () => {

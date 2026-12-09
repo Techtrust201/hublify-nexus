@@ -303,7 +303,7 @@ test("modèle « Vacances scolaires en saisonnier, bail le reste » : 3 étapes,
   await expect(fenetre.getByText("Étape 2 sur 3")).toBeVisible();
   await expect(fenetre.getByTestId("assistant-etape-3")).toHaveCount(0);
   await expect(fenetre.getByTestId("assistant-vacances-fenetre")).toContainText(
-    "Du 01 février 2027 au 03 juillet 2028",
+    /Du 01 février 2027 au \d{2} \p{L}+ 20\d{2}/u,
   );
 
   // « Revenir à une période personnalisée » rend les 4 étapes, puis on reprend le modèle.

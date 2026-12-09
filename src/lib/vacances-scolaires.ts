@@ -35,6 +35,9 @@ export function estZoneScolaire(v: unknown): v is ZoneScolaire {
 /** Nuits de vacances, bornes incluses : `debut` = premier soir, `fin` = veille de la reprise. */
 export type VacancesPlage = { nom: string; debut: string; fin: string };
 
+/** Durée par défaut de la fenêtre proposée par le modèle (modifiable : c'est le champ « Au »). */
+export const ANNEES_FENETRE_DEFAUT = 2;
+
 export type CalendrierScolaire = {
   zone: ZoneScolaire;
   source: "api" | "statique";
@@ -42,6 +45,8 @@ export type CalendrierScolaire = {
   couvertureDebut: string;
   couvertureFin: string;
   vacances: VacancesPlage[];
+  /** Vrai si une rentrée a dû être estimée (non publiée dans les données) pour clore un été. */
+  rentreeEstimee?: boolean;
 };
 
 const DEBUT_COUVERTURE = "2026-07-04";
@@ -89,11 +94,27 @@ const FIN_STATIQUE: Record<"A" | "B" | "C" | "Corse", string> = {
   Corse: "2027-07-02",
 };
 
-/** Rentrées connues (utile pour clore les vacances d'été de l'API, qui ne donne que le début). */
-const RENTREES: Record<string, string> = {
+/**
+ * Secours : rentrées publiées par arrêté, utiles pour clore les vacances d'été quand l'API ne
+ * donne que leur début. Pour toute autre année, la rentrée est estimée (voir `rentreeDeLAnnee`).
+ */
+const RENTREES_CONNUES: Record<string, string> = {
   "2026": "2026-09-01",
   "2027": "2027-09-02",
 };
+
+/** Rentrée de l'année `annee` : date connue, sinon premier jour de semaine à partir du 1er septembre. */
+export function rentreeDeLAnnee(annee: string): { jour: string; estimee: boolean } {
+  const connue = RENTREES_CONNUES[annee];
+  if (connue) return { jour: connue, estimee: false };
+  let jour = `${annee}-09-01`;
+  for (let i = 0; i < 7; i += 1) {
+    const dow = new Date(`${jour}T12:00:00Z`).getUTCDay();
+    if (dow !== 0 && dow !== 6) break;
+    jour = decalerJour(jour, 1);
+  }
+  return { jour, estimee: true };
+}
 
 function plageDepuisLigne([, nom, debut, reprise]: LigneStatique): VacancesPlage {
   return { nom, debut, fin: decalerJour(reprise, -1) };
@@ -140,6 +161,7 @@ export type LigneApiScolaire = {
   end_date?: unknown;
   zones?: unknown;
   population?: unknown;
+  annee_scolaire?: unknown;
 };
 
 const FUSEAU = "Europe/Paris";
@@ -179,39 +201,47 @@ export function calendrierDepuisApi(
   const zs = zonesDe(zone);
   const plages: VacancesPlage[] = [];
   let finConnue = "";
-  let debutEteInconnu = "";
+  let premiereAnnee = "";
+  let estimee = false;
+  const noter = (p: VacancesPlage) => {
+    plages.push(p);
+    if (p.fin > finConnue) finConnue = p.fin;
+  };
   for (const l of lignes) {
     if (l.population !== undefined && l.population !== "-") continue;
     const z = zoneApi(l.zones);
     if (!z || !zs.includes(z)) continue;
-    const nom = typeof l.description === "string" ? l.description : "";
+    const nom = typeof l.description === "string" ? l.description.normalize("NFC").trim() : "";
     const debut = jourParis(l.start_date);
     if (!debut) continue;
-    if (/^d[ée]but des vacances d.[ée]t[ée]$/i.test(nom.normalize("NFC").trim())) {
-      const rentree = RENTREES[debut.slice(0, 4)];
-      if (rentree && rentree > debut) {
-        plages.push({ nom: "Vacances d'été", debut, fin: decalerJour(rentree, -1) });
-        if (decalerJour(rentree, -1) > finConnue) finConnue = decalerJour(rentree, -1);
-      } else if (!debutEteInconnu || debut < debutEteInconnu) {
-        debutEteInconnu = debut;
+    const annee = typeof l.annee_scolaire === "string" ? l.annee_scolaire.slice(0, 4) : "";
+    if (/^\d{4}$/.test(annee) && (!premiereAnnee || annee < premiereAnnee)) premiereAnnee = annee;
+    const reprise = jourParis(l.end_date);
+    if (/^d[ée]but des vacances d.[ée]t[ée]$/i.test(nom)) {
+      // Seul le début est publié : l'été court jusqu'à la rentrée de l'année suivante.
+      const rentree = rentreeDeLAnnee(debut.slice(0, 4));
+      if (rentree.jour > debut) {
+        if (rentree.estimee) estimee = true;
+        noter({ nom: "Vacances d'été", debut, fin: decalerJour(rentree.jour, -1) });
       }
       continue;
     }
-    if (!/^vacances (de la toussaint|de no[ëe]l|d.hiver|de printemps)$/i.test(nom.trim())) continue;
-    const reprise = jourParis(l.end_date);
+    if (/^vacances d.[ée]t[ée]$/i.test(nom)) {
+      if (reprise && reprise > debut) noter({ nom, debut, fin: decalerJour(reprise, -1) });
+      continue;
+    }
+    if (!/^vacances (de la toussaint|de no[ëe]l|d.hiver|de printemps)$/i.test(nom)) continue;
     if (!reprise || reprise <= debut) continue;
-    plages.push({ nom, debut, fin: decalerJour(reprise, -1) });
-    if (decalerJour(reprise, -1) > finConnue) finConnue = decalerJour(reprise, -1);
+    noter({ nom, debut, fin: decalerJour(reprise, -1) });
   }
   if (plages.length === 0) return null;
-  const couvertureFin =
-    debutEteInconnu && debutEteInconnu > finConnue ? decalerJour(debutEteInconnu, -1) : finConnue;
   return {
     zone,
     source: "api",
-    couvertureDebut: DEBUT_COUVERTURE,
-    couvertureFin,
+    couvertureDebut: premiereAnnee ? `${premiereAnnee}-09-01` : DEBUT_COUVERTURE,
+    couvertureFin: finConnue,
     vacances: fusionner(plages),
+    rentreeEstimee: estimee,
   };
 }
 
@@ -220,14 +250,18 @@ export function couvre(c: CalendrierScolaire, debut: string, fin: string): boole
   return debut >= c.couvertureDebut && fin <= c.couvertureFin;
 }
 
-/** Zone de la fenêtre par défaut du modèle : deux ans, bornée par la couverture du calendrier. */
-export function finFenetreVacances(c: CalendrierScolaire, debut: string): string {
+/** Fin proposée par défaut : `annees` ans après le début, bornée par la couverture du calendrier. */
+export function finFenetreVacances(
+  c: CalendrierScolaire,
+  debut: string,
+  annees: number = ANNEES_FENETRE_DEFAUT,
+): string {
   const [a, m, j] = debut.split("-").map(Number) as [number, number, number];
-  const deuxAns = decalerJour(
-    new Date(Date.UTC(a + 2, m - 1, j, 12)).toISOString().slice(0, 10),
+  const cible = decalerJour(
+    new Date(Date.UTC(a + annees, m - 1, j, 12)).toISOString().slice(0, 10),
     -1,
   );
-  return deuxAns < c.couvertureFin ? deuxAns : c.couvertureFin;
+  return cible < c.couvertureFin ? cible : c.couvertureFin;
 }
 
 export type NuitVacances = { jour: string; motif: "saison" | "bail" | "preparation" };

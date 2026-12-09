@@ -487,7 +487,7 @@ export function AssistantPeriode({
               Du {jourLong(debut)} au {jourLong(fin)} ·{" "}
               {calendrier?.source === "api"
                 ? "calendrier officiel (data.education.gouv.fr)"
-                : "données officielles 2026-2028 (API indisponible)"}
+                : "données de secours (API officielle indisponible)"}
               . Les réservations et blocages existants restent en place.
             </p>
           </div>
