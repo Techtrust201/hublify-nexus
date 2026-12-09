@@ -106,10 +106,13 @@ describe("occupation = nuits réservées / nuits disponibles", () => {
       entrees({
         sejours: [sejour("b1", 1, 6)], // 6 nuits réservées (1 → 6)
         nuitsBloquees: [
+          // Le compte utilise des périodes : tout le mois est ouvert en saisonnier, sauf ci-dessous.
+          ...NOV.filter((d) => !["2026-11-03", "2026-11-20", "2026-11-21"].includes(d)).map(
+            (date) => ({ bienId: "b1", date, motif: "Ouverture SAISON" }),
+          ),
           { bienId: "b1", date: "2026-11-03", motif: "Peinture" }, // bloquée mais déjà réservée
           { bienId: "b1", date: "2026-11-20", motif: "Peinture" },
           { bienId: "b1", date: "2026-11-21", motif: "Ouverture BAIL" },
-          { bienId: "b1", date: "2026-11-22", motif: "Ouverture SAISON" }, // saisonnier : disponible
         ],
       }),
     );
@@ -136,6 +139,48 @@ describe("occupation = nuits réservées / nuits disponibles", () => {
       }),
     );
     expect(r.lignes[0]).toMatchObject({ nuitsReservees: 2 });
+  });
+  it("organisation avec périodes : les nuits « Bloqué · aucune période » ne sont pas disponibles", () => {
+    // Le logement b1 est ouvert en saisonnier du 1er au 20 novembre ; le reste du mois n'a aucune période.
+    const ouverture = NOV.slice(0, 20).map((date) => ({
+      bienId: "b1",
+      date,
+      motif: "Ouverture SAISON",
+    }));
+    const r = calculerPriceLab(
+      entrees({ sejours: [sejour("b1", 1, 5)], nuitsBloquees: ouverture }),
+    );
+    expect(r.lignes[0]).toMatchObject({ nuitsReservees: 5, nuitsDisponibles: 20 });
+    expect(r.lignes[0]?.occupation).toBe(25);
+    // Une nuit réservée hors de toute période reste une nuit réservée et disponible.
+    const hors = calculerPriceLab(
+      entrees({ sejours: [sejour("b1", 24, 3)], nuitsBloquees: ouverture }),
+    );
+    expect(hors.lignes[0]).toMatchObject({ nuitsReservees: 3, nuitsDisponibles: 23 });
+  });
+  it("période d'un autre logement seulement : ce logement-ci n'a aucune période, toutes ses nuits sont bloquées", () => {
+    const r = calculerPriceLab(
+      entrees({
+        biens: [
+          { id: "b1", nom: "A", prixStandard: 100 },
+          { id: "b2", nom: "B", prixStandard: 100 },
+        ],
+        sejours: [sejour("b2", 1, 5)],
+        nuitsBloquees: NOV.map((date) => ({ bienId: "b2", date, motif: "Ouverture SAISON" })),
+      }),
+    );
+    expect(r.lignes[0]).toMatchObject({ bienId: "b1", nuitsDisponibles: 0, statut: "insuffisant" });
+    expect(r.lignes[1]).toMatchObject({ bienId: "b2", nuitsDisponibles: 30 });
+  });
+  it("organisation sans aucune période : rien ne change", () => {
+    // Seul un blocage « Travaux » : aucune période définie, les nuits libres restent disponibles.
+    const r = calculerPriceLab(
+      entrees({
+        sejours: [sejour("b1", 1, 5)],
+        nuitsBloquees: [{ bienId: "b1", date: "2026-11-20", motif: "Travaux" }],
+      }),
+    );
+    expect(r.lignes[0]).toMatchObject({ nuitsReservees: 5, nuitsDisponibles: 29 });
   });
   it("estSejourSaisonnier", () => {
     expect(estSejourSaisonnier({})).toBe(true);

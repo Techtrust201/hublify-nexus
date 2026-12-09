@@ -1,4 +1,5 @@
 import { estNuitBail } from "@/lib/legende-tarifs";
+import { avecPeriodes } from "@/lib/blocage-barres";
 import { genreDuMotif } from "@/lib/poignees-periode";
 
 /**
@@ -173,7 +174,14 @@ export function calculerPriceLab(e: EntreesPriceLab): ResultatPriceLab {
     };
   }
 
+  // Lot 3 : si le compte utilise des périodes, une nuit sans aucune date bloquée (ni période, ni
+  // préparation, ni blocage) et sans réservation est « Bloqué · aucune période » : indisponible.
+  const orgAvecPeriodes = avecPeriodes(e.nuitsBloquees.map((n) => ({ motif: n.motif ?? "" })));
+
   const lignes: LignePriceLab[] = e.biens.map((bien) => {
+    const datesDuBien = new Set(
+      e.nuitsBloquees.filter((n) => n.bienId === bien.id).map((n) => n.date),
+    );
     const bloquees = new Set(
       e.nuitsBloquees
         .filter(
@@ -201,7 +209,10 @@ export function calculerPriceLab(e: EntreesPriceLab): ResultatPriceLab {
     let indisponibles = 0;
     for (const nuit of e.nuits) {
       if (reservees.has(nuit)) continue;
-      if (bloquees.has(nuit) || bail.has(nuit) || horsSaison.has(nuit)) indisponibles += 1;
+      const sansPeriode = orgAvecPeriodes && !datesDuBien.has(nuit) && !horsSaison.has(nuit);
+      if (bloquees.has(nuit) || bail.has(nuit) || horsSaison.has(nuit) || sansPeriode) {
+        indisponibles += 1;
+      }
     }
     const nuitsDisponibles = e.nuits.length - indisponibles;
     const base = {

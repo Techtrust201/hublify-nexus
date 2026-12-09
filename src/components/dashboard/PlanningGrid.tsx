@@ -2168,10 +2168,19 @@ function TarifsJours({
                   },
                   cles,
                 );
-                return cles.map((key) => {
+                return cles.map((key, indice) => {
                   const reserve = sejours.some(
                     (r) => r.bienId === bien.id && reservationCouvre(r, key),
                   );
+                  // Écarts lot 4 : sur une nuit de bail, une barre pleine « Bail · X €/mois CC »
+                  // remplace les prix (maquette) ; elle court sur les nuits de bail qui se suivent.
+                  const bail = nuitsBail.has(key);
+                  const debutBail = bail && !nuitsBail.has(cles[indice - 1] ?? "");
+                  const finBail = bail && !nuitsBail.has(cles[indice + 1] ?? "");
+                  let longueurBail = 0;
+                  if (debutBail) {
+                    while (nuitsBail.has(cles[indice + longueurBail] ?? "")) longueurBail += 1;
+                  }
                   const nuit = prixNuits.get(key);
                   const choisie = caseSelectionnee(plage, { bienId: bien.id, jour: key });
                   return (
@@ -2182,27 +2191,56 @@ function TarifsJours({
                       aria-pressed={edition ? choisie : undefined}
                       data-case-tarif={`${bien.id}|${key}`}
                       onClick={(e) => edition && onCase(bien.id, key, e.shiftKey)}
-                      aria-label={`${bien.nom} le ${key}, ${nuit?.prix ?? "sans"} euros${reserve ? ", réservé" : ""}`}
-                      data-bail={nuitsBail.has(key) ? "oui" : undefined}
+                      aria-label={
+                        bail
+                          ? `${bien.nom} le ${key}, période de bail`
+                          : `${bien.nom} le ${key}, ${nuit?.prix ?? "sans"} euros${reserve ? ", réservé" : ""}`
+                      }
+                      data-bail={bail ? "oui" : undefined}
                       className={cn(
                         "relative border-b border-r border-surface-soft text-center",
-                        nuitsBail.has(key) && "bg-[#3436c9]/[0.06]",
                         friseMois
-                          ? "min-h-[64px] overflow-hidden px-0 py-1"
+                          ? cn("min-h-[64px] px-0 py-1", !bail && "overflow-hidden")
                           : "min-h-[71px] px-1 py-2",
                         choisie && "bg-[#e8ebfb] ring-2 ring-inset ring-[#9aa4e6]",
                       )}
                     >
                       <span className="absolute inset-x-0 top-0 h-2 bg-surface-soft" />
-                      <span
-                        className={cn(
-                          "mt-2 block text-[10px] text-ink-muted",
-                          friseMois && "mt-1 text-[8px] leading-tight",
-                        )}
-                      >
-                        {reserve ? "Réservé" : ""}
-                      </span>
-                      <ContenuPrixNuit nuit={nuit} compact={friseMois} />
+                      {bail ? (
+                        <>
+                          <span
+                            aria-hidden
+                            data-testid="barre-bail-tarifs"
+                            className={cn(
+                              "pointer-events-none absolute inset-y-2 left-0 right-0 border-y border-dashed border-[#6f73df] bg-[#3436c9]/[0.07]",
+                              debutBail && "rounded-l-[7px] border-l",
+                              finBail && "rounded-r-[7px] border-r",
+                            )}
+                          />
+                          {debutBail ? (
+                            <span
+                              data-testid="libelle-bail-tarifs"
+                              title={libelleBarreBailAvecLoyer("Bail", loyers?.[bien.id])}
+                              className="pointer-events-none absolute left-2 top-1/2 z-[3] -translate-y-1/2 truncate text-left text-[10px] font-semibold text-[#3436c9]"
+                              style={{ width: `calc(${longueurBail} * 100% - 12px)` }}
+                            >
+                              {libelleBarreBailAvecLoyer("Bail", loyers?.[bien.id])}
+                            </span>
+                          ) : null}
+                        </>
+                      ) : (
+                        <>
+                          <span
+                            className={cn(
+                              "mt-2 block text-[10px] text-ink-muted",
+                              friseMois && "mt-1 text-[8px] leading-tight",
+                            )}
+                          >
+                            {reserve ? "Réservé" : ""}
+                          </span>
+                          <ContenuPrixNuit nuit={nuit} compact={friseMois} />
+                        </>
+                      )}
                       {/* Vue Mois : une barre d'événement par case (≈ 30 px) déborderait sur les
                           voisines ; le trait rouge de l'en-tête signale l'événement. */}
                       {friseMois
