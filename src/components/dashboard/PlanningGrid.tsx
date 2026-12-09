@@ -340,11 +340,6 @@ export function PlanningGrid({
     return Array.from({ length: n }, (_, i) => ajouterJours(debut, i));
   }, [ancre]);
 
-  const joursMois = useMemo(() => {
-    const debut = new Date(ancre.getFullYear(), ancre.getMonth(), 1);
-    const decalage = (debut.getDay() + 6) % 7;
-    return Array.from({ length: 42 }, (_, i) => ajouterJours(ajouterJours(debut, -decalage), i));
-  }, [ancre]);
 
   const biensFiltres = useMemo(() => {
     const q = rechercheCal.trim().toLowerCase();
