@@ -94,7 +94,9 @@ export type BasePourcentage = "standard" | "apres_majoration";
 
 export type AjustementPeriode =
   | { mode: "pourcentage"; pourcentage: number; base?: BasePourcentage }
-  | { mode: "prix_fixe"; prix: number };
+  | { mode: "prix_fixe"; prix: number }
+  /** Écarts lot 2 : euros ajoutés (ou retirés) au tarif standard, au moins 1 € la nuit. */
+  | { mode: "montant"; montant: number };
 
 /** Règle de période (écran T4) : première et dernière nuit INCLUSES. */
 export type RegleTarifPeriode = {
@@ -427,7 +429,11 @@ export function verifierConfiguration(config: ConfigurationTarifaire): string[] 
   for (const r of config.reglesPeriode ?? []) {
     const nom = `règle « ${r.nom || r.id} »`;
     verifierPlage(nom, r.debut, r.fin, erreurs);
-    if (r.ajustement.mode === "prix_fixe") {
+    if (r.ajustement.mode === "montant") {
+      if (!estEntier(r.ajustement.montant, -100_000, 100_000) || r.ajustement.montant === 0) {
+        erreurs.push(`${nom} : montant entier non nul de −100 000 € à +100 000 €`);
+      }
+    } else if (r.ajustement.mode === "prix_fixe") {
       if (!estEntier(r.ajustement.prix, 1, Number.MAX_SAFE_INTEGER)) {
         erreurs.push(`${nom} : prix fixe entier strictement positif (euros)`);
       }
@@ -522,7 +528,17 @@ function calculerUneNuit(
   if (regle) {
     if (regle.sejourMinimum !== undefined) sejourMinimum = regle.sejourMinimum;
     const avant = prix;
-    if (regle.ajustement.mode === "prix_fixe") {
+    if (regle.ajustement.mode === "montant") {
+      const m = regle.ajustement.montant;
+      prix = standard === null ? null : Math.max(1, standard + m);
+      etapes.push({
+        etape: "periode",
+        libelle: `${regle.nom} (${m > 0 ? "+" : "−"}${Math.abs(m)} €)`,
+        avant,
+        apres: prix,
+        origineId: regle.id,
+      });
+    } else if (regle.ajustement.mode === "prix_fixe") {
       prix = regle.ajustement.prix;
       etapes.push({
         etape: "periode",
@@ -671,6 +687,8 @@ export function regleDepuisRegleTarif(
     return null;
   }
   const fixe = regle.modif === "fixe" && typeof regle.prixFixe === "number" && regle.prixFixe > 0;
+  const enMontant =
+    regle.modif === "montant" && typeof regle.montant === "number" && regle.montant !== 0;
   return {
     id: regle.id,
     nom: regle.nom,
@@ -679,7 +697,9 @@ export function regleDepuisRegleTarif(
     biens: regle.biens,
     ajustement: fixe
       ? { mode: "prix_fixe", prix: regle.prixFixe as number }
-      : { mode: "pourcentage", pourcentage: regle.variation },
+      : enMontant
+        ? { mode: "montant", montant: regle.montant as number }
+        : { mode: "pourcentage", pourcentage: regle.variation },
     ...(regle.sejourMinimum != null ? { sejourMinimum: regle.sejourMinimum } : {}),
     actif: ensemblesActifs.has(regle.ensembleId),
   };

@@ -1,4 +1,5 @@
 import { ChevronDown, ChevronRight, Pencil, Settings } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import type { EnsembleRegles, TypeRegle } from "@/data/planning-mo1";
@@ -60,6 +61,8 @@ function saisieInitiale(
     mode: "fixe",
     prixFixe: null,
     pourcentage: POURCENTAGE_REGLE_DEFAUT,
+    unite: "%",
+    montant: null,
     sejourMinimum: null,
     couleur: COULEUR_REGLE_DEFAUT,
     type: initial?.type ?? "perso",
@@ -108,8 +111,30 @@ export function PanneauRegleTarifaire({
     setSaisie((s) => ({ ...s, ...p }));
   };
   const nuits = nuitsRegle(saisie.debut, saisie.depart);
-  const signe = (saisie.pourcentage ?? 0) < 0 ? -1 : 1;
-  const valeurAbsolue = Math.abs(saisie.pourcentage ?? 0);
+  // Écarts lot 2 : ajustement en € ou en % (« cliquez sur l'unité pour passer de € à % »).
+  const { data: capaciteMontant } = useQuery({
+    queryKey: ["regles-montant-disponible"],
+    queryFn: async () => (await import("@/data/session-remote")).reglesMontantDisponibleDistant(),
+    enabled: ouvert,
+    staleTime: 5 * 60_000,
+  });
+  const montantDisponible = Boolean(capaciteMontant?.disponible);
+  const enEuros = saisie.unite === "€";
+  const valeurSignee = enEuros ? (saisie.montant ?? 0) : (saisie.pourcentage ?? 0);
+  const signe = valeurSignee < 0 ? -1 : 1;
+  const valeurAbsolue = Math.abs(valeurSignee);
+  const majValeur = (v: number) => maj(enEuros ? { montant: v } : { pourcentage: v });
+  const changerUnite = () => {
+    if (!enEuros && !montantDisponible) {
+      setErreur("L'ajustement en euros sera disponible après la mise à jour de la base.");
+      return;
+    }
+    maj(
+      enEuros
+        ? { unite: "%", pourcentage: signe * (valeurAbsolue || POURCENTAGE_REGLE_DEFAUT) }
+        : { unite: "€", montant: signe * (valeurAbsolue || 20) },
+    );
+  };
   const existante = session.regles.find((r) => r.id === regleSource) ?? null;
   const nomsCoches = biens.filter((b) => saisie.bienIds.includes(b.id));
 
@@ -138,6 +163,7 @@ export function PanneauRegleTarifaire({
       ensembleId,
       maintenant: Date.now(),
       existante: sauvegarder ? existante : null,
+      montantDisponible,
     });
     modifierSession((e) => ({
       ...e,
@@ -316,7 +342,7 @@ export function PanneauRegleTarifaire({
                     <span className="flex gap-1 text-[10px]" aria-hidden>
                       <span className="rounded bg-[#e2f5e7] px-1 text-[#1c7c3c]">+</span>
                       <span className="rounded bg-[#fde4e4] px-1 text-[#b42318]">−</span>
-                      <span className="rounded bg-[#e3e7fb] px-1 text-[#1d2fa0]">%</span>
+                      <span className="rounded bg-[#e3e7fb] px-1 text-[#1d2fa0]">€ / %</span>
                     </span>
                   ) : null}
                 </button>
@@ -346,7 +372,7 @@ export function PanneauRegleTarifaire({
                 <div className="flex h-11 overflow-hidden rounded-lg bg-[#eef0f7]">
                   <button
                     type="button"
-                    onClick={() => maj({ pourcentage: -signe * valeurAbsolue })}
+                    onClick={() => majValeur(-signe * valeurAbsolue)}
                     aria-label={signe < 0 ? "Passer en majoration" : "Passer en réduction"}
                     className={cn(
                       "w-11 text-lg font-bold",
@@ -359,17 +385,23 @@ export function PanneauRegleTarifaire({
                     type="number"
                     inputMode="numeric"
                     min={0}
-                    aria-label="Pourcentage d'ajustement"
+                    aria-label={enEuros ? "Montant d'ajustement (€)" : "Pourcentage d'ajustement"}
                     value={valeurAbsolue}
-                    onChange={(e) => maj({ pourcentage: signe * Math.abs(Number(e.target.value)) })}
+                    onChange={(e) => majValeur(signe * Math.abs(Number(e.target.value)))}
                     className="w-full min-w-0 bg-transparent text-center text-base font-medium text-[#151a33] outline-none"
                   />
-                  <span className="flex w-11 items-center justify-center bg-[#e3e7fb] font-bold text-[#1d2fa0]">
-                    %
-                  </span>
+                  <button
+                    type="button"
+                    onClick={changerUnite}
+                    data-testid="unite-ajustement"
+                    aria-label={enEuros ? "Passer en pourcentage" : "Passer en euros"}
+                    className="flex w-11 items-center justify-center bg-[#e3e7fb] font-bold text-[#1d2fa0]"
+                  >
+                    {enEuros ? "€" : "%"}
+                  </button>
                 </div>
                 <p className="mt-1 text-[11px] text-[#646a8a]">
-                  + majoration · − réduction, en % du tarif standard
+                  + majoration · − réduction · cliquez sur l'unité pour passer de € à %
                 </p>
               </div>
             )}

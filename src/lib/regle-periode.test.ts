@@ -231,3 +231,63 @@ describe("affichage par le moteur", () => {
     expect(prix.get("2027-05-11")).toMatchObject({ prix: 180, pourcentageRegle: 20 });
   });
 });
+
+describe("écarts lot 2 : ajustement en euros", () => {
+  const enEuros: SaisieRegle = { ...base, mode: "ajustement", unite: "€", montant: 30 };
+  it("valide un montant entier non nul", () => {
+    expect(validerSaisieRegle(enEuros).ok).toBe(true);
+    expect(validerSaisieRegle({ ...enEuros, montant: 0 }).ok).toBe(false);
+    expect(validerSaisieRegle({ ...enEuros, montant: 2.5 }).ok).toBe(false);
+    expect(validerSaisieRegle({ ...enEuros, montant: null }).ok).toBe(false);
+  });
+  it("enregistre modif « montant », variation 0, et le prix suit le tarif standard + montant", () => {
+    const v = validerSaisieRegle({ ...enEuros, montant: -20 });
+    if (!v.ok) throw new Error(v.message);
+    const r = construireRegles(v.valeur, {
+      tousLesBiens: ["b1", "b2"],
+      ensembleId: "e1",
+      maintenant: 1,
+    });
+    const regle = r.ajouts[0]!;
+    expect(regle).toMatchObject({ modif: "montant", montant: -20, variation: 0 });
+    expect(messageRegle(v.valeur, r)).toContain("−20 € la nuit");
+    const ensembles: EnsembleRegles[] = [{ id: "e1", nom: "E", description: "", actif: true }];
+    const prix = prixOngletTarifs(
+      {
+        bien: { id: "b1", nom: "B1", baseNuit: 150 },
+        regles: [regle],
+        ensembles,
+        aujourdhui: "2027-01-01",
+      },
+      ["2027-05-11", "2027-05-23"],
+    );
+    expect(prix.get("2027-05-11")?.prix).toBe(130);
+    expect(prix.get("2027-05-23")?.prix).toBe(150); // jour de départ : hors période
+    expect(saisieDepuisRegle(regle, ["b1"])).toMatchObject({ unite: "€", montant: -20 });
+  });
+  it("le prix d'une nuit ne descend pas sous 1 €", () => {
+    const regle: RegleTarif = {
+      id: "r",
+      ensembleId: "e1",
+      nom: "Promo",
+      type: "perso",
+      debut: "2027-05-11",
+      fin: "2027-05-12",
+      nuits: 1,
+      biens: "tous",
+      variation: 0,
+      modif: "montant",
+      montant: -500,
+    };
+    const prix = prixOngletTarifs(
+      {
+        bien: { id: "b1", nom: "B1", baseNuit: 150 },
+        regles: [regle],
+        ensembles: [{ id: "e1", nom: "E", description: "", actif: true }],
+        aujourdhui: "2027-01-01",
+      },
+      ["2027-05-11"],
+    );
+    expect(prix.get("2027-05-11")?.prix).toBe(1);
+  });
+});

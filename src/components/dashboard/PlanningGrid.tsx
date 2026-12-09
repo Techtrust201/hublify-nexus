@@ -2205,7 +2205,9 @@ function ContenuPrixNuit({
           <span>
             {nuit.pourcentageRegle !== null
               ? formaterMajoration(nuit.pourcentageRegle)
-              : "prix fixe"}
+              : nuit.regle.modif === "montant" && typeof nuit.regle.montant === "number"
+                ? `${nuit.regle.montant > 0 ? "+" : "−"}${Math.abs(nuit.regle.montant)} €`
+                : "prix fixe"}
           </span>
         </Bloc>
       ) : null}

@@ -16,7 +16,7 @@ import { fusionnerParametrage, type ParametrageSession } from "@/data/parametrag
 import { missionsPourGestionnaire } from "@/data/missions-serveur";
 import { schemaNoteBlocagePret } from "@/data/blocage-serveur";
 import { schemaFournisseurPret } from "@/data/inventaire-fournisseur-serveur";
-import { schemaReglesPeriodePret } from "@/data/regles-periode-serveur";
+import { schemaReglesMontantPret, schemaReglesPeriodePret } from "@/data/regles-periode-serveur";
 import type { Sql } from "@/lib/sql";
 import type { OrgType } from "@/lib/orgs";
 
@@ -363,10 +363,20 @@ const CHAMPS_MIGRES: Partial<
   },
 };
 
+/** Colonnes d'une migration plus récente sur la même collection (lues en plus des précédentes). */
+const CHAMPS_MIGRES_SUITE: Partial<
+  Record<CollectionMetier, { champs: Champs; pret: (sql: Sql) => Promise<boolean> }>
+> = {
+  // Migration 036 : ajustement en euros d'une règle de période (écarts lot 2).
+  regles: { champs: [["montant", "montant"]], pret: schemaReglesMontantPret },
+};
+
 async function champsMigres(sql: Sql, collection: CollectionMetier): Promise<Champs> {
   const extra = CHAMPS_MIGRES[collection];
   if (!extra || !(await extra.pret(sql))) return [];
-  return extra.champs;
+  const suite = CHAMPS_MIGRES_SUITE[collection];
+  if (!suite || !(await suite.pret(sql))) return extra.champs;
+  return [...extra.champs, ...suite.champs];
 }
 
 function table(collection: CollectionMetier) {
