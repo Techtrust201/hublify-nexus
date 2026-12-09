@@ -33,7 +33,6 @@ import { ParametrageAnnonceBarre } from "@/components/dashboard/ParametrageAnnon
 import { NouvelleAction } from "@/components/staywise/NouvelleAction";
 import {
   CreateEventDialog,
-  CreateRegleDialog,
   GererReglesPanel,
   MissionInfoDialog,
 } from "@/components/dashboard/DashboardDialogs";
@@ -281,8 +280,6 @@ export function PlanningGrid({
     const resolu = typeof next === "function" ? next(regles) : next;
     modifierSession((e) => ({ ...e, regles: resolu }));
   };
-  const [creerRegle, setCreerRegle] = useState(false);
-  const [cibleRegle, setCibleRegle] = useState<{ bienId?: string; date?: string }>({});
   const [gererRegles, setGererRegles] = useState(false);
   // Tarifs T4 : panneau « Règle tarifaire » (préremplissage figé à l'ouverture).
   const [regleTarifaire, setRegleTarifaire] = useState<InitialRegle | null>(null);
@@ -1256,28 +1253,6 @@ export function PlanningGrid({
           fin={finPeriode}
           datesBloquees={datesBloquees}
         />
-        <CreateRegleDialog
-          ouvert={creerRegle}
-          onFermer={() => {
-            setCreerRegle(false);
-            setCibleRegle({});
-          }}
-          ensembles={ensembles}
-          {...(cibleRegle.bienId ? { bienIdInitial: cibleRegle.bienId } : {})}
-          {...(cibleRegle.date ? { dateInitiale: cibleRegle.date } : {})}
-          onCreer={(r, nouvelEnsemble) => {
-            if (nouvelEnsemble) {
-              const id = `en-${Date.now()}`;
-              setEnsembles((list) => [
-                ...list,
-                { id, nom: nouvelEnsemble, description: "Ensemble créé", actif: true },
-              ]);
-              setRegles((list) => [...list, { ...r, ensembleId: id }]);
-              return;
-            }
-            setRegles((list) => [...list, { ...r, ensembleId: ensembleCible || r.ensembleId }]);
-          }}
-        />
         <ReglePromotionDialog
           ouvert={reglesPromotion}
           onFermer={() => setReglesPromotion(false)}
@@ -1309,10 +1284,10 @@ export function PlanningGrid({
           }}
           onSupprimerRegle={(id) => setRegles((list) => list.filter((r) => r.id !== id))}
           onAjouterRegle={(id) => {
+            // Écarts lot 2 : la fenêtre T4 « Règle tarifaire » remplace l'ancien formulaire.
             setEnsembleCible(id);
-            setCibleRegle({});
             setGererRegles(false);
-            setCreerRegle(true);
+            setRegleTarifaire({});
           }}
         />
       </div>
