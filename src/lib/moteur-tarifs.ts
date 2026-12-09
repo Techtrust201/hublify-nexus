@@ -237,7 +237,8 @@ export const NUITS_CALCUL_MAX = 1000;
 /** Prix plancher : une nuit n'est jamais gratuite. */
 export const PRIX_PLANCHER = 1;
 const POURCENTAGE_MAX = 1000;
-const SEJOUR_MINIMUM_MAX = 365;
+/** Séjour minimum le plus long accepté (nuits). */
+export const SEJOUR_MINIMUM_MAX = 365;
 const PORTEE_CRENEAU_VACANT = 3;
 
 // ---------------------------------------------------------------------------------------------

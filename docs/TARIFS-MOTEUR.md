@@ -49,12 +49,39 @@ Elles sont aussi écrites en tête de `moteur-tarifs.ts`.
 | Sans tarif standard                  | prix `null` ; seul un prix fixe de période donne un prix ; séjour minimum toujours calculé.                                                                                   |
 | Valeurs invalides                    | `verifierConfiguration` liste les messages ; `calculerNuits` / `calculerSejour` lèvent `ErreurTarifs`.                                                                        |
 
-## 3. Ce qui n'est pas branché
+## 3. T2 : paramétrage de l'annonce (premier écran branché sur le moteur)
 
-- L'onglet Tarifs (`PlanningGrid`) utilise toujours `prixDuJour`. Il n'a **pas** été rebranché sur le moteur :
+Onglet Tarifs : barre « Paramétrage de l'annonce » (maquette Yannick, vidéo 2, 01:41 à 02:57). On coche un
+ou plusieurs logements, puis : séjour minimum (nuits), tarif standard (€), tarifs spéciaux (jours de la semaine
+
+- pourcentage). Chaque champ s'enregistre seul, sans bouton « Appliquer ».
+
+* **Logique** : `src/lib/parametrage-annonce.ts`. Elle réutilise les types et la validation du moteur
+  (`ParametrageAnnonce`, `verifierConfiguration`, `appliquerPourcentage`, `jourSemaineDe`) ; rien n'est recopié.
+* **Stockage** : tarif standard = `biens.base_nuit` (inchangé) ; séjour minimum = `biens.sejour_minimum`,
+  majorations = `biens.majorations_jour` (jsonb, ex. `{"samedi":20,"dimanche":20}`), migration
+  `031-parametrage-annonce.sql` (deux colonnes nullables, additive). Sans la 031, la lecture ne renvoie rien et
+  seul le tarif standard est enregistrable (message clair pour le reste).
+* **Serveur** : `src/data/parametrage-annonce-serveur.ts`. Droit « Modifier les finances », tous les logements
+  doivent appartenir au compte sinon rien n'est écrit (une seule requête).
+* **Affichage des prix** : la grille utilise encore `prixDuJour`. Une nuit sans règle reçoit la majoration de son
+  jour (150 € → 180 € le samedi à +20 %, arrondi du moteur) ; une nuit couverte par une règle existante garde le
+  prix de la règle (le % d'une règle part du standard, comme dans le moteur).
+
+Choix par défaut (à confirmer par Yannick) : un seul pourcentage pour tous les jours allumés (comme la maquette) ;
++20 % proposé (valeur de l'écran, il dit « 10 % » à l'oral) ; le bouton ± permet une réduction ; 0 % retire la
+majoration ; plusieurs logements aux valeurs différentes : champ « Mixte », une saisie s'applique à tous ;
+tarif standard de 1 à 100 000 € ; séjour minimum de 1 à 365 nuits.
+
+Pas encore fait : le séjour minimum n'est pas imposé dans le formulaire de réservation ni envoyé aux plateformes ;
+pas de « Recommandation Price Lab » ; en vue Mois, seul le logement affiché se coche.
+
+## 4. Ce qui n'est pas branché
+
+- L'onglet Tarifs (`PlanningGrid`) utilise toujours `prixDuJour` (T2 y ajoute seulement la majoration du jour). Il n'a **pas** été rebranché sur le moteur :
   le faire changerait l'affichage (règles cumulées par addition, `biens` ignoré, fin exclue, et 1 002 cas
   sur 600 000 testés où l'ancien arrondi se trompe d'un euro, par ex. 25 € à −34 %). T3 et T4 feront
   le changement en même temps que leurs écrans.
-- Aucune table, aucune colonne : T2 à T5 décideront du stockage (le `payload` JSON de `public.regles`
+- T2 a ajouté deux colonnes (031) ; T3 à T5 décideront du stockage (le `payload` JSON de `public.regles`
   accepte déjà `prixFixe`, `modif` et `sejourMinimum`).
 - Les événements spéciaux (P5) ne créent pas encore de règle de période (T4).

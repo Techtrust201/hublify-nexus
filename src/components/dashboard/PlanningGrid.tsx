@@ -29,6 +29,7 @@ import { BloquerDates } from "@/components/staywise/BloquerDates";
 import { AssistantMission } from "@/components/staywise/AssistantMission";
 import { AssistantPeriode } from "@/components/staywise/AssistantPeriode";
 import { ConfirmationSombre } from "@/components/staywise/ConfirmationSombre";
+import { ParametrageAnnonceBarre } from "@/components/dashboard/ParametrageAnnonceBarre";
 import { NouvelleAction } from "@/components/staywise/NouvelleAction";
 import {
   CreateEventDialog,
@@ -80,6 +81,13 @@ import {
 } from "@/lib/blocage-barres";
 import { confirmer, toastOk } from "@/lib/feedback";
 import { useChoixEvenements } from "@/data/evenements-speciaux-client";
+import { useParametragesAnnonce, type EtatParametrage } from "@/data/parametrage-annonce-client";
+import {
+  formaterMajoration,
+  parametrageDuBien,
+  prixAvecMajoration,
+  resumeParametrage,
+} from "@/lib/parametrage-annonce";
 import {
   evenementsDuJour,
   evenementsPourPlanning,
@@ -247,6 +255,11 @@ export function PlanningGrid({
   const [gererRegles, setGererRegles] = useState(false);
   const [ensembleCible, setEnsembleCible] = useState("en1");
   const [filtreBienTarif, setFiltreBienTarif] = useState<string>("tous");
+  // Tarifs T2 : logements cochés pour le paramétrage de l'annonce.
+  const [biensCoches, setBiensCoches] = useState<string[]>([]);
+  const parametrages = useParametragesAnnonce();
+  const cocherBien = (id: string) =>
+    setBiensCoches((l) => (l.includes(id) ? l.filter((x) => x !== id) : [...l, id]));
   const [periode, setPeriode] = useState<{ bienId: string; debut: string } | null>(null);
   const [finPeriode, setFinPeriode] = useState("");
   const [evenementsLocaux, setEvenementsLocaux] = useState(true);
@@ -902,6 +915,14 @@ export function PlanningGrid({
           </div>
         )}
 
+        {onglet === "tarifs" && voirTarifs && peutFinances ? (
+          <ParametrageAnnonceBarre
+            biens={biens}
+            coches={biensCoches}
+            parametrages={parametrages}
+            onToutDecocher={() => setBiensCoches([])}
+          />
+        ) : null}
         {onglet === "tarifs" && voirTarifs ? (
           vue === "mois" ? (
             <TarifsMois
@@ -912,6 +933,9 @@ export function PlanningGrid({
               regles={regles}
               sejours={sejoursCal}
               edition={peutFinances}
+              parametrages={parametrages}
+              coches={biensCoches}
+              onCocher={cocherBien}
               onCreerRegle={(bienId, date) => {
                 if (!peutFinances) return;
                 setCibleRegle({ bienId, date });
@@ -927,6 +951,9 @@ export function PlanningGrid({
               sejours={sejoursCal}
               evenements={evenementsActifs}
               edition={peutFinances}
+              parametrages={parametrages}
+              coches={biensCoches}
+              onCocher={cocherBien}
               onCreerRegle={(bienId, date) => {
                 if (!peutFinances) return;
                 setCibleRegle({ bienId, date });
@@ -1698,6 +1725,9 @@ function TarifsJours({
   onCreerRegle,
   evenements = [],
   edition = true,
+  parametrages,
+  coches = [],
+  onCocher,
 }: {
   jours: Date[];
   biens: BienMo1[];
@@ -1706,6 +1736,9 @@ function TarifsJours({
   sejours: ReservationMo1[];
   evenements?: EvenementPlanning[];
   edition?: boolean;
+  parametrages?: EtatParametrage;
+  coches?: string[];
+  onCocher?: (bienId: string) => void;
   onCreerRegle: (bienId: string, date: string) => void;
 }) {
   return (
@@ -1731,55 +1764,87 @@ function TarifsJours({
             </div>
           );
         })}
-        {biens.map((bien) => (
-          <div key={bien.id} className="contents">
-            <div className="sticky left-0 z-[5] border-b border-r border-line bg-white px-3 py-3">
-              <p className="text-xs text-ink-body">{bien.nom}</p>
-              <p className="text-[10px] text-ink-muted">Base : {bien.baseNuit} €/nuit</p>
-            </div>
-            {jours.map((d) => {
-              const key = isoJour(d);
-              const reserve = sejours.some(
-                (r) => r.bienId === bien.id && reservationCouvre(r, key),
-              );
-              const { prix, base, variation, regle } = prixDuJour(bien, key, ensembles, regles);
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  disabled={!edition}
-                  onClick={() => edition && onCreerRegle(bien.id, key)}
-                  aria-label={`${bien.nom} le ${key}, ${prix} euros${reserve ? ", réservé" : ""}`}
-                  className="relative min-h-[71px] border-b border-r border-surface-soft px-1 py-2 text-center"
-                >
-                  <span className="absolute inset-x-0 top-0 h-2 bg-surface-soft" />
-                  <span className="mt-2 block text-[10px] text-ink-muted">
-                    {reserve ? "Réservé" : ""}
-                  </span>
-                  <span className="block text-xs font-medium text-ink">{prix}€</span>
-                  {variation !== 0 && (
-                    <span className="block text-[9px] text-ink-muted line-through">{base}€</span>
-                  )}
-                  {evenementsDuJour(evenements, bien.id, key).map((e) => (
-                    <BarreEvenement key={e.id} evenement={e} />
-                  ))}
-                  {regle && (
-                    <span className="mt-1 flex items-center justify-between rounded bg-surface px-1 text-[10px] text-ink-body">
-                      <span>
-                        {emojiType(regle.type)}{" "}
-                        {regle.nom.includes("Week") ? "Week-end" : regle.nom}
-                      </span>
-                      <span>
-                        {variation > 0 ? "+" : ""}
-                        {variation}%
-                      </span>
+        {biens.map((bien) => {
+          const stocke = parametrages?.parBien[bien.id];
+          const resume = resumeParametrage(parametrageDuBien(bien.baseNuit, stocke));
+          return (
+            <div key={bien.id} className="contents" data-ligne-tarifs={bien.id}>
+              <div className="sticky left-0 z-[5] flex items-start gap-2 border-b border-r border-line bg-white px-3 py-3">
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs text-ink-body">{bien.nom}</p>
+                  <p className="text-[10px] text-ink-muted">Base : {bien.baseNuit} €/nuit</p>
+                  {resume ? (
+                    <p className="text-[10px] text-ink-muted" data-testid="resume-parametrage">
+                      {resume}
+                    </p>
+                  ) : null}
+                </div>
+                {edition && onCocher ? (
+                  <CaseLogement
+                    nom={bien.nom}
+                    coche={coches.includes(bien.id)}
+                    onCocher={() => onCocher(bien.id)}
+                  />
+                ) : null}
+              </div>
+              {jours.map((d) => {
+                const key = isoJour(d);
+                const reserve = sejours.some(
+                  (r) => r.bienId === bien.id && reservationCouvre(r, key),
+                );
+                const calcul = prixDuJour(bien, key, ensembles, regles);
+                const { base, variation, regle } = calcul;
+                const { prix, majoration } = prixAvecMajoration(
+                  calcul,
+                  stocke?.majorationsJour ?? {},
+                  key,
+                );
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    disabled={!edition}
+                    onClick={() => edition && onCreerRegle(bien.id, key)}
+                    aria-label={`${bien.nom} le ${key}, ${prix} euros${reserve ? ", réservé" : ""}`}
+                    className="relative min-h-[71px] border-b border-r border-surface-soft px-1 py-2 text-center"
+                  >
+                    <span className="absolute inset-x-0 top-0 h-2 bg-surface-soft" />
+                    <span className="mt-2 block text-[10px] text-ink-muted">
+                      {reserve ? "Réservé" : ""}
                     </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        ))}
+                    <span className="block text-xs font-medium text-ink">{prix}€</span>
+                    {(variation !== 0 || majoration !== null) && (
+                      <span className="block text-[9px] text-ink-muted line-through">{base}€</span>
+                    )}
+                    {majoration !== null && (
+                      <span
+                        className="block text-[10px] text-ink-body"
+                        data-testid="majoration-jour"
+                      >
+                        {formaterMajoration(majoration)}
+                      </span>
+                    )}
+                    {evenementsDuJour(evenements, bien.id, key).map((e) => (
+                      <BarreEvenement key={e.id} evenement={e} />
+                    ))}
+                    {regle && (
+                      <span className="mt-1 flex items-center justify-between rounded bg-surface px-1 text-[10px] text-ink-body">
+                        <span>
+                          {emojiType(regle.type)}{" "}
+                          {regle.nom.includes("Week") ? "Week-end" : regle.nom}
+                        </span>
+                        <span>
+                          {variation > 0 ? "+" : ""}
+                          {variation}%
+                        </span>
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          );
+        })}
       </div>
       <div className="flex flex-wrap items-center gap-4 border-t border-surface-soft px-4 py-2 text-[10px] text-ink-muted">
         <span className="flex items-center gap-1">
@@ -1807,6 +1872,9 @@ function TarifsMois({
   sejours,
   edition = true,
   onCreerRegle,
+  parametrages,
+  coches = [],
+  onCocher,
 }: {
   jours: Date[];
   ancre: Date;
@@ -1815,18 +1883,32 @@ function TarifsMois({
   regles: RegleTarif[];
   sejours: ReservationMo1[];
   edition?: boolean;
+  parametrages?: EtatParametrage;
+  coches?: string[];
+  onCocher?: (bienId: string) => void;
   onCreerRegle: (bienId: string, date: string) => void;
 }) {
   const bien = biens[0];
   if (!bien) {
     return <p className="p-4 text-sm text-ink-muted">Aucun bien pour afficher les tarifs.</p>;
   }
+  const stocke = parametrages?.parBien[bien.id];
+  const resume = resumeParametrage(parametrageDuBien(bien.baseNuit, stocke));
   return (
     <CadreGrilleCalendrier>
-      <p className="border-b border-surface-soft px-4 py-2 text-xs text-ink-muted">
-        Tarifs affichés : {bien.nom}.
-        {edition ? " Cliquez un jour pour créer une règle." : " Consultation seule."}
-      </p>
+      <div className="flex flex-wrap items-center gap-2 border-b border-surface-soft px-4 py-2 text-xs text-ink-muted">
+        <p className="flex-1">
+          Tarifs affichés : {bien.nom}.{resume ? ` ${resume}.` : ""}
+          {edition ? " Cliquez un jour pour créer une règle." : " Consultation seule."}
+        </p>
+        {edition && onCocher ? (
+          <CaseLogement
+            nom={bien.nom}
+            coche={coches.includes(bien.id)}
+            onCocher={() => onCocher(bien.id)}
+          />
+        ) : null}
+      </div>
       <div className="grid grid-cols-7 border-b border-line">
         {JOURS_SEM.map((j) => (
           <div
@@ -1841,7 +1923,13 @@ function TarifsMois({
         {jours.map((d) => {
           const key = isoJour(d);
           const hors = d.getMonth() !== ancre.getMonth();
-          const { prix, base, variation, regle } = prixDuJour(bien, key, ensembles, regles);
+          const calcul = prixDuJour(bien, key, ensembles, regles);
+          const { base, variation, regle } = calcul;
+          const { prix, majoration } = prixAvecMajoration(
+            calcul,
+            stocke?.majorationsJour ?? {},
+            key,
+          );
           const reserve = sejours.some((r) => reservationCouvre(r, key));
           return (
             <button
@@ -1870,8 +1958,13 @@ function TarifsMois({
                     </p>
                   )}
                   <p className="text-xs font-medium text-ink">{prix}€</p>
-                  {variation !== 0 && (
+                  {(variation !== 0 || majoration !== null) && (
                     <p className="text-[9px] text-ink-muted line-through">{base}€</p>
+                  )}
+                  {majoration !== null && (
+                    <p className="text-[10px] text-ink-body" data-testid="majoration-jour">
+                      {formaterMajoration(majoration)}
+                    </p>
                   )}
                   {regle && (
                     <p className="text-[10px] text-ink-body">
@@ -1886,6 +1979,29 @@ function TarifsMois({
         })}
       </div>
     </CadreGrilleCalendrier>
+  );
+}
+
+/** Tarifs T2 : case à cocher d'un logement pour le paramétrage de l'annonce. */
+function CaseLogement({
+  nom,
+  coche,
+  onCocher,
+}: {
+  nom: string;
+  coche: boolean;
+  onCocher: () => void;
+}) {
+  return (
+    <label className="-m-3 flex size-11 shrink-0 cursor-pointer items-center justify-center md:m-0 md:size-5">
+      <input
+        type="checkbox"
+        checked={coche}
+        onChange={onCocher}
+        aria-label={`Cocher ${nom} pour le paramétrage de l'annonce`}
+        className="size-4 accent-[#1d2fa0]"
+      />
+    </label>
   );
 }
 
