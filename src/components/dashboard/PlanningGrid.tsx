@@ -88,6 +88,11 @@ import {
   resumeParametrage,
 } from "@/lib/parametrage-annonce";
 import { prixOngletTarifs, type ResumePrixNuit } from "@/lib/tarifs-affichage";
+import { periodeDepuisSelection } from "@/lib/regle-periode";
+import {
+  PanneauRegleTarifaire,
+  type InitialRegle,
+} from "@/components/tarifs/PanneauRegleTarifaire";
 import {
   POURCENTAGE_AJUSTEMENT_DEFAUT,
   caseSelectionnee,
@@ -272,6 +277,8 @@ export function PlanningGrid({
   const [creerRegle, setCreerRegle] = useState(false);
   const [cibleRegle, setCibleRegle] = useState<{ bienId?: string; date?: string }>({});
   const [gererRegles, setGererRegles] = useState(false);
+  // Tarifs T4 : panneau « Règle tarifaire » (préremplissage figé à l'ouverture).
+  const [regleTarifaire, setRegleTarifaire] = useState<InitialRegle | null>(null);
   const [ensembleCible, setEnsembleCible] = useState("en1");
   const [filtreBienTarif, setFiltreBienTarif] = useState<string>("tous");
   // Tarifs T2 : logements cochés pour le paramétrage de l'annonce.
@@ -559,6 +566,16 @@ export function PlanningGrid({
               onChoisir={onOnglet}
               extra={
                 <div className="flex items-center gap-2">
+                  {onglet === "tarifs" && peutFinances ? (
+                    <button
+                      type="button"
+                      onClick={() => setRegleTarifaire({})}
+                      className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded border border-line bg-white px-3 text-xs font-medium text-ink-body md:h-[30px]"
+                    >
+                      <Tag className="size-3" />
+                      Règle tarifaire
+                    </button>
+                  ) : null}
                   {onglet === "tarifs" && peutFinances ? (
                     <button
                       type="button"
@@ -1139,6 +1156,7 @@ export function PlanningGrid({
         <BloquerDates
           ouvert={Boolean(blocageDemande)}
           onFermer={() => setBlocageDemande(null)}
+          onEnregistre={() => setSelectionTarifs(null)}
           biens={biens}
           bienId={blocageDemande?.bienId}
           debut={blocageDemande?.debut ?? isoJour(ancre)}
@@ -1151,15 +1169,20 @@ export function PlanningGrid({
             onChanger={setPourcentageAjustement}
             onAppliquer={() => void envoyerAjustement(pourcentageAjustement)}
             onRetirer={selectionAjustee ? () => void envoyerAjustement(null) : null}
-            onRegle={
+            onRegle={() =>
+              setRegleTarifaire({
+                bienIds: [...plageTarifs.bienIds],
+                ...periodeDepuisSelection(plageTarifs),
+              })
+            }
+            onBloquer={
               plageTarifs.bienIds.length === 1
-                ? () => {
-                    setCibleRegle({
+                ? () =>
+                    setBlocageDemande({
                       bienId: plageTarifs.bienIds[0] as string,
-                      date: plageTarifs.debut,
-                    });
-                    setCreerRegle(true);
-                  }
+                      debut: plageTarifs.debut,
+                      fin: plageTarifs.fin,
+                    })
                 : null
             }
             onAnnuler={() => setSelectionTarifs(null)}
@@ -1226,6 +1249,16 @@ export function PlanningGrid({
               return;
             }
             setRegles((list) => [...list, { ...r, ensembleId: ensembleCible || r.ensembleId }]);
+          }}
+        />
+        <PanneauRegleTarifaire
+          ouvert={Boolean(regleTarifaire)}
+          onFermer={() => setRegleTarifaire(null)}
+          initial={regleTarifaire ?? undefined}
+          ensembleId={ensembleCible}
+          onGererRegles={() => {
+            setRegleTarifaire(null);
+            setGererRegles(true);
           }}
         />
         <GererReglesPanel

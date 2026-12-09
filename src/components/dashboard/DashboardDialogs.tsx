@@ -1,3 +1,4 @@
+import { decalerJour } from "@/lib/poignees-periode";
 import {
   Calendar,
   CheckCircle,
@@ -1011,8 +1012,9 @@ export function CreateRegleDialog({
               <div className="flex justify-between">
                 <dt className="text-ink-muted">Tarif</dt>
                 <dd>
-                  {prix} €/nuit ({variation > 0 ? "+" : ""}
-                  {variation}%)
+                  {modif === "fixe"
+                    ? `${prix} €/nuit (prix fixe)`
+                    : `${prix} €/nuit (${variation > 0 ? "+" : ""}${variation}%)`}
                 </dd>
               </div>
             </dl>
@@ -1036,10 +1038,16 @@ export function CreateRegleDialog({
                   nom: nom.trim() || "Nouvelle règle",
                   type,
                   debut,
-                  fin,
+                  // Fin exclue : une fin égale au début donnait une règle sans aucune nuit.
+                  fin: fin > debut ? fin : decalerJour(debut, 1),
                   nuits: Math.max(1, nuitsEntre(debut, fin)),
                   biens: bienId,
                   variation,
+                  // T4 : le prix fixe saisi est enregistré (avant, seule la variation 0 l'était).
+                  modif,
+                  ...(modif === "fixe" && Number.isInteger(valeur) && valeur >= 1
+                    ? { prixFixe: valeur }
+                    : {}),
                   ...(note.trim() || periodeSeule
                     ? { note: noterPortee(note.trim(), periodeSeule) }
                     : {}),

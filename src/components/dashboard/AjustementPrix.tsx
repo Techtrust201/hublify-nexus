@@ -85,6 +85,7 @@ export function BarreSelectionTarifs({
   onAppliquer,
   onRetirer,
   onRegle,
+  onBloquer,
   onAnnuler,
 }: {
   libelle: string;
@@ -93,6 +94,8 @@ export function BarreSelectionTarifs({
   onAppliquer: () => void;
   onRetirer: (() => void) | null;
   onRegle: (() => void) | null;
+  /** T4 : bloquer les nuits sélectionnées (un seul logement), fenêtre « Bloquer des dates ». */
+  onBloquer?: (() => void) | null | undefined;
   onAnnuler: () => void;
 }) {
   return (
@@ -123,6 +126,15 @@ export function BarreSelectionTarifs({
           onAppliquer={onAppliquer}
           actif
         />
+        {onBloquer ? (
+          <button
+            type="button"
+            onClick={onBloquer}
+            className="inline-flex h-7 items-center rounded-md border border-white/40 bg-white px-2.5 text-xs font-bold text-[#151a33]"
+          >
+            Bloquer
+          </button>
+        ) : null}
         {onRetirer ? (
           <button
             type="button"
