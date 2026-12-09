@@ -16,7 +16,8 @@ if (process.env.CI && !process.env.DATABASE_URL) {
   );
 }
 
-const port = 8080;
+// Port du serveur de développement : 8080 par défaut, E2E_PORT pour travailler à côté d'un autre serveur.
+const port = Number(process.env.E2E_PORT ?? 8080);
 const baseURL = `http://127.0.0.1:${port}`;
 
 export default defineConfig({
@@ -37,7 +38,7 @@ export default defineConfig({
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
-    command: "npm run dev",
+    command: `npm run dev -- --port ${port} --strictPort`,
     url: baseURL,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,

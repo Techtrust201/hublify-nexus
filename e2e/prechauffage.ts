@@ -51,7 +51,7 @@ const ROUTES = [
 ];
 
 export default async function prechauffer() {
-  const base = "http://127.0.0.1:8080";
+  const base = `http://127.0.0.1:${process.env["E2E_PORT"] ?? 8080}`;
 
   // Selon qu'un serveur tourne déjà ou que Playwright vient de le lancer, il
   // peut ne pas encore répondre. On lui laisse le temps de s'ouvrir, sans faire
