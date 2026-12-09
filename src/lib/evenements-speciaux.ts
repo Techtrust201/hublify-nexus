@@ -7,12 +7,16 @@
  * « Événements locaux », sous les logements de la ville de l'événement.
  *
  * Deux sources :
- * - le catalogue Hublify ci-dessous (dates relevées sur l'écran de la maquette) ;
+ * - le catalogue Hublify ci-dessous : les 19 événements de la maquette, une ligne par édition
+ *   annuelle, dates vérifiées sur la source officielle (docs/EVENEMENTS-SOURCES.md) et
+ *   projection « même semaine » marquée « date estimée » pour les années non publiées ;
  * - les événements déjà enregistrés par le compte (`public.evenements`, bouton « Ajouter »).
  * Le choix actif / inactif est enregistré par compte (migration 030). Sans choix enregistré,
  * ou tant que la migration n'est pas appliquée, tout est actif.
  */
 import type { EvenementMo1, ImpactEvenement } from "@/data/planning-mo1";
+import catalogueJson from "@/data/evenements-catalogue.json";
+import { jourLocalIso } from "@/lib/jour-local";
 import { intervalleDepuisLibelle } from "@/lib/periode-demo";
 
 export type CategorieEvenement = "Culture" | "Salon / congrès" | "Festival" | "Sport" | "Ajouté";
@@ -29,6 +33,15 @@ export type EvenementSpecial = {
   source: "catalogue" | "compte";
   /** Événement du compte : localisation saisie (sert à trouver les logements concernés). */
   lieu?: string;
+  /**
+   * Catalogue : `true` quand les dates de cette occurrence ne sont pas publiées par
+   * l'organisateur (projection d'une année précédente, ou source non officielle).
+   */
+  estimee?: boolean;
+  /** Catalogue : précision affichée au survol (ex. « Projection : même semaine qu'en 2027 »). */
+  remarque?: string;
+  /** Catalogue : page de l'organisateur (ou de la source utilisée). */
+  sourceUrl?: string;
 };
 
 /** Événement prêt pour le planning : seulement les actifs, avec les logements concernés. */
@@ -39,117 +52,175 @@ export type EvenementPlanning = {
   debut: string;
   fin: string;
   bienIds: string[];
+  estimee?: boolean;
 };
 
 /** Choix enregistrés : identifiant → actif. Un identifiant absent vaut « actif ». */
 export type ChoixEvenements = Record<string, boolean>;
 
+/** Une édition annuelle d'un événement du catalogue. */
+export type OccurrenceEvenement = {
+  /** Année de l'édition (année du premier jour). */
+  annee: number;
+  /** Premier et dernier jour inclus, AAAA-MM-JJ. */
+  debut: string;
+  fin: string;
+  /** `false` : dates publiées par l'organisateur. `true` : estimation. */
+  estimee: boolean;
+  remarque?: string;
+};
+
+/** Un événement récurrent du catalogue, avec ses éditions connues. */
+export type DefinitionEvenement = {
+  slug: string;
+  titre: string;
+  categorie: Exclude<CategorieEvenement, "Ajouté">;
+  ville: string;
+  impact: ImpactEvenement;
+  /** Page officielle de l'événement (tableau docs/EVENEMENTS-SOURCES.md). */
+  sourceUrl: string;
+  occurrences: readonly OccurrenceEvenement[];
+};
+
 /**
- * Catalogue de la maquette (écran « Outils - Événements spéciaux », vidéo 1, 02:46 → 03:02).
- * Les dates sont celles affichées dans la maquette : à confirmer avec les organisateurs.
+ * Nombre d'années projetées au-delà de l'année en cours (réglable). L'horizon n'est pas une
+ * année figée : il suit le calendrier, donc la projection marche pour n'importe quelle année.
  */
-export const CATALOGUE_EVENEMENTS_SPECIAUX: readonly EvenementSpecial[] = [
-  {
-    id: "spe-marche-noel-suquet-2026",
-    titre: "Marché de Noël du Suquet",
-    categorie: "Culture",
-    ville: "Cannes",
-    debut: "2026-12-05",
-    fin: "2026-12-06",
-    impact: "Impact modéré",
-    source: "catalogue",
-  },
-  {
-    id: "spe-midem-2027",
-    titre: "MIDEM",
-    categorie: "Salon / congrès",
-    ville: "Cannes",
-    debut: "2027-01-24",
-    fin: "2027-01-27",
-    impact: "Impact modéré",
-    source: "catalogue",
-  },
-  {
-    id: "spe-festival-jeux-2027",
-    titre: "Festival international des jeux",
-    categorie: "Festival",
-    ville: "Cannes",
-    debut: "2027-02-26",
-    fin: "2027-02-28",
-    impact: "Impact modéré",
-    source: "catalogue",
-  },
-  {
-    id: "spe-mipim-2027",
-    titre: "MIPIM",
-    categorie: "Salon / congrès",
-    ville: "Cannes",
-    debut: "2027-03-09",
-    fin: "2027-03-12",
-    impact: "Impact modéré",
-    source: "catalogue",
-  },
-  {
-    id: "spe-miptv-2027",
-    titre: "MIPTV",
-    categorie: "Salon / congrès",
-    ville: "Cannes",
-    debut: "2027-03-27",
-    fin: "2027-03-31",
-    impact: "Impact modéré",
-    source: "catalogue",
-  },
-  {
-    id: "spe-antibes-art-fair-2027",
-    titre: "Antibes Art Fair",
-    categorie: "Culture",
-    ville: "Antibes",
-    debut: "2027-04-16",
-    fin: "2027-04-25",
-    impact: "Impact modéré",
-    source: "catalogue",
-  },
-  {
-    id: "spe-saint-pierre-2027",
-    titre: "Fête de la Saint-Pierre",
-    categorie: "Culture",
-    ville: "Antibes",
-    debut: "2027-04-30",
-    fin: "2027-05-02",
-    impact: "Impact modéré",
-    source: "catalogue",
-  },
-  {
-    id: "spe-festival-cannes-2027",
-    titre: "Festival de Cannes",
-    categorie: "Festival",
-    ville: "Cannes",
-    debut: "2027-05-11",
-    fin: "2027-05-22",
-    impact: "Fort impact",
-    source: "catalogue",
-  },
-  {
-    id: "spe-voiles-antibes-2027",
-    titre: "Voiles d'Antibes",
-    categorie: "Sport",
-    ville: "Antibes",
-    debut: "2027-05-26",
-    fin: "2027-05-30",
-    impact: "Impact modéré",
-    source: "catalogue",
-  },
-  {
-    id: "spe-cannes-lions-2027",
-    titre: "Cannes Lions",
-    categorie: "Salon / congrès",
-    ville: "Cannes",
-    debut: "2027-06-21",
-    fin: "2027-06-25",
-    impact: "Impact modéré",
-    source: "catalogue",
-  },
-];
+export const ANNEES_PROJECTION_AVANCE = 2;
+
+/** Dernière année couverte par le catalogue (projections comprises) pour une date donnée. */
+export function horizonCatalogue(aujourdhui: string = jourLocalIso()): number {
+  return Number(aujourdhui.slice(0, 4)) + ANNEES_PROJECTION_AVANCE;
+}
+
+/** 52 semaines : la projection garde le même jour de la semaine. */
+const JOURS_PROJECTION = 364;
+
+function decalerIso(jour: string, jours: number) {
+  const [a, m, j] = jour.split("-").map(Number) as [number, number, number];
+  const d = new Date(Date.UTC(a, m - 1, j + jours));
+  return d.toISOString().slice(0, 10);
+}
+
+/**
+ * Éditions d'un événement jusqu'à `horizon` : les éditions connues, plus une projection pour
+ * chaque année sans date publiée. La projection reprend la dernière édition connue décalée de
+ * 52 semaines par année (même semaine, même jour — règle de la maquette, `syncEv`), et elle est
+ * toujours marquée « date estimée ». Dès qu'une date officielle est ajoutée au catalogue pour
+ * une année, elle remplace la projection de cette année.
+ */
+export function projeterOccurrences(
+  def: Pick<DefinitionEvenement, "occurrences">,
+  horizon: number = horizonCatalogue(),
+): OccurrenceEvenement[] {
+  const connues = [...def.occurrences].sort((a, b) => a.annee - b.annee);
+  const premiere = connues[0];
+  if (!premiere) return [];
+  const sortie: OccurrenceEvenement[] = [];
+  for (let annee = premiere.annee; annee <= horizon; annee += 1) {
+    const exacte = connues.find((o) => o.annee === annee);
+    if (exacte) {
+      sortie.push(exacte);
+      continue;
+    }
+    const base = [...connues].reverse().find((o) => o.annee < annee);
+    if (!base) continue;
+    const ecart = annee - base.annee;
+    sortie.push({
+      annee,
+      debut: decalerIso(base.debut, JOURS_PROJECTION * ecart),
+      fin: decalerIso(base.fin, JOURS_PROJECTION * ecart),
+      estimee: true,
+      remarque: `Date estimée : même semaine qu'en ${base.annee}, en attendant les dates officielles.`,
+    });
+  }
+  return sortie;
+}
+
+/**
+ * Catalogue de la maquette Yannick, chargé depuis `src/data/evenements-catalogue.json` (19 événements, onglet « Événements spéciaux » et légende du
+ * planning, relevé du 9 décembre 2026). Les dates de la maquette ont été vérifiées une à une sur
+ * la source officielle de chaque événement le 9 décembre 2026 : voir docs/EVENEMENTS-SOURCES.md.
+ * Quand l'organisateur n'a pas encore publié une édition, elle est marquée `estimee`.
+ */
+const CATEGORIES_CATALOGUE = ["Culture", "Salon / congrès", "Festival", "Sport"];
+const IMPACTS_CATALOGUE = ["Fort impact", "Impact modéré", "Opportunité"];
+const JOUR_ISO = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Contrôle du fichier de données `src/data/evenements-catalogue.json` : une erreur de saisie
+ * (date mal écrite, fin avant début, slug en double) fait échouer les tests et le chargement,
+ * au lieu d'afficher un événement faux.
+ */
+export function validerDefinitions(brut: unknown): DefinitionEvenement[] {
+  if (!Array.isArray(brut)) throw new Error("Catalogue d'événements : tableau attendu.");
+  const slugs = new Set<string>();
+  return brut.map((d, i) => {
+    const def = d as DefinitionEvenement;
+    const nom = `Catalogue d'événements, entrée ${i + 1} (${String(def?.slug)})`;
+    if (!def || typeof def.slug !== "string" || !/^[a-z0-9-]+$/.test(def.slug)) {
+      throw new Error(`${nom} : slug invalide.`);
+    }
+    if (slugs.has(def.slug)) throw new Error(`${nom} : slug en double.`);
+    slugs.add(def.slug);
+    if (!def.titre || !def.ville || !def.sourceUrl) throw new Error(`${nom} : champ manquant.`);
+    if (!CATEGORIES_CATALOGUE.includes(def.categorie))
+      throw new Error(`${nom} : catégorie inconnue.`);
+    if (!IMPACTS_CATALOGUE.includes(def.impact)) throw new Error(`${nom} : impact inconnu.`);
+    const annees = new Set<number>();
+    for (const o of def.occurrences ?? []) {
+      if (!JOUR_ISO.test(o.debut) || !JOUR_ISO.test(o.fin) || o.fin < o.debut) {
+        throw new Error(`${nom} : dates ${o.debut} → ${o.fin} invalides.`);
+      }
+      if (Number(o.debut.slice(0, 4)) !== o.annee)
+        throw new Error(`${nom} : année ${o.annee} incohérente.`);
+      if (annees.has(o.annee)) throw new Error(`${nom} : année ${o.annee} en double.`);
+      annees.add(o.annee);
+    }
+    if (!def.occurrences?.length) throw new Error(`${nom} : au moins une édition attendue.`);
+    return def;
+  });
+}
+
+export const DEFINITIONS_EVENEMENTS: readonly DefinitionEvenement[] = validerDefinitions(
+  catalogueJson.definitions,
+);
+
+/** Toutes les éditions du catalogue (connues et projetées jusqu'à l'horizon), en lignes. */
+export function catalogueDepuisDefinitions(
+  definitions: readonly DefinitionEvenement[],
+  horizon: number = horizonCatalogue(),
+): EvenementSpecial[] {
+  return definitions.flatMap((def) =>
+    projeterOccurrences(def, horizon).map((o) => {
+      const ligne: EvenementSpecial = {
+        id: `spe-${def.slug}-${o.annee}`,
+        titre: def.titre,
+        categorie: def.categorie,
+        ville: def.ville,
+        debut: o.debut,
+        fin: o.fin,
+        impact: def.impact,
+        source: "catalogue",
+        estimee: o.estimee,
+        sourceUrl: def.sourceUrl,
+      };
+      if (o.remarque) ligne.remarque = o.remarque;
+      return ligne;
+    }),
+  );
+}
+
+/** Catalogue pour une date donnée (éditions connues et projetées jusqu'à l'horizon). */
+export function catalogueEvenementsSpeciaux(
+  aujourdhui: string = jourLocalIso(),
+  definitions: readonly DefinitionEvenement[] = DEFINITIONS_EVENEMENTS,
+): EvenementSpecial[] {
+  return catalogueDepuisDefinitions(definitions, horizonCatalogue(aujourdhui));
+}
+
+export const CATALOGUE_EVENEMENTS_SPECIAUX: readonly EvenementSpecial[] =
+  catalogueEvenementsSpeciaux();
 
 /** Longueur maximale d'un identifiant d'événement (contrainte de la migration 030). */
 export const ID_EVENEMENT_MAX = 120;
@@ -264,6 +335,7 @@ export function evenementsPourPlanning(
       debut: e.debut,
       fin: e.fin,
       bienIds: logementsConcernes(e, biens, immeubles).map((b) => b.id),
+      ...(e.estimee ? { estimee: true } : {}),
     }));
 }
 
@@ -274,6 +346,10 @@ export function evenementsDuJour(
   jour: string,
 ): EvenementPlanning[] {
   return evenements.filter((e) => e.debut <= jour && jour <= e.fin && e.bienIds.includes(bienId));
+}
+
+function titreTrait(e: EvenementPlanning) {
+  return e.estimee ? `${e.titre} · date estimée` : e.titre;
 }
 
 /** Traits continus d'une ligne (vue Mois) : une suite de jours visibles par événement. */
@@ -290,11 +366,11 @@ export function traitsEvenements(
       const dedans = e.debut <= jour && jour <= e.fin;
       if (dedans && debut < 0) debut = i;
       if (!dedans && debut >= 0) {
-        traits.push({ id: e.id, titre: e.titre, debut, fin: i - 1 });
+        traits.push({ id: e.id, titre: titreTrait(e), debut, fin: i - 1 });
         debut = -1;
       }
     });
-    if (debut >= 0) traits.push({ id: e.id, titre: e.titre, debut, fin: cles.length - 1 });
+    if (debut >= 0) traits.push({ id: e.id, titre: titreTrait(e), debut, fin: cles.length - 1 });
   }
   return traits;
 }

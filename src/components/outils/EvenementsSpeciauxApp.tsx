@@ -366,7 +366,21 @@ function LigneEvenement({
         <p className="text-[#151a33]">{libellePeriode(e.debut, e.fin)}</p>
         <p className="text-xs text-[#646a8a]">
           {jours} jour{jours > 1 ? "s" : ""}
+          {e.estimee && (
+            <span
+              className="ml-1.5 italic text-[#8a8fa8]"
+              title={e.remarque ?? "Dates pas encore publiées par l'organisateur."}
+              data-testid={`estimee-${e.id}`}
+            >
+              · date estimée
+            </span>
+          )}
         </p>
+        {!e.estimee && e.remarque && (
+          <p className="max-w-[240px] truncate text-[11px] text-[#8a8fa8]" title={e.remarque}>
+            {e.remarque}
+          </p>
+        )}
       </td>
       <td className="px-2 py-3 align-middle">
         <p className="text-[#151a33]">

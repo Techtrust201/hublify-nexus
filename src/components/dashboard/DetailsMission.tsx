@@ -24,6 +24,7 @@ import {
   useSession,
 } from "@/data/session";
 import { METHODES_PAIEMENT } from "@/data/v1-metier";
+import { passagesAVenir, serieDe } from "@/lib/assistant-mission";
 import { confirmer, toastOk } from "@/lib/feedback";
 import { jourLocalIso } from "@/lib/jour-local";
 import {
@@ -182,6 +183,34 @@ export function DetailsMission({
                 Supprimer
               </button>
             )}
+            {peutMod && serieDe(live.description) ? (
+              <button
+                type="button"
+                data-testid="mission-supprimer-serie"
+                className="inline-flex h-8 items-center rounded-full border border-line px-3 text-xs text-ink-body"
+                onClick={async () => {
+                  const aVenir = passagesAVenir(
+                    session.missions,
+                    serieDe(live.description),
+                    jourLocalIso(),
+                  );
+                  const ok = await confirmer({
+                    titre: "Supprimer la série ?",
+                    description: `${aVenir.length} passage${aVenir.length > 1 ? "s" : ""} à venir de ${live.titre} disparaissent du calendrier. Les passages réalisés restent.`,
+                    libelleConfirmer: "Supprimer la série",
+                    danger: true,
+                  });
+                  if (!ok) return;
+                  for (const m of aVenir) retirerMission(m.id);
+                  onFermer?.();
+                  toastOk(
+                    `${aVenir.length} passage${aVenir.length > 1 ? "s" : ""} à venir supprimé${aVenir.length > 1 ? "s" : ""}.`,
+                  );
+                }}
+              >
+                Supprimer la série
+              </button>
+            ) : null}
           </div>
 
           <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">

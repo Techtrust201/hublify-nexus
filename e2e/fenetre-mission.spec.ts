@@ -8,7 +8,7 @@ import { ORG_REDRIS_ID } from "../src/lib/orgs";
 test.skip(!process.env["DATABASE_URL"], "DATABASE_URL absent : npm run db:prepare");
 test.skip(!process.env["DEMO_AUTH_PASSWORD"], "DEMO_AUTH_PASSWORD absent");
 
-const ORIGINE = "http://127.0.0.1:8080";
+const ORIGINE = process.env["E2E_ORIGINE"] ?? "http://127.0.0.1:8080";
 const MOT_DE_PASSE = process.env["DEMO_AUTH_PASSWORD"] ?? "";
 const CAPTURES = process.env["CAPTURES_FENETRE"] ?? "test-results";
 const jeton = Date.now().toString(36);
@@ -54,17 +54,19 @@ async function connecter(page: Page) {
   expect(statut).toBeLessThan(400);
 }
 
+// Chemin réel de l'ancienne fenêtre « Créer une Mission » : les types sans assistant (ici
+// « Check-in »). Le Ménage, lui, ouvre l'assistant en 6 étapes (voir le test dédié plus bas).
 async function ouvrir(page: Page) {
   await page.goto("/");
   await expect(page).toHaveTitle(/Vue générale/, { timeout: 30_000 });
   await page.getByRole("button", { name: "+ Nouvelle action" }).first().click();
-  await page.getByRole("button", { name: "Ménage", exact: true }).click();
+  await page.getByRole("button", { name: "Check-in", exact: true }).click();
   const dialogue = page.getByRole("dialog");
   await expect(dialogue.getByRole("heading", { name: "Créer une Mission" })).toBeVisible();
   return dialogue;
 }
 
-test("fenêtre : ordre de la maquette, une seule liste « Assigné à », tarif auto puis modifié", async ({
+test("fenêtre (Check-in) : ordre de la maquette, une seule liste « Assigné à », tarif auto puis modifié", async ({
   page,
 }) => {
   test.setTimeout(180_000);
@@ -87,7 +89,10 @@ test("fenêtre : ordre de la maquette, une seule liste « Assigné à », tarif 
     "Prestation attribuée au",
     "Modifier le tarif (€)",
   ].map((l) => libelles.indexOf(l));
-  expect(ordre.every((i) => i >= 0), JSON.stringify(libelles)).toBe(true);
+  expect(
+    ordre.every((i) => i >= 0),
+    JSON.stringify(libelles),
+  ).toBe(true);
   expect([...ordre].sort((a, b) => a - b)).toEqual(ordre);
 
   // Retirés de la création : horaire précis, Ménage / Linge / Consommable.
@@ -99,7 +104,9 @@ test("fenêtre : ordre de la maquette, une seule liste « Assigné à », tarif 
   const options = await dialogue.getByLabel("Assigné à").locator("option").allInnerTexts();
   expect(options).toContain("Propriétaire (pas de facturation)");
   expect(options).toContain("Ouvert (marketplace)");
-  await expect(dialogue.getByLabel("Assigné à").locator("optgroup[label='Prestataires']")).toHaveCount(1);
+  await expect(
+    dialogue.getByLabel("Assigné à").locator("optgroup[label='Prestataires']"),
+  ).toHaveCount(1);
   await expect(dialogue.getByLabel("Réalisée par")).toHaveCount(0);
 
   // Période optionnelle.
@@ -111,12 +118,14 @@ test("fenêtre : ordre de la maquette, une seule liste « Assigné à », tarif 
   // Tarif : barème par défaut (aucune grille sur la base de démo), puis modifié à la main.
   const tarif = dialogue.getByTestId("tarif-facture");
   await expect(tarif).toContainText("auto");
-  await expect(tarif).toContainText("45,00");
+  await expect(tarif).toContainText("20,00");
   await dialogue.getByLabel("Modifier le tarif (€)").fill("52");
   await expect(tarif).toContainText("52,00");
   await expect(tarif).toContainText("modifié");
   await dialogue.getByLabel("Assigné à").selectOption("proprio");
-  await expect(dialogue.getByText("Le propriétaire réalise la mission : pas de facturation.")).toBeVisible();
+  await expect(
+    dialogue.getByText("Le propriétaire réalise la mission : pas de facturation."),
+  ).toBeVisible();
   await expect(dialogue.getByLabel("Prestation attribuée au")).toHaveCount(0);
   await dialogue.getByLabel("Assigné à").selectOption("ouvert");
 
@@ -165,7 +174,12 @@ for (const largeur of [390, 320]) {
     expect(boite).not.toBeNull();
     expect(boite!.x).toBeGreaterThanOrEqual(0);
     expect(boite!.x + boite!.width).toBeLessThanOrEqual(largeur + 1);
-    for (const champ of ["Fin de la période", "Heure de fin", "Assigné à", "Modifier le tarif (€)"]) {
+    for (const champ of [
+      "Fin de la période",
+      "Heure de fin",
+      "Assigné à",
+      "Modifier le tarif (€)",
+    ]) {
       const b = await dialogue.getByLabel(champ).boundingBox();
       expect(b, champ).not.toBeNull();
       expect(b!.x + b!.width, champ).toBeLessThanOrEqual(largeur + 1);
@@ -174,4 +188,53 @@ for (const largeur of [390, 320]) {
     await dialogue.getByLabel("Assigné à").scrollIntoViewIfNeeded();
     await page.screenshot({ path: `${CAPTURES}/fenetre-mission-${largeur}-bas.png` });
   });
+}
+
+test("Ménage : l'assistant en 6 étapes préremplit le tarif du contrat, modifiable", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  // Grille du contrat de l'organisation (base locale de test) : 62 € pour un ménage.
+  await pool.query(
+    `insert into public.tarifs_org (org_id, type_mission, montant_centimes) values ($1::uuid, 'Menage', 6200)
+       on conflict (org_id, type_mission) do update set montant_centimes = 6200`,
+    [ORG_REDRIS_ID],
+  );
+  try {
+    await ouvrirAssistantMenageEtTarif(page);
+  } finally {
+    await pool.query(
+      `delete from public.tarifs_org where org_id = $1::uuid and type_mission = 'Menage'`,
+      [ORG_REDRIS_ID],
+    );
+  }
+});
+
+async function ouvrirAssistantMenageEtTarif(page: Page) {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await connecter(page);
+  await page.goto("/");
+  await expect(page).toHaveTitle(/Vue générale/, { timeout: 30_000 });
+  await page.getByRole("button", { name: "+ Nouvelle action" }).first().click();
+  await page.getByRole("button", { name: "Ménage", exact: true }).click();
+  const assistant = page.getByTestId("assistant-mission");
+  await expect(assistant.getByText("Étape 1 sur 6")).toBeVisible();
+  const suivant = () => assistant.getByRole("button", { name: /Valider et continuer/ }).click();
+  await suivant();
+  // Date libre : le séjour de démonstration du logement par défaut court jusqu'au 10 décembre 2026.
+  await assistant.getByLabel("Début de la période").fill("2027-03-02");
+  await assistant.getByLabel("Fin de la période").fill("2027-03-02");
+  await suivant();
+  await suivant();
+  await suivant();
+  // Étape 5 : le tarif est proposé par défaut d'après la grille du contrat.
+  const tarif = assistant.getByLabel("Tarif indicatif");
+  await expect(tarif).toHaveValue("62");
+  await expect(assistant.getByTestId("mission-source-tarif")).toContainText("contrat");
+  await tarif.fill("52");
+  await expect(tarif).toHaveValue("52");
+  await assistant.getByLabel("Pas de tarif proposé").check();
+  await expect(tarif).toHaveCount(0);
+  await assistant.getByLabel("Pas de tarif proposé").uncheck();
+  await expect(assistant.getByLabel("Tarif indicatif")).toBeVisible();
 }
