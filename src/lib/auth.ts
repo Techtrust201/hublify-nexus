@@ -14,7 +14,7 @@ import {
 import { invitationEnCours, mailPourJetonMotDePasse } from "@/lib/mail-invitation";
 import { originesDeConfiance, urlPublique } from "@/lib/origines";
 import { resoudreSecretAuth } from "@/lib/secret-auth";
-import { getSql, obtenirPool } from "@/lib/sql";
+import { getSql, obtenirPoolAuth } from "@/lib/sql";
 
 let inscriptionsInternes = 0;
 
@@ -49,7 +49,7 @@ export const auth = betterAuth({
     secret: process.env["BETTER_AUTH_SECRET"],
     nodeEnv: process.env["NODE_ENV"],
   }),
-  database: obtenirPool(),
+  database: obtenirPoolAuth(),
   trustedOrigins: origines,
   ...(googleId && googleSecret
     ? {
