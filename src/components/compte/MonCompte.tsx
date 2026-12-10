@@ -21,6 +21,7 @@ import {
 import { choisirAbonnement, chargerAbonnement } from "@/data/abonnement.functions";
 import { useReglagesEtendus } from "@/data/reglages-etendus";
 import {
+  libelleAnnoncesIncluses,
   offreParId,
   OFFRES,
   REMISE_ANNUELLE,
@@ -1123,7 +1124,7 @@ function OngletAbonnement() {
           <h2 className="my-1 text-[22px] font-bold text-white">{titreAbonnement(abonnement)}</h2>
           <p className="text-[13px] text-[#dfe4ff]">
             {offre && abonnement.offre
-              ? prixAffiche(abonnement.offre, abonnement.periode ?? "mensuel", abonnement.devis)
+              ? `${prixAffiche(abonnement.offre, abonnement.periode ?? "mensuel", abonnement.devis)}${offre.annonces != null ? ` · ${libelleAnnoncesIncluses(offre.annonces)}` : ""}`
               : "Choisissez une formule ci-dessous : elle est enregistrée sur votre compte."}
           </p>
           <p className="mt-1 text-[13px] text-[#dfe4ff]">

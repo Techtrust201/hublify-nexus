@@ -4,10 +4,10 @@
  * Landing — frame Pricing 163:9264.
  * Onboarding — frame Choix du profil 184:1626.
  *
- * Les deux frames ne disent pas la même chose pour Standard
- * (3 annonces sur la landing, 5 dans le choix de profil) ni pour le
- * professionnel (99,90 € et 10 annonces sur la landing, « sur devis » dans
- * le choix). Chaque écran reprend le texte de son frame.
+ * Le nombre d'annonces incluses vit à un seul endroit (`annonces`) : la landing, le choix de
+ * profil et l'onglet Abonnement en dérivent leurs textes. Standard = 3 annonces (décision
+ * du 10/12/2026 ; le frame du choix de profil disait 5, il est aligné sur la landing).
+ * Pour le professionnel, la landing affiche 99,90 € et 10 annonces, le choix « sur devis ».
  *
  * Le commutateur Annuel porte « –20 % ». Les pastilles « XXX.XX €/annuel »
  * du choix de profil sont des placeholders : le montant annuel est calculé
@@ -23,6 +23,8 @@ export type Offre = {
   titreChoix: string;
   /** Centimes TTC mensuels. Null = pas de prix affiché (essai ou devis). */
   prixMoisCentimes: number | null;
+  /** Annonces incluses. Null = pas de plafond annoncé (essai, devis). */
+  annonces: number | null;
   annoncesLanding: string;
   detailChoix: string;
   pointsLanding: readonly string[];
@@ -31,12 +33,26 @@ export type Offre = {
 
 export const REMISE_ANNUELLE = 0.2;
 
+/** « 1 annonce incluse », « 3 annonces incluses ». */
+export function libelleAnnoncesIncluses(n: number): string {
+  return `${n} annonce${n > 1 ? "s" : ""} incluse${n > 1 ? "s" : ""}`;
+}
+
+function libelleAnnonces(n: number): string {
+  return `${n} annonce${n > 1 ? "s" : ""}`;
+}
+
+const ANNONCES_SOLO = 1;
+const ANNONCES_STANDARD = 3;
+const ANNONCES_PRO = 10;
+
 export const OFFRES: readonly Offre[] = [
   {
     id: "freemium",
     titreLanding: "Freemium",
     titreChoix: "Freemium",
     prixMoisCentimes: null,
+    annonces: null,
     annoncesLanding: "Découverte de la plateforme en version limitée, pour une durée d'essai.",
     detailChoix: "Pour découvrir Hublify gratuitement pendant la période d'essai.",
     pointsLanding: [],
@@ -47,9 +63,10 @@ export const OFFRES: readonly Offre[] = [
     titreLanding: "Solo",
     titreChoix: "Offre Solo",
     prixMoisCentimes: 1490,
-    annoncesLanding: "1 annonce incluse",
-    detailChoix: "Les outils indispensables pour démarrer, 1 annonce.",
-    pointsLanding: ["1 annonce incluse", "Accès complet", "Auto-onboarding"],
+    annonces: ANNONCES_SOLO,
+    annoncesLanding: libelleAnnoncesIncluses(ANNONCES_SOLO),
+    detailChoix: `Les outils indispensables pour démarrer, ${libelleAnnonces(ANNONCES_SOLO)}.`,
+    pointsLanding: [libelleAnnoncesIncluses(ANNONCES_SOLO), "Accès complet", "Auto-onboarding"],
     devis: false,
   },
   {
@@ -57,9 +74,14 @@ export const OFFRES: readonly Offre[] = [
     titreLanding: "Standard",
     titreChoix: "Offre Standard",
     prixMoisCentimes: 2990,
-    annoncesLanding: "3 annonces incluses",
-    detailChoix: "La formule complète pour développer votre activité, 5 annonces.",
-    pointsLanding: ["3 annonces incluses", "Accès complet", "Onboarding personnalisé"],
+    annonces: ANNONCES_STANDARD,
+    annoncesLanding: libelleAnnoncesIncluses(ANNONCES_STANDARD),
+    detailChoix: `La formule complète pour développer votre activité, ${libelleAnnonces(ANNONCES_STANDARD)}.`,
+    pointsLanding: [
+      libelleAnnoncesIncluses(ANNONCES_STANDARD),
+      "Accès complet",
+      "Onboarding personnalisé",
+    ],
     devis: false,
   },
   {
@@ -67,10 +89,11 @@ export const OFFRES: readonly Offre[] = [
     titreLanding: "Professionnel et conciergerie",
     titreChoix: "Professionnel sur devis",
     prixMoisCentimes: 9990,
-    annoncesLanding: "10 annonces incluses",
+    annonces: ANNONCES_PRO,
+    annoncesLanding: libelleAnnoncesIncluses(ANNONCES_PRO),
     detailChoix: "Une solution personnalisée pour votre organisation.",
     pointsLanding: [
-      "10 annonces incluses",
+      libelleAnnoncesIncluses(ANNONCES_PRO),
       "Accès complet",
       "Onboarding personnalisé",
       "Tarifs saisis dans Hublify",
@@ -85,9 +108,10 @@ export const OFFRES: readonly Offre[] = [
 
 export const AU_DELA: Offre = {
   id: "professionnel",
-  titreLanding: "Au-delà de 10 annonces",
+  titreLanding: `Au-delà de ${ANNONCES_PRO} annonces`,
   titreChoix: "Professionnel sur devis",
   prixMoisCentimes: null,
+  annonces: null,
   annoncesLanding: "Sur devis",
   detailChoix: "Une solution personnalisée pour votre organisation.",
   pointsLanding: [
