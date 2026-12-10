@@ -39,6 +39,12 @@ import {
   type UniteRecurrence,
   JOURS_SEMAINE_COURTS,
   JOURS_SEMAINE_LONGS,
+  RANGS_DANS_MOIS,
+  jourParfoisAbsent,
+  rangDuJour,
+  type ModeMois,
+  type RangDansMois,
+  type SiJourAbsent,
   type LingeSaisie,
   type PaiementAssistant,
   type PhotoBrouillon,
@@ -669,6 +675,17 @@ export function AssistantMission({
   );
 
   const resume = resumeRecurrence(s);
+  // Récurrence mensuelle : sans choix explicite, le jour, le rang et le jour de semaine sont
+  // ceux de la date de début (« le 12 », « le 2e mardi »).
+  const jourDuMoisDebut = Number(s.debut.slice(8, 10)) || 1;
+  const jourDuMoisAffiche = s.jourDuMois ?? jourDuMoisDebut;
+  const jourSemaineDebut = (() => {
+    const j = new Date(`${s.debut}T12:00:00Z`).getUTCDay();
+    return Number.isNaN(j) ? 1 : j === 0 ? 7 : j;
+  })();
+  const jourSemaineAffiche = s.jourSemaineMois ?? jourSemaineDebut;
+  const rangAffiche =
+    RANGS_DANS_MOIS.find((r) => r.id === (s.rangDansMois ?? rangDuJour(s.debut)))?.label ?? "";
   const blocPrestataire = (
     <div className="space-y-3">
       <div className={BOITE}>
@@ -775,6 +792,101 @@ export function AssistantMission({
                             </label>
                           );
                         })}
+                      </div>
+                    ) : null}
+                    {s.unite === "mois" ? (
+                      <div className="mt-2 space-y-2" data-testid="mission-recurrence-mois">
+                        <Segment
+                          label="Jour du mois"
+                          options={[
+                            {
+                              id: "jour",
+                              label: `Le ${jourDuMoisAffiche === 1 ? "1er" : jourDuMoisAffiche} du mois`,
+                            },
+                            {
+                              id: "rang",
+                              label: `Le ${rangAffiche} ${JOURS_SEMAINE_LONGS[jourSemaineAffiche - 1]!.toLowerCase()} du mois`,
+                            },
+                          ]}
+                          valeur={s.modeMois}
+                          onChange={(v) => maj({ modeMois: v as ModeMois })}
+                        />
+                        {s.modeMois === "jour" ? (
+                          <label className="block">
+                            <span className={ETIQUETTE}>Le</span>
+                            <input
+                              type="number"
+                              min={1}
+                              max={31}
+                              aria-label="Jour du mois (1 à 31)"
+                              value={s.jourDuMois ?? jourDuMoisDebut}
+                              onChange={(e) =>
+                                maj({
+                                  jourDuMois:
+                                    e.target.value === ""
+                                      ? null
+                                      : Math.floor(Number(e.target.value)),
+                                })
+                              }
+                              className={`${CHAMP} w-[80px]`}
+                            />
+                          </label>
+                        ) : (
+                          <div className="flex flex-wrap items-end gap-2">
+                            <label className="block">
+                              <span className={ETIQUETTE}>Le</span>
+                              <select
+                                aria-label="Rang dans le mois"
+                                value={String(s.rangDansMois ?? rangDuJour(s.debut))}
+                                onChange={(e) =>
+                                  maj({ rangDansMois: Number(e.target.value) as RangDansMois })
+                                }
+                                className={CHAMP}
+                              >
+                                {RANGS_DANS_MOIS.map((r) => (
+                                  <option key={r.id} value={r.id}>
+                                    {r.label}
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
+                            <label className="block">
+                              <span className={ETIQUETTE}>Jour</span>
+                              <select
+                                aria-label="Jour de la semaine du mois"
+                                value={String(jourSemaineAffiche)}
+                                onChange={(e) => maj({ jourSemaineMois: Number(e.target.value) })}
+                                className={CHAMP}
+                              >
+                                {JOURS_SEMAINE_LONGS.map((libelle, i) => (
+                                  <option key={libelle} value={i + 1}>
+                                    {libelle.toLowerCase()}
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
+                          </div>
+                        )}
+                        {jourParfoisAbsent(s) ? (
+                          <label className="block">
+                            <span className={ETIQUETTE}>Les mois où ce jour n'existe pas</span>
+                            <select
+                              aria-label="Les mois où ce jour n'existe pas"
+                              value={s.siJourAbsent}
+                              onChange={(e) =>
+                                maj({ siJourAbsent: e.target.value as SiJourAbsent })
+                              }
+                              className={CHAMP}
+                            >
+                              <option value="dernier">
+                                {s.modeMois === "rang"
+                                  ? `Passer le dernier ${JOURS_SEMAINE_LONGS[jourSemaineAffiche - 1]!.toLowerCase()} du mois`
+                                  : "Passer le dernier jour du mois"}
+                              </option>
+                              <option value="sauter">Pas de passage ce mois-là</option>
+                            </select>
+                          </label>
+                        ) : null}
                       </div>
                     ) : null}
                   </div>

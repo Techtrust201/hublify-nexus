@@ -292,6 +292,16 @@ export type SaisieAssistantMission = {
   unite: UniteRecurrence;
   /** 1 = lundi … 7 = dimanche ; vide = le jour de début. */
   joursSemaine: number[];
+  /** Unité mois : « le N du mois » (jour) ou « le Ne <jour de semaine> du mois » (rang). */
+  modeMois: ModeMois;
+  /** Unité mois, mode jour : 1 à 31 ; null = jour du début. */
+  jourDuMois: number | null;
+  /** Unité mois, mode rang : 1 à 5, ou -1 = dernier ; null = rang du jour de début. */
+  rangDansMois: RangDansMois | null;
+  /** Unité mois, mode rang : 1 = lundi … 7 = dimanche ; null = jour de semaine du début. */
+  jourSemaineMois: number | null;
+  /** Mois où le jour demandé n'existe pas (31, 5e mardi) : voir `SiJourAbsent`. */
+  siJourAbsent: SiJourAbsent;
   /** AAAA-MM-JJ, inclus. */
   finRecurrence: string;
 };
@@ -374,15 +384,89 @@ function ajouterMois(iso: string, mois: number) {
  * que des raccourcis vers cette règle.
  */
 export type UniteRecurrence = "jour" | "semaine" | "mois";
+/** « le N du mois » ou « le Ne <jour de semaine> du mois ». */
+export type ModeMois = "jour" | "rang";
+/** 1er à 5e, ou -1 = le dernier du mois. */
+export type RangDansMois = 1 | 2 | 3 | 4 | 5 | -1;
+export const RANGS_DANS_MOIS: ReadonlyArray<{ id: RangDansMois; label: string }> = [
+  { id: 1, label: "1er" },
+  { id: 2, label: "2e" },
+  { id: 3, label: "3e" },
+  { id: 4, label: "4e" },
+  { id: 5, label: "5e" },
+  { id: -1, label: "dernier" },
+];
+/**
+ * Mois où le jour demandé n'existe pas (le 31 en avril, le 29 en février d'une année non
+ * bissextile, un 5e mardi) :
+ * - « dernier » : le passage a lieu le dernier jour qui existe (le 30, le 28, le dernier mardi) ;
+ * - « sauter » : pas de passage ce mois-là.
+ * « dernier » est la valeur par défaut : une série de ménage ne perd pas de passage en silence.
+ */
+export type SiJourAbsent = "dernier" | "sauter";
+export const SI_JOUR_ABSENT_DEFAUT: SiJourAbsent = "dernier";
 export type RegleRecurrence = {
   unite: UniteRecurrence;
   /** Tous les N (1 = chaque, 2 = un sur deux…). */
   intervalle: number;
   /** Jours de la semaine retenus, 1 = lundi … 7 = dimanche (unité semaine). Vide = jour du début. */
   joursSemaine?: number[];
-  /** Jour du mois (unité mois). Absent = jour du début. */
+  /** Jour du mois (unité mois, mode jour). Absent = jour du début. */
   jourDuMois?: number;
+  /** Unité mois : absent ou "jour" = le N du mois ; "rang" = le Ne jour de semaine du mois. */
+  modeMois?: ModeMois;
+  /** Mode rang : 1 à 5, -1 = dernier. Absent = rang du jour de début. */
+  rang?: RangDansMois;
+  /** Mode rang : 1 = lundi … 7 = dimanche. Absent = jour de semaine du début. */
+  jourSemaine?: number;
+  /** Absent = SI_JOUR_ABSENT_DEFAUT. */
+  siJourAbsent?: SiJourAbsent;
 };
+
+/** Rang du jour dans son mois : 1 à 5 (le 1er au 7 = 1er, … le 29 au 31 = 5e). */
+export function rangDuJour(iso: string): 1 | 2 | 3 | 4 | 5 {
+  return Math.ceil(Number(iso.slice(8, 10)) / 7) as 1 | 2 | 3 | 4 | 5;
+}
+
+/** Vrai si `iso` est le dernier <jour de semaine> de son mois. */
+export function estDernierDuMois(iso: string) {
+  return decalerJour(iso, 7).slice(0, 7) !== iso.slice(0, 7);
+}
+
+function dernierJourDuMois(annee: number, mois0: number) {
+  return new Date(Date.UTC(annee, mois0 + 1, 0)).getUTCDate();
+}
+
+/**
+ * Date du passage d'un mois donné, ou null si le jour n'existe pas et que la règle dit
+ * « sauter ». Mode jour : le N (borné au dernier jour si « dernier »). Mode rang : le Ne
+ * <jour de semaine> ; -1 = le dernier ; un 5e absent devient le dernier si « dernier ».
+ */
+export function dateDuMois(
+  annee: number,
+  mois0: number,
+  regle: Pick<RegleRecurrence, "modeMois" | "jourDuMois" | "rang" | "jourSemaine" | "siJourAbsent">,
+  debut: string,
+): string | null {
+  const absent = regle.siJourAbsent ?? SI_JOUR_ABSENT_DEFAUT;
+  const dernier = dernierJourDuMois(annee, mois0);
+  const iso = (j: number) => new Date(Date.UTC(annee, mois0, j)).toISOString().slice(0, 10);
+  if (regle.modeMois === "rang") {
+    const js = regle.jourSemaine ?? jourSemaineIso(debut);
+    const rang = regle.rang ?? rangDuJour(debut);
+    // Premier <js> du mois.
+    const premierJs = jourSemaineIso(iso(1));
+    const premier = 1 + ((js - premierJs + 7) % 7);
+    const dernierJs = premier + 7 * Math.floor((dernier - premier) / 7);
+    if (rang === -1) return iso(dernierJs);
+    const j = premier + 7 * (rang - 1);
+    if (j <= dernier) return iso(j);
+    return absent === "sauter" ? null : iso(dernierJs);
+  }
+  const jour = Math.max(1, Math.floor(regle.jourDuMois ?? Number(debut.slice(8, 10))));
+  if (jour <= dernier) return iso(jour);
+  return absent === "sauter" ? null : iso(dernier);
+}
 
 export function regleDepuisFrequence(frequence: FrequenceRecurrence): RegleRecurrence {
   if (frequence === "P") return { unite: "semaine", intervalle: 1 };
@@ -398,12 +482,6 @@ function jourSemaineIso(iso: string) {
 
 function lundiDe(iso: string) {
   return decalerJour(iso, 1 - jourSemaineIso(iso));
-}
-
-function jourDuMoisBorne(annee: number, mois0: number, jour: number) {
-  const dernier = new Date(Date.UTC(annee, mois0 + 1, 0)).getUTCDate();
-  const d = new Date(Date.UTC(annee, mois0, Math.min(Math.max(1, jour), dernier)));
-  return d.toISOString().slice(0, 10);
 }
 
 /** Garde-fou : nombre maximal de passages d'une série. */
@@ -437,26 +515,67 @@ export function datesSelonRegle(
     }
     return dates;
   }
-  const [a0, m0, j0] = debut.split("-").map(Number) as [number, number, number];
-  const jour = regle.jourDuMois ?? j0;
+  const [a0, m0] = debut.split("-").map(Number) as [number, number];
   for (let k = 0; dates.length < PASSAGES_MAX; k += n) {
     const total = m0 - 1 + k;
     const annee = a0 + Math.floor(total / 12);
     const mois0 = total % 12;
-    const d = jourDuMoisBorne(annee, mois0, jour);
-    if (d > finRecurrence) break;
-    if (d >= debut) dates.push(d);
+    // Premier jour du mois au-delà de la fin : plus aucun passage possible.
+    if (`${annee}-${String(mois0 + 1).padStart(2, "0")}-01` > finRecurrence) break;
+    const d = dateDuMois(annee, mois0, regle, debut);
+    if (d !== null && d > finRecurrence) break;
+    if (d !== null && d >= debut) dates.push(d);
     if (k > 12 * 200) break;
   }
   return dates;
 }
 
 /** Règle effective d'une saisie : les raccourcis de la maquette ou la règle personnalisée. */
+type ChampsRecurrence =
+  | "frequence"
+  | "intervalle"
+  | "unite"
+  | "joursSemaine"
+  | "modeMois"
+  | "jourDuMois"
+  | "rangDansMois"
+  | "jourSemaineMois"
+  | "siJourAbsent";
+
 export function regleDeSaisie(
-  s: Pick<SaisieAssistantMission, "frequence" | "intervalle" | "unite" | "joursSemaine">,
+  s: Pick<SaisieAssistantMission, "frequence" | "intervalle" | "unite" | "joursSemaine"> &
+    Partial<Pick<SaisieAssistantMission, ChampsRecurrence>>,
 ): RegleRecurrence {
   if (s.frequence !== "P") return regleDepuisFrequence(s.frequence);
+  if (s.unite === "mois") {
+    const regle: RegleRecurrence = {
+      unite: "mois",
+      intervalle: s.intervalle,
+      modeMois: s.modeMois ?? "jour",
+      siJourAbsent: s.siJourAbsent ?? SI_JOUR_ABSENT_DEFAUT,
+    };
+    if (regle.modeMois === "rang") {
+      if (s.rangDansMois != null) regle.rang = s.rangDansMois;
+      if (s.jourSemaineMois != null) regle.jourSemaine = s.jourSemaineMois;
+    } else if (s.jourDuMois != null) {
+      regle.jourDuMois = s.jourDuMois;
+    }
+    return regle;
+  }
   return { unite: s.unite, intervalle: s.intervalle, joursSemaine: s.joursSemaine };
+}
+
+/**
+ * Le jour demandé manque-t-il dans au moins un mois de la série (31, 30, 29, 5e jour de
+ * semaine) ? Sert à n'afficher le choix « si le jour n'existe pas » que lorsqu'il compte.
+ */
+export function jourParfoisAbsent(
+  s: Pick<SaisieAssistantMission, "debut"> &
+    Partial<Pick<SaisieAssistantMission, "modeMois" | "jourDuMois" | "rangDansMois">>,
+) {
+  if (!estJourValide(s.debut)) return false;
+  if (s.modeMois === "rang") return (s.rangDansMois ?? rangDuJour(s.debut)) === 5;
+  return (s.jourDuMois ?? Number(s.debut.slice(8, 10))) > 28;
 }
 
 export function datesRecurrence(
@@ -467,8 +586,26 @@ export function datesRecurrence(
   return datesSelonRegle(debut, finRecurrence, regleDepuisFrequence(frequence));
 }
 
+/** « le 2e mardi », « le dernier vendredi », « le 15 ». */
+export function libelleJourDuMois(
+  s: Pick<SaisieAssistantMission, "debut"> &
+    Partial<
+      Pick<SaisieAssistantMission, "modeMois" | "jourDuMois" | "rangDansMois" | "jourSemaineMois">
+    >,
+) {
+  if (s.modeMois === "rang") {
+    const rang = s.rangDansMois ?? rangDuJour(s.debut);
+    const js = s.jourSemaineMois ?? jourSemaineIso(s.debut);
+    const r = RANGS_DANS_MOIS.find((x) => x.id === rang)?.label ?? "";
+    return `le ${r} ${JOURS_FR[js % 7]}`;
+  }
+  const j = s.jourDuMois ?? Number(s.debut.slice(8, 10));
+  return `le ${j === 1 ? "1er" : j}`;
+}
+
 function libelleFrequence(
-  s: Pick<SaisieAssistantMission, "debut" | "frequence" | "intervalle" | "unite" | "joursSemaine">,
+  s: Pick<SaisieAssistantMission, "debut" | "frequence" | "intervalle" | "unite" | "joursSemaine"> &
+    Partial<Pick<SaisieAssistantMission, ChampsRecurrence>>,
 ) {
   if (s.frequence === "M") return `le ${Number(s.debut.slice(8))} de chaque mois`;
   if (s.frequence === "14") return `chaque ${jourSemaine(s.debut)} (une semaine sur deux)`;
@@ -476,7 +613,13 @@ function libelleFrequence(
   const n = Math.max(1, Math.floor(s.intervalle) || 1);
   if (s.unite === "jour") return n === 1 ? "chaque jour" : `tous les ${n} jours`;
   if (s.unite === "mois") {
-    return `le ${Number(s.debut.slice(8))} ${n === 1 ? "de chaque mois" : `tous les ${n} mois`}`;
+    const base = `${libelleJourDuMois(s)} ${n === 1 ? "de chaque mois" : `du mois, tous les ${n} mois`}`;
+    if (!jourParfoisAbsent(s)) return base;
+    const absent = s.siJourAbsent ?? SI_JOUR_ABSENT_DEFAUT;
+    if (absent === "sauter") return `${base} (pas de passage les mois où ce jour n'existe pas)`;
+    return `${base} (${
+      s.modeMois === "rang" ? "à défaut, le dernier du mois" : "à défaut, le dernier jour du mois"
+    })`;
   }
   const jours = (s.joursSemaine.length ? [...s.joursSemaine].sort() : [isoJourSemaine(s.debut)])
     .map((j) => JOURS_FR[j % 7]!)
@@ -502,7 +645,13 @@ export function resumeRecurrence(
     | "joursSemaine"
     | "finRecurrence"
     | "recurrente"
-  >,
+  > &
+    Partial<
+      Pick<
+        SaisieAssistantMission,
+        "modeMois" | "jourDuMois" | "rangDansMois" | "jourSemaineMois" | "siJourAbsent"
+      >
+    >,
 ) {
   if (!s.recurrente) return "";
   const dates = datesSelonRegle(s.debut, s.finRecurrence, regleDeSaisie(s));
@@ -578,6 +727,15 @@ export function erreurEtape(
     if (s.recurrente) {
       if (s.frequence === "P" && (!Number.isInteger(s.intervalle) || s.intervalle < 1)) {
         return "L'intervalle de la récurrence est un nombre entier d'au moins 1.";
+      }
+      if (
+        s.frequence === "P" &&
+        s.unite === "mois" &&
+        s.modeMois === "jour" &&
+        s.jourDuMois !== null &&
+        (!Number.isInteger(s.jourDuMois) || s.jourDuMois < 1 || s.jourDuMois > 31)
+      ) {
+        return "Le jour du mois est un nombre entier de 1 à 31.";
       }
       if (!estJourValide(s.finRecurrence)) return "Indiquez la date de fin de la récurrence.";
       if (s.finRecurrence < s.debut) {
@@ -755,6 +913,11 @@ export function saisieVierge(
     intervalle: 1,
     unite: "semaine",
     joursSemaine: [],
+    modeMois: "jour",
+    jourDuMois: null,
+    rangDansMois: null,
+    jourSemaineMois: null,
+    siJourAbsent: SI_JOUR_ABSENT_DEFAUT,
     finRecurrence: ajouterMois(partial.debut, 3),
     ...partial,
   };

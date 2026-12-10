@@ -2,7 +2,15 @@
 
 import { Link, useNavigate } from "@tanstack/react-router";
 import { estMotifOuverture } from "@/lib/blocage-motif";
-import { ChevronLeft, ChevronRight, Plus, SlidersHorizontal, Sparkles, Tag } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  CircleDollarSign,
+  Plus,
+  SlidersHorizontal,
+  Sparkles,
+  Tag,
+} from "lucide-react";
 import {
   useEffect,
   useLayoutEffect,
@@ -113,6 +121,7 @@ import {
 } from "@/lib/legende-tarifs";
 import { libelleBarreBailAvecLoyer, type LoyerBien } from "@/lib/loyer-bail";
 import type { VacancesPlage } from "@/lib/vacances-scolaires";
+import { FenetrePriceLab } from "@/components/tarifs/FenetrePriceLab";
 import { ReglePromotionDialog } from "@/components/tarifs/ReglePromotionDialog";
 import {
   PanneauRegleTarifaire,
@@ -318,6 +327,8 @@ export function PlanningGrid({
   const heuresArrivee = useHeuresArrivee();
   const loyersBiens = useLoyersBiens();
   const [reglesPromotion, setReglesPromotion] = useState(false);
+  // Écarts lot 6 : fenêtre « Tarifs Price Lab » (maquette : bouton de l'onglet Tarifs).
+  const [priceLab, setPriceLab] = useState(false);
   const [selectionTarifs, setSelectionTarifs] = useState<SelectionTarifs | null>(null);
   const [pourcentageAjustement, setPourcentageAjustement] = useState(POURCENTAGE_AJUSTEMENT_DEFAUT);
   const cocherBien = (id: string) =>
@@ -965,6 +976,15 @@ export function PlanningGrid({
                     ) : null}
                   </button>
                 ) : null}
+                <button
+                  type="button"
+                  onClick={() => setPriceLab(true)}
+                  data-testid="ouvrir-price-lab"
+                  className="inline-flex h-11 items-center gap-1.5 rounded-lg border border-line bg-white px-3 text-xs font-medium text-ink md:h-[30px]"
+                >
+                  <CircleDollarSign className="size-3" />
+                  Tarifs Price Lab
+                </button>
                 <p className="flex items-center gap-2 text-xs text-ink-muted">
                   <Tag className="size-3" />
                   {reglesActives.length} règles actives sur {ensemblesActifs} ensemble
@@ -1312,6 +1332,11 @@ export function PlanningGrid({
           majorations={promotionsAuto.majorations}
           conditions={promotionsAuto.conditions}
           reglages={promotionsAuto.reglages}
+        />
+        <FenetrePriceLab
+          ouvert={priceLab}
+          onFermer={() => setPriceLab(false)}
+          moisInitial={isoJour(ancre).slice(0, 7)}
         />
         <PanneauRegleTarifaire
           ouvert={Boolean(regleTarifaire)}

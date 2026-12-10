@@ -374,11 +374,17 @@ test("Price Lab : état vide honnête, puis recommandations calculées et appliq
 }) => {
   test.setTimeout(150_000);
   await connecter(page);
-  await page.clock.setFixedTime(paris(2027, 6, 10));
-  await page.goto("/outils/price-lab");
-  const lab = page.getByTestId("price-lab");
-  await expect(lab).toBeVisible({ timeout: 30_000 });
-  await lab.getByTestId("price-lab-mois").fill("2027-06");
+  // Écarts lot 6 : comme sur la maquette, le Price Lab est une fenêtre ouverte depuis l'onglet
+  // Tarifs ; il étudie le mois affiché dans le planning.
+  await ouvrirTarifs(page);
+  await page.getByTestId("ouvrir-price-lab").click();
+  const fenetre = page.getByRole("dialog", { name: "Tarifs Price Lab" });
+  await expect(fenetre).toBeVisible();
+  const lab = fenetre.getByTestId("price-lab");
+  await expect(lab.getByTestId("price-lab-mois")).toHaveValue("2027-06");
+  // Réglages repliés dans la fenêtre, résumés en une ligne ; dépliés sur demande.
+  await expect(lab.getByTestId("price-lab-nuitsMin")).toHaveCount(0);
+  await lab.getByTestId("price-lab-reglages").click();
 
   // État vide : on exige plus de nuits disponibles que le mois n'en compte (31 > 30).
   await lab.getByTestId("price-lab-nuitsMin").fill("31");
@@ -419,6 +425,8 @@ test("Price Lab : état vide honnête, puis recommandations calculées et appliq
     }
   }
   await lab.getByTestId("price-lab-appliquer").click();
+  // Application réussie : la fenêtre se ferme.
+  await expect(fenetre).toHaveCount(0);
   await expect
     .poll(async () => {
       const r = await avecBase((pool) =>
@@ -441,10 +449,14 @@ test("Price Lab : aucune période ouverte ce mois-ci → texte clair, « donnée
   test.setTimeout(150_000);
   await connecter(page);
   await page.clock.setFixedTime(paris(2027, 6, 10));
+  // Accès conservé depuis Outils › Price Lab : même fenêtre.
   await page.goto("/outils/price-lab");
-  const lab = page.getByTestId("price-lab");
-  await expect(lab).toBeVisible({ timeout: 30_000 });
+  await page.getByTestId("price-lab-ouvrir").click({ timeout: 30_000 });
+  const fenetre = page.getByRole("dialog", { name: "Tarifs Price Lab" });
+  const lab = fenetre.getByTestId("price-lab");
+  await expect(lab).toBeVisible();
   await lab.getByTestId("price-lab-mois").fill("2027-06");
+  await lab.getByTestId("price-lab-reglages").click();
   await lab.getByTestId("price-lab-nuitsMin").fill("14");
   // Bravo : l'organisation utilise des périodes (Alpha ouvert en saisonnier), mais aucune ne
   // couvre Bravo en juin.
@@ -454,6 +466,9 @@ test("Price Lab : aucune période ouverte ce mois-ci → texte clair, « donnée
   // Charlie : en bail du 12 au 16, une période le couvre → « Données insuffisantes » conservé.
   const charlie = lab.getByTestId("price-lab-ligne").filter({ hasText: "E2E L4 Charlie" });
   await expect(charlie).toContainText("Données insuffisantes");
+  // « Annuler » ferme la fenêtre sans rien écrire.
+  await fenetre.getByRole("button", { name: "Annuler" }).click();
+  await expect(fenetre).toHaveCount(0);
 });
 
 test("barre bail : « Bail · X €/mois CC » à la place des prix, message neutre sans loyer", async ({

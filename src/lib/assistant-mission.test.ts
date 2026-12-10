@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  dateDuMois,
+  estDernierDuMois,
+  jourParfoisAbsent,
+  libelleJourDuMois,
+  rangDuJour,
   HEURE_DEBUT_DEFAUT,
   HEURE_FIN_DEFAUT,
   SOUS_TYPES_MAINTENANCE,
@@ -78,6 +83,11 @@ const base: SaisieAssistantMission = {
   intervalle: 1,
   unite: "semaine",
   joursSemaine: [],
+  modeMois: "jour",
+  jourDuMois: null,
+  rangDansMois: null,
+  jourSemaineMois: null,
+  siJourAbsent: "dernier",
   finRecurrence: "2027-08-06",
 };
 
@@ -488,5 +498,160 @@ describe("récurrence personnalisée de l'assistant", () => {
   it("les raccourcis de la maquette ignorent la règle personnalisée", () => {
     const s = perso({ frequence: "14", intervalle: 5, unite: "jour" });
     expect(regleDeSaisie(s)).toEqual({ unite: "semaine", intervalle: 2 });
+  });
+});
+
+describe("récurrence mensuelle : le N du mois ou le Ne jour de semaine", () => {
+  it("le 2e mardi de chaque mois, quel que soit le jour de début", () => {
+    // Début un vendredi : la règle explicite l'emporte sur le jour de début.
+    expect(
+      datesSelonRegle("2027-01-01", "2027-04-30", {
+        unite: "mois",
+        intervalle: 1,
+        modeMois: "rang",
+        rang: 2,
+        jourSemaine: 2,
+      }),
+    ).toEqual(["2027-01-12", "2027-02-09", "2027-03-09", "2027-04-13"]);
+  });
+
+  it("le dernier vendredi, tous les 2 mois", () => {
+    expect(
+      datesSelonRegle("2027-01-01", "2027-07-31", {
+        unite: "mois",
+        intervalle: 2,
+        modeMois: "rang",
+        rang: -1,
+        jourSemaine: 5,
+      }),
+    ).toEqual(["2027-01-29", "2027-03-26", "2027-05-28", "2027-07-30"]);
+  });
+
+  it("5e mardi : dernier mardi par défaut, ou mois sauté", () => {
+    const regle = {
+      unite: "mois",
+      intervalle: 1,
+      modeMois: "rang",
+      rang: 5,
+      jourSemaine: 2,
+    } as const;
+    // Mars 2027 a 5 mardis (le 30) ; avril et mai n'en ont que 4 ; juin en a 5 (le 29).
+    expect(datesSelonRegle("2027-03-01", "2027-06-30", regle)).toEqual([
+      "2027-03-30",
+      "2027-04-27",
+      "2027-05-25",
+      "2027-06-29",
+    ]);
+    expect(
+      datesSelonRegle("2027-03-01", "2027-06-30", { ...regle, siJourAbsent: "sauter" }),
+    ).toEqual(["2027-03-30", "2027-06-29"]);
+  });
+
+  it("le 31 : dernier jour du mois par défaut, ou mois sauté", () => {
+    const regle = { unite: "mois", intervalle: 1, jourDuMois: 31 } as const;
+    expect(datesSelonRegle("2027-01-01", "2027-05-31", regle)).toEqual([
+      "2027-01-31",
+      "2027-02-28",
+      "2027-03-31",
+      "2027-04-30",
+      "2027-05-31",
+    ]);
+    expect(
+      datesSelonRegle("2027-01-01", "2027-05-31", { ...regle, siJourAbsent: "sauter" }),
+    ).toEqual(["2027-01-31", "2027-03-31", "2027-05-31"]);
+    // Le 29 février n'existe qu'une année bissextile.
+    expect(
+      datesSelonRegle("2028-01-29", "2028-03-01", { unite: "mois", intervalle: 1, jourDuMois: 29 }),
+    ).toEqual(["2028-01-29", "2028-02-29"]);
+  });
+
+  it("aucun passage avant le début, même si le jour du mois est déjà passé", () => {
+    expect(
+      datesSelonRegle("2027-01-20", "2027-03-31", {
+        unite: "mois",
+        intervalle: 1,
+        modeMois: "rang",
+        rang: 1,
+        jourSemaine: 1,
+      }),
+    ).toEqual(["2027-02-01", "2027-03-01"]);
+  });
+
+  it("rang et dernier : outils de calcul", () => {
+    expect(rangDuJour("2027-01-12")).toBe(2);
+    expect(rangDuJour("2027-03-30")).toBe(5);
+    expect(estDernierDuMois("2027-01-29")).toBe(true);
+    expect(estDernierDuMois("2027-01-22")).toBe(false);
+    expect(
+      dateDuMois(
+        2027,
+        3,
+        { modeMois: "rang", rang: 5, jourSemaine: 2, siJourAbsent: "sauter" },
+        "2027-01-01",
+      ),
+    ).toBeNull();
+  });
+
+  const mensuel = (partiel: Partial<SaisieAssistantMission>) =>
+    saisieVierge({
+      bienId: "b1",
+      type: "Menage",
+      debut: "2027-01-12",
+      fin: "2027-01-12",
+      recurrente: true,
+      frequence: "P",
+      unite: "mois",
+      finRecurrence: "2027-06-30",
+      ...partiel,
+    });
+
+  it("saisie de l'assistant : règle, résumé et missions", () => {
+    const s = mensuel({ modeMois: "rang", rangDansMois: -1, jourSemaineMois: 5 });
+    expect(regleDeSaisie(s)).toEqual({
+      unite: "mois",
+      intervalle: 1,
+      modeMois: "rang",
+      rang: -1,
+      jourSemaine: 5,
+      siJourAbsent: "dernier",
+    });
+    expect(resumeRecurrence(s)).toContain("6 passages : le dernier vendredi de chaque mois");
+    expect(construireMissions(s, "ms-m", CTX).map((m) => m.date)).toEqual([
+      "2027-01-29",
+      "2027-02-26",
+      "2027-03-26",
+      "2027-04-30",
+      "2027-05-28",
+      "2027-06-25",
+    ]);
+  });
+
+  it("rang et jour par défaut : ceux de la date de début", () => {
+    // Mardi 12 janvier 2027 = 2e mardi.
+    const s = mensuel({ modeMois: "rang" });
+    expect(libelleJourDuMois(s)).toBe("le 2e mardi");
+    expect(datesSelonRegle(s.debut, s.finRecurrence, regleDeSaisie(s))[1]).toBe("2027-02-09");
+  });
+
+  it("le résumé dit ce qui se passe les mois sans ce jour", () => {
+    const s = mensuel({ jourDuMois: 31 });
+    expect(jourParfoisAbsent(s)).toBe(true);
+    expect(resumeRecurrence(s)).toContain(
+      "le 31 de chaque mois (à défaut, le dernier jour du mois)",
+    );
+    expect(resumeRecurrence({ ...s, siJourAbsent: "sauter" })).toContain(
+      "pas de passage les mois où ce jour n'existe pas",
+    );
+    expect(jourParfoisAbsent(mensuel({ jourDuMois: 28 }))).toBe(false);
+    expect(jourParfoisAbsent(mensuel({ modeMois: "rang", rangDansMois: 5 }))).toBe(true);
+    expect(jourParfoisAbsent(mensuel({ modeMois: "rang", rangDansMois: -1 }))).toBe(false);
+  });
+
+  it("refuse un jour du mois hors de 1 à 31", () => {
+    const e = erreurEtape(5, mensuel({ jourDuMois: 32 }), {
+      sejours: [],
+      logementsValides: ["b1"],
+    });
+    expect(e).toContain("jour du mois");
   });
 });
