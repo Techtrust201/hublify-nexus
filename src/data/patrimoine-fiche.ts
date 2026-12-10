@@ -396,7 +396,7 @@ export function ficheVierge(): FicheLieu {
     fetes: "non-précisé",
     fumeur: "non-précisé",
     longueDuree: false,
-    bailMarketplace: false,
+    bailMarketplace: true,
     camerasExterieures: false,
     regleAutre: "",
     espaces: [],
@@ -429,8 +429,8 @@ function asRecord(valeur: unknown): Record<string, unknown> | null {
 
 export function normaliserFiche(partiel: unknown): FicheLieu {
   const base = ficheVierge();
-  const brut = asRecord(partiel);
-  if (!brut) return base;
+  // Fiche absente (`{}` ou null) = fiche existante sans réglage : la case Market Place reste cochée.
+  const brut = asRecord(partiel) ?? {};
   const acces = asRecord(brut["accesProprietaire"]);
   const usage = USAGES.some((u) => u.id === brut["usage"])
     ? (brut["usage"] as UsageLieu)
@@ -460,7 +460,7 @@ export function normaliserFiche(partiel: unknown): FicheLieu {
     },
     mandat: asRecord(brut["mandat"]) ? (brut["mandat"] as MandatGestion) : null,
     ota: asRecord(brut["ota"]) ? (brut["ota"] as LienOta) : null,
-    bailMarketplace: brut["bailMarketplace"] === true,
+    bailMarketplace: brut["bailMarketplace"] !== false,
     welcomeBook:
       Boolean(brut["welcomeBook"]) || String(brut["welcomeBookTexte"] ?? "").trim() !== "",
     nombreCles: Number(brut["nombreCles"] ?? 0) || 0,

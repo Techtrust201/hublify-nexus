@@ -76,7 +76,7 @@ test.beforeAll(async () => {
          ($1::uuid, $3, 'E2E L4 Bravo', 100, 'Rue Forville, 06400 Cannes', 'EB', '{}'::jsonb),
          ($1::uuid, $4, 'E2E L4 Charlie', 100, 'Rue d''Antibes, 06400 Cannes', 'EC',
             '{"typeLoyer":"classique","loyerHorsCharges":"650","charges":"50"}'::jsonb),
-         ($1::uuid, $5, 'E2E L4 Delta', 100, 'Rue Meynadier, 06400 Cannes', 'ED', '{"bailMarketplace":true}'::jsonb)`,
+         ($1::uuid, $5, 'E2E L4 Delta', 100, 'Rue Meynadier, 06400 Cannes', 'ED', '{"bailMarketplace":false}'::jsonb)`,
       [orgId, ALPHA, BRAVO, CHARLIE, DELTA],
     );
     // Bail du 12 au 16 juin pour Charlie et Delta ; Alpha est ouvert en saisonnier tout juin
@@ -484,10 +484,10 @@ test("barre bail : « Bail · X €/mois CC » à la place des prix, message neu
   // Charlie : loyer 650 € + charges 50 € = 700 € CC (montantLoyer), barre du 12 au 14 juin (fenêtre de 5 jours).
   const bail = cellule(page, CHARLIE, "2027-06-12");
   await expect(bail.getByTestId("libelle-bail-tarifs")).toHaveText(
-    /^Période bail · 700\s€\/mois CC$/,
+    /^Période bail · 700\s€\/mois CC · disponible sur la Market Place$/,
   );
   expect(normal(await bail.getByTestId("libelle-bail-tarifs").textContent())).toBe(
-    "Période bail · 700 €/mois CC",
+    "Période bail · 700 €/mois CC · disponible sur la Market Place",
   );
   for (const jour of ["2027-06-12", "2027-06-13", "2027-06-14"]) {
     await expect(cellule(page, CHARLIE, jour).getByTestId("prix-nuit")).toHaveCount(0);
@@ -500,10 +500,16 @@ test("barre bail : « Bail · X €/mois CC » à la place des prix, message neu
   expect(normal(await ligne.getByTestId("loyer-bail").textContent())).toBe("Bail · 700 €/mois CC");
   // Delta : loyer absent, message neutre.
   await expect(cellule(page, DELTA, "2027-06-12").getByTestId("libelle-bail-tarifs")).toHaveText(
-    "Période bail · loyer non renseigné · disponible sur la Market Place",
+    "Période bail · loyer non renseigné",
   );
-  // Charlie : sa fiche ne propose pas le bail sur la Market Place → aucune mention.
-  await expect(bail.getByTestId("libelle-bail-tarifs")).not.toContainText("Market Place");
+  // Delta : la fiche décoche explicitement la Market Place → aucune mention.
+  await expect(
+    cellule(page, DELTA, "2027-06-12").getByTestId("libelle-bail-tarifs"),
+  ).not.toContainText("Market Place");
+  // Charlie : champ absent de la fiche → mention affichée par défaut.
+  await expect(bail.getByTestId("libelle-bail-tarifs")).toContainText(
+    "disponible sur la Market Place",
+  );
 
   // Vue Mois des Tarifs : la barre court du 12 au 16 juin.
   await page.getByRole("button", { name: "Mois", exact: true }).first().click();

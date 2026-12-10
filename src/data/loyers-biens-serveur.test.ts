@@ -37,8 +37,8 @@ describe("lireLoyersBiens : loyer mensuel lu dans la fiche lieu", () => {
       disponible: true,
       loyers: {
         a: { total: 700, marketplace: true },
-        b: { total: 900, marketplace: false },
-        c: { total: 1060.5, marketplace: false },
+        b: { total: 900, marketplace: true },
+        c: { total: 1060.5, marketplace: true },
       },
     });
     expect(appels[0]?.valeurs).toEqual([ORG]);
@@ -53,9 +53,9 @@ describe("lireLoyersBiens : loyer mensuel lu dans la fiche lieu", () => {
       ok: true,
       disponible: true,
       loyers: {
-        a: { total: null, marketplace: false },
-        b: { total: null, marketplace: false },
-        c: { total: null, marketplace: false },
+        a: { total: null, marketplace: true },
+        b: { total: null, marketplace: true },
+        c: { total: null, marketplace: true },
       },
     });
   });

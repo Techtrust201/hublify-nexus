@@ -42,7 +42,7 @@ export async function lireLoyersBiens(deps: DepsEtat): Promise<LectureLoyersBien
       loyerHorsCharges: r.loyer ?? "",
       charges: r.charges ?? "",
     });
-    loyers[r.id] = { total, marketplace: r.marketplace === "true" };
+    loyers[r.id] = { total, marketplace: r.marketplace !== "false" };
   }
   return { ok: true, disponible: true, loyers };
 }

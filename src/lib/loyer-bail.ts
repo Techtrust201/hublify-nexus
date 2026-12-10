@@ -10,7 +10,7 @@
 
 export type LoyerBien = {
   total: number | null;
-  /** Lot 7 : le bail est proposé sur la Market Place (case de la fiche lieu ; absent = non). */
+  /** Lot 7 : le bail est proposé sur la Market Place (case de la fiche lieu). Absent = oui : seul un `false` explicite masque la mention. */
   marketplace?: boolean;
 };
 
@@ -38,7 +38,7 @@ export function libelleBarreBailAvecLoyer(
   avecMention = false,
 ): string {
   if (!loyer) return enChargement ? `${base} · …` : base;
-  const mention = avecMention && loyer.marketplace === true ? ` · ${MENTION_MARKETPLACE}` : "";
+  const mention = avecMention && loyer.marketplace !== false ? ` · ${MENTION_MARKETPLACE}` : "";
   const total = loyer.total;
   if (total === null || !Number.isFinite(total) || total <= 0) {
     return `${base} · loyer non renseigné${mention}`;

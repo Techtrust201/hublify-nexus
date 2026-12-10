@@ -214,3 +214,14 @@ describe("loyer, lits, annonce", () => {
     expect(typeCanonique("Maison")).toBe("Maison individuelle");
   });
 });
+
+describe("case « Bail proposé sur la Market Place » : cochée par défaut", () => {
+  it("fiche absente ou champ absent : cochée ; seul `false` explicite décoche", async () => {
+    const { normaliserFiche, ficheVierge } = await import("@/data/patrimoine-fiche");
+    expect(ficheVierge().bailMarketplace).toBe(true);
+    expect(normaliserFiche(null).bailMarketplace).toBe(true);
+    expect(normaliserFiche({}).bailMarketplace).toBe(true);
+    expect(normaliserFiche({ bailMarketplace: true }).bailMarketplace).toBe(true);
+    expect(normaliserFiche({ bailMarketplace: false }).bailMarketplace).toBe(false);
+  });
+});
