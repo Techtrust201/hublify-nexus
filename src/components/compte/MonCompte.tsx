@@ -1123,7 +1123,7 @@ function OngletAbonnement() {
           <h2 className="my-1 text-[22px] font-bold text-white">{titreAbonnement(abonnement)}</h2>
           <p className="text-[13px] text-[#dfe4ff]">
             {offre && abonnement.offre
-              ? `${prixAffiche(abonnement.offre, abonnement.periode ?? "mensuel", abonnement.devis)} · ${offre.annoncesLanding}`
+              ? prixAffiche(abonnement.offre, abonnement.periode ?? "mensuel", abonnement.devis)
               : "Choisissez une formule ci-dessous : elle est enregistrée sur votre compte."}
           </p>
           <p className="mt-1 text-[13px] text-[#dfe4ff]">
