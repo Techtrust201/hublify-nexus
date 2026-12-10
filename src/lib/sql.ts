@@ -46,6 +46,7 @@ type PoolInterrogeable = {
 };
 
 let pool: PoolPg | undefined;
+let poolAuth: PoolPg | undefined;
 let cache: Sql | null | undefined;
 
 export function estUrlLocale(url: string) {
@@ -77,23 +78,49 @@ export function compilerRequete(
  * pilote TCP sur Neon compile sans broncher puis échoue à la première requête
  * une fois déployé.
  */
+export const DELAI_ATTENTE_CONNEXION_MS = 15_000;
+
+function creerPool(): PoolPg {
+  const url = process.env["DATABASE_URL"] ?? "postgresql://127.0.0.1:5432/hublify";
+  const p = estUrlLocale(url)
+    ? new PoolTcp({ connectionString: url, max: 4, ssl: false })
+    : new PoolNeon({
+        connectionString: url,
+        max: process.env["VERCEL"] ? 1 : 4,
+        // Un pool saturé échoue au lieu de bloquer la fonction jusqu'à la
+        // limite de 300 s de Vercel.
+        connectionTimeoutMillis: DELAI_ATTENTE_CONNEXION_MS,
+      });
+  // Le pooler de Neon ouvre ses connexions avec un search_path vide, là où
+  // une connexion directe hérite de « "$user", public ». Nos requêtes maison
+  // nomment leur schéma, mais pas celles de Better Auth : sans ce réglage,
+  // l'authentification échoue sur « relation "user" does not exist ».
+  // Le passer en paramètre de démarrage est refusé par le pooler ; il faut
+  // donc l'appliquer à l'ouverture de chaque connexion.
+  // Effet de bord : un écouteur « connect » désactive `poolQueryViaFetch`,
+  // chaque requête prend donc un client WebSocket du pool.
+  p.on("connect", (client: { query: (texte: string) => unknown }) => {
+    void client.query('set search_path to "$user", public');
+  });
+  return p;
+}
+
+/** Pool des requêtes métier (`getSql`, transactions maison). */
 export function obtenirPool(): PoolPg {
-  if (!pool) {
-    const url = process.env["DATABASE_URL"] ?? "postgresql://127.0.0.1:5432/hublify";
-    pool = estUrlLocale(url)
-      ? new PoolTcp({ connectionString: url, max: 4, ssl: false })
-      : new PoolNeon({ connectionString: url, max: process.env["VERCEL"] ? 1 : 4 });
-    // Le pooler de Neon ouvre ses connexions avec un search_path vide, là où
-    // une connexion directe hérite de « "$user", public ». Nos requêtes maison
-    // nomment leur schéma, mais pas celles de Better Auth : sans ce réglage,
-    // l'authentification échoue sur « relation "user" does not exist ».
-    // Le passer en paramètre de démarrage est refusé par le pooler ; il faut
-    // donc l'appliquer à l'ouverture de chaque connexion.
-    pool.on("connect", (client: { query: (texte: string) => unknown }) => {
-      void client.query('set search_path to "$user", public');
-    });
-  }
+  if (!pool) pool = creerPool();
   return pool;
+}
+
+/**
+ * Pool réservé à Better Auth. L'inscription par e-mail ouvre une transaction
+ * qui garde un client pendant la création de la session ; le hook
+ * `session.create.before` interroge alors la base via `getSql`. Sur Vercel,
+ * chaque pool n'a qu'un client : partagé, le hook attendait le client tenu
+ * par la transaction, qui attendait le hook. Deux pools rompent ce cycle.
+ */
+export function obtenirPoolAuth(): PoolPg {
+  if (!poolAuth) poolAuth = creerPool();
+  return poolAuth;
 }
 
 function creerSql(p: PoolInterrogeable): Sql {
@@ -111,7 +138,7 @@ function creerSql(p: PoolInterrogeable): Sql {
 
 /**
  * Null sans `DATABASE_URL` : l'UI peut alors se rabattre sur le stockage local.
- * Un seul Pool est partagé avec Better Auth (`obtenirPool`).
+ * Better Auth a son propre pool (`obtenirPoolAuth`).
  */
 export function getSql(): Sql | null {
   if (cache !== undefined) return cache;
@@ -124,8 +151,9 @@ export function getSql(): Sql | null {
 }
 
 export async function fermerPool() {
-  if (!pool) return;
-  await pool.end();
+  const ouverts = [pool, poolAuth].filter((p): p is PoolPg => p !== undefined);
   pool = undefined;
+  poolAuth = undefined;
   cache = undefined;
+  await Promise.all(ouverts.map((p) => p.end()));
 }
