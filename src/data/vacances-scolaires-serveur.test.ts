@@ -137,4 +137,36 @@ describe("calendrier scolaire côté serveur", () => {
     const secours = await charger("Corse", {}, false);
     expect(secours.ok && secours.calendrier.source).toBe("statique");
   });
+
+  it("Corse : API joignable mais année pas encore publiée → motif « annee_non_publiee », pas une panne", async () => {
+    const corse = [
+      ligne(
+        "Vacances de la Toussaint",
+        "2026-10-16T22:00:00+00:00",
+        "2026-11-01T23:00:00+00:00",
+        "Corse",
+      ),
+      ligne("Vacances de Noël", "2026-12-18T23:00:00+00:00", "2027-01-03T23:00:00+00:00", "Corse"),
+      ligne(
+        "Vacances de printemps",
+        "2027-04-09T22:00:00+00:00",
+        "2027-04-25T22:00:00+00:00",
+        "Corse",
+      ),
+    ];
+    const r = await charger("Corse", corse);
+    expect(r.ok && r.calendrier.source).toBe("statique");
+    expect(r.ok && r.calendrier.motifSecours).toBe("annee_non_publiee");
+  });
+
+  it("vraie panne de l'API : motif « api_indisponible »", async () => {
+    const r = await charger("Corse", {}, false);
+    expect(r.ok && r.calendrier.motifSecours).toBe("api_indisponible");
+  });
+
+  it("calendrier issu de l'API : aucun motif de secours", async () => {
+    const r = await charger("Zone A", lignes);
+    expect(r.ok && r.calendrier.source).toBe("api");
+    expect(r.ok && r.calendrier.motifSecours).toBeUndefined();
+  });
 });

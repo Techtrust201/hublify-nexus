@@ -10,6 +10,7 @@ import {
   couvre,
   finFenetreVacances,
   jourParis,
+  libelleSourceCalendrier,
   nuitsVacances,
 } from "@/lib/vacances-scolaires";
 
@@ -235,6 +236,30 @@ describe("validation du modèle « vacances »", () => {
       }),
     ).toBe(
       "Vacances scolaires en saisonnier, bail le reste (Zones A, B, C) · 573 nuits · préparation 2 j · 2 logements",
+    );
+  });
+});
+
+describe("libelleSourceCalendrier : une année non publiée n'est pas une panne", () => {
+  const jour = (j: string) => `le ${j}`;
+  it("calendrier officiel", () => {
+    expect(libelleSourceCalendrier("api", undefined, "2027-07-02", jour)).toBe(
+      "calendrier officiel (data.education.gouv.fr)",
+    );
+  });
+  it("année pas encore publiée : message exact, sans mot de panne", () => {
+    const m = libelleSourceCalendrier("statique", "annee_non_publiee", "2027-07-02", jour);
+    expect(m).toBe(
+      "calendrier officiel pas encore publié pour cette année : dates de secours (arrêtés connus), jusqu'au le 2027-07-02",
+    );
+    expect(m).not.toMatch(/indisponible|panne/i);
+  });
+  it("vraie erreur de l'API (ou motif inconnu) : message de panne conservé", () => {
+    expect(libelleSourceCalendrier("statique", "api_indisponible", "2027-07-02", jour)).toBe(
+      "données de secours (API officielle indisponible)",
+    );
+    expect(libelleSourceCalendrier("statique", undefined, "2027-07-02", jour)).toBe(
+      "données de secours (API officielle indisponible)",
     );
   });
 });

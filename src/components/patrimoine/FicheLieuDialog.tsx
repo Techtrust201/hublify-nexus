@@ -711,6 +711,15 @@ export function FicheLieuDialog({
                       />
                       Séjours longue durée acceptés
                     </label>
+                    <label className="flex min-h-11 items-center gap-2 text-sm text-ink">
+                      <input
+                        type="checkbox"
+                        data-testid="fiche-bail-marketplace"
+                        checked={brouillon.fiche.bailMarketplace}
+                        onChange={(e) => majFiche({ bailMarketplace: e.target.checked })}
+                      />
+                      Bail proposé sur la Market Place
+                    </label>
                     <label className="flex min-h-11 items-start gap-2 text-sm text-ink">
                       <input
                         type="checkbox"

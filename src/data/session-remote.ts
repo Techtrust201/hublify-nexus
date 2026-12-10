@@ -271,6 +271,7 @@ export const calendrierScolaireDistant = createServerFn({ method: "GET" })
       zones: charge.zones,
       zone,
       source: c.source,
+      motifSecours: c.motifSecours,
       couvertureDebut: c.couvertureDebut,
       couvertureFin: c.couvertureFin,
       fin: debut && debut >= c.couvertureDebut ? finFenetreVacances(c, debut) : null,

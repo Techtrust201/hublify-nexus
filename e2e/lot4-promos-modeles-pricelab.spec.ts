@@ -76,7 +76,7 @@ test.beforeAll(async () => {
          ($1::uuid, $3, 'E2E L4 Bravo', 100, 'Rue Forville, 06400 Cannes', 'EB', '{}'::jsonb),
          ($1::uuid, $4, 'E2E L4 Charlie', 100, 'Rue d''Antibes, 06400 Cannes', 'EC',
             '{"typeLoyer":"classique","loyerHorsCharges":"650","charges":"50"}'::jsonb),
-         ($1::uuid, $5, 'E2E L4 Delta', 100, 'Rue Meynadier, 06400 Cannes', 'ED', '{}'::jsonb)`,
+         ($1::uuid, $5, 'E2E L4 Delta', 100, 'Rue Meynadier, 06400 Cannes', 'ED', '{"bailMarketplace":false}'::jsonb)`,
       [orgId, ALPHA, BRAVO, CHARLIE, DELTA],
     );
     // Bail du 12 au 16 juin pour Charlie et Delta ; Alpha est ouvert en saisonnier tout juin
@@ -381,7 +381,10 @@ test("Price Lab : état vide honnête, puis recommandations calculées et appliq
   const fenetre = page.getByRole("dialog", { name: "Tarifs Price Lab" });
   await expect(fenetre).toBeVisible();
   const lab = fenetre.getByTestId("price-lab");
-  await expect(lab.getByTestId("price-lab-mois")).toHaveValue("2027-06");
+  await expect(lab.getByTestId("price-lab-mois")).toHaveAttribute("data-valeur", "2027-06");
+  // Lot 7 : le mois s'affiche en français, quelle que soit la langue du navigateur.
+  await expect(lab.getByTestId("price-lab-mois-mois").locator("option:checked")).toHaveText("juin");
+  await expect(lab.getByTestId("price-lab-mois")).not.toContainText(/June|December/);
   // Réglages repliés dans la fenêtre, résumés en une ligne ; dépliés sur demande.
   await expect(lab.getByTestId("price-lab-nuitsMin")).toHaveCount(0);
   await lab.getByTestId("price-lab-reglages").click();
@@ -455,7 +458,8 @@ test("Price Lab : aucune période ouverte ce mois-ci → texte clair, « donnée
   const fenetre = page.getByRole("dialog", { name: "Tarifs Price Lab" });
   const lab = fenetre.getByTestId("price-lab");
   await expect(lab).toBeVisible();
-  await lab.getByTestId("price-lab-mois").fill("2027-06");
+  await lab.getByTestId("price-lab-mois-mois").selectOption("6");
+  await lab.getByTestId("price-lab-mois-annee").selectOption("2027");
   await lab.getByTestId("price-lab-reglages").click();
   await lab.getByTestId("price-lab-nuitsMin").fill("14");
   // Bravo : l'organisation utilise des périodes (Alpha ouvert en saisonnier), mais aucune ne
@@ -479,9 +483,11 @@ test("barre bail : « Bail · X €/mois CC » à la place des prix, message neu
   await ouvrirTarifs(page);
   // Charlie : loyer 650 € + charges 50 € = 700 € CC (montantLoyer), barre du 12 au 14 juin (fenêtre de 5 jours).
   const bail = cellule(page, CHARLIE, "2027-06-12");
-  await expect(bail.getByTestId("libelle-bail-tarifs")).toHaveText(/^Bail · 700 €\/mois CC$/);
+  await expect(bail.getByTestId("libelle-bail-tarifs")).toHaveText(
+    /^Période bail · 700\s€\/mois CC · disponible sur la Market Place$/,
+  );
   expect(normal(await bail.getByTestId("libelle-bail-tarifs").textContent())).toBe(
-    "Bail · 700 €/mois CC",
+    "Période bail · 700 €/mois CC · disponible sur la Market Place",
   );
   for (const jour of ["2027-06-12", "2027-06-13", "2027-06-14"]) {
     await expect(cellule(page, CHARLIE, jour).getByTestId("prix-nuit")).toHaveCount(0);
@@ -494,7 +500,15 @@ test("barre bail : « Bail · X €/mois CC » à la place des prix, message neu
   expect(normal(await ligne.getByTestId("loyer-bail").textContent())).toBe("Bail · 700 €/mois CC");
   // Delta : loyer absent, message neutre.
   await expect(cellule(page, DELTA, "2027-06-12").getByTestId("libelle-bail-tarifs")).toHaveText(
-    "Bail · loyer non renseigné",
+    "Période bail · loyer non renseigné",
+  );
+  // Delta : la fiche décoche explicitement la Market Place → aucune mention.
+  await expect(
+    cellule(page, DELTA, "2027-06-12").getByTestId("libelle-bail-tarifs"),
+  ).not.toContainText("Market Place");
+  // Charlie : champ absent de la fiche → mention affichée par défaut.
+  await expect(bail.getByTestId("libelle-bail-tarifs")).toContainText(
+    "disponible sur la Market Place",
   );
 
   // Vue Mois des Tarifs : la barre court du 12 au 16 juin.
@@ -513,12 +527,188 @@ test("barre bail : « Bail · X €/mois CC » à la place des prix, message neu
   await planning.scrollIntoViewIfNeeded();
   const barre = planning.locator('[data-testid="barre-periode"]');
   await expect(barre).toBeVisible();
+  // Le loyer arrive par une requête séparée de la grille : on attend le texte (lot 7), on ne le
+  // lit pas d'un coup au premier affichage de la barre.
+  await expect(barre).toHaveText(/^Période bail · 700\s€\/mois CC$/);
   expect(normal(await barre.textContent())).toBe("Période bail · 700 €/mois CC");
   const barreDelta = page
     .locator(`[data-ligne-planning="${DELTA}"]`)
     .locator('[data-testid="barre-periode"]');
   await expect(barreDelta).toContainText("Période bail · loyer non renseigné");
 });
+
+/** Réponse de la lecture des loyers (corps JSON de la fonction serveur), repérée par son contenu. */
+const estLectureLoyers = (texte: string) => texte.includes("disponible") && texte.includes(CHARLIE);
+
+test("barre bail, vue Mois : « … » pendant la lecture du loyer, jamais « Période bail » seul, puis le loyer", async ({
+  page,
+}) => {
+  test.setTimeout(150_000);
+  await connecter(page);
+  await page.clock.setFixedTime(paris(2027, 6, 10));
+  // La lecture des loyers est retardée de 4 s : la barre doit l'annoncer au lieu de s'afficher sans loyer.
+  let retardees = 0;
+  await page.route("**/_serverFn/**", async (route) => {
+    const reponse = await route.fetch();
+    const corps = await reponse.text();
+    if (retardees === 0 && estLectureLoyers(corps)) {
+      retardees += 1;
+      await new Promise((r) => setTimeout(r, 4000));
+    }
+    await route.fulfill({ response: reponse, body: corps });
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Mois", exact: true }).first().click();
+  const planning = page.locator(`[data-ligne-planning="${CHARLIE}"]`);
+  await expect(planning).toBeVisible({ timeout: 30_000 });
+  await planning.scrollIntoViewIfNeeded();
+  const barre = planning.locator('[data-testid="barre-periode"]');
+  await expect(barre).toHaveText("Période bail · …");
+  await expect(barre).toHaveText(/^Période bail · 700\s€\/mois CC$/, { timeout: 20_000 });
+  // Delta : message neutre sans loyer, et non « … » une fois la lecture terminée.
+  await expect(
+    page.locator(`[data-ligne-planning="${DELTA}"]`).locator('[data-testid="barre-periode"]'),
+  ).toHaveText("Période bail · loyer non renseigné");
+  expect(retardees).toBe(1);
+});
+
+test("barre bail, vue Mois : un échec passager de la lecture est relancé, la barre retrouve le loyer", async ({
+  page,
+}) => {
+  test.setTimeout(150_000);
+  await connecter(page);
+  await page.clock.setFixedTime(paris(2027, 6, 10));
+  // Première lecture des loyers : réponse `{ ok: false }` (session pas encore prête, base
+  // injoignable un instant). Avant le lot 7, elle était rendue comme « non disponible » et gardée
+  // 5 minutes : la barre restait sans loyer. Désormais la lecture est relancée.
+  let echecs = 0;
+  await page.route("**/_serverFn/**", async (route) => {
+    const reponse = await route.fetch();
+    const corps = await reponse.text();
+    if (echecs === 0 && estLectureLoyers(corps)) {
+      echecs += 1;
+      // Corps sérialisé de la fonction serveur : on remplace le résultat par un échec.
+      const serialise = JSON.parse(corps);
+      serialise.p.v[0] = {
+        t: 10,
+        i: 1,
+        p: {
+          k: ["ok", "message"],
+          v: [
+            { t: 2, s: 3 },
+            { t: 1, s: "Vous devez être connecté." },
+          ],
+        },
+        o: 0,
+      };
+      await route.fulfill({ response: reponse, body: JSON.stringify(serialise) });
+      return;
+    }
+    await route.fulfill({ response: reponse, body: corps });
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Mois", exact: true }).first().click();
+  const planning = page.locator(`[data-ligne-planning="${CHARLIE}"]`);
+  await expect(planning).toBeVisible({ timeout: 30_000 });
+  await planning.scrollIntoViewIfNeeded();
+  const barre = planning.locator('[data-testid="barre-periode"]');
+  await expect(barre).toHaveText(/^Période bail · 700\s€\/mois CC$/, { timeout: 30_000 });
+  expect(echecs).toBe(1);
+});
+
+/** Étendue réelle du texte d'une cellule d'en-tête (et non de la cellule, qui peut être plus large). */
+async function etendueTexte(cellule: Locator) {
+  return cellule.evaluate((el) => {
+    const plage = document.createRange();
+    plage.selectNodeContents(el);
+    const r = plage.getBoundingClientRect();
+    return { gauche: r.left, droite: r.right };
+  });
+}
+
+for (const [nom, largeur, hauteur] of [
+  ["1440 px", 1440, 900],
+  ["390 px", 390, 844],
+] as const) {
+  test(`Price Lab à ${nom} : en-têtes séparés sur ordinateur, cartes sans défilement latéral sur téléphone`, async ({
+    page,
+  }) => {
+    test.setTimeout(150_000);
+    await connecter(page);
+    if (largeur >= 1024) {
+      // Ordinateur : fenêtre ouverte depuis l'onglet Tarifs.
+      await ouvrirTarifs(page);
+      await page.getByTestId("ouvrir-price-lab").click();
+    } else {
+      // Téléphone : même fenêtre, ouverte depuis Outils › Price Lab.
+      await page.setViewportSize({ width: largeur, height: hauteur });
+      await page.clock.setFixedTime(paris(2027, 6, 10));
+      await page.goto("/outils/price-lab");
+      await page.getByTestId("price-lab-ouvrir").click();
+    }
+    const fenetre = page.getByRole("dialog", { name: "Tarifs Price Lab" });
+    await expect(fenetre).toBeVisible();
+    const table = fenetre.getByTestId("price-lab-table");
+    await expect(table).toBeVisible();
+    if (largeur < 640) {
+      // Téléphone (lot 7) : cartes empilées, plus de défilement latéral ; chaque valeur est
+      // précédée de son libellé (Occupation, Actuel, Recommandé).
+      const defile = await table.evaluate((t) => {
+        const conteneur = t.parentElement as HTMLElement;
+        return {
+          conteneur: conteneur.scrollWidth - conteneur.clientWidth,
+          fenetre: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          depasse: Array.from(t.querySelectorAll("td")).filter(
+            (td) => td.getBoundingClientRect().right > window.innerWidth + 1,
+          ).length,
+        };
+      });
+      expect(defile.conteneur).toBeLessThanOrEqual(1);
+      expect(defile.fenetre).toBeLessThanOrEqual(1);
+      expect(defile.depasse).toBe(0);
+      const carte = table.getByTestId("price-lab-ligne").first();
+      for (const libelle of ["Occupation", "Actuel", "Recommandé"]) {
+        const cellule = carte.locator(`td[data-label="${libelle}"]`);
+        await expect(cellule).toBeVisible();
+        const avant = await cellule.evaluate((td) =>
+          getComputedStyle(td, "::before").content.replace(/"/g, ""),
+        );
+        expect(avant).toBe(libelle);
+      }
+      // Les trois valeurs d'une carte sont côte à côte, sans se chevaucher.
+      const boites = await carte.locator("td[data-label]").evaluateAll((tds) =>
+        tds.map((td) => {
+          const r = td.getBoundingClientRect();
+          return { gauche: r.left, droite: r.right };
+        }),
+      );
+      for (let i = 1; i < boites.length; i += 1) {
+        expect(boites[i]!.gauche).toBeGreaterThanOrEqual(boites[i - 1]!.droite - 1);
+      }
+      return;
+    }
+    const entetes = table.locator("thead th");
+    const occupation = await etendueTexte(entetes.filter({ hasText: /^Occupation$/ }));
+    const actuel = await etendueTexte(entetes.filter({ hasText: /^Actuel$/ }));
+    const recommande = await etendueTexte(entetes.filter({ hasText: /^Recommandé$/ }));
+    // Au moins 8 px entre deux titres voisins (avant : 0 px, « OccupationActuelRecommandé »).
+    expect(actuel.gauche - occupation.droite).toBeGreaterThanOrEqual(8);
+    expect(recommande.gauche - actuel.droite).toBeGreaterThanOrEqual(8);
+    // Les valeurs d'une ligne restent alignées sous leur titre : bords droits mesurés dans le même
+    // instant (la fenêtre s'anime à l'ouverture), tolérance de 2 px.
+    const ecarts = await table.evaluate((t) => {
+      const th = Array.from(t.querySelectorAll("thead th"));
+      const td = Array.from(t.querySelector("tbody tr")?.querySelectorAll("td") ?? []);
+      return [2, 3, 4].map((i) =>
+        Math.abs(
+          (th[i]?.getBoundingClientRect().right ?? 0) -
+            (td[i]?.getBoundingClientRect().right ?? 1e6),
+        ),
+      );
+    });
+    for (const e of ecarts) expect(e).toBeLessThanOrEqual(2);
+  });
+}
 
 test("légende de l'onglet Tarifs : seulement ce qui est affiché (bail, événements, vacances)", async ({
   page,

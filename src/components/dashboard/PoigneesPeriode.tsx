@@ -12,6 +12,7 @@ import {
 } from "react";
 import { appliquerRedimension } from "@/data/periode-client";
 import type { DateBloqueeMo1 } from "@/data/reservations-mo1";
+import { useLoyersEnChargement } from "@/data/loyers-biens-client";
 import { libelleBarreBailAvecLoyer, type LoyerBien } from "@/lib/loyer-bail";
 import { afficherConfirmationSombre } from "@/lib/confirmation-sombre";
 import {
@@ -108,6 +109,7 @@ export function PoigneesPeriode({
   /** Écarts lot 4 : loyer mensuel du logement (fiche lieu) ; `undefined` si la fiche n'est pas lue. */
   loyer?: LoyerBien | undefined;
 }) {
+  const loyersEnChargement = useLoyersEnChargement();
   const ouvertures = barresDuGenre(jours, datesBloquees, "ouverture");
   const blocs = barresDuGenre(jours, datesBloquees, "blocage").filter((b) =>
     blocages.some((x) => x.debut === b.debut),
@@ -264,7 +266,7 @@ export function PoigneesPeriode({
         // Écarts lot 4 : « Période bail · X €/mois CC » (loyer de la fiche lieu), bail seulement.
         const libelleBarre =
           ouverture && libelleBase === "Période bail"
-            ? libelleBarreBailAvecLoyer(libelleBase, loyer)
+            ? libelleBarreBailAvecLoyer(libelleBase, loyer, loyersEnChargement)
             : libelleBase;
         const couleur = saison ? COULEUR_SAISON : COULEUR_POIGNEE[p.genre];
         const finVisible = plage.fin <= (jours[n - 1] ?? "");

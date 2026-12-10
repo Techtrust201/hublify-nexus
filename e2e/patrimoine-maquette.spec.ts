@@ -184,3 +184,23 @@ test("Patrimoine : recherche, propriétaire et actions des cartes", async ({ pag
   await cartes(page).first().getByRole("button", { name: "Voir au planning →" }).click();
   await expect(page).toHaveURL(/\/reservations\?vue=planning/);
 });
+
+test("fiche logement : « Bail proposé sur la Market Place » est cochée par défaut, même pour un logement existant", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await connecter(page);
+  await ouvrirPatrimoine(page);
+  await cartes(page).first().getByRole("button", { name: "Fiche logement" }).click();
+  const dlg = page.getByRole("dialog");
+  await expect(dlg.getByText("Lieu ou logement")).toBeVisible();
+  const case_ = dlg.getByTestId("fiche-bail-marketplace");
+  await case_.scrollIntoViewIfNeeded();
+  await expect(case_).toBeChecked();
+  // Décocher puis recocher : l'état suit la case.
+  await case_.uncheck();
+  await expect(case_).not.toBeChecked();
+  await case_.check();
+  await expect(case_).toBeChecked();
+});

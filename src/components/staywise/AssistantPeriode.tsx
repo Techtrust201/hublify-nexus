@@ -35,7 +35,9 @@ import {
   ZONES_SCOLAIRES,
   ZONE_SCOLAIRE_DEFAUT,
   estZoneScolaire,
+  libelleSourceCalendrier,
   libelleZone,
+  type CalendrierScolaire,
   type ZoneProposee,
   type ZoneScolaire,
 } from "@/lib/vacances-scolaires";
@@ -127,6 +129,7 @@ export function AssistantPeriode({
   const [zones, setZones] = useState<ZoneProposee[]>([...ZONES_SCOLAIRES]);
   const [calendrier, setCalendrier] = useState<{
     source: "api" | "statique";
+    motifSecours?: CalendrierScolaire["motifSecours"];
     debut: string;
     fin: string;
   } | null>(null);
@@ -229,7 +232,12 @@ export function AssistantPeriode({
       }
       if (!vacances) setFinPersonnalisee(fin);
       setZone(z);
-      setCalendrier({ source: r.source, debut: r.couvertureDebut, fin: r.couvertureFin });
+      setCalendrier({
+        source: r.source,
+        motifSecours: r.motifSecours,
+        debut: r.couvertureDebut,
+        fin: r.couvertureFin,
+      });
       setFin(r.fin);
       setVacances(true);
     } catch {
@@ -488,9 +496,12 @@ export function AssistantPeriode({
             </label>
             <p data-testid="assistant-vacances-fenetre" className="mt-2 text-[12px] text-[#6b6f8a]">
               Du {jourLong(debut)} au {jourLong(fin)} ·{" "}
-              {calendrier?.source === "api"
-                ? "calendrier officiel (data.education.gouv.fr)"
-                : "données de secours (API officielle indisponible)"}
+              {libelleSourceCalendrier(
+                calendrier?.source ?? "statique",
+                calendrier?.motifSecours,
+                calendrier?.fin ?? "",
+                jourLong,
+              )}
               . Les réservations et blocages existants restent en place.
             </p>
           </div>

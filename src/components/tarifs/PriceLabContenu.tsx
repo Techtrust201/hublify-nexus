@@ -1,3 +1,4 @@
+import { anneesProposees, composerMois, decouperMois, MOIS_FR } from "@/lib/champ-mois";
 import { useMemo, useState } from "react";
 import { useAuth, useDroit } from "@/auth/auth-context";
 import { enregistrerParametrage } from "@/data/parametrage-annonce-client";
@@ -157,16 +158,48 @@ export function PriceLabContenu({
       <div
         className={`flex flex-wrap items-end gap-3 rounded-xl bg-[#f0f3fc] p-3 ${enFenetre ? "" : "mt-3"}`}
       >
-        <label className="flex flex-col gap-1 text-xs text-[#646a8a]">
+        <div
+          role="group"
+          aria-label="Mois étudié"
+          data-testid="price-lab-mois"
+          data-valeur={mois}
+          className="flex flex-col gap-1 text-xs text-[#646a8a]"
+        >
           Mois étudié
-          <input
-            type="month"
-            value={mois}
-            onChange={(e) => setMois(e.target.value)}
-            data-testid="price-lab-mois"
-            className="h-9 rounded-[10px] border border-[#e3e6ef] bg-white px-2 text-[13px] text-[#151a33]"
-          />
-        </label>
+          <div className="flex gap-2">
+            <select
+              aria-label="Mois"
+              value={decouperMois(mois)?.mois ?? 1}
+              onChange={(e) =>
+                setMois(composerMois(decouperMois(mois)?.annee ?? 2026, Number(e.target.value)))
+              }
+              data-testid="price-lab-mois-mois"
+              lang="fr"
+              className="h-9 rounded-[10px] border border-[#e3e6ef] bg-white px-2 text-[13px] text-[#151a33]"
+            >
+              {MOIS_FR.map((nom, i) => (
+                <option key={nom} value={i + 1}>
+                  {nom}
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label="Année"
+              value={decouperMois(mois)?.annee ?? 2026}
+              onChange={(e) =>
+                setMois(composerMois(Number(e.target.value), decouperMois(mois)?.mois ?? 1))
+              }
+              data-testid="price-lab-mois-annee"
+              className="h-9 rounded-[10px] border border-[#e3e6ef] bg-white px-2 text-[13px] text-[#151a33]"
+            >
+              {anneesProposees(decouperMois(mois)?.annee ?? 2026).map((a) => (
+                <option key={a} value={a}>
+                  {a}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
         {enFenetre ? (
           <button
             type="button"
@@ -235,30 +268,30 @@ export function PriceLabContenu({
       {resultat.lignes.length > 0 ? (
         <div className="mt-3 overflow-x-auto">
           <table
-            className="w-full min-w-[640px] text-left text-[13px]"
+            className="w-full min-w-[640px] text-left text-[13px] max-sm:block max-sm:min-w-0"
             data-testid="price-lab-table"
           >
-            <thead>
+            <thead className="max-sm:sr-only">
               <tr className="border-b border-[#e3e6ef] text-xs text-[#646a8a]">
                 <th className="w-8 py-2" />
-                <th className="py-2 font-semibold">Logement</th>
-                <th className="py-2 text-right font-semibold">Occupation</th>
-                <th className="py-2 text-right font-semibold">Actuel</th>
-                <th className="py-2 text-right font-semibold">Recommandé</th>
+                <th className="py-2 pr-3 font-semibold">Logement</th>
+                <th className="px-3 py-2 text-right font-semibold">Occupation</th>
+                <th className="px-3 py-2 text-right font-semibold">Actuel</th>
+                <th className="px-3 py-2 text-right font-semibold">Recommandé</th>
                 <th className="py-2 pl-3 font-semibold">Avis</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="max-sm:block">
               {resultat.lignes.map((l) => {
                 const cochable = estApplicable(l) && peutFinances;
                 return (
                   <tr
                     key={l.bienId}
-                    className="border-b border-[#eef0f6]"
+                    className="border-b border-[#eef0f6] max-sm:mb-2 max-sm:grid max-sm:grid-cols-[1.25rem_1fr_1fr_1fr] max-sm:gap-x-3 max-sm:gap-y-1 max-sm:rounded-xl max-sm:border max-sm:p-3"
                     data-testid="price-lab-ligne"
                     data-statut={l.statut}
                   >
-                    <td className="py-2">
+                    <td className="py-2 max-sm:col-start-1 max-sm:row-start-1 max-sm:py-0">
                       {cochable ? (
                         <input
                           type="checkbox"
@@ -270,8 +303,13 @@ export function PriceLabContenu({
                         />
                       ) : null}
                     </td>
-                    <td className="py-2 text-[#151a33]">{l.nom}</td>
-                    <td className="py-2 text-right">
+                    <td className="py-2 pr-3 text-[#151a33] max-sm:col-span-3 max-sm:row-start-1 max-sm:py-0 max-sm:font-semibold">
+                      {l.nom}
+                    </td>
+                    <td
+                      data-label="Occupation"
+                      className="px-3 py-2 text-right max-sm:col-start-2 max-sm:px-0 max-sm:block max-sm:before:mb-0.5 max-sm:before:block max-sm:before:text-[11px] max-sm:before:font-semibold max-sm:before:text-[#646a8a] max-sm:before:content-[attr(data-label)] max-sm:py-0 max-sm:text-left"
+                    >
                       {l.occupation === null ? (
                         "—"
                       ) : (
@@ -283,18 +321,22 @@ export function PriceLabContenu({
                         </>
                       )}
                     </td>
-                    <td className="py-2 text-right">
+                    <td
+                      data-label="Actuel"
+                      className="px-3 py-2 text-right max-sm:col-start-3 max-sm:px-0 max-sm:block max-sm:before:mb-0.5 max-sm:before:block max-sm:before:text-[11px] max-sm:before:font-semibold max-sm:before:text-[#646a8a] max-sm:before:content-[attr(data-label)] max-sm:py-0 max-sm:text-left"
+                    >
                       {l.prixActuel === null ? "—" : `${l.prixActuel} €`}
                     </td>
                     <td
-                      className="py-2 text-right font-bold text-[#b42318]"
+                      data-label="Recommandé"
+                      className="px-3 py-2 text-right font-bold text-[#b42318] max-sm:col-start-4 max-sm:px-0 max-sm:block max-sm:before:mb-0.5 max-sm:before:block max-sm:before:text-[11px] max-sm:before:font-semibold max-sm:before:text-[#646a8a] max-sm:before:content-[attr(data-label)] max-sm:py-0 max-sm:text-left"
                       data-testid="price-lab-recommande"
                     >
                       {l.prixRecommande === null || l.statut === "maintenir"
                         ? "—"
                         : `${l.prixRecommande} €`}
                     </td>
-                    <td className="py-2 pl-3 text-xs text-[#646a8a]">
+                    <td className="py-2 pl-3 text-xs text-[#646a8a] max-sm:col-span-4 max-sm:mt-1 max-sm:pl-0 max-sm:py-0">
                       {l.raison ??
                         `${LIBELLE_STATUT[l.statut]}${
                           l.variation

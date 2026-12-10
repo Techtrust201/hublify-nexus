@@ -24,7 +24,8 @@ export async function lireLoyersBiens(deps: DepsEtat): Promise<LectureLoyersBien
     `select id,
             fiche ->> 'typeLoyer' as type_loyer,
             fiche ->> 'loyerHorsCharges' as loyer,
-            fiche ->> 'charges' as charges
+            fiche ->> 'charges' as charges,
+            fiche ->> 'bailMarketplace' as marketplace
        from public.biens where org_id = $1::uuid`,
     [org.orgId],
   )) as {
@@ -32,6 +33,7 @@ export async function lireLoyersBiens(deps: DepsEtat): Promise<LectureLoyersBien
     type_loyer: string | null;
     loyer: string | null;
     charges: string | null;
+    marketplace: string | null;
   }[];
   const loyers: Record<string, LoyerBien> = {};
   for (const r of rows) {
@@ -40,7 +42,7 @@ export async function lireLoyersBiens(deps: DepsEtat): Promise<LectureLoyersBien
       loyerHorsCharges: r.loyer ?? "",
       charges: r.charges ?? "",
     });
-    loyers[r.id] = { total };
+    loyers[r.id] = { total, marketplace: r.marketplace !== "false" };
   }
   return { ok: true, disponible: true, loyers };
 }

@@ -53,4 +53,38 @@ describe("loyer mensuel de la barre « Période bail »", () => {
       "Période bail · 80 €/mois CC",
     );
   });
+  it("lecture en cours : « Période bail · … », jamais un libellé qu'on prendrait pour un loyer absent", () => {
+    expect(libelleBarreBailAvecLoyer("Période bail", undefined, true)).toBe("Période bail · …");
+    expect(libelleBarreBailAvecLoyer("Bail", undefined, true)).toBe("Bail · …");
+  });
+  it("lecture terminée : le loyer (ou le message neutre) l'emporte sur l'indicateur de chargement", () => {
+    expect(normal(libelleBarreBailAvecLoyer("Période bail", { total: 700 }, true))).toBe(
+      "Période bail · 700 €/mois CC",
+    );
+    expect(libelleBarreBailAvecLoyer("Période bail", { total: null }, true)).toBe(
+      "Période bail · loyer non renseigné",
+    );
+  });
+  it("mention Market Place : affichée par défaut (champ absent), masquée seulement par un `false` explicite", () => {
+    const absent = { total: 700 };
+    const coche = { total: 700, marketplace: true };
+    const decoche = { total: 700, marketplace: false };
+    const M = " · disponible sur la Market Place";
+    expect(normal(libelleBarreBailAvecLoyer("Période bail", absent, false, true))).toBe(
+      "Période bail · 700 €/mois CC" + M,
+    );
+    expect(normal(libelleBarreBailAvecLoyer("Période bail", coche, false, true))).toBe(
+      "Période bail · 700 €/mois CC" + M,
+    );
+    expect(normal(libelleBarreBailAvecLoyer("Période bail", decoche, false, true))).toBe(
+      "Période bail · 700 €/mois CC",
+    );
+    // La barre du Planning (sans `avecMention`) n'affiche jamais la mention.
+    expect(normal(libelleBarreBailAvecLoyer("Période bail", absent))).toBe(
+      "Période bail · 700 €/mois CC",
+    );
+    expect(
+      libelleBarreBailAvecLoyer("Période bail", { total: null, marketplace: false }, false, true),
+    ).toBe("Période bail · loyer non renseigné");
+  });
 });
