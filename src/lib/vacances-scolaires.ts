@@ -95,6 +95,12 @@ export const ANNEES_FENETRE_DEFAUT = 2;
 export type CalendrierScolaire = {
   zone: ZoneScolaire;
   source: "api" | "statique";
+  /**
+   * Seulement pour `source: "statique"` : pourquoi le secours est utilisé. `api_indisponible` : la
+   * requête à l'API a échoué (vraie panne). `annee_non_publiee` : l'API a répondu mais ne publie
+   * pas encore l'année demandée pour cette zone (ex. Corse : seule 2026-2027 est publiée).
+   */
+  motifSecours?: "api_indisponible" | "annee_non_publiee";
   /** Nuits couvertes par le calendrier : hors de cette fenêtre, on ne sait pas. */
   couvertureDebut: string;
   couvertureFin: string;
@@ -372,4 +378,21 @@ export function nuitsVacances(
     }
     return n;
   });
+}
+
+/**
+ * Phrase décrivant la source du calendrier, sans faire passer pour une panne une année que le
+ * calendrier officiel n'a simplement pas encore publiée. `jourLong` met une date en toutes lettres.
+ */
+export function libelleSourceCalendrier(
+  source: "api" | "statique",
+  motifSecours: CalendrierScolaire["motifSecours"] | undefined,
+  couvertureFin: string,
+  jourLong: (jour: string) => string,
+): string {
+  if (source === "api") return "calendrier officiel (data.education.gouv.fr)";
+  if (motifSecours === "annee_non_publiee") {
+    return `calendrier officiel pas encore publié pour cette année : dates de secours (arrêtés connus), jusqu'au ${jourLong(couvertureFin)}`;
+  }
+  return "données de secours (API officielle indisponible)";
 }

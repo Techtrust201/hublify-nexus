@@ -65,4 +65,20 @@ describe("loyer mensuel de la barre « Période bail »", () => {
       "Période bail · loyer non renseigné",
     );
   });
+  it("mention Market Place : seulement si la fiche le dit ET si la barre la demande (onglet Tarifs)", () => {
+    const sans = { total: 700 };
+    const avec = { total: 700, marketplace: true };
+    expect(normal(libelleBarreBailAvecLoyer("Période bail", avec, false, true))).toBe(
+      "Période bail · 700 €/mois CC · disponible sur la Market Place",
+    );
+    expect(normal(libelleBarreBailAvecLoyer("Période bail", sans, false, true))).toBe(
+      "Période bail · 700 €/mois CC",
+    );
+    expect(normal(libelleBarreBailAvecLoyer("Période bail", avec))).toBe(
+      "Période bail · 700 €/mois CC",
+    );
+    expect(
+      libelleBarreBailAvecLoyer("Période bail", { total: null, marketplace: true }, false, true),
+    ).toBe("Période bail · loyer non renseigné · disponible sur la Market Place");
+  });
 });

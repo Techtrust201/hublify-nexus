@@ -386,3 +386,28 @@ test("modèle « Vacances scolaires en saisonnier, bail le reste » : 3 étapes,
   expect(Number(apres?.rows[0]?.n)).toBeLessThan(Number(avant?.rows[0]?.n));
   expect(erreurs, erreurs.join("\n")).toEqual([]);
 });
+
+test("modèle vacances, zone Corse : année non publiée = message exact, jamais « API indisponible »", async ({
+  page,
+}) => {
+  test.setTimeout(240_000);
+  // Ce test lit le vrai calendrier officiel : il est ignoré si l'API est injoignable depuis ici.
+  const joignable = await fetch(
+    "https://data.education.gouv.fr/api/explore/v2.1/catalog/datasets/fr-en-calendrier-scolaire/records?limit=1",
+    { signal: AbortSignal.timeout(8000) },
+  )
+    .then((r) => r.ok)
+    .catch(() => false);
+  test.skip(!joignable, "API data.education.gouv.fr injoignable depuis cette machine");
+  await connecter(page);
+  await ouvrirMois(page);
+  const fenetre = await etape1(page);
+  await fenetre.getByLabel("Du", { exact: true }).fill("2027-02-01");
+  await fenetre
+    .getByRole("button", { name: "Vacances scolaires en saisonnier, bail le reste" })
+    .click();
+  await fenetre.getByLabel("Zone de vacances scolaires").selectOption("Corse");
+  const phrase = fenetre.getByTestId("assistant-vacances-fenetre");
+  await expect(phrase).toContainText(/calendrier officiel/);
+  await expect(phrase).not.toContainText("API officielle indisponible");
+});

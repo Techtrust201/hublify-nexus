@@ -2257,17 +2257,19 @@ function TarifsJours({
                             <span
                               data-testid="libelle-bail-tarifs"
                               title={libelleBarreBailAvecLoyer(
-                                "Bail",
+                                "Période bail",
                                 loyers?.[bien.id],
                                 loyersEnChargement,
+                                true,
                               )}
                               className="pointer-events-none absolute left-2 top-1/2 z-[3] -translate-y-1/2 truncate text-left text-[10px] font-semibold text-[#3436c9]"
                               style={{ width: `calc(${longueurBail} * 100% - 12px)` }}
                             >
                               {libelleBarreBailAvecLoyer(
-                                "Bail",
+                                "Période bail",
                                 loyers?.[bien.id],
                                 loyersEnChargement,
+                                true,
                               )}
                             </span>
                           ) : null}

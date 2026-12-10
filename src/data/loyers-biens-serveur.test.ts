@@ -28,14 +28,18 @@ function deps(rows: unknown[], o: { connecte?: boolean; roleId?: RoleId; sql?: b
 describe("lireLoyersBiens : loyer mensuel lu dans la fiche lieu", () => {
   it("calcule le total avec montantLoyer (classique : loyer + charges ; forfaitaire : forfait)", async () => {
     const { d, appels } = deps([
-      { id: "a", type_loyer: "classique", loyer: "650", charges: "50" },
+      { id: "a", type_loyer: "classique", loyer: "650", charges: "50", marketplace: "true" },
       { id: "b", type_loyer: "forfaitaire", loyer: "900", charges: "50" },
       { id: "c", type_loyer: "classique", loyer: "1 060,5", charges: null },
     ]);
     expect(await lireLoyersBiens(d)).toEqual({
       ok: true,
       disponible: true,
-      loyers: { a: { total: 700 }, b: { total: 900 }, c: { total: 1060.5 } },
+      loyers: {
+        a: { total: 700, marketplace: true },
+        b: { total: 900, marketplace: false },
+        c: { total: 1060.5, marketplace: false },
+      },
     });
     expect(appels[0]?.valeurs).toEqual([ORG]);
   });
@@ -48,7 +52,11 @@ describe("lireLoyersBiens : loyer mensuel lu dans la fiche lieu", () => {
     expect(await lireLoyersBiens(d)).toEqual({
       ok: true,
       disponible: true,
-      loyers: { a: { total: null }, b: { total: null }, c: { total: null } },
+      loyers: {
+        a: { total: null, marketplace: false },
+        b: { total: null, marketplace: false },
+        c: { total: null, marketplace: false },
+      },
     });
   });
   it("sans le droit de lire les fiches : indisponible (on ne confond pas avec « non renseigné »)", async () => {

@@ -109,6 +109,10 @@ export async function chargerCalendrierEtZones(
   if (api && !secoursMeilleur) {
     return { ok: true, calendrier: api, zones };
   }
-  if (statique) return { ok: true, calendrier: statique, zones };
+  if (statique) {
+    // Secours : panne de l'API (pas de lignes) ou année pas encore publiée pour cette zone.
+    const motifSecours = lignes ? ("annee_non_publiee" as const) : ("api_indisponible" as const);
+    return { ok: true, calendrier: { ...statique, motifSecours }, zones };
+  }
   return { ok: false, raison: "indisponible", zones };
 }

@@ -108,6 +108,8 @@ export type FicheLieu = {
   fetes: ChoixRegle;
   fumeur: ChoixRegle;
   longueDuree: boolean;
+  /** Lot 7 : bail proposé sur la Market Place (mention de la barre du bail, onglet Tarifs). */
+  bailMarketplace: boolean;
   camerasExterieures: boolean;
   regleAutre: string;
   espaces: EspaceFiche[];
@@ -394,6 +396,7 @@ export function ficheVierge(): FicheLieu {
     fetes: "non-précisé",
     fumeur: "non-précisé",
     longueDuree: false,
+    bailMarketplace: false,
     camerasExterieures: false,
     regleAutre: "",
     espaces: [],
@@ -457,6 +460,7 @@ export function normaliserFiche(partiel: unknown): FicheLieu {
     },
     mandat: asRecord(brut["mandat"]) ? (brut["mandat"] as MandatGestion) : null,
     ota: asRecord(brut["ota"]) ? (brut["ota"] as LienOta) : null,
+    bailMarketplace: brut["bailMarketplace"] === true,
     welcomeBook:
       Boolean(brut["welcomeBook"]) || String(brut["welcomeBookTexte"] ?? "").trim() !== "",
     nombreCles: Number(brut["nombreCles"] ?? 0) || 0,
