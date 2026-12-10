@@ -111,7 +111,11 @@ import {
 } from "@/lib/promotions-auto";
 import { usePromotionsAuto } from "@/data/promotions-auto-client";
 import { useHeuresArrivee } from "@/data/heures-arrivee-client";
-import { useLoyersBiens } from "@/data/loyers-biens-client";
+import {
+  LoyersEnChargementContexte,
+  useLoyersBiens,
+  useLoyersEnChargement,
+} from "@/data/loyers-biens-client";
 import { useVacancesAffichees } from "@/data/vacances-affichees-client";
 import {
   construireLegendeTarifs,
@@ -325,7 +329,7 @@ export function PlanningGrid({
   // Tarifs T5 : règles de promotion automatique du compte.
   const promotionsAuto = usePromotionsAuto();
   const heuresArrivee = useHeuresArrivee();
-  const loyersBiens = useLoyersBiens();
+  const { loyers: loyersBiens, enChargement: loyersEnChargement } = useLoyersBiens();
   const [reglesPromotion, setReglesPromotion] = useState(false);
   // Écarts lot 6 : fenêtre « Tarifs Price Lab » (maquette : bouton de l'onglet Tarifs).
   const [priceLab, setPriceLab] = useState(false);
@@ -567,7 +571,7 @@ export function PlanningGrid({
     onFiltres?.(next);
   };
   return (
-    <>
+    <LoyersEnChargementContexte.Provider value={loyersEnChargement}>
       {maquetteAccueil ? (
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
           <div className="min-w-0 flex-1">
@@ -1369,7 +1373,7 @@ export function PlanningGrid({
           }}
         />
       </div>
-    </>
+    </LoyersEnChargementContexte.Provider>
   );
 }
 
@@ -2097,6 +2101,7 @@ function TarifsJours({
   /** Écarts lot 2 : un mois entier, tous les logements en lignes (cases resserrées). */
   friseMois?: boolean;
 }) {
+  const loyersEnChargement = useLoyersEnChargement();
   const cles = jours.map(isoJour);
   const nuitsVacances = joursEnVacances(cles, vacances);
   const legende = construireLegendeTarifs({
@@ -2169,7 +2174,7 @@ function TarifsJours({
                   ) : null}
                   {enBail ? (
                     <p className="text-[10px] text-[#3436c9]" data-testid="loyer-bail">
-                      {libelleBarreBailAvecLoyer("Bail", loyers?.[bien.id])}
+                      {libelleBarreBailAvecLoyer("Bail", loyers?.[bien.id], loyersEnChargement)}
                     </p>
                   ) : null}
                   <IndicateurDuree promotions={promotions} bienId={bien.id} />
@@ -2251,11 +2256,19 @@ function TarifsJours({
                           {debutBail ? (
                             <span
                               data-testid="libelle-bail-tarifs"
-                              title={libelleBarreBailAvecLoyer("Bail", loyers?.[bien.id])}
+                              title={libelleBarreBailAvecLoyer(
+                                "Bail",
+                                loyers?.[bien.id],
+                                loyersEnChargement,
+                              )}
                               className="pointer-events-none absolute left-2 top-1/2 z-[3] -translate-y-1/2 truncate text-left text-[10px] font-semibold text-[#3436c9]"
                               style={{ width: `calc(${longueurBail} * 100% - 12px)` }}
                             >
-                              {libelleBarreBailAvecLoyer("Bail", loyers?.[bien.id])}
+                              {libelleBarreBailAvecLoyer(
+                                "Bail",
+                                loyers?.[bien.id],
+                                loyersEnChargement,
+                              )}
                             </span>
                           ) : null}
                         </>

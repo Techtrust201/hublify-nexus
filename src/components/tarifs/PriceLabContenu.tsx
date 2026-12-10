@@ -241,10 +241,10 @@ export function PriceLabContenu({
             <thead>
               <tr className="border-b border-[#e3e6ef] text-xs text-[#646a8a]">
                 <th className="w-8 py-2" />
-                <th className="py-2 font-semibold">Logement</th>
-                <th className="py-2 text-right font-semibold">Occupation</th>
-                <th className="py-2 text-right font-semibold">Actuel</th>
-                <th className="py-2 text-right font-semibold">Recommandé</th>
+                <th className="py-2 pr-3 font-semibold">Logement</th>
+                <th className="px-3 py-2 text-right font-semibold">Occupation</th>
+                <th className="px-3 py-2 text-right font-semibold">Actuel</th>
+                <th className="px-3 py-2 text-right font-semibold">Recommandé</th>
                 <th className="py-2 pl-3 font-semibold">Avis</th>
               </tr>
             </thead>
@@ -270,8 +270,8 @@ export function PriceLabContenu({
                         />
                       ) : null}
                     </td>
-                    <td className="py-2 text-[#151a33]">{l.nom}</td>
-                    <td className="py-2 text-right">
+                    <td className="py-2 pr-3 text-[#151a33]">{l.nom}</td>
+                    <td className="px-3 py-2 text-right">
                       {l.occupation === null ? (
                         "—"
                       ) : (
@@ -283,11 +283,11 @@ export function PriceLabContenu({
                         </>
                       )}
                     </td>
-                    <td className="py-2 text-right">
+                    <td className="px-3 py-2 text-right">
                       {l.prixActuel === null ? "—" : `${l.prixActuel} €`}
                     </td>
                     <td
-                      className="py-2 text-right font-bold text-[#b42318]"
+                      className="px-3 py-2 text-right font-bold text-[#b42318]"
                       data-testid="price-lab-recommande"
                     >
                       {l.prixRecommande === null || l.statut === "maintenir"

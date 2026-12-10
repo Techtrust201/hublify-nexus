@@ -53,4 +53,16 @@ describe("loyer mensuel de la barre « Période bail »", () => {
       "Période bail · 80 €/mois CC",
     );
   });
+  it("lecture en cours : « Période bail · … », jamais un libellé qu'on prendrait pour un loyer absent", () => {
+    expect(libelleBarreBailAvecLoyer("Période bail", undefined, true)).toBe("Période bail · …");
+    expect(libelleBarreBailAvecLoyer("Bail", undefined, true)).toBe("Bail · …");
+  });
+  it("lecture terminée : le loyer (ou le message neutre) l'emporte sur l'indicateur de chargement", () => {
+    expect(normal(libelleBarreBailAvecLoyer("Période bail", { total: 700 }, true))).toBe(
+      "Période bail · 700 €/mois CC",
+    );
+    expect(libelleBarreBailAvecLoyer("Période bail", { total: null }, true)).toBe(
+      "Période bail · loyer non renseigné",
+    );
+  });
 });

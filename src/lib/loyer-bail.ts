@@ -19,9 +19,16 @@ export function formaterLoyerMensuel(total: number): string {
 /**
  * Libellé de la barre d'une période de bail : « Période bail · 650 €/mois CC ».
  * `loyer` vaut `undefined` quand la fiche n'a pas pu être lue (rien n'est affiché de plus).
+ * `enChargement` : la lecture est en cours (requête séparée de l'affichage de la grille) ; la barre
+ * annonce alors « Période bail · … » plutôt que de s'afficher sans loyer, ce qui ressemblerait à
+ * un loyer absent.
  */
-export function libelleBarreBailAvecLoyer(base: string, loyer: LoyerBien | undefined): string {
-  if (!loyer) return base;
+export function libelleBarreBailAvecLoyer(
+  base: string,
+  loyer: LoyerBien | undefined,
+  enChargement = false,
+): string {
+  if (!loyer) return enChargement ? `${base} · …` : base;
   const total = loyer.total;
   if (total === null || !Number.isFinite(total) || total <= 0) {
     return `${base} · loyer non renseigné`;
