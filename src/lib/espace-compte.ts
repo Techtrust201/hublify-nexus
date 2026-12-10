@@ -1,5 +1,12 @@
 import { droitsEffectifs, initialesDe } from "@/auth/permissions";
-import { obtenirPool } from "@/lib/sql";
+import {
+  enregistrerChoixInscription,
+  normaliserChoixInscription,
+  signalerEchecInscription,
+} from "@/data/inscription-serveur";
+import { semerModelesDepart } from "@/data/modeles-depart";
+import { lireCookieChoix } from "@/lib/choix-inscription-cookie";
+import { getSql, obtenirPool } from "@/lib/sql";
 
 /** Découpe le nom renvoyé par Google. Sans nom, la partie locale de l'e-mail sert de prénom. */
 export function identiteDepuisNom(nomComplet: string, email: string) {
@@ -21,8 +28,9 @@ type ClientPg = {
  * Relu à chaque connexion et à chaque session sans organisation, pour rattraper
  * un échec survenu après la création du compte Google.
  */
-export async function assurerEspaceSiOrphelin(userId: string) {
+export async function assurerEspaceSiOrphelin(userId: string, enTeteCookie?: string | null) {
   if (!process.env["DATABASE_URL"]) return;
+  let orgCreee: string | null = null;
   const client = await (obtenirPool() as unknown as { connect: () => Promise<ClientPg> }).connect();
   try {
     await client.query("begin");
@@ -76,11 +84,28 @@ export async function assurerEspaceSiOrphelin(userId: string) {
              statut = excluded.statut`,
       [orgId, userId, `{${droits.join(",")}}`],
     );
+    // Même dotation qu'une inscription par formulaire : les modèles de documents de départ.
+    await semerModelesDepart((texte, valeurs) => client.query(texte, valeurs), orgId);
     await client.query("commit");
+    orgCreee = orgId;
   } catch (erreur) {
     await client.query("rollback").catch(() => undefined);
     throw erreur;
   } finally {
     client.release();
+  }
+  if (orgCreee) await enregistrerChoixDepuisCookie(orgCreee, enTeteCookie);
+}
+
+/**
+ * Reprend les choix posés avant la redirection Google (cookie court). Sans cookie : rien. Un échec ne doit jamais empêcher l'ouverture de l'espace.
+ */
+async function enregistrerChoixDepuisCookie(orgId: string, enTeteCookie?: string | null) {
+  try {
+    const choix = normaliserChoixInscription(lireCookieChoix(enTeteCookie));
+    const sql = getSql();
+    if (sql && (choix.offre || choix.code)) await enregistrerChoixInscription(sql, orgId, choix);
+  } catch (erreur) {
+    signalerEchecInscription("choix", erreur);
   }
 }

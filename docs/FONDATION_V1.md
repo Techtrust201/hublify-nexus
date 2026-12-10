@@ -85,7 +85,7 @@ La palette opérationnelle MO1 (`--canvas`, `--ink`, `--line`, `--accent-teal`) 
 1. Traits en croix sur l'aperçu du hero et filet rouge autour de « Sans carte bancaire » : annotations de travail, non reproduites.
 2. « © 2026 Clair » devient « © 2026 Hublify ».
 3. « X jours » / « X mois » (essai, parrainage) et « XXX.XX €/annuel » ne sont pas chiffrés. L'annuel applique la remise « −20 % » déjà écrite sur le commutateur.
-4. Standard : 3 annonces sur la landing, 5 dans le choix de profil. Chaque écran garde le chiffre de son frame.
+4. Standard : 3 annonces partout (décision du 10/12/2026). Le nombre d'annonces vit dans `annonces` de `src/design/offres.ts` ; la landing, le choix de profil et l'onglet Abonnement en dérivent leurs textes.
 5. Le compteur +/− au-dessus des tarifs chevauche le titre : non repris.
 6. Le commutateur est sur Annuel dans la maquette alors que les prix restent les prix mensuels. Ici le commutateur change vraiment le montant, et Mensuel est le défaut pour que 14,90 € corresponde au libellé.
 7. Écran Paiement (`181:9560`) : capture d'e-mail et question rouge « Freemium demande carte bancaire ? ». Décision : pas de carte (hero « Sans carte bancaire »). Stripe n'est pas branché (commentaire « si connection stripes »).

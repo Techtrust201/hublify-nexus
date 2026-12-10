@@ -1,5 +1,6 @@
 import { Pool } from "pg";
 import { MOTIF_EVENEMENT_TEST } from "../src/lib/evenements-test";
+import { exigerBaseE2E } from "../src/lib/garde-base-e2e";
 
 /**
  * Les parcours d'inscription et d'invitation créent de vrais comptes en base.
@@ -13,6 +14,7 @@ import { MOTIF_EVENEMENT_TEST } from "../src/lib/evenements-test";
 export async function purgerComptesDeTest() {
   const connectionString = process.env["DATABASE_URL"];
   if (!connectionString) return;
+  exigerBaseE2E(connectionString);
 
   const pool = new Pool({ connectionString });
   try {
@@ -41,6 +43,7 @@ export async function purgerComptesDeTest() {
 export async function purgerEvenementsDeTest() {
   const connectionString = process.env["DATABASE_URL"];
   if (!connectionString) return;
+  exigerBaseE2E(connectionString);
 
   const pool = new Pool({ connectionString });
   try {

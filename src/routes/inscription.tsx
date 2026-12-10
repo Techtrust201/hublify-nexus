@@ -9,6 +9,7 @@ import { ChampMotDePasse } from "@/components/ui/champ-mot-de-passe";
 import { googleAuthDisponible, inscrireAdherent } from "@/lib/auth.functions";
 import { authClient } from "@/lib/auth-client";
 import { toastErreur, toastOk } from "@/lib/feedback";
+import { serialiserCookieChoix } from "@/lib/choix-inscription-cookie";
 import { CLE_CODE_EN_ATTENTE } from "@/lib/parrainage";
 
 export const Route = createFileRoute("/inscription")({
@@ -67,7 +68,7 @@ function PageInscription() {
     try {
       const prenom = String(donnees.get("prenom") ?? "").trim();
       const nom = String(donnees.get("nom") ?? "").trim();
-      await inscrireAdherent({
+      const cree = await inscrireAdherent({
         data: {
           prenom,
           nom,
@@ -75,8 +76,21 @@ function PageInscription() {
           password,
           // La maquette n'a pas de champ organisation : le nom de l'espace suit la personne.
           nomOrg: `${prenom} ${nom}`.trim(),
+          // Choix faits avant le formulaire (offre, période, devis, lien de parrainage) :
+          // enregistrés avec l'espace, le serveur ignore toute valeur inconnue.
+          ...(recherche.offre ? { offre: recherche.offre } : {}),
+          ...(recherche.periode ? { periode: recherche.periode } : {}),
+          ...(recherche.devis === "1" ? { devis: true } : {}),
+          ...(recherche.code ? { code: recherche.code } : {}),
         },
       });
+      if (cree.parrainage === "rattache") {
+        try {
+          localStorage.removeItem(CLE_CODE_EN_ATTENTE);
+        } catch {
+          /* stockage indisponible : la page Parrainage affiche déjà le parrain */
+        }
+      }
       const { error } = await authClient.signIn.email({
         email: String(donnees.get("email") ?? "").trim(),
         password,
@@ -118,8 +132,8 @@ function PageInscription() {
           {recherche.code ? (
             <>
               {" "}
-              Code de votre parrain : <b data-code-parrain="">{recherche.code}</b> — il sera proposé
-              dans « Parrainage » une fois votre compte créé.
+              Code de votre parrain : <b data-code-parrain="">{recherche.code}</b> — il est rattaché
+              à votre compte dès sa création s&apos;il correspond à un compte Hüblify.
             </>
           ) : null}
         </p>
@@ -129,7 +143,20 @@ function PageInscription() {
           <button
             type="button"
             className={boutonAuth}
-            onClick={() => void authClient.signIn.social({ provider: "google", callbackURL: "/" })}
+            onClick={() => {
+              // Les choix (offre, période, code) survivent à la redirection Google par un cookie court.
+              const cookie = serialiserCookieChoix(
+                {
+                  ...(recherche.offre ? { offre: recherche.offre } : {}),
+                  ...(recherche.periode ? { periode: recherche.periode } : {}),
+                  ...(recherche.devis === "1" ? { devis: true } : {}),
+                  ...(recherche.code ? { code: recherche.code } : {}),
+                },
+                window.location.protocol === "https:",
+              );
+              if (cookie) document.cookie = cookie;
+              void authClient.signIn.social({ provider: "google", callbackURL: "/" });
+            }}
           >
             S&apos;inscrire avec Google
           </button>

@@ -1,6 +1,7 @@
 import "./charger-env.mjs";
 import { DROITS_PAR_ROLE, SUPER_ADMINS, type RoleId } from "../src/auth/permissions.ts";
 import { etatCanon } from "../src/data/etat-canon.ts";
+import { exigerBaseE2E } from "../src/lib/garde-base-e2e.ts";
 import { COLLECTIONS_METIER, type CollectionMetier } from "../src/data/etat-session.ts";
 import {
   ecrireParametrage,
@@ -13,6 +14,10 @@ import { semerOutilsDemo } from "../src/data/seed-outils.ts";
 import { ORG_LUCAS_ID, ORG_REDRIS_ID } from "../src/lib/orgs.ts";
 import { rattacherUtilisateur } from "../src/lib/rattacher.ts";
 import { fermerPool, getSql, type Sql } from "../src/lib/sql.ts";
+
+// Le seed fabrique des comptes et des données de démonstration, et remplace celles de
+// l'espace Redris : jamais sur la production (même garde-fou que les tests e2e).
+exigerBaseE2E(process.env.DATABASE_URL);
 
 const motDePasse = process.env.DEMO_AUTH_PASSWORD;
 if (!motDePasse) {

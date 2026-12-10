@@ -3,6 +3,7 @@ import {
   AU_DELA,
   INCLUS_TOUTES_OFFRES,
   OFFRES,
+  libelleAnnoncesIncluses,
   QUESTIONS_FAQ,
   demandeCarte,
   estIdOffre,
@@ -21,6 +22,24 @@ describe("offres V1", () => {
     expect(prixAnnuelCentimes(9990)).toBe(95904);
     expect(prixMoisRemise(null, "annuel")).toBeNull();
     expect(prixMoisRemise(2990, "mensuel")).toBe(2990);
+  });
+
+  it("Standard = 3 annonces partout, dérivé d'une seule valeur", () => {
+    const standard = OFFRES.find((o) => o.id === "standard");
+    expect(standard?.annonces).toBe(3);
+    expect(standard?.annoncesLanding).toBe("3 annonces incluses");
+    expect(standard?.pointsLanding[0]).toBe("3 annonces incluses");
+    expect(standard?.detailChoix).toContain("3 annonces");
+    expect(standard?.detailChoix).not.toMatch(/\b5 annonces/);
+  });
+
+  it("chaque offre à plafond annonce le même nombre sur la landing et dans le choix", () => {
+    for (const o of OFFRES) {
+      if (o.annonces == null) continue;
+      expect(o.annoncesLanding).toBe(libelleAnnoncesIncluses(o.annonces));
+      expect(o.pointsLanding[0]).toBe(libelleAnnoncesIncluses(o.annonces));
+      if (o.id !== "professionnel") expect(o.detailChoix).toContain(`${o.annonces} annonce`);
+    }
   });
 
   it("formate les euros comme la maquette, avec une virgule française", () => {

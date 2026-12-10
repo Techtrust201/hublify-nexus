@@ -18,6 +18,12 @@ import { getSql, obtenirPool } from "@/lib/sql";
 
 let inscriptionsInternes = 0;
 
+/** En-tête Cookie de la requête en cours (choix posés avant la redirection Google). */
+function enTeteCookie(contexte: unknown): string | null {
+  const c = contexte as { request?: Request | null; headers?: Headers | null } | null | undefined;
+  return c?.request?.headers?.get("cookie") ?? c?.headers?.get("cookie") ?? null;
+}
+
 export async function avecInscriptionInterne<T>(fn: () => Promise<T>): Promise<T> {
   inscriptionsInternes += 1;
   try {
@@ -114,10 +120,10 @@ export const auth = betterAuth({
   databaseHooks: {
     user: {
       create: {
-        after: async (user) => {
+        after: async (user, contexte) => {
           // Le formulaire et le seed rattachent eux-mêmes l'organisation.
           if (inscriptionsInternes > 0) return;
-          await assurerEspaceSiOrphelin(user.id);
+          await assurerEspaceSiOrphelin(user.id, enTeteCookie(contexte));
         },
       },
     },
@@ -130,11 +136,11 @@ export const auth = betterAuth({
             throw new APIError("FORBIDDEN", { message: MESSAGE_ACCES_EN_ATTENTE });
           }
         },
-        after: async (session) => {
+        after: async (session, contexte) => {
           // Si la création du compte a échoué après l'écriture de l'utilisateur,
           // la connexion suivante ouvre l'espace. Le formulaire interne est exclu.
           if (inscriptionsInternes > 0) return;
-          await assurerEspaceSiOrphelin(session.userId);
+          await assurerEspaceSiOrphelin(session.userId, enTeteCookie(contexte));
         },
       },
     },
