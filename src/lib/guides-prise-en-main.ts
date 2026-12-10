@@ -153,10 +153,11 @@ export const GUIDES: readonly Guide[] = [
     minutes: 2,
     etapes: [
       {
-        route: "/outils",
-        cible: { texte: "Price Lab" },
+        route: "/tarifs",
+        cible: { texte: "Tarifs Price Lab" },
         titre: "Price Lab",
-        texte: "Dans Outils, « Price Lab » propose un tarif selon l’occupation du mois.",
+        texte:
+          "Dans les tarifs, « Tarifs Price Lab » ouvre une fenêtre qui propose un tarif selon l’occupation du mois. Aussi dans Outils › Price Lab.",
       },
       {
         route: "/tarifs",

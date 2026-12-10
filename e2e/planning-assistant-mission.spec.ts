@@ -389,3 +389,65 @@ test("Ménage : récurrence personnalisée (toutes les 2 semaines, lundi et jeud
     nettoyer();
   }
 });
+
+test("Ménage : récurrence mensuelle, le dernier vendredi du mois, et le 31 des mois courts", async ({
+  page,
+}) => {
+  test.setTimeout(150_000);
+  nettoyer();
+  try {
+    const ligne = await ouvrirPlanningMois(page);
+    const plage = await selectionner(page, ligne, 12, 12);
+    await page
+      .getByRole("dialog", { name: "Nouvelle action" })
+      .getByRole("button", { name: "Ménage", exact: true })
+      .click();
+    const assistant = page.getByTestId("assistant-mission");
+    const suivant = () => assistant.getByRole("button", { name: /Valider et continuer/ }).click();
+    await suivant();
+    await suivant();
+    await suivant();
+    await suivant();
+    const fin = new Date(`${plage.debut}T12:00:00Z`);
+    fin.setUTCMonth(fin.getUTCMonth() + 4);
+    const finIso = fin.toISOString().slice(0, 10);
+    await assistant.getByRole("button", { name: "Mission récurrente" }).click();
+    await assistant.getByLabel("Fréquence").selectOption("P");
+    await assistant.getByLabel("Unité de récurrence").selectOption("mois");
+    await assistant.getByLabel("Jusqu'au").fill(finIso);
+    const resume = assistant.getByTestId("mission-resume-recurrence");
+    const mois = assistant.getByTestId("mission-recurrence-mois");
+
+    // Le N du mois : le 31, avec le choix explicite pour les mois qui n'en ont pas.
+    await mois.getByLabel("Jour du mois (1 à 31)").fill("31");
+    await expect(resume).toContainText("le 31 de chaque mois (à défaut, le dernier jour du mois)");
+    await mois.getByLabel("Les mois où ce jour n'existe pas").selectOption("sauter");
+    await expect(resume).toContainText("pas de passage les mois où ce jour n'existe pas");
+
+    // Le Ne jour de semaine : le dernier vendredi.
+    await mois
+      .getByRole("button", { name: /^Le .+ du mois$/ })
+      .nth(1)
+      .click();
+    await mois.getByLabel("Rang dans le mois").selectOption("-1");
+    await mois.getByLabel("Jour de la semaine du mois").selectOption("5");
+    await expect(mois.getByLabel("Les mois où ce jour n'existe pas")).toHaveCount(0);
+    await expect(resume).toContainText("le dernier vendredi de chaque mois");
+    const n = Number(/^(\d+) passage/.exec((await resume.textContent()) ?? "")?.[1]);
+    expect(n).toBeGreaterThanOrEqual(3);
+    await suivant();
+    await assistant.getByLabel("Consignes pour le prestataire").fill("e2e-p6 série mensuelle");
+    await assistant.getByTestId("mission-creer").click();
+    await expect(assistant).toHaveCount(0);
+    const requete = `select extract(isodow from jour)::int, (extract(month from jour + 7) <> extract(month from jour))::int from public.missions where org_id = '${ORG}' and description like '%e2e-p6 série mensuelle%' order by jour`;
+    await expect.poll(() => sql(requete).split("\n").length, { timeout: 20_000 }).toBe(n);
+    // Chaque passage est un vendredi, et le dernier de son mois.
+    expect(
+      sql(requete)
+        .split("\n")
+        .every((l) => l.trim() === "5|1"),
+    ).toBe(true);
+  } finally {
+    nettoyer();
+  }
+});
