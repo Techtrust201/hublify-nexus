@@ -9,6 +9,7 @@ import { ChampMotDePasse } from "@/components/ui/champ-mot-de-passe";
 import { googleAuthDisponible, inscrireAdherent } from "@/lib/auth.functions";
 import { authClient } from "@/lib/auth-client";
 import { toastErreur, toastOk } from "@/lib/feedback";
+import { serialiserCookieChoix } from "@/lib/choix-inscription-cookie";
 import { CLE_CODE_EN_ATTENTE } from "@/lib/parrainage";
 
 export const Route = createFileRoute("/inscription")({
@@ -142,7 +143,20 @@ function PageInscription() {
           <button
             type="button"
             className={boutonAuth}
-            onClick={() => void authClient.signIn.social({ provider: "google", callbackURL: "/" })}
+            onClick={() => {
+              // Les choix (offre, période, code) survivent à la redirection Google par un cookie court.
+              const cookie = serialiserCookieChoix(
+                {
+                  ...(recherche.offre ? { offre: recherche.offre } : {}),
+                  ...(recherche.periode ? { periode: recherche.periode } : {}),
+                  ...(recherche.devis === "1" ? { devis: true } : {}),
+                  ...(recherche.code ? { code: recherche.code } : {}),
+                },
+                window.location.protocol === "https:",
+              );
+              if (cookie) document.cookie = cookie;
+              void authClient.signIn.social({ provider: "google", callbackURL: "/" });
+            }}
           >
             S&apos;inscrire avec Google
           </button>

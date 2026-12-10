@@ -146,9 +146,15 @@ test("Mon compte : RIB, notifications, abonnement et zone sensible", async ({ pa
     .getByRole("button", { name: "Abonnement" })
     .click();
   await expect(page.getByRole("region", { name: "Votre abonnement actuel" })).toContainText(
-    "Hüblify",
+    "Votre abonnement actuel",
   );
-  await expect(page.getByRole("button", { pressed: true })).toContainText("Formule actuelle");
+  // Redris n'a pas choisi de formule à l'inscription : on en choisit une, elle est retenue.
+  const formules = page.getByRole("group", { name: "Formules" });
+  await formules.getByRole("button", { name: /Solo/ }).click();
+  await expect(formules.getByRole("button", { pressed: true })).toContainText("Formule actuelle");
+  await expect(page.getByRole("region", { name: "Votre abonnement actuel" })).toContainText(
+    "Hüblify Solo",
+  );
   await expect(page.getByRole("link", { name: "Parrainer" })).toHaveAttribute(
     "href",
     "/parrainage",

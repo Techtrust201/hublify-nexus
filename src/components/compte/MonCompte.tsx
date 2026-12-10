@@ -18,7 +18,22 @@ import {
   verifierSiretRegistre,
   type ResultatRegistre,
 } from "@/data/registre-entreprises.functions";
-import { OFFRES, useReglagesEtendus } from "@/data/reglages-etendus";
+import { choisirAbonnement, chargerAbonnement } from "@/data/abonnement.functions";
+import { useReglagesEtendus } from "@/data/reglages-etendus";
+import {
+  offreParId,
+  OFFRES,
+  REMISE_ANNUELLE,
+  type IdOffre,
+  type PeriodeOffre,
+} from "@/design/offres";
+import {
+  ABONNEMENT_VIDE,
+  periodeLibelle,
+  prixAffiche,
+  titreAbonnement,
+  type AbonnementCompte,
+} from "@/lib/abonnement";
 import { formatJourFr, versIsoJour } from "@/data/reservations-mo1";
 import { modifierSession, useSession } from "@/data/session";
 import type { ParametrageSession } from "@/data/parametrage-mo1";
@@ -1048,8 +1063,55 @@ function OngletNotifications() {
 // ---------------------------------------------------------------- Abonnement
 
 function OngletAbonnement() {
-  const { reglages, sauver } = useReglagesEtendus();
-  const offre = OFFRES.find((o) => o.id === reglages.offre) ?? OFFRES[1]!;
+  const { reglages } = useReglagesEtendus();
+  const [etat, setEtat] = useState<{ disponible: boolean; abonnement: AbonnementCompte } | null>(
+    null,
+  );
+  const [periode, setPeriode] = useState<PeriodeOffre>("mensuel");
+  const [enCours, setEnCours] = useState(false);
+
+  useEffect(() => {
+    let actif = true;
+    void chargerAbonnement().then((res) => {
+      if (!actif) return;
+      if (res.ok) {
+        setEtat({ disponible: res.disponible, abonnement: res.abonnement });
+        if (res.abonnement.periode) setPeriode(res.abonnement.periode);
+      } else {
+        setEtat({ disponible: false, abonnement: ABONNEMENT_VIDE });
+      }
+    });
+    return () => {
+      actif = false;
+    };
+  }, []);
+
+  const abonnement = etat?.abonnement ?? ABONNEMENT_VIDE;
+  const offre = abonnement.offre ? offreParId(abonnement.offre) : null;
+
+  async function choisir(id: IdOffre) {
+    if (enCours || (id === abonnement.offre && periode === abonnement.periode)) return;
+    setEnCours(true);
+    try {
+      const res = await choisirAbonnement({ data: { offre: id, periode } });
+      if (res.ok) {
+        setEtat({ disponible: true, abonnement: res.abonnement });
+        setPeriode(res.abonnement.periode ?? "mensuel");
+        toastOk(
+          `Formule ${offreParId(id).titreLanding} enregistrée. Aucun prélèvement n'est lancé.`,
+        );
+      } else {
+        toastErreur(
+          res.raison === "interdit"
+            ? "Seul un gestionnaire peut changer la formule."
+            : "Enregistrement impossible pour le moment.",
+        );
+      }
+    } finally {
+      setEnCours(false);
+    }
+  }
+
   return (
     <>
       <section
@@ -1058,11 +1120,20 @@ function OngletAbonnement() {
       >
         <div>
           <small className="text-[#dfe4ff]">Votre abonnement actuel</small>
-          <h2 className="my-1 text-[22px] font-bold text-white">Hüblify {offre.label}</h2>
-          <p className="text-[13px] text-[#dfe4ff]">{offre.detail}</p>
+          <h2 className="my-1 text-[22px] font-bold text-white">{titreAbonnement(abonnement)}</h2>
+          <p className="text-[13px] text-[#dfe4ff]">
+            {offre && abonnement.offre
+              ? `${prixAffiche(abonnement.offre, abonnement.periode ?? "mensuel", abonnement.devis)} · ${offre.annoncesLanding}`
+              : "Choisissez une formule ci-dessous : elle est enregistrée sur votre compte."}
+          </p>
           <p className="mt-1 text-[13px] text-[#dfe4ff]">
             {reglages.abonnementActif ? (
-              reglages.abonnementRef !== "HUB-000000" && <>Référence {reglages.abonnementRef}</>
+              <>
+                {offre ? periodeLibelle(abonnement.periode) : null}
+                {reglages.abonnementRef !== "HUB-000000" && (
+                  <> · Référence {reglages.abonnementRef}</>
+                )}
+              </>
             ) : (
               <span className="rounded-full bg-[#fff4e5] px-2 py-0.5 text-xs font-bold text-[#8a4b00]">
                 Résiliation demandée
@@ -1079,31 +1150,59 @@ function OngletAbonnement() {
           Le changement de formule est enregistré sur votre compte. Le paiement en ligne n’est pas
           encore relié : aucun prélèvement n’est modifié d’ici.
         </p>
-        <div className="mt-3.5 grid gap-3 md:grid-cols-3">
-          {OFFRES.map((o) => (
+        {etat && !etat.disponible ? (
+          <p className="mt-3 text-[13px] text-[#8a4b00]" role="status">
+            L’enregistrement des formules n’est pas encore ouvert sur ce compte.
+          </p>
+        ) : null}
+        <div role="group" aria-label="Période de facturation" className="mt-3.5 flex gap-2">
+          {(["mensuel", "annuel"] as const).map((p) => (
             <button
-              key={o.id}
+              key={p}
               type="button"
-              aria-pressed={o.id === reglages.offre}
-              onClick={() => {
-                if (o.id === reglages.offre) return;
-                sauver({ ...reglages, offre: o.id });
-                toastOk(`Formule ${o.label} enregistrée.`);
-              }}
+              aria-pressed={periode === p}
+              onClick={() => setPeriode(p)}
               className={cn(
-                "flex flex-col gap-1 rounded-[14px] border-[1.5px] border-[#e3e6ef] bg-white p-4 text-left text-[#151a33]",
-                o.id === reglages.offre && "border-[#1d2fa0] bg-[#f3f5ff]",
+                "min-h-10 rounded-[10px] border-[1.5px] border-[#e3e6ef] bg-white px-3.5 text-[13.5px] font-semibold text-[#151a33]",
+                periode === p && "border-[#1d2fa0] bg-[#f3f5ff] text-[#1d2fa0]",
               )}
             >
-              <b>{o.label}</b>
-              <span className="text-[12.5px] text-[#646a8a]">{o.detail}</span>
-              {o.id === reglages.offre && (
-                <i className="text-[11.5px] font-bold not-italic text-[#1d2fa0]">
-                  Formule actuelle
-                </i>
-              )}
+              {p === "mensuel" ? "Mensuel" : `Annuel (−${Math.round(REMISE_ANNUELLE * 100)} %)`}
             </button>
           ))}
+        </div>
+        <div
+          role="group"
+          aria-label="Formules"
+          className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-4"
+        >
+          {OFFRES.map((o) => {
+            const actuelle = o.id === abonnement.offre;
+            return (
+              <button
+                key={o.id}
+                type="button"
+                aria-pressed={actuelle}
+                disabled={enCours || (etat !== null && !etat.disponible)}
+                onClick={() => void choisir(o.id)}
+                className={cn(
+                  "flex flex-col gap-1 rounded-[14px] border-[1.5px] border-[#e3e6ef] bg-white p-4 text-left text-[#151a33] disabled:opacity-60",
+                  actuelle && "border-[#1d2fa0] bg-[#f3f5ff]",
+                )}
+              >
+                <b>{o.titreLanding}</b>
+                <span className="text-[12.5px] text-[#646a8a]">{o.detailChoix}</span>
+                <span className="text-[12.5px] font-semibold text-[#151a33]">
+                  {prixAffiche(o.id, periode, o.id === "professionnel")}
+                </span>
+                {actuelle && (
+                  <i className="text-[11.5px] font-bold not-italic text-[#1d2fa0]">
+                    Formule actuelle
+                  </i>
+                )}
+              </button>
+            );
+          })}
         </div>
       </section>
       <section className={cn(CARTE, "flex flex-wrap items-center justify-between gap-4")}>

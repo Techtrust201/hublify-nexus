@@ -103,3 +103,41 @@ describe("migration 038", () => {
     expect(createHash("sha256").update(brut).digest("hex").slice(0, 16)).toBe("82722fced67a06ed");
   });
 });
+
+import { lireCookieChoix, serialiserCookieChoix } from "@/lib/choix-inscription-cookie";
+import { prixAffiche, titreAbonnement } from "@/lib/abonnement";
+import { OFFRES, formaterEuros, prixAnnuelCentimes } from "@/design/offres";
+
+describe("cookie de choix (inscription Google)", () => {
+  it("aller-retour et validation côté serveur", () => {
+    const c = serialiserCookieChoix({ offre: "solo", periode: "annuel", code: "abcd-1234" });
+    expect(c).toContain("Max-Age=1800");
+    expect(c).toContain("SameSite=Lax");
+    const brut = lireCookieChoix(`autre=1; ${String(c).split(";")[0]}`);
+    expect(normaliserChoixInscription(brut)).toEqual({
+      offre: "solo",
+      periode: "annuel",
+      devis: false,
+      code: "abcd-1234",
+    });
+  });
+  it("rien à retenir : pas de cookie ; cookie illisible : ignoré", () => {
+    expect(serialiserCookieChoix({})).toBeNull();
+    expect(lireCookieChoix("hublify_choix_inscription=%7Bpas-json")).toBeNull();
+    expect(normaliserChoixInscription(null).offre).toBeNull();
+  });
+});
+
+describe("libellés de l'onglet Abonnement (source : design/offres)", () => {
+  it("prix calculés depuis les offres, jamais écrits en dur", () => {
+    const solo = OFFRES.find((o) => o.id === "solo");
+    const mois = solo?.prixMoisCentimes ?? 0;
+    expect(prixAffiche("solo", "mensuel")).toBe(`${formaterEuros(mois)} / mois`);
+    expect(prixAffiche("solo", "annuel")).toContain(formaterEuros(prixAnnuelCentimes(mois)));
+    expect(prixAffiche("freemium", "mensuel")).toBe("Gratuit");
+    expect(prixAffiche("professionnel", "mensuel", true)).toBe("Sur devis");
+    expect(titreAbonnement({ offre: null, periode: null, devis: false })).toBe(
+      "Aucune formule choisie",
+    );
+  });
+});
