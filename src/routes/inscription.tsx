@@ -67,7 +67,7 @@ function PageInscription() {
     try {
       const prenom = String(donnees.get("prenom") ?? "").trim();
       const nom = String(donnees.get("nom") ?? "").trim();
-      await inscrireAdherent({
+      const cree = await inscrireAdherent({
         data: {
           prenom,
           nom,
@@ -75,8 +75,21 @@ function PageInscription() {
           password,
           // La maquette n'a pas de champ organisation : le nom de l'espace suit la personne.
           nomOrg: `${prenom} ${nom}`.trim(),
+          // Choix faits avant le formulaire (offre, période, devis, lien de parrainage) :
+          // enregistrés avec l'espace, le serveur ignore toute valeur inconnue.
+          ...(recherche.offre ? { offre: recherche.offre } : {}),
+          ...(recherche.periode ? { periode: recherche.periode } : {}),
+          ...(recherche.devis === "1" ? { devis: true } : {}),
+          ...(recherche.code ? { code: recherche.code } : {}),
         },
       });
+      if (cree.parrainage === "rattache") {
+        try {
+          localStorage.removeItem(CLE_CODE_EN_ATTENTE);
+        } catch {
+          /* stockage indisponible : la page Parrainage affiche déjà le parrain */
+        }
+      }
       const { error } = await authClient.signIn.email({
         email: String(donnees.get("email") ?? "").trim(),
         password,
@@ -118,8 +131,8 @@ function PageInscription() {
           {recherche.code ? (
             <>
               {" "}
-              Code de votre parrain : <b data-code-parrain="">{recherche.code}</b> — il sera proposé
-              dans « Parrainage » une fois votre compte créé.
+              Code de votre parrain : <b data-code-parrain="">{recherche.code}</b> — il est rattaché
+              à votre compte dès sa création s&apos;il correspond à un compte Hüblify.
             </>
           ) : null}
         </p>

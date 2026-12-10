@@ -1,4 +1,5 @@
 import { droitsEffectifs, initialesDe } from "@/auth/permissions";
+import { semerModelesDepart } from "@/data/modeles-depart";
 import { obtenirPool } from "@/lib/sql";
 
 /** Découpe le nom renvoyé par Google. Sans nom, la partie locale de l'e-mail sert de prénom. */
@@ -76,6 +77,8 @@ export async function assurerEspaceSiOrphelin(userId: string) {
              statut = excluded.statut`,
       [orgId, userId, `{${droits.join(",")}}`],
     );
+    // Même dotation qu'une inscription par formulaire : les modèles de documents de départ.
+    await semerModelesDepart((texte, valeurs) => client.query(texte, valeurs), orgId);
     await client.query("commit");
   } catch (erreur) {
     await client.query("rollback").catch(() => undefined);

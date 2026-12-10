@@ -12,6 +12,13 @@ import {
   roleParLabel,
   type RoleId,
 } from "@/auth/permissions";
+import {
+  enregistrerChoixInscription,
+  normaliserChoixInscription,
+  type ResultatChoix,
+  signalerEchecInscription,
+} from "@/data/inscription-serveur";
+import { semerModelesDepart } from "@/data/modeles-depart";
 import { decisionRetrait, roleInvitable } from "@/data/portee-role";
 import { auth, avecInscriptionInterne } from "@/lib/auth";
 import { autoriserCadence, cleAdresse } from "@/lib/cadence-memoire";
@@ -284,7 +291,17 @@ export const retirerMembre = createServerFn({ method: "POST" })
 
 export const inscrireAdherent = createServerFn({ method: "POST" })
   .validator(
-    (input: { prenom: string; nom: string; email: string; password: string; nomOrg: string }) => {
+    (input: {
+      prenom: string;
+      nom: string;
+      email: string;
+      password: string;
+      nomOrg: string;
+      offre?: string;
+      periode?: string;
+      devis?: boolean;
+      code?: string;
+    }) => {
       const email = input.email.trim().toLowerCase();
       const prenom = input.prenom.trim();
       const nomOrg = input.nomOrg.trim();
@@ -298,6 +315,12 @@ export const inscrireAdherent = createServerFn({ method: "POST" })
         email,
         password: input.password,
         nomOrg,
+        choix: normaliserChoixInscription({
+          offre: input.offre,
+          periode: input.periode,
+          devis: input.devis,
+          code: input.code,
+        }),
       };
     },
   )
@@ -334,13 +357,28 @@ export const inscrireAdherent = createServerFn({ method: "POST" })
       statut: "actif",
       orgId,
     });
+    // Le compte et l'espace existent déjà : un échec ici ne doit pas faire croire à
+    // l'utilisateur que l'inscription a raté (il ne pourrait plus la refaire). L'erreur
+    // part dans Sentry ; les deux écritures sont rejouables.
+    try {
+      await semerModelesDepart((texte, valeurs) => sql.query(texte, valeurs), orgId);
+    } catch (erreur) {
+      signalerEchecInscription("modeles", erreur);
+    }
+    let parrainage: ResultatChoix["parrainage"] | "echec" = "sans_code";
+    try {
+      parrainage = (await enregistrerChoixInscription(sql, orgId, data.choix)).parrainage;
+    } catch (erreur) {
+      parrainage = "echec";
+      signalerEchecInscription("choix", erreur);
+    }
     const base = process.env["BETTER_AUTH_URL"] ?? "http://localhost:8080";
     await envoyerMail({
       a: data.email,
       sujet: "Bienvenue sur Hublify",
       html: `<p>Votre espace <strong>${data.nomOrg}</strong> est prêt.</p>
 <p>Connectez-vous : <a href="${base}/connexion">${base}/connexion</a></p>
-<p>Confirmez votre e-mail en répondant à ce message si une vérification vous est demandée.</p>`,
+<p>Un second message contient le lien pour confirmer votre adresse e-mail.</p>`,
     });
     try {
       await auth.api.sendVerificationEmail({
@@ -349,5 +387,5 @@ export const inscrireAdherent = createServerFn({ method: "POST" })
     } catch {
       /* hook mail Better Auth : déjà capturé ou non configuré */
     }
-    return { ok: true as const };
+    return { ok: true as const, parrainage };
   });

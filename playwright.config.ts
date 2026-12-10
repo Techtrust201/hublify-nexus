@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { defineConfig, devices } from "@playwright/test";
+import { exigerBaseE2E } from "./src/lib/garde-base-e2e";
 
 for (const fichier of [".env.local", ".env"]) {
   if (!existsSync(fichier)) continue;
@@ -9,6 +10,10 @@ for (const fichier of [".env.local", ".env"]) {
     process.env[m[1]] = (m[2] ?? "").trim().replace(/^["']|["']$/g, "");
   }
 }
+
+// Garde-fou : jamais la base de production, et une base distante seulement sur demande
+// explicite (E2E_BASE_DISTANTE=1). Vérifié avant de démarrer le serveur et le moindre test.
+exigerBaseE2E(process.env.DATABASE_URL);
 
 if (process.env.CI && !process.env.DATABASE_URL) {
   throw new Error(
