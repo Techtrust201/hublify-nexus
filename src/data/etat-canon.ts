@@ -45,7 +45,7 @@ const NOTIFS_INIT = [
     id: "n-loyer",
     titre: "Loyer à valider",
     detail: "Sophie Martin · Suzette · 850 €",
-    href: "/",
+    href: "/vue-generale",
     lu: false,
   },
   {

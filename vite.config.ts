@@ -32,11 +32,27 @@ const jeton = lireVariableBuild("SENTRY_AUTH_TOKEN");
 // Objet séparé : le type du preset partagé ne déclare pas `vercel`, mais Nitro
 // recopie `vercel.functions` dans `.vc-config.json`. Sans `regions`, Vercel
 // place la fonction en iad1.
+// Règle exécutée par Vercel AVANT le cache CDN : une personne qui porte un cookie de session
+// et arrive sur `/` part vers le tableau de bord ; les visiteurs anonymes reçoivent la vitrine
+// mise en cache. Nitro place ces routes avant celles qu'il génère.
+const redirectionAccueilConnecte = (cookie: string) => ({
+  src: "^/$",
+  has: [{ type: "cookie", key: cookie }],
+  status: 307,
+  headers: { Location: "/vue-generale", "Cache-Control": "private, no-store" },
+});
+
 const nitroConfig = {
   preset: "vercel",
   vercel: {
     functions: {
       regions: ["fra1"],
+    },
+    config: {
+      routes: [
+        redirectionAccueilConnecte("__Secure-better-auth.session_token"),
+        redirectionAccueilConnecte("better-auth.session_token"),
+      ],
     },
   },
 };

@@ -5,7 +5,7 @@ import { estActif } from "@/components/layout/NavChrome";
 import { cn } from "@/lib/utils";
 
 const ONGLETS = [
-  { titre: "Accueil", url: "/", icone: Home, droit: undefined },
+  { titre: "Accueil", url: "/vue-generale", icone: Home, droit: undefined },
   {
     titre: "Réservations",
     url: "/reservations",

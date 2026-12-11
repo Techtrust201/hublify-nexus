@@ -5,14 +5,14 @@ const GUIDES = [
   {
     titre: "Vue générale",
     texte: "Les cartes du jour, le planning et le panneau En détails vivent sur l'accueil.",
-    vers: "/" as const,
+    vers: "/vue-generale" as const,
     libelle: "Ouvrir la vue générale",
   },
   {
     titre: "Créer une mission",
     texte:
       "Le bouton Créer une Mission ouvre le formulaire complet. La mission reste au calendrier après rechargement.",
-    vers: "/" as const,
+    vers: "/vue-generale" as const,
     libelle: "Aller au planning",
   },
   {

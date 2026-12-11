@@ -21,6 +21,7 @@ import { Route as FaqRouteImport } from './routes/faq'
 import { Route as GestionRouteImport } from './routes/gestion'
 import { Route as GuidesRouteImport } from './routes/guides'
 import { Route as InscriptionRouteImport } from './routes/inscription'
+import { Route as LlmsDottxtRouteImport } from './routes/llms[.]txt'
 import { Route as ModelesRouteImport } from './routes/modeles'
 import { Route as MotDePasseOublieRouteImport } from './routes/mot-de-passe-oublie'
 import { Route as NouveautesRouteImport } from './routes/nouveautes'
@@ -31,6 +32,7 @@ import { Route as ProfilRouteImport } from './routes/profil'
 import { Route as ReinitialiserMotDePasseRouteImport } from './routes/reinitialiser-mot-de-passe'
 import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
+import { Route as VueGeneraleRouteImport } from './routes/vue-generale'
 import { Route as AnalyseIndexRouteImport } from './routes/analyse.index'
 import { Route as DocumentsIndexRouteImport } from './routes/documents.index'
 import { Route as DossiersOccupantIdRouteImport } from './routes/dossiers.$occupantId'
@@ -136,6 +138,11 @@ const InscriptionRoute = InscriptionRouteImport.update({
   path: '/inscription',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LlmsDottxtRoute = LlmsDottxtRouteImport.update({
+  id: '/llms.txt',
+  path: '/llms.txt',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ModelesRoute = ModelesRouteImport.update({
   id: '/modeles',
   path: '/modeles',
@@ -184,6 +191,11 @@ const RobotsDottxtRoute = RobotsDottxtRouteImport.update({
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   id: '/sitemap.xml',
   path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VueGeneraleRoute = VueGeneraleRouteImport.update({
+  id: '/vue-generale',
+  path: '/vue-generale',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AnalyseIndexRoute = AnalyseIndexRouteImport.update({
@@ -421,6 +433,7 @@ export interface FileRoutesByFullPath {
   '/gestion': typeof GestionRoute
   '/guides': typeof GuidesRoute
   '/inscription': typeof InscriptionRoute
+  '/llms.txt': typeof LlmsDottxtRoute
   '/modeles': typeof ModelesRoute
   '/mot-de-passe-oublie': typeof MotDePasseOublieRoute
   '/nouveautes': typeof NouveautesRoute
@@ -431,6 +444,7 @@ export interface FileRoutesByFullPath {
   '/reinitialiser-mot-de-passe': typeof ReinitialiserMotDePasseRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/vue-generale': typeof VueGeneraleRoute
   '/dossiers/$occupantId': typeof DossiersOccupantIdRoute
   '/espace/calendrier': typeof EspaceCalendrierRoute
   '/espace/candidature': typeof EspaceCandidatureRoute
@@ -489,6 +503,7 @@ export interface FileRoutesByTo {
   '/gestion': typeof GestionRoute
   '/guides': typeof GuidesRoute
   '/inscription': typeof InscriptionRoute
+  '/llms.txt': typeof LlmsDottxtRoute
   '/modeles': typeof ModelesRoute
   '/mot-de-passe-oublie': typeof MotDePasseOublieRoute
   '/nouveautes': typeof NouveautesRoute
@@ -499,6 +514,7 @@ export interface FileRoutesByTo {
   '/reinitialiser-mot-de-passe': typeof ReinitialiserMotDePasseRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/vue-generale': typeof VueGeneraleRoute
   '/dossiers/$occupantId': typeof DossiersOccupantIdRoute
   '/espace/calendrier': typeof EspaceCalendrierRoute
   '/espace/candidature': typeof EspaceCandidatureRoute
@@ -558,6 +574,7 @@ export interface FileRoutesById {
   '/gestion': typeof GestionRoute
   '/guides': typeof GuidesRoute
   '/inscription': typeof InscriptionRoute
+  '/llms.txt': typeof LlmsDottxtRoute
   '/modeles': typeof ModelesRoute
   '/mot-de-passe-oublie': typeof MotDePasseOublieRoute
   '/nouveautes': typeof NouveautesRoute
@@ -568,6 +585,7 @@ export interface FileRoutesById {
   '/reinitialiser-mot-de-passe': typeof ReinitialiserMotDePasseRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/vue-generale': typeof VueGeneraleRoute
   '/dossiers/$occupantId': typeof DossiersOccupantIdRoute
   '/espace/calendrier': typeof EspaceCalendrierRoute
   '/espace/candidature': typeof EspaceCandidatureRoute
@@ -628,6 +646,7 @@ export interface FileRouteTypes {
     | '/gestion'
     | '/guides'
     | '/inscription'
+    | '/llms.txt'
     | '/modeles'
     | '/mot-de-passe-oublie'
     | '/nouveautes'
@@ -638,6 +657,7 @@ export interface FileRouteTypes {
     | '/reinitialiser-mot-de-passe'
     | '/robots.txt'
     | '/sitemap.xml'
+    | '/vue-generale'
     | '/dossiers/$occupantId'
     | '/espace/calendrier'
     | '/espace/candidature'
@@ -696,6 +716,7 @@ export interface FileRouteTypes {
     | '/gestion'
     | '/guides'
     | '/inscription'
+    | '/llms.txt'
     | '/modeles'
     | '/mot-de-passe-oublie'
     | '/nouveautes'
@@ -706,6 +727,7 @@ export interface FileRouteTypes {
     | '/reinitialiser-mot-de-passe'
     | '/robots.txt'
     | '/sitemap.xml'
+    | '/vue-generale'
     | '/dossiers/$occupantId'
     | '/espace/calendrier'
     | '/espace/candidature'
@@ -764,6 +786,7 @@ export interface FileRouteTypes {
     | '/gestion'
     | '/guides'
     | '/inscription'
+    | '/llms.txt'
     | '/modeles'
     | '/mot-de-passe-oublie'
     | '/nouveautes'
@@ -774,6 +797,7 @@ export interface FileRouteTypes {
     | '/reinitialiser-mot-de-passe'
     | '/robots.txt'
     | '/sitemap.xml'
+    | '/vue-generale'
     | '/dossiers/$occupantId'
     | '/espace/calendrier'
     | '/espace/candidature'
@@ -833,6 +857,7 @@ export interface RootRouteChildren {
   GestionRoute: typeof GestionRoute
   GuidesRoute: typeof GuidesRoute
   InscriptionRoute: typeof InscriptionRoute
+  LlmsDottxtRoute: typeof LlmsDottxtRoute
   ModelesRoute: typeof ModelesRoute
   MotDePasseOublieRoute: typeof MotDePasseOublieRoute
   NouveautesRoute: typeof NouveautesRoute
@@ -843,6 +868,7 @@ export interface RootRouteChildren {
   ReinitialiserMotDePasseRoute: typeof ReinitialiserMotDePasseRoute
   RobotsDottxtRoute: typeof RobotsDottxtRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  VueGeneraleRoute: typeof VueGeneraleRoute
   DossiersOccupantIdRoute: typeof DossiersOccupantIdRoute
   EspaceCalendrierRoute: typeof EspaceCalendrierRoute
   EspaceCandidatureRoute: typeof EspaceCandidatureRoute
@@ -975,6 +1001,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof InscriptionRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/llms.txt': {
+      id: '/llms.txt'
+      path: '/llms.txt'
+      fullPath: '/llms.txt'
+      preLoaderRoute: typeof LlmsDottxtRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/modeles': {
       id: '/modeles'
       path: '/modeles'
@@ -1043,6 +1076,13 @@ declare module '@tanstack/react-router' {
       path: '/sitemap.xml'
       fullPath: '/sitemap.xml'
       preLoaderRoute: typeof SitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/vue-generale': {
+      id: '/vue-generale'
+      path: '/vue-generale'
+      fullPath: '/vue-generale'
+      preLoaderRoute: typeof VueGeneraleRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/analyse/': {
@@ -1369,6 +1409,7 @@ const rootRouteChildren: RootRouteChildren = {
   GestionRoute: GestionRoute,
   GuidesRoute: GuidesRoute,
   InscriptionRoute: InscriptionRoute,
+  LlmsDottxtRoute: LlmsDottxtRoute,
   ModelesRoute: ModelesRoute,
   MotDePasseOublieRoute: MotDePasseOublieRoute,
   NouveautesRoute: NouveautesRoute,
@@ -1379,6 +1420,7 @@ const rootRouteChildren: RootRouteChildren = {
   ReinitialiserMotDePasseRoute: ReinitialiserMotDePasseRoute,
   RobotsDottxtRoute: RobotsDottxtRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
+  VueGeneraleRoute: VueGeneraleRoute,
   DossiersOccupantIdRoute: DossiersOccupantIdRoute,
   EspaceCalendrierRoute: EspaceCalendrierRoute,
   EspaceCandidatureRoute: EspaceCandidatureRoute,

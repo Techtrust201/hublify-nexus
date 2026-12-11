@@ -17,7 +17,7 @@ const MODULES = [
     id: "formation-missions",
     titre: "Missions et prestataires",
     texte: "Créer une mission, la signifier et suivre son envoi.",
-    vers: "/" as const,
+    vers: "/vue-generale" as const,
   },
   {
     id: "formation-paiements",

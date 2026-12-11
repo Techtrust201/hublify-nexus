@@ -10,6 +10,7 @@
  */
 const ROUTES = [
   "/",
+  "/vue-generale",
   "/connexion",
   "/inscription",
   "/team",

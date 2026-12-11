@@ -62,7 +62,7 @@ const FORMATIONS: Entree[] = [
 ];
 
 export function estActif(pathname: string, url: string) {
-  if (url === "/") return pathname === "/";
+  if (url === "/vue-generale") return pathname === "/vue-generale";
   if (url === "/outils") {
     return (
       pathname === "/outils" || (pathname.startsWith("/outils/") && pathname !== "/outils/debuter")
@@ -110,10 +110,10 @@ export function NavChrome({
         H<span className="text-[#e2412e]">Ü</span>blify
       </div>
       <Link
-        to="/"
+        to="/vue-generale"
         onClick={onNavigate}
-        data-active={pathname === "/" || undefined}
-        className={cn(item, "mb-0.5", pathname === "/" && actif, mobile && "min-h-11")}
+        data-active={pathname === "/vue-generale" || undefined}
+        className={cn(item, "mb-0.5", pathname === "/vue-generale" && actif, mobile && "min-h-11")}
       >
         <Icone nom="accueil" />
         Vue générale

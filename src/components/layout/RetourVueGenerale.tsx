@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 export function RetourVueGenerale({ className }: { className?: string }) {
   return (
     <Link
-      to="/"
+      to="/vue-generale"
       aria-label="Retour à la vue générale"
       className={cn(
         "inline-flex h-11 min-w-11 items-center justify-center gap-2 rounded-card border border-ink bg-white text-sm font-medium text-ink hover:bg-surface sm:px-3 md:h-10 lg:px-0 xl:px-3",

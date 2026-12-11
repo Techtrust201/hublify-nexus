@@ -74,7 +74,7 @@ export function AppShell({
   const auth = useAuth();
   const navigate = useNavigate();
   const router = useRouter();
-  const accueil = pathname === "/";
+  const accueil = pathname === "/vue-generale";
   const voirDocs = useDroit("voir-documents");
   const peutParametrer = useDroit("mod-biens");
   const notifsNonLues = session.notifications.filter((n) => !n.lu).length;

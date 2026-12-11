@@ -30,7 +30,7 @@ function accueilAttendu(email: string) {
     email === COMPTES.voyageur ||
     email === COMPTES.proprietaire
     ? "/espace"
-    : "/";
+    : "/vue-generale";
 }
 
 /**

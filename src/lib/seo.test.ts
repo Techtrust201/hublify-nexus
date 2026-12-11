@@ -121,6 +121,7 @@ describe("classement des routes", () => {
       "index",
       "robots[",
       "sitemap[",
+      "llms[",
     ]);
     const inconnus = readdirSync(ROUTES)
       .filter((nom) => !/\.test\.tsx?$/.test(nom))

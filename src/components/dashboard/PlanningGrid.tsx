@@ -1294,7 +1294,7 @@ export function PlanningGrid({
           onFermer={() => setEvenementContexte(null)}
           onCreer={(e) => {
             ajouterEvenement(e);
-            ajouterNotif({ titre: "Événement ajouté", detail: e.titre, href: "/" });
+            ajouterNotif({ titre: "Événement ajouté", detail: e.titre, href: "/vue-generale" });
             toastOk("Note ou événement ajouté au calendrier.");
             setEvenementContexte(null);
           }}

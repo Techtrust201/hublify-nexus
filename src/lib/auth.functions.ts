@@ -382,7 +382,7 @@ export const inscrireAdherent = createServerFn({ method: "POST" })
     });
     try {
       await auth.api.sendVerificationEmail({
-        body: { email: data.email, callbackURL: "/" },
+        body: { email: data.email, callbackURL: "/vue-generale" },
       });
     } catch {
       /* hook mail Better Auth : déjà capturé ou non configuré */

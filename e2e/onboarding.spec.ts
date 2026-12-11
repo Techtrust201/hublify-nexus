@@ -27,7 +27,7 @@ test("une inscription crée un org vide, sans parc Redris", async ({ page }) => 
   await page.locator('input[name="cgu"]').check();
   await page.getByRole("button", { name: "Continuer" }).click();
 
-  await expect(page).toHaveURL((u) => u.pathname === "/", { timeout: 20_000 });
+  await expect(page).toHaveURL((u) => u.pathname === "/vue-generale", { timeout: 20_000 });
   await expect(page.getByText("Suzette")).toHaveCount(0);
   await expect(page.getByText("Sophie Martin")).toHaveCount(0);
 });
