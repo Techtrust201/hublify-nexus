@@ -5,7 +5,7 @@ export function Createurs() {
         <div className="pf">
           <div className="pf-t">
             <p className="hero-tag">Gestion pour tous les profils</p>
-            <h2>Hublify est créé par des particuliers devenus professionnels.</h2>
+            <h2>Pensé pour les propriétaires bailleurs comme pour les pros de la gestion.</h2>
             <p className="lead">
               Notre expérience de location étudiante et conciergerie nous permet de proposer une
               solution à l’épreuve du quotidien pour vous faciliter votre gestion.

@@ -3,11 +3,11 @@ export function AppPrestataire() {
     <section id="prestataires" className="scr alt">
       <div className="scr-in ps">
         <div>
-          <p className="hero-tag">Application prestataire</p>
+          <p className="hero-tag">Espace prestataire</p>
           <h2>La plateforme et le terrain, toujours connectés.</h2>
           <p className="lead">
-            Vous planifiez sur ordinateur. Vos prestataires reçoivent leurs missions sur leur
-            téléphone, et le rapport revient dans votre espace.
+            Vous planifiez sur ordinateur. Vos prestataires suivent leurs missions dans leur espace,
+            et le rapport revient dans le vôtre.
           </p>
           <ul className="fts two2">
             <li>
@@ -27,7 +27,7 @@ export function AppPrestataire() {
               </i>
               <div>
                 <h3>La journée en un coup d’œil</h3>
-                <p>Missions, horaires et temps de trajet.</p>
+                <p>Les missions du jour, par ordre chronologique, avec leur horaire.</p>
               </div>
             </li>
             <li>
@@ -46,8 +46,8 @@ export function AppPrestataire() {
                 </svg>
               </i>
               <div>
-                <h3>Accès au logement</h3>
-                <p>Adresse, itinéraire et code d’accès.</p>
+                <h3>Consignes et photos</h3>
+                <p>La description de la mission et les photos de consignes.</p>
               </div>
             </li>
             <li>
@@ -65,8 +65,8 @@ export function AppPrestataire() {
                 </svg>
               </i>
               <div>
-                <h3>Ménage pièce par pièce</h3>
-                <p>Consignes, checklist, linge et consommables.</p>
+                <h3>Suivi de la mission</h3>
+                <p>Le prestataire démarre puis termine la mission depuis son espace.</p>
               </div>
             </li>
             <li>
@@ -85,8 +85,8 @@ export function AppPrestataire() {
                 </svg>
               </i>
               <div>
-                <h3>Photos et signalements</h3>
-                <p>Un problème se signale depuis la pièce concernée.</p>
+                <h3>Rapport et photos</h3>
+                <p>Le prestataire rédige son rapport et y joint des photos.</p>
               </div>
             </li>
             <li>
@@ -105,8 +105,8 @@ export function AppPrestataire() {
                 </svg>
               </i>
               <div>
-                <h3>Gestion d’équipe</h3>
-                <p>Les missions se répartissent entre les membres.</p>
+                <h3>Missions ouvertes</h3>
+                <p>Les missions ouvertes des gestionnaires liés, à prendre en un clic.</p>
               </div>
             </li>
             <li>
@@ -124,8 +124,8 @@ export function AppPrestataire() {
                 </svg>
               </i>
               <div>
-                <h3>Devis et factures</h3>
-                <p>Offres, devis et facturation dans l’application.</p>
+                <h3>Rapport transmis</h3>
+                <p>Le rapport et ses photos sont rattachés à la mission.</p>
               </div>
             </li>
           </ul>
@@ -146,8 +146,8 @@ export function AppPrestataire() {
             <div>
               <h3>Pas de prestataire disponible ? Publiez la mission.</h3>
               <p>
-                Envoyez-la sur le marketplace : les prestataires autour du logement la voient sur la
-                carte, l’acceptent ou vous font une offre.
+                Publiez-la en mission ouverte : les prestataires liés à votre compte la voient dans
+                leur espace et peuvent la prendre.
               </p>
             </div>
           </div>
@@ -232,7 +232,7 @@ export function AppPrestataire() {
               height={1600}
               loading="lazy"
               decoding="async"
-              alt="Application prestataire : missions proposées sur la carte du marketplace"
+              alt="Espace prestataire : missions proposées sur la carte du marketplace"
             />
           </div>
           <div className="phn p1">
@@ -244,7 +244,7 @@ export function AppPrestataire() {
               height={1600}
               loading="lazy"
               decoding="async"
-              alt="Application prestataire : missions du jour"
+              alt="Espace prestataire : missions du jour"
             />
           </div>
           <div className="phn dn p2">
@@ -256,7 +256,7 @@ export function AppPrestataire() {
               height={1600}
               loading="lazy"
               decoding="async"
-              alt="Application prestataire : ménage pièce par pièce"
+              alt="Espace prestataire : ménage pièce par pièce"
             />
           </div>
         </div>

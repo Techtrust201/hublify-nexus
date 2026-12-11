@@ -12,7 +12,7 @@ export function Marketplace() {
               height={1600}
               loading="lazy"
               decoding="async"
-              alt="Application Hublify : résultats de recherche d’un bail à Cannes"
+              alt="Espace Hublify : résultats de recherche d’un bail à Cannes"
             />
           </div>
           <div className="phn dn">
@@ -24,7 +24,7 @@ export function Marketplace() {
               height={1600}
               loading="lazy"
               decoding="async"
-              alt="Application Hublify : fiche d’une annonce"
+              alt="Espace Hublify : fiche d’une annonce"
             />
           </div>
         </div>
@@ -32,8 +32,8 @@ export function Marketplace() {
           <p className="hero-tag">Marketplace</p>
           <h2>Vos logements visibles, vos locataires au même endroit.</h2>
           <p className="lead">
-            Publiez vos annonces depuis Hublify. Les résidents les retrouvent dans l’application
-            mobile et y déposent leur candidature.
+            Depuis leur espace Hublify, les locataires et voyageurs recherchent un logement,
+            enregistrent leurs favoris et préparent leur candidature.
           </p>
           <ul className="fts">
             <li>
@@ -72,7 +72,7 @@ export function Marketplace() {
               </i>
               <div>
                 <h3>Une recherche précise</h3>
-                <p>Ville, dates, nombre de chambres et distance, en liste ou sur la carte.</p>
+                <p>Ville, dates, type de bail, prix et nombre de chambres.</p>
               </div>
             </li>
             <li>
@@ -92,7 +92,10 @@ export function Marketplace() {
               </i>
               <div>
                 <h3>Des annonceurs identifiés</h3>
-                <p>Professionnel vérifié ou particulier, avec toutes ses annonces.</p>
+                <p>
+                  Les pastilles « Professionnel vérifié » et « Annonce vérifiée » sont affichées sur
+                  l’annonce.
+                </p>
               </div>
             </li>
             <li>
@@ -111,7 +114,7 @@ export function Marketplace() {
               </i>
               <div>
                 <h3>Des favoris à partager</h3>
-                <p>Le résident enregistre ses coups de cœur et les envoie à ses proches.</p>
+                <p>Le locataire enregistre ses coups de cœur et peut copier le lien de partage.</p>
               </div>
             </li>
             <li>
@@ -131,7 +134,8 @@ export function Marketplace() {
               <div>
                 <h3>Une candidature sécurisée</h3>
                 <p>
-                  Le dossier est partagé avec la candidature, seulement avec le destinataire choisi.
+                  Le candidat choisit d’autoriser, ou non, l’accès à son dossier avec sa
+                  candidature.
                 </p>
               </div>
             </li>

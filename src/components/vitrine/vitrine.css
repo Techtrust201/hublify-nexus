@@ -93,6 +93,18 @@
   border-color: #002fa7;
   color: #fff;
 }
+/* Retouche du 11/12/2026 : le bouton secondaire du hero s'appelle désormais « Découvrir les
+   fonctionnalités ». À partir de 1280 px, les deux boutons restent côte à côte comme avec
+   l'ancien libellé « Voir la démo », sans toucher l'image du hero. */
+@media (min-width: 1280px) {
+  .lp .hero-cta {
+    flex-wrap: nowrap;
+  }
+  .lp .hero-cta a {
+    padding-inline: 12px;
+    font-size: 14px;
+  }
+}
 .lp .hero-ok {
   display: flex;
   flex-wrap: wrap;

@@ -13,15 +13,15 @@ export function Hero() {
           <div className="hero-txt">
             <p>Location saisonnière, étudiante, courte durée ou classique :</p>
             <p>
-              Hublify centralise vos calendriers, loyers, quittances, factures, documents,
-              comptabilité et ménages. Chaque échéance suivie, chaque locataire informé, chaque bien
+              Hublify centralise vos calendriers, loyers, quittances, factures, documents, suivi
+              financier et ménages. Chaque échéance suivie, chaque locataire informé, chaque bien
               maîtrisé.
             </p>
           </div>
           <div className="hero-cta">
             <Link to="/choix-du-profil">Essayer gratuitement</Link>
             <a href="#fonctionnalites">
-              Voir la démo
+              Découvrir les fonctionnalités
               <svg
                 xmlns="http://www.w3.org/2000/svg"
                 width="24"

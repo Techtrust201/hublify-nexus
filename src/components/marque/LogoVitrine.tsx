@@ -2,14 +2,16 @@ import { Link } from "@tanstack/react-router";
 
 /**
  * Logo dessiné de la maquette « hublify-landing » (fichier img/logo-hublify.svg du zip).
- * Les deux points rouges font partie du dessin ; le nom de marque reste « Hublify ».
+ * Retouche du 11/12/2026 (demande de Hugo) : les deux points rouges au-dessus du « u » sont
+ * retirés pour que le logo se lise « Hublify ». Le viewBox est recentré verticalement sur le
+ * mot (hauteur inchangée, donc même taille de lettres) pour garder l'alignement.
  */
 export function LogoVitrine() {
   return (
     <Link to="/" className="logo-a">
       <svg
         xmlns="http://www.w3.org/2000/svg"
-        viewBox="60 -980 3436 1230"
+        viewBox="60 -878 3436 1230"
         role="img"
         aria-label="Hublify"
         className="logo"
@@ -20,7 +22,7 @@ export function LogoVitrine() {
         />
         <path
           fill="#e2412e"
-          d="M1069 12Q981 12 912 -25Q843 -62 804 -126Q764 -191 764 -273V-745H919V-283Q919 -239 938 -204Q958 -168 992 -148Q1026 -128 1069 -128Q1113 -128 1146 -148Q1180 -168 1200 -204Q1219 -239 1219 -283V-745H1374V-273Q1374 -191 1334 -126Q1295 -62 1226 -25Q1157 12 1069 12ZM879 -839V-989H1029V-839ZM1109 -839V-989H1259V-839Z"
+          d="M1069 12Q981 12 912 -25Q843 -62 804 -126Q764 -191 764 -273V-745H919V-283Q919 -239 938 -204Q958 -168 992 -148Q1026 -128 1069 -128Q1113 -128 1146 -148Q1180 -168 1200 -204Q1219 -239 1219 -283V-745H1374V-273Q1374 -191 1334 -126Q1295 -62 1226 -25Q1157 12 1069 12Z"
         />
       </svg>
     </Link>
