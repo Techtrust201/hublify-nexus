@@ -102,7 +102,7 @@ function PageInscription() {
       }
       toastOk("Espace créé. Aucun prélèvement n'a été fait.");
       await router.invalidate();
-      await navigate({ to: "/" });
+      await navigate({ to: "/vue-generale" });
     } catch (err) {
       toastErreur(err instanceof Error ? err.message : "Inscription impossible.");
     } finally {
@@ -155,7 +155,7 @@ function PageInscription() {
                 window.location.protocol === "https:",
               );
               if (cookie) document.cookie = cookie;
-              void authClient.signIn.social({ provider: "google", callbackURL: "/" });
+              void authClient.signIn.social({ provider: "google", callbackURL: "/vue-generale" });
             }}
           >
             S&apos;inscrire avec Google

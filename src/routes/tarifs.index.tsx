@@ -8,7 +8,7 @@ import type { OngletPlanning } from "@/data/planning-mo1";
 export const Route = createFileRoute("/tarifs/")({
   beforeLoad: ({ context }) => {
     if (!context.auth || !aLeDroit(context.auth.droits, "voir-finances")) {
-      throw redirect({ to: "/" });
+      throw redirect({ to: "/vue-generale" });
     }
   },
   head: () => ({

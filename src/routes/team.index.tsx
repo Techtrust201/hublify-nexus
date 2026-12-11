@@ -11,7 +11,7 @@ import { listerEquipe } from "@/lib/auth.functions";
 export const Route = createFileRoute("/team/")({
   beforeLoad: ({ context }) => {
     if (!context.auth || !aLeDroit(context.auth.droits, "gerer-equipe")) {
-      throw redirect({ to: "/" });
+      throw redirect({ to: "/vue-generale" });
     }
   },
   loader: async () => {

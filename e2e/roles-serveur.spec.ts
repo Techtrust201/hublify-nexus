@@ -17,7 +17,7 @@ async function connecter(page: Page, email: string) {
     data: { email, password: MOT_DE_PASSE },
   });
   expect(reponse.ok(), `connexion ${email}`).toBeTruthy();
-  await page.goto(email === COMPTES.lecteur ? "/" : "/espace");
+  await page.goto(email === COMPTES.lecteur ? "/vue-generale" : "/espace");
   await page.waitForLoadState("networkidle");
 }
 

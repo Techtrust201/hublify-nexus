@@ -61,7 +61,7 @@ const AUTRES_OUTILS = [
   { titre: "Visuels", icone: Image, vers: "/outils/visuels" as const, droit: "tous" as const },
   { titre: "Paramétrage", icone: Settings, vers: "/parametrage" as const, droit: "param" as const },
   { titre: "Je débute", icone: Info, vers: "/outils/debuter" as const, droit: "resa" as const },
-  { titre: "Je découvre", icone: Wrench, vers: "/" as const, droit: "tous" as const },
+  { titre: "Je découvre", icone: Wrench, vers: "/vue-generale" as const, droit: "tous" as const },
   {
     titre: "Fiche d'accès et livret",
     icone: BookOpen,

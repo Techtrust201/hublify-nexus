@@ -273,7 +273,7 @@ function PageDebuter() {
     <AppShell attendDonnees>
       <div className="mx-auto max-w-5xl space-y-4">
         <Link
-          to="/"
+          to="/vue-generale"
           onClick={() => reafficherCarteBienvenue(auth?.userId ?? "session")}
           className="inline-flex text-sm font-bold text-[#1d2fa0]"
         >

@@ -210,7 +210,7 @@ export function estRolePortail(roleId: RoleId) {
 }
 
 export function accueilPourRole(roleId: RoleId) {
-  return estRolePortail(roleId) ? "/espace" : "/";
+  return estRolePortail(roleId) ? "/espace" : "/vue-generale";
 }
 
 export const ROLES_EQUIPE = ROLES.filter(

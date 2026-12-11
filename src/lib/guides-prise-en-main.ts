@@ -34,14 +34,14 @@ export const GUIDES: readonly Guide[] = [
     minutes: 1,
     etapes: [
       {
-        route: "/",
+        route: "/vue-generale",
         cible: { css: "aside" },
         titre: "Le menu principal",
         texte:
           "Toutes les rubriques de Hüblify sont ici, sur la gauche. Vous pouvez y revenir à tout moment.",
       },
       {
-        cible: menu("/"),
+        cible: menu("/vue-generale"),
         titre: "La vue générale",
         texte: "Votre tableau de bord : arrivées et départs du jour, missions, paiements à suivre.",
       },
@@ -76,7 +76,7 @@ export const GUIDES: readonly Guide[] = [
     minutes: 2,
     etapes: [
       {
-        route: "/",
+        route: "/vue-generale",
         cible: menu("/patrimoines"),
         titre: "Le patrimoine",
         texte: "Vos logements se gèrent dans « Patrimoine ».",
@@ -104,14 +104,14 @@ export const GUIDES: readonly Guide[] = [
     minutes: 2,
     etapes: [
       {
-        route: "/",
+        route: "/vue-generale",
         cible: { texte: "+ Nouvelle action" },
         titre: "Nouvelle action",
         texte:
           "Le bouton « + Nouvelle action » crée une réservation, un bail, un blocage de dates ou une mission.",
       },
       {
-        route: "/",
+        route: "/vue-generale",
         titre: "Réservation",
         texte:
           "Choisissez le logement et les dates, puis « Réservation ». Les missions de ménage, check-in et check-out sont créées avec la réservation.",
@@ -132,13 +132,13 @@ export const GUIDES: readonly Guide[] = [
     minutes: 1,
     etapes: [
       {
-        route: "/",
+        route: "/vue-generale",
         cible: { texte: "+ Nouvelle action" },
         titre: "Nouvelle action",
         texte: "Ouvrez « + Nouvelle action ».",
       },
       {
-        route: "/",
+        route: "/vue-generale",
         titre: "Bloquer des dates",
         texte:
           "Choisissez le logement et la période, puis « Bloquer des dates » : usage du propriétaire, travaux… Le logement n’est plus réservable sur ces dates.",
@@ -174,7 +174,7 @@ export const GUIDES: readonly Guide[] = [
     minutes: 2,
     etapes: [
       {
-        route: "/",
+        route: "/vue-generale",
         cible: { texte: "+ Nouvelle action" },
         titre: "Nouvelle action",
         texte:
@@ -196,7 +196,7 @@ export const GUIDES: readonly Guide[] = [
     minutes: 1,
     etapes: [
       {
-        route: "/",
+        route: "/vue-generale",
         cible: menu("/messagerie"),
         titre: "La messagerie",
         texte: "Ouvrez « Messagerie ».",
@@ -218,7 +218,7 @@ export const GUIDES: readonly Guide[] = [
     minutes: 1,
     etapes: [
       {
-        route: "/",
+        route: "/vue-generale",
         cible: menu("/gestion"),
         titre: "Gestion",
         texte: "Les documents sont dans « Gestion ».",
@@ -265,7 +265,7 @@ export const GUIDES: readonly Guide[] = [
     minutes: 1,
     etapes: [
       {
-        route: "/",
+        route: "/vue-generale",
         cible: menu("/team"),
         titre: "Gérer l’équipe",
         texte: "Ouvrez « Gérer l’équipe » dans le menu.",
@@ -285,7 +285,12 @@ export const GUIDES: readonly Guide[] = [
     resume: "Taux d’occupation, revenus et comparaisons.",
     minutes: 1,
     etapes: [
-      { route: "/", cible: menu("/analyse"), titre: "L’analyse", texte: "Ouvrez « Analyse »." },
+      {
+        route: "/vue-generale",
+        cible: menu("/analyse"),
+        titre: "L’analyse",
+        texte: "Ouvrez « Analyse ».",
+      },
       {
         route: "/analyse",
         cible: { css: "main h1" },
@@ -301,7 +306,12 @@ export const GUIDES: readonly Guide[] = [
     resume: "Société, notifications, abonnement, sécurité.",
     minutes: 1,
     etapes: [
-      { route: "/", cible: menu("/profil"), titre: "Mon compte", texte: "Ouvrez « Mon compte »." },
+      {
+        route: "/vue-generale",
+        cible: menu("/profil"),
+        titre: "Mon compte",
+        texte: "Ouvrez « Mon compte ».",
+      },
       {
         route: "/profil",
         cible: { css: 'nav[aria-label="Rubriques du compte"]' },

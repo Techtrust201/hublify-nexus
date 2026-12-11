@@ -114,7 +114,9 @@ function PageConnexion() {
           <button
             type="button"
             className={boutonAuth}
-            onClick={() => void authClient.signIn.social({ provider: "google", callbackURL: "/" })}
+            onClick={() =>
+              void authClient.signIn.social({ provider: "google", callbackURL: "/vue-generale" })
+            }
           >
             Continuer avec Google
           </button>

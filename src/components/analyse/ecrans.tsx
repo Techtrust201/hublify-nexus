@@ -392,7 +392,7 @@ export function EcranRevenus({
               {impayes.length} paiement{impayes.length > 1 ? "s" : ""} à suivre sur la période
             </p>
           </div>
-          <a href="/#paiements" className="text-xs font-medium text-accent-teal">
+          <a href="/vue-generale#paiements" className="text-xs font-medium text-accent-teal">
             Suivre les relances
           </a>
         </div>

@@ -67,7 +67,7 @@ describe("permissions", () => {
     expect(estRolePortail("gestionnaire")).toBe(false);
     expect(accueilPourRole("prestataire")).toBe("/espace");
     expect(accueilPourRole("locataire")).toBe("/espace");
-    expect(accueilPourRole("gestionnaire")).toBe("/");
+    expect(accueilPourRole("gestionnaire")).toBe("/vue-generale");
   });
 
   it("limite locataire, voyageur et propriétaire au portail", () => {

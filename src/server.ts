@@ -1,4 +1,5 @@
 import { consumeLastCapturedError } from "./lib/error-capture";
+import { poserCacheVitrine } from "./lib/cache-vitrine";
 import { poserEntetesSecurite } from "./lib/entetes-securite";
 import { reponseRedirectionHttps } from "./lib/https-redirect";
 import { captureException, wrapFetchWithSentry } from "@sentry/tanstackstart-react";
@@ -62,7 +63,7 @@ const serverEntry = wrapFetchWithSentry({
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
       return poserEntetesSecurite(
-        await normalizeCatastrophicSsrResponse(response),
+        poserCacheVitrine(request, await normalizeCatastrophicSsrResponse(response)),
         process.env["NODE_ENV"] === "production",
       );
     } catch (error) {

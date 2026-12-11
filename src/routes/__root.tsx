@@ -1,16 +1,16 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
-  Link,
   createRootRouteWithContext,
   useRouter,
+  useRouterState,
   HeadContent,
   Scripts,
   redirect,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
 import * as Sentry from "@sentry/tanstackstart-react";
-import { useEffect, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, type ReactNode } from "react";
 
 import { AuthProvider } from "@/auth/auth-context";
 import {
@@ -20,34 +20,49 @@ import {
   estRolePortail,
   type AuthContexte,
 } from "@/auth/permissions";
-import { DialogueConfirmation } from "@/components/ui/dialogue-confirmation";
-import { Toaster } from "@/components/ui/sonner";
-import { hydraterSession } from "@/data/session";
 import { getSession } from "@/lib/auth.functions";
 import { CLE_DECONNEXION } from "@/lib/fin-session";
-import { estAccueilPortailPublic, estCheminAuth, estCheminMarketing } from "@/lib/routes-publiques";
-import { metaCommunes } from "@/lib/seo";
+import { requeteAvecCookieSession } from "@/lib/cookie-session";
+import {
+  CHEMIN_VUE_GENERALE,
+  estAccueilPortailPublic,
+  estCheminAuth,
+  estCheminMarketing,
+  estVitrineStatique,
+} from "@/lib/routes-publiques";
+import { estCheminInconnu, metaCommunes } from "@/lib/seo";
+import interLatin400 from "@fontsource/inter/files/inter-latin-400-normal.woff2?url";
+import poppinsLatin400 from "@fontsource/poppins/files/poppins-latin-400-normal.woff2?url";
 import appCss from "../styles.css?url";
 
+/** Vraie page 404 : servie avec le statut HTTP 404 pour toute URL inconnue (pas de redirection). */
 function NotFoundComponent() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
+    <main className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
-        <h1 className="text-7xl font-bold text-foreground">404</h1>
-        <h2 className="mt-4 text-xl font-semibold text-foreground">Page introuvable</h2>
+        <p className="text-7xl font-bold text-foreground" aria-hidden>
+          404
+        </p>
+        <h1 className="mt-4 text-xl font-semibold text-foreground">Page introuvable</h1>
         <p className="mt-2 text-sm text-muted-foreground">
           Cette page n'existe pas ou a été déplacée.
         </p>
-        <div className="mt-6">
-          <Link
-            to="/"
+        <div className="mt-6 flex flex-wrap justify-center gap-2">
+          <a
+            href="/"
             className="inline-flex min-h-11 items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 md:min-h-0"
           >
             Retour à l'accueil
-          </Link>
+          </a>
+          <a
+            href="/connexion"
+            className="inline-flex min-h-11 items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent md:min-h-0"
+          >
+            Se connecter
+          </a>
         </div>
       </div>
-    </div>
+    </main>
   );
 }
 
@@ -100,31 +115,46 @@ export const Route = createRootRouteWithContext<{
   auth: AuthContexte | null;
 }>()({
   beforeLoad: async ({ location }): Promise<{ auth: AuthContexte | null }> => {
-    if (estCheminAuth(location.pathname) || location.pathname.startsWith("/api/")) {
+    const chemin = location.pathname;
+    if (estCheminAuth(chemin) || chemin.startsWith("/api/")) {
+      return { auth: null };
+    }
+    // Vitrine publique : côté serveur, le rendu ne dépend jamais de la session (cache CDN).
+    // Seule la présence du cookie de session décide de la redirection de `/` vers le
+    // tableau de bord ; c'est `/vue-generale` qui vérifie ensuite la session pour de bon.
+    if (estVitrineStatique(chemin) && typeof window === "undefined") {
+      if (chemin === "/" && requeteAvecCookieSession()) {
+        throw redirect({ to: CHEMIN_VUE_GENERALE });
+      }
+      return { auth: null };
+    }
+    // URL inconnue : vraie 404 (notFoundComponent), sans lecture de session ni redirection.
+    if (estCheminInconnu(chemin)) {
       return { auth: null };
     }
     const auth = await getSession();
     if (!auth) {
-      if (estCheminMarketing(location.pathname) || estAccueilPortailPublic(location.pathname)) {
+      if (estCheminMarketing(chemin) || estAccueilPortailPublic(chemin)) {
         return { auth: null };
       }
       throw redirect({ to: "/connexion" });
     }
+    // Navigation côté navigateur vers `/` alors qu'on est connecté : tableau de bord.
+    if (chemin === "/") {
+      throw redirect({ to: accueilPourRole(auth.roleId) });
+    }
     if (estRolePortail(auth.roleId)) {
-      const portail =
-        location.pathname === "/espace" ||
-        location.pathname.startsWith("/espace/") ||
-        location.pathname === "/profil";
-      const marketing = estCheminMarketing(location.pathname) && location.pathname !== "/";
+      const portail = chemin === "/espace" || chemin.startsWith("/espace/") || chemin === "/profil";
+      const marketing = estCheminMarketing(chemin);
       if (!portail && !marketing) {
         throw redirect({ to: "/espace" });
       }
       return { auth };
     }
-    if (estCheminMarketing(location.pathname) && location.pathname !== "/") {
+    if (estCheminMarketing(chemin)) {
       return { auth };
     }
-    const besoin = droitRequisPourChemin(location.pathname);
+    const besoin = droitRequisPourChemin(chemin);
     if (besoin && !aLeDroit(auth.droits, besoin)) {
       throw redirect({ to: accueilPourRole(auth.roleId) });
     }
@@ -151,11 +181,20 @@ export const Route = createRootRouteWithContext<{
         rel: "stylesheet",
         href: appCss,
       },
-      { rel: "preconnect", href: "https://fonts.googleapis.com" },
-      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
+      // Polices du premier écran (texte courant et titres), auto-hébergées.
       {
-        rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Poppins:wght@400;500;600;700&display=swap",
+        rel: "preload",
+        href: interLatin400,
+        as: "font",
+        type: "font/woff2",
+        crossOrigin: "anonymous",
+      },
+      {
+        rel: "preload",
+        href: poppinsLatin400,
+        as: "font",
+        type: "font/woff2",
+        crossOrigin: "anonymous",
       },
       { rel: "icon", href: "/favicon.ico?v=2", type: "image/x-icon" },
       { rel: "icon", href: "/hublify-mark.png?v=2", type: "image/png", sizes: "128x128" },
@@ -167,6 +206,15 @@ export const Route = createRootRouteWithContext<{
   notFoundComponent: NotFoundComponent,
   errorComponent: ErrorComponent,
 });
+
+// Chargés à la demande : la vitrine statique n'en a pas besoin (ni toasts, ni confirmations),
+// ce qui retire leur code et celui de la session (`@/data/session`) du JS chargé sur `/`.
+const DialogueConfirmation = lazy(() =>
+  import("@/components/ui/dialogue-confirmation").then((m) => ({
+    default: m.DialogueConfirmation,
+  })),
+);
+const Toaster = lazy(() => import("@/components/ui/sonner").then((m) => ({ default: m.Toaster })));
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
@@ -184,9 +232,19 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient, auth } = Route.useRouteContext();
+  const pathname = useRouterState({ select: (etat) => etat.location.pathname });
+  const vitrine = !auth && estVitrineStatique(pathname);
   useEffect(() => {
-    hydraterSession(auth?.userId);
-  }, [auth?.userId]);
+    // Sur la vitrine anonyme, rien à hydrater : on ne télécharge pas le magasin de session.
+    if (vitrine) return;
+    let annule = false;
+    void import("@/data/session").then(({ hydraterSession }) => {
+      if (!annule) hydraterSession(auth?.userId);
+    });
+    return () => {
+      annule = true;
+    };
+  }, [auth?.userId, vitrine]);
   useEffect(() => {
     const surFocus = (event: FocusEvent) => {
       if (!window.matchMedia("(pointer: coarse)").matches) return;
@@ -230,13 +288,17 @@ function RootComponent() {
       <AuthProvider valeur={auth ?? null}>
         {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
         <Outlet />
-        <DialogueConfirmation />
-        <Toaster
-          position="bottom-center"
-          mobileOffset={{ bottom: "6rem" }}
-          richColors
-          closeButton
-        />
+        {vitrine ? null : (
+          <Suspense fallback={null}>
+            <DialogueConfirmation />
+            <Toaster
+              position="bottom-center"
+              mobileOffset={{ bottom: "6rem" }}
+              richColors
+              closeButton
+            />
+          </Suspense>
+        )}
       </AuthProvider>
     </QueryClientProvider>
   );

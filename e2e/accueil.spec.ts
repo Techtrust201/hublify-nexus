@@ -8,9 +8,13 @@ test("sans session, l'accueil est la landing", async ({ page }) => {
   await expect(page.getByRole("link", { name: "Essayer gratuitement" }).first()).toBeVisible();
 });
 
-test("une route inconnue sans session mène à la connexion", async ({ page }) => {
-  await page.goto("/page-inconnue-xyz");
-  await expect(page.getByRole("heading", { name: "Se connecter" })).toBeVisible();
+test("une route inconnue affiche une vraie 404, sans redirection vers la connexion", async ({
+  page,
+}) => {
+  const reponse = await page.goto("/page-inconnue-xyz");
+  expect(reponse?.status()).toBe(404);
+  await expect(page).toHaveURL(/\/page-inconnue-xyz$/);
+  await expect(page.getByRole("heading", { name: "Page introuvable" })).toBeVisible();
 });
 
 test("un administrateur accède à la vue générale", async ({ page }) => {
@@ -23,6 +27,7 @@ test("un administrateur accède à la vue générale", async ({ page }) => {
   // Le champ voisine un bouton « Afficher le mot de passe » : on vise l'input.
   await page.locator('input[name="password"]').fill(MOT_DE_PASSE);
   await page.getByRole("button", { name: "Se connecter" }).click();
+  await expect(page).toHaveURL(/\/vue-generale$/, { timeout: 15_000 });
   await expect(page).toHaveTitle(/Vue générale/, { timeout: 15_000 });
   await expect(page.getByRole("link", { name: "Réservations" }).first()).toBeVisible();
   await expect(page.getByRole("link", { name: "Gérer l’équipe" })).toBeVisible();

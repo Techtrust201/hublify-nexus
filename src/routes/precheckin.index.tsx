@@ -10,7 +10,7 @@ import { EXTRA_PRECHECKIN_DEFAUT } from "@/lib/gestionnaire-planning";
 export const Route = createFileRoute("/precheckin/")({
   beforeLoad: ({ context }) => {
     if (!context.auth || !aLeDroit(context.auth.droits, "voir-reservations")) {
-      throw redirect({ to: "/" });
+      throw redirect({ to: "/vue-generale" });
     }
   },
   loader: async () => {

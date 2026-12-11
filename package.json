@@ -24,7 +24,10 @@
     "db:prepare": "npm run db:migrate && npm run db:seed"
   },
   "dependencies": {
+    "@fontsource/inter": "^5.3.1",
     "@fontsource/lexend-deca": "^5.3.0",
+    "@fontsource/plus-jakarta-sans": "^5.3.1",
+    "@fontsource/poppins": "^5.3.1",
     "@hookform/resolvers": "^5.2.2",
     "@neondatabase/serverless": "^1.1.0",
     "@radix-ui/react-accordion": "^1.2.12",

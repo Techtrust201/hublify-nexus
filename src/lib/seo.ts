@@ -1,4 +1,9 @@
-import { CHEMINS_MARKETING } from "@/lib/routes-publiques";
+import {
+  CHEMINS_MARKETING,
+  estAccueilPortailPublic,
+  estCheminAuth,
+  estCheminMarketing,
+} from "@/lib/routes-publiques";
 import {
   CHEMIN_IMAGE_PARTAGE,
   HAUTEUR_IMAGE_PARTAGE,
@@ -43,7 +48,22 @@ export const SEGMENTS_APPLICATION = [
   "reservations",
   "tarifs",
   "team",
+  "vue-generale",
 ] as const;
+
+/**
+ * Vrai si aucune page ne répond à ce chemin (ni publique, ni authentification, ni application) :
+ * la racine affiche alors une vraie 404 au lieu de renvoyer vers la connexion.
+ */
+export function estCheminInconnu(pathname: string): boolean {
+  const chemin = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
+  if (estCheminMarketing(chemin) || estCheminAuth(chemin) || estAccueilPortailPublic(chemin)) {
+    return false;
+  }
+  if (chemin === "/api" || chemin.startsWith("/api/")) return false;
+  const segment = chemin.split("/")[1] ?? "";
+  return !(SEGMENTS_APPLICATION as readonly string[]).includes(segment);
+}
 
 /** Balises communes à toutes les pages (rendues par la racine). */
 export function metaCommunes() {
@@ -104,4 +124,46 @@ export function genererRobots(): string {
     `Sitemap: ${URL_SITE}/sitemap.xml`,
     "",
   ].join("\n");
+}
+
+/** Raison sociale de l'éditeur (SAS, SIREN 942 512 773). */
+export const EDITEUR_RAISON_SOCIALE = "TECH-TRUST AGENCY";
+
+/**
+ * Données structurées JSON-LD de l'accueil : éditeur (Organization) et site (WebSite).
+ * Strictement factuelles : aucune note, aucun avis (`aggregateRating` interdit sans vrais avis).
+ */
+export function donneesStructureesAccueil() {
+  const idOrganisation = `${urlDuSite("/")}#organisation`;
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": idOrganisation,
+        name: NOM_DU_SITE,
+        legalName: EDITEUR_RAISON_SOCIALE,
+        url: urlDuSite("/"),
+        logo: urlDuSite("/hublify-icon.png"),
+        email: "contact@hublify.fr",
+        identifier: { "@type": "PropertyValue", propertyID: "SIREN", value: "942512773" },
+      },
+      {
+        "@type": "WebSite",
+        "@id": `${urlDuSite("/")}#site`,
+        name: NOM_DU_SITE,
+        url: urlDuSite("/"),
+        inLanguage: "fr-FR",
+        publisher: { "@id": idOrganisation },
+      },
+    ],
+  };
+}
+
+/** Balise `<script type="application/ld+json">` pour `head().scripts` ; `<` échappé. */
+export function scriptJsonLd(donnees: unknown) {
+  return {
+    type: "application/ld+json",
+    children: JSON.stringify(donnees).replace(/</g, "\\u003c"),
+  };
 }

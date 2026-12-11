@@ -46,7 +46,7 @@ async function remplir(page: Page, url: string, email: string) {
   await page.locator('input[name="confirmation"]').fill(MDP);
   await page.locator('input[name="cgu"]').check();
   await page.getByRole("button", { name: "Continuer" }).click();
-  await expect(page).toHaveURL((u) => u.pathname === "/", { timeout: 30_000 });
+  await expect(page).toHaveURL((u) => u.pathname === "/vue-generale", { timeout: 30_000 });
 }
 
 async function orgDe(email: string) {
