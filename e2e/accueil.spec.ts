@@ -8,6 +8,41 @@ test("sans session, l'accueil est la landing", async ({ page }) => {
   await expect(page.getByRole("link", { name: "Essayer gratuitement" }).first()).toBeVisible();
 });
 
+test("vitrine : grille tarifaire de offres.ts et bascule mensuel / annuel", async ({ page }) => {
+  await page.goto("/");
+  const tarifs = page.locator("#tarifs");
+  const standard = tarifs.getByRole("button", { name: /Standard/ });
+  await expect(standard).toContainText("29,90 €");
+  await expect(standard).toContainText("3 annonces incluses");
+  await expect(tarifs.getByRole("button", { name: /Solo/ })).toContainText("14,90 €");
+  await expect(tarifs.getByRole("button", { name: /Professionnel et conciergerie/ })).toContainText(
+    "99,90 €",
+  );
+  const annuel = tarifs.getByRole("button", { name: /Annuel/ });
+  // Le clic n'agit qu'une fois la page hydratée : on le rejoue jusqu'à la bascule.
+  await expect(async () => {
+    await annuel.click();
+    await expect(annuel).toHaveAttribute("aria-pressed", "true", { timeout: 1_000 });
+  }).toPass({ timeout: 15_000 });
+  await expect(standard).toContainText("23,92 €");
+  await expect(standard).toContainText("287,04 € / an");
+  await tarifs.getByRole("button", { name: /Mensuel/ }).click();
+  await expect(standard).toContainText("29,90 €");
+});
+
+test("vitrine : contenu factuel (UE, sans tréma, sans chiffres ni statut inventés)", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const texte = (await page.locator("body").innerText()).replace(/\s+/g, " ");
+  expect(texte).toContain("Données hébergées dans l’UE");
+  expect(texte).toContain("Connexion chiffrée");
+  expect(texte).not.toMatch(/Hüblify|hébergées en France|TLS 256|parc locatif cannois/);
+  expect(texte).not.toMatch(/Rendement brut|Tous les systèmes sont opérationnels|★/);
+  expect(texte).not.toMatch(/synchronisés au même endroit|Expedia/);
+  await expect(page.getByRole("img", { name: "Hublify" }).first()).toBeVisible();
+});
+
 test("une route inconnue affiche une vraie 404, sans redirection vers la connexion", async ({
   page,
 }) => {

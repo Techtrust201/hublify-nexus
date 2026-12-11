@@ -139,12 +139,12 @@ export function CarteBienvenue({ onDefinirPeriode }: { onDefinirPeriode: () => v
 
   return (
     <section
-      aria-label="Bienvenue sur Hüblify"
+      aria-label="Bienvenue sur Hublify"
       className="mt-4 rounded-2xl border border-[#e3e6ef] bg-white p-5 shadow-[0_8px_24px_rgba(20,30,80,0.06)]"
     >
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 className="text-lg font-extrabold text-[#151a33]">Bienvenue sur Hüblify</h2>
+          <h2 className="text-lg font-extrabold text-[#151a33]">Bienvenue sur Hublify</h2>
           <p className="mt-1 text-sm text-[#646a8a]">
             Votre compte est prêt. Suivez ces étapes pour démarrer · {compte}/6 terminées
           </p>

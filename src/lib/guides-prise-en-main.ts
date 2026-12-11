@@ -1,5 +1,5 @@
 /**
- * Les 12 guides « Prise en main Hüblify » de la maquette Claude (vue `aide`, tableau TUTOS),
+ * Les 12 guides « Prise en main Hublify » de la maquette Claude (vue `aide`, tableau TUTOS),
  * rapportés aux écrans réels de Hublify. Chaque étape ouvre la bonne page et encadre l'élément
  * réel quand il est visible (lien du menu, bouton, titre) ; sinon la bulle s'affiche au centre.
  */
@@ -29,7 +29,7 @@ export const GUIDES: readonly Guide[] = [
   {
     id: "ui",
     icone: "home",
-    titre: "Découvrir Hüblify",
+    titre: "Découvrir Hublify",
     resume: "Le menu, la vue générale et où trouver chaque chose.",
     minutes: 1,
     etapes: [
@@ -38,7 +38,7 @@ export const GUIDES: readonly Guide[] = [
         cible: { css: "aside" },
         titre: "Le menu principal",
         texte:
-          "Toutes les rubriques de Hüblify sont ici, sur la gauche. Vous pouvez y revenir à tout moment.",
+          "Toutes les rubriques de Hublify sont ici, sur la gauche. Vous pouvez y revenir à tout moment.",
       },
       {
         cible: menu("/vue-generale"),

@@ -184,7 +184,7 @@ export function NavChrome({
             className={cn(item, pathname === "/prise-en-main" && actif, mobile && "min-h-11")}
           >
             <Icone nom="aide" />
-            Prise en main Hüblify
+            Prise en main Hublify
           </Link>
         ) : null}
         <Link

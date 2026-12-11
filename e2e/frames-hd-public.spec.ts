@@ -3,7 +3,9 @@ import { expect, test } from "@playwright/test";
 test("landing 1440 : pied de page et hero du frame HD", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
-  await expect(page.getByRole("link", { name: "essayer gratuitement", exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Essayer gratuitement", exact: true }).first(),
+  ).toBeVisible();
   await expect(page.getByText("petites agences.")).toBeVisible();
   await expect(page.getByRole("link", { name: "Nous écrire" })).toBeVisible();
 
@@ -22,8 +24,9 @@ test("landing 1440 : pied de page et hero du frame HD", async ({ page }) => {
   await page.getByRole("link", { name: "Contact", exact: true }).click();
   await expect(page).toHaveURL(/\/faq/);
   await page.goto("/");
-  await page.getByRole("link", { name: "Statut des services" }).click();
-  await expect(page.locator("#statut-services")).toBeVisible();
+  // Le badge statique « Statut des services » a été retiré du pied de page (étape 2).
+  await expect(page.getByRole("link", { name: "Statut des services" })).toHaveCount(0);
+  await expect(page.getByText("Tous les systèmes sont opérationnels")).toHaveCount(0);
 });
 
 test("auth HD : marque Hublify, 10 caractères, pas de Google", async ({ page }) => {

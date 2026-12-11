@@ -9,6 +9,7 @@ export function Logo({ className, vers = "/" }: { className?: string; vers?: "/"
   return (
     <Link
       to={vers}
+      aria-label="Hublify"
       className={cn(
         "inline-flex items-baseline font-display text-[1.75rem] font-bold leading-none tracking-tight text-v1-brand",
         className,

@@ -103,7 +103,7 @@ test("inscription avec offre et code de parrain : abonnement, parrainage et 11 m
   await page.goto("/profil?onglet=abo");
   const actuel = page.getByRole("region", { name: "Votre abonnement actuel" });
   const standard = OFFRES.find((o) => o.id === "standard");
-  await expect(actuel).toContainText(`Hüblify ${standard?.titreLanding}`, { timeout: 20_000 });
+  await expect(actuel).toContainText(`Hublify ${standard?.titreLanding}`, { timeout: 20_000 });
   await expect(actuel).toContainText("Facturation annuelle");
   await expect(page.getByRole("group", { name: "Formules" })).toContainText("Formule actuelle");
   await expect(

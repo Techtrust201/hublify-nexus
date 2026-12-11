@@ -153,7 +153,7 @@ test("Mon compte : RIB, notifications, abonnement et zone sensible", async ({ pa
   await formules.getByRole("button", { name: /Solo/ }).click();
   await expect(formules.getByRole("button", { pressed: true })).toContainText("Formule actuelle");
   await expect(page.getByRole("region", { name: "Votre abonnement actuel" })).toContainText(
-    "Hüblify Solo",
+    "Hublify Solo",
   );
   await expect(page.getByRole("link", { name: "Parrainer" })).toHaveAttribute(
     "href",

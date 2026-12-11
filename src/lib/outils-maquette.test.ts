@@ -118,7 +118,7 @@ describe("lignesInventaire", () => {
       emplacement: "Cuisine",
       serie: ecrireConsommable({
         ...CHAMPS_VIDES,
-        marque: "Hüblify",
+        marque: "Hublify",
         typeArticle: "Hygiène",
         prixCentimes: 4540,
         lieuStockage: "Cave",
@@ -143,7 +143,7 @@ describe("lignesInventaire", () => {
   it("lit les champs de la maquette et calcule le besoin selon les voyageurs", () => {
     const [savon] = lignesInventaire(items, "1", "", 6);
     expect(savon).toMatchObject({
-      marque: "Hüblify",
+      marque: "Hublify",
       type: "Hygiène",
       prixCentimes: 4540,
       lieuStockage: "Cave",

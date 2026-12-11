@@ -2,6 +2,8 @@ import { Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Menu, X } from "lucide-react";
 import { Logo } from "@/components/marque/Logo";
+import { LogoVitrine } from "@/components/marque/LogoVitrine";
+import { cn } from "@/lib/utils";
 import { inscrireListeBailleurs } from "@/lib/liste-bailleurs.functions";
 import { CLE_SITE_TURNSTILE } from "@/components/marque/cle-turnstile";
 import { WidgetTurnstile } from "@/components/marque/WidgetTurnstile";
@@ -13,7 +15,17 @@ const LIENS = [
   { href: "/#ressources", label: "Ressources" },
 ] as const;
 
-export function SitePublic({ children }: { children: ReactNode }) {
+/**
+ * Cadre des pages publiques. `vitrine` : accueil `/` au design de la maquette « hublify-landing »
+ * (classe `lp` qui porte `vitrine.css`, logo dessiné).
+ */
+export function SitePublic({
+  children,
+  vitrine = false,
+}: {
+  children: ReactNode;
+  vitrine?: boolean;
+}) {
   const [ouvert, setOuvert] = useState(false);
   const [liste, setListe] = useState<"attente" | "envoye" | "enregistre" | "erreur">("attente");
   const [enCours, setEnCours] = useState(false);
@@ -50,7 +62,10 @@ export function SitePublic({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div data-surface="public" className="min-h-dvh bg-v1-canvas text-v1-ink">
+    <div
+      data-surface="public"
+      className={cn("min-h-dvh bg-v1-canvas text-v1-ink", vitrine && "lp")}
+    >
       <a
         href="#contenu"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-toast focus:rounded-lg focus:bg-v1-brand focus:px-3 focus:py-2 focus:text-white"
@@ -59,7 +74,7 @@ export function SitePublic({ children }: { children: ReactNode }) {
       </a>
       <header className="sticky top-0 z-sticky border-b border-v1-line bg-v1-canvas/95 backdrop-blur-sm">
         <div className="mx-auto flex h-20 max-w-[1440px] items-center justify-between gap-4 px-5 lg:px-[72px]">
-          <Logo />
+          {vitrine ? <LogoVitrine /> : <Logo />}
           <nav className="hidden items-center gap-8 text-sm text-[#111] lg:flex" aria-label="Pages">
             {LIENS.map((l) => (
               <a key={l.href} href={l.href} className="hover:text-v1-brand">
@@ -116,7 +131,7 @@ export function SitePublic({ children }: { children: ReactNode }) {
       <footer className="border-t border-v1-line bg-v1-canvas">
         <div className="mx-auto grid max-w-[1440px] gap-8 px-5 py-10 sm:grid-cols-2 lg:grid-cols-4 lg:px-[72px]">
           <div>
-            <Logo />
+            {vitrine ? <LogoVitrine /> : <Logo />}
             <p className="mt-3 max-w-xs text-sm leading-relaxed text-v1-ink-body">
               La gestion locative claire, fiable et humaine pour les propriétaires bailleurs et les
               petites agences.
@@ -239,11 +254,6 @@ export function SitePublic({ children }: { children: ReactNode }) {
             <Link to="/cgu">Mentions légales</Link>
             <Link to="/confidentialite">Confidentialité</Link>
             <Link to="/cgu">CGU</Link>
-            <a href="#statut-services">Statut des services</a>
-          </p>
-          <p id="statut-services" className="inline-flex items-center gap-2">
-            <span aria-hidden className="size-1.5 rounded-full bg-v1-brand" />
-            Tous les systèmes sont opérationnels
           </p>
         </div>
       </footer>

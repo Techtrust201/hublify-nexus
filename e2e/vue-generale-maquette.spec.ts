@@ -46,7 +46,7 @@ test("la vue générale reprend la maquette et chaque lien répond", async ({ pa
     ["/formations/utiliser", "Masterclass"],
     ["/assistance", "Contact 24/24h"],
     ["/parrainage", "Parrainage"],
-    ["/prise-en-main", "Prise en main Hüblify"],
+    ["/prise-en-main", "Prise en main Hublify"],
     ["/outils", "Outils"],
     ["/team", "Gérer l’équipe"],
   ] as const;
@@ -161,8 +161,8 @@ test("la vue générale montre la carte Bienvenue et les onglets Planning et Tar
   await page.reload();
   await expect(page).toHaveTitle(/Vue générale/, { timeout: 20_000 });
 
-  const carte = page.getByRole("region", { name: "Bienvenue sur Hüblify" });
-  await expect(carte.getByRole("heading", { name: "Bienvenue sur Hüblify" })).toBeVisible();
+  const carte = page.getByRole("region", { name: "Bienvenue sur Hublify" });
+  await expect(carte.getByRole("heading", { name: "Bienvenue sur Hublify" })).toBeVisible();
   await expect(carte.getByText(/\/6 terminées/)).toBeVisible();
   for (const titre of [
     "Ajouter votre premier logement",
@@ -178,10 +178,10 @@ test("la vue générale montre la carte Bienvenue et les onglets Planning et Tar
   await carte.getByRole("button", { name: "Masquer" }).click();
   await expect(carte).toHaveCount(0);
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Bienvenue sur Hüblify" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Bienvenue sur Hublify" })).toHaveCount(0);
   await page.goto("/outils/debuter");
   await page.getByRole("link", { name: "Afficher la carte Bienvenue" }).click();
-  await expect(page.getByRole("heading", { name: "Bienvenue sur Hüblify" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Bienvenue sur Hublify" })).toBeVisible();
 
   await page.setViewportSize({ width: 1280, height: 800 });
   await expect(page.getByRole("tab", { name: "Planning", selected: true })).toBeVisible();

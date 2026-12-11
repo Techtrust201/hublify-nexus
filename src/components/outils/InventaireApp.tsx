@@ -611,7 +611,7 @@ export function InventaireApp({
             <input
               value={form.fournisseur}
               maxLength={FOURNISSEUR_MAX}
-              placeholder="Ex. Amazon, Metro, Hüblify.com"
+              placeholder="Ex. Amazon, Metro, Hublify.com"
               onChange={(e) => setForm((f) => ({ ...f, fournisseur: e.target.value }))}
               className="mt-1 h-9 w-full rounded-card border border-line px-3 text-sm text-ink outline-none"
             />
