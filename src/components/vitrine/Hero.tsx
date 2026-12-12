@@ -13,8 +13,8 @@ export function Hero() {
           <div className="hero-txt">
             <p>Location saisonnière, étudiante, courte durée ou classique :</p>
             <p>
-              Hublify centralise vos calendriers, loyers, quittances, factures, documents, suivi
-              financier et ménages. Chaque échéance suivie, chaque locataire informé, chaque bien
+              Hublify centralise vos calendriers, loyers, quittances, factures, documents,
+              comptabilité et ménages. Chaque échéance suivie, chaque locataire informé, chaque bien
               maîtrisé.
             </p>
           </div>
@@ -57,7 +57,7 @@ export function Hero() {
                 <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path>
                 <path d="m9 12 2 2 4-4"></path>
               </svg>
-              Données hébergées dans l’UE
+              Données hébergées en France
             </li>
             <li>
               <svg
@@ -84,7 +84,7 @@ export function Hero() {
           <img
             className="hero-ui"
             src="/vitrine/plateforme-1280.webp"
-            srcSet="/vitrine/plateforme-800.webp 800w, /vitrine/plateforme-1280.webp 1280w, /vitrine/plateforme-1920.webp 1920w"
+            srcSet="/vitrine/plateforme-768.webp 768w, /vitrine/plateforme-1280.webp 1280w, /vitrine/plateforme-1920.webp 1920w"
             sizes="(max-width: 599px) 640px, (max-width: 959px) 100vw, 1920px"
             width={1920}
             height={1335}

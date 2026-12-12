@@ -6,34 +6,34 @@ export function Marketplace() {
           <div className="phn ">
             <img
               src="/vitrine/market-1-780.webp"
-              srcSet="/vitrine/market-1-400.webp 400w, /vitrine/market-1-780.webp 780w"
+              srcSet="/vitrine/market-1-390.webp 390w, /vitrine/market-1-780.webp 780w"
               sizes="(max-width: 599px) 45vw, 240px"
               width={780}
               height={1600}
               loading="lazy"
               decoding="async"
-              alt="Espace Hublify : résultats de recherche d’un bail à Cannes"
+              alt="Application Hublify : résultats de recherche d’un bail à Cannes"
             />
           </div>
           <div className="phn dn">
             <img
               src="/vitrine/market-2-780.webp"
-              srcSet="/vitrine/market-2-400.webp 400w, /vitrine/market-2-780.webp 780w"
+              srcSet="/vitrine/market-2-390.webp 390w, /vitrine/market-2-780.webp 780w"
               sizes="(max-width: 599px) 45vw, 240px"
               width={780}
               height={1600}
               loading="lazy"
               decoding="async"
-              alt="Espace Hublify : fiche d’une annonce"
+              alt="Application Hublify : fiche d’une annonce"
             />
           </div>
         </div>
         <div>
           <p className="hero-tag">Marketplace</p>
-          <h2>Rechercher un logement et préparer sa candidature.</h2>
+          <h2>Vos logements visibles, vos locataires au même endroit.</h2>
           <p className="lead">
-            Depuis leur espace Hublify, les locataires et voyageurs recherchent un logement,
-            enregistrent leurs favoris et préparent leur candidature.
+            Publiez vos annonces depuis Hublify. Les résidents les retrouvent dans l’application
+            mobile et y déposent leur candidature.
           </p>
           <ul className="fts">
             <li>
@@ -72,7 +72,7 @@ export function Marketplace() {
               </i>
               <div>
                 <h3>Une recherche précise</h3>
-                <p>Ville, dates, type de bail, prix et nombre de chambres.</p>
+                <p>Ville, dates, nombre de chambres et distance, en liste ou sur la carte.</p>
               </div>
             </li>
             <li>
@@ -92,10 +92,7 @@ export function Marketplace() {
               </i>
               <div>
                 <h3>Des annonceurs identifiés</h3>
-                <p>
-                  Les pastilles « Professionnel vérifié » et « Annonce vérifiée » sont affichées sur
-                  l’annonce.
-                </p>
+                <p>Professionnel vérifié ou particulier, avec toutes ses annonces.</p>
               </div>
             </li>
             <li>
@@ -114,7 +111,7 @@ export function Marketplace() {
               </i>
               <div>
                 <h3>Des favoris à partager</h3>
-                <p>Le locataire enregistre ses coups de cœur et peut copier le lien de partage.</p>
+                <p>Le résident enregistre ses coups de cœur et les envoie à ses proches.</p>
               </div>
             </li>
             <li>
@@ -134,8 +131,7 @@ export function Marketplace() {
               <div>
                 <h3>Une candidature sécurisée</h3>
                 <p>
-                  Le candidat choisit d’autoriser, ou non, l’accès à son dossier avec sa
-                  candidature.
+                  Le dossier est partagé avec la candidature, seulement avec le destinataire choisi.
                 </p>
               </div>
             </li>

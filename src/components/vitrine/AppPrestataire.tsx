@@ -3,11 +3,11 @@ export function AppPrestataire() {
     <section id="prestataires" className="scr alt">
       <div className="scr-in ps">
         <div>
-          <p className="hero-tag">Espace prestataire</p>
+          <p className="hero-tag">Application prestataire</p>
           <h2>La plateforme et le terrain, toujours connectés.</h2>
           <p className="lead">
-            Vous planifiez sur ordinateur. Vos prestataires suivent leurs missions dans leur espace,
-            et le rapport revient dans le vôtre.
+            Vous planifiez sur ordinateur. Vos prestataires reçoivent leurs missions sur leur
+            téléphone, et le rapport revient dans votre espace.
           </p>
           <ul className="fts two2">
             <li>
@@ -27,7 +27,7 @@ export function AppPrestataire() {
               </i>
               <div>
                 <h3>La journée en un coup d’œil</h3>
-                <p>Les missions du jour, par ordre chronologique, avec leur horaire.</p>
+                <p>Missions, horaires et temps de trajet.</p>
               </div>
             </li>
             <li>
@@ -46,8 +46,8 @@ export function AppPrestataire() {
                 </svg>
               </i>
               <div>
-                <h3>Consignes et photos</h3>
-                <p>La description de la mission et les photos de consignes.</p>
+                <h3>Accès au logement</h3>
+                <p>Adresse, itinéraire et code d’accès.</p>
               </div>
             </li>
             <li>
@@ -65,8 +65,8 @@ export function AppPrestataire() {
                 </svg>
               </i>
               <div>
-                <h3>Suivi de la mission</h3>
-                <p>Le prestataire démarre puis termine la mission depuis son espace.</p>
+                <h3>Ménage pièce par pièce</h3>
+                <p>Consignes, checklist, linge et consommables.</p>
               </div>
             </li>
             <li>
@@ -85,8 +85,8 @@ export function AppPrestataire() {
                 </svg>
               </i>
               <div>
-                <h3>Rapport et photos</h3>
-                <p>Le prestataire rédige son rapport et y joint des photos.</p>
+                <h3>Photos et signalements</h3>
+                <p>Un problème se signale depuis la pièce concernée.</p>
               </div>
             </li>
             <li>
@@ -105,8 +105,8 @@ export function AppPrestataire() {
                 </svg>
               </i>
               <div>
-                <h3>Missions ouvertes</h3>
-                <p>Les missions ouvertes des gestionnaires liés, à prendre en un clic.</p>
+                <h3>Gestion d’équipe</h3>
+                <p>Les missions se répartissent entre les membres.</p>
               </div>
             </li>
             <li>
@@ -124,8 +124,8 @@ export function AppPrestataire() {
                 </svg>
               </i>
               <div>
-                <h3>Rapport transmis</h3>
-                <p>Le rapport et ses photos sont rattachés à la mission.</p>
+                <h3>Devis et factures</h3>
+                <p>Offres, devis et facturation dans l’application.</p>
               </div>
             </li>
           </ul>
@@ -146,8 +146,8 @@ export function AppPrestataire() {
             <div>
               <h3>Pas de prestataire disponible ? Publiez la mission.</h3>
               <p>
-                Publiez-la en mission ouverte : les prestataires liés à votre compte la voient dans
-                leur espace et peuvent la prendre.
+                Envoyez-la sur le marketplace : les prestataires autour du logement la voient sur la
+                carte, l’acceptent ou vous font une offre.
               </p>
             </div>
           </div>
@@ -215,7 +215,7 @@ export function AppPrestataire() {
           <img
             className="ps-d"
             src="/vitrine/plateforme-1280.webp"
-            srcSet="/vitrine/plateforme-800.webp 800w, /vitrine/plateforme-1280.webp 1280w, /vitrine/plateforme-1920.webp 1920w"
+            srcSet="/vitrine/plateforme-768.webp 768w, /vitrine/plateforme-1280.webp 1280w, /vitrine/plateforme-1920.webp 1920w"
             sizes="(max-width: 899px) 100vw, 50vw"
             width={1280}
             height={890}
@@ -226,37 +226,37 @@ export function AppPrestataire() {
           <div className="phn p3">
             <img
               src="/vitrine/presta-3-780.webp"
-              srcSet="/vitrine/presta-3-400.webp 400w, /vitrine/presta-3-780.webp 780w"
+              srcSet="/vitrine/presta-3-390.webp 390w, /vitrine/presta-3-780.webp 780w"
               sizes="(max-width: 599px) 45vw, 240px"
               width={780}
               height={1600}
               loading="lazy"
               decoding="async"
-              alt="Espace prestataire : missions proposées sur la carte du marketplace"
+              alt="Application prestataire : missions proposées sur la carte du marketplace"
             />
           </div>
           <div className="phn p1">
             <img
               src="/vitrine/presta-1-780.webp"
-              srcSet="/vitrine/presta-1-400.webp 400w, /vitrine/presta-1-780.webp 780w"
+              srcSet="/vitrine/presta-1-390.webp 390w, /vitrine/presta-1-780.webp 780w"
               sizes="(max-width: 599px) 45vw, 240px"
               width={780}
               height={1600}
               loading="lazy"
               decoding="async"
-              alt="Espace prestataire : missions du jour"
+              alt="Application prestataire : missions du jour"
             />
           </div>
           <div className="phn dn p2">
             <img
               src="/vitrine/presta-2-780.webp"
-              srcSet="/vitrine/presta-2-400.webp 400w, /vitrine/presta-2-780.webp 780w"
+              srcSet="/vitrine/presta-2-390.webp 390w, /vitrine/presta-2-780.webp 780w"
               sizes="(max-width: 599px) 45vw, 240px"
               width={780}
               height={1600}
               loading="lazy"
               decoding="async"
-              alt="Espace prestataire : ménage pièce par pièce"
+              alt="Application prestataire : ménage pièce par pièce"
             />
           </div>
         </div>

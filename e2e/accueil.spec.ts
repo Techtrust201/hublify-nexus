@@ -41,19 +41,63 @@ test("vitrine : tarifs du zip, bascule Particuliers / Professionnels", async ({ 
   await expect(tarifs.locator(".tp:not([hidden])")).toHaveAttribute("data-p", "0");
 });
 
-test("vitrine : contenu du zip (potentiel, démo, statut), sans tréma", async ({ page }) => {
+test("vitrine : textes du zip sur les 14 sections, sans tréma", async ({ page }) => {
   await page.goto("/");
   const texte = (await page.locator("body").innerText()).replace(/\s+/g, " ");
-  expect(texte).toContain("Données hébergées dans l’UE");
-  expect(texte).toContain("Connexion chiffrée");
-  expect(texte).toContain("Données issues d’un parc locatif cannois sur l’année 2026.");
-  expect(texte).toContain("8,06 %");
-  expect(texte).toContain("15 305,30 €");
-  expect(texte).toContain("Tous les systèmes sont opérationnels");
+  const attendus = [
+    // Hero
+    "documents, comptabilité et ménages",
+    "Données hébergées en France",
+    // Potentiel, tarifs, pied de page
+    "Données issues d’un parc locatif cannois sur l’année 2026.",
+    "8,06 %",
+    "15 305,30 €",
+    "Tous les systèmes sont opérationnels",
+    // Gestion complète
+    "CRM et Channel manager",
+    "Calendriers OTAs, messageries, tarifs. Tous synchronisés au même endroit.",
+    "Expedia",
+    // Dossier locataire
+    "Conforme RGPD · TLS 256 bits",
+    // Marketplace
+    "Vos logements visibles, vos locataires au même endroit.",
+    "Les résidents les retrouvent dans l’application mobile",
+    "Ville, dates, nombre de chambres et distance, en liste ou sur la carte.",
+    "Professionnel vérifié ou particulier, avec toutes ses annonces.",
+    "Le résident enregistre ses coups de cœur et les envoie à ses proches.",
+    "Le dossier est partagé avec la candidature, seulement avec le destinataire choisi.",
+    // Prestataires
+    "Vos prestataires reçoivent leurs missions sur leur téléphone",
+    "Missions, horaires et temps de trajet.",
+    "Accès au logement",
+    "Ménage pièce par pièce",
+    "Photos et signalements",
+    "Gestion d’équipe",
+    "Devis et factures",
+    "Envoyez-la sur le marketplace : les prestataires autour du logement la voient sur la carte",
+    // Créateurs
+    "Hublify est créé par des particuliers devenus professionnels.",
+    "Notre expérience de location étudiante et conciergerie",
+  ];
+  for (const t of attendus) expect(texte, t).toContain(t);
+  // Étiquette en capitales par CSS : on compare sans la casse.
+  expect(texte.toLowerCase()).toContain("application prestataire");
   await expect(page.getByRole("link", { name: "Voir la démo" })).toBeVisible();
-  expect(texte).not.toMatch(/Hüblify|hébergées en France|TLS 256|★/);
-  expect(texte).not.toMatch(/synchronisés au même endroit|Expedia/);
+  expect(texte).not.toMatch(/Hüblify|★/);
+  expect(texte).not.toMatch(
+    /dans l’UE|Connexion chiffrée|Calendrier et réservations|Espace prestataire|Pensé pour les propriétaires|suivi financier/i,
+  );
+  for (const alt of [
+    "Application Hublify : résultats de recherche d’un bail à Cannes",
+    "Application Hublify : fiche d’une annonce",
+    "Application prestataire : missions proposées sur la carte du marketplace",
+    "Application prestataire : missions du jour",
+    "Application prestataire : ménage pièce par pièce",
+  ]) {
+    await expect(page.getByRole("img", { name: alt })).toHaveCount(1);
+  }
   await expect(page.getByRole("img", { name: "Hublify" }).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "Hublify, accueil" }).first()).toBeVisible();
 });
 
 test("vitrine mobile : menu du zip, sans bouton d’essai", async ({ page }) => {

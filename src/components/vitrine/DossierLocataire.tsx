@@ -393,7 +393,7 @@ export function DossierLocataire() {
                 <path d="M8 11V7a4 4 0 0 1 8 0v4" />
               </g>
             </svg>
-            Données hébergées dans l’UE · Connexion chiffrée
+            Conforme RGPD · TLS 256 bits
           </span>
         </div>
       </div>

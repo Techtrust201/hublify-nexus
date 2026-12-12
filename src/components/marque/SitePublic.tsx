@@ -250,7 +250,7 @@ export function SitePublic({
           </form>
         </div>
         <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 border-t border-v1-line px-5 py-4 text-xs text-v1-ink-muted lg:px-[72px]">
-          <p>© {new Date().getFullYear()} Hublify. Tous droits réservés.</p>
+          <p>{"© " + new Date().getFullYear() + " Hublify. Tous droits réservés."}</p>
           <p className="flex flex-wrap gap-4">
             <Link to="/cgu">Mentions légales</Link>
             <Link to="/confidentialite">Confidentialité</Link>
