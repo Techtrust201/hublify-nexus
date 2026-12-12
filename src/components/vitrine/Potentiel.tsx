@@ -1,3 +1,7 @@
+/**
+ * « Trois façons de louer » : reproduction exacte du zip « hublify-landing » (textes, chiffres,
+ * jauges et note de source), demande de Hugo du 12/12/2026.
+ */
 export function Potentiel() {
   return (
     <section className="scr alt">
@@ -8,8 +12,8 @@ export function Potentiel() {
             <h2>Un potentiel à comparer.</h2>
           </div>
           <p className="lead">
-            Et si vous adaptiez la location au rythme de votre bien ? La location hybride alterne
-            moyenne durée et saisonnière : Hublify gère les deux au même endroit.
+            Et si vous adaptiez la location au rythme de votre bien ? Dans cet exemple, la location
+            hybride alterne moyenne durée et saisonnière pour conjuguer occupation et revenus.
           </p>
         </div>
         <ul className="vs">
@@ -49,18 +53,24 @@ export function Potentiel() {
               <h3>
                 Location classique<small>Longue durée</small>
               </h3>
+              <p className="yl">
+                <b>3,98 %</b>Rendement brut annuel
+              </p>
               <dl>
                 <div>
-                  <dt>Contrat</dt>
-                  <dd>Bail classique</dd>
+                  <dt>Taux d’occupation</dt>
+                  <dd>94 %</dd>
+                  <i>
+                    <u style={{ width: "94%" }}></u>
+                  </i>
                 </div>
                 <div>
-                  <dt>Rythme</dt>
-                  <dd>À l’année</dd>
+                  <dt>Taux de vacance</dt>
+                  <dd>6 %</dd>
                 </div>
                 <div>
-                  <dt>Dans Hublify</dt>
-                  <dd>Loyers et quittances</dd>
+                  <dt>Revenu locatif annuel</dt>
+                  <dd>7 560 €</dd>
                 </div>
               </dl>
             </div>
@@ -105,18 +115,24 @@ export function Potentiel() {
               <h3>
                 Location saisonnière<small>Courts séjours</small>
               </h3>
+              <p className="yl">
+                <b>5,73 %</b>Rendement brut annuel
+              </p>
               <dl>
                 <div>
-                  <dt>Contrat</dt>
-                  <dd>Courts séjours</dd>
+                  <dt>Taux d’occupation</dt>
+                  <dd>35 %</dd>
+                  <i>
+                    <u style={{ width: "35%" }}></u>
+                  </i>
                 </div>
                 <div>
-                  <dt>Rythme</dt>
-                  <dd>Selon la saison</dd>
+                  <dt>Taux de vacance</dt>
+                  <dd>65 %</dd>
                 </div>
                 <div>
-                  <dt>Dans Hublify</dt>
-                  <dd>Séjours et ménages</dd>
+                  <dt>Revenu locatif annuel</dt>
+                  <dd>10 886,66 €</dd>
                 </div>
               </dl>
             </div>
@@ -173,23 +189,30 @@ export function Potentiel() {
               <h3>
                 Location hybride<small>Moyenne durée + saisonnière</small>
               </h3>
+              <p className="yl">
+                <b>8,06 %</b>Rendement brut annuel
+              </p>
               <dl>
                 <div>
-                  <dt>Contrat</dt>
-                  <dd>Bail + saisonnier</dd>
+                  <dt>Taux d’occupation</dt>
+                  <dd>87 %</dd>
+                  <i>
+                    <u style={{ width: "87%" }}></u>
+                  </i>
                 </div>
                 <div>
-                  <dt>Rythme</dt>
-                  <dd>Alterné sur l’année</dd>
+                  <dt>Taux de vacance</dt>
+                  <dd>10 %</dd>
                 </div>
                 <div>
-                  <dt>Dans Hublify</dt>
-                  <dd>Un seul calendrier</dd>
+                  <dt>Revenu locatif annuel</dt>
+                  <dd>15 305,30 €</dd>
                 </div>
               </dl>
             </div>
           </li>
         </ul>
+        <p className="vs-n">Données issues d’un parc locatif cannois sur l’année 2026.</p>
       </div>
     </section>
   );
