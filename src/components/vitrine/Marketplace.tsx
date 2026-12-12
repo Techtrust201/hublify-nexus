@@ -30,7 +30,7 @@ export function Marketplace() {
         </div>
         <div>
           <p className="hero-tag">Marketplace</p>
-          <h2>Vos logements visibles, vos locataires au même endroit.</h2>
+          <h2>Rechercher un logement et préparer sa candidature.</h2>
           <p className="lead">
             Depuis leur espace Hublify, les locataires et voyageurs recherchent un logement,
             enregistrent leurs favoris et préparent leur candidature.

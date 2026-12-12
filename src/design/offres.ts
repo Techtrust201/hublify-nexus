@@ -54,7 +54,7 @@ export const OFFRES: readonly Offre[] = [
     prixMoisCentimes: null,
     annonces: null,
     annoncesLanding: "Découverte de la plateforme en version limitée, sans carte bancaire.",
-    detailChoix: "Pour découvrir Hublify gratuitement pendant la période d'essai.",
+    detailChoix: "Découverte de la plateforme en version limitée, sans carte bancaire.",
     pointsLanding: [],
     devis: false,
   },
