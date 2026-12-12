@@ -21,7 +21,7 @@ export function Hero() {
           <div className="hero-cta">
             <Link to="/choix-du-profil">Essayer gratuitement</Link>
             <a href="#fonctionnalites">
-              Découvrir les fonctionnalités
+              Fonctionnalités
               <svg
                 xmlns="http://www.w3.org/2000/svg"
                 width="24"
@@ -86,7 +86,7 @@ export function Hero() {
             className="hero-ui"
             src="/vitrine/plateforme-1280.webp"
             srcSet="/vitrine/plateforme-800.webp 800w, /vitrine/plateforme-1280.webp 1280w, /vitrine/plateforme-1920.webp 1920w"
-            sizes="(max-width: 599px) 640px, (max-width: 959px) 100vw, 48vw"
+            sizes="(max-width: 599px) 640px, (max-width: 959px) 100vw, 1920px"
             width={1920}
             height={1335}
             fetchPriority="high"

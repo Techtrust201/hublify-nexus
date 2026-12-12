@@ -104,23 +104,23 @@ export function SitePublic({
           </button>
         </div>
         {ouvert && (
-          <nav className="space-y-1 border-t border-v1-line px-5 py-3 lg:hidden" aria-label="Pages">
+          <nav className="px-5 pt-2 pb-5 lg:hidden" aria-label="Pages">
             {LIENS.map((l) => (
               <a
                 key={l.href}
                 href={l.href}
-                className="flex min-h-11 items-center text-sm"
+                className="block py-3 text-base"
                 onClick={() => setOuvert(false)}
               >
                 {l.label}
               </a>
             ))}
-            <Link to="/connexion" className="flex min-h-11 items-center text-sm">
+            <Link to="/connexion" className="block py-3 text-base">
               Se connecter
             </Link>
             <Link
               to="/choix-du-profil"
-              className="mt-2 flex h-12 items-center justify-center rounded-lg bg-v1-brand text-sm text-white"
+              className="mt-3 flex h-12 items-center justify-center rounded-lg bg-v1-brand text-sm text-white"
             >
               Essayer gratuitement
             </Link>
@@ -248,13 +248,15 @@ export function SitePublic({
             ) : null}
           </form>
         </div>
-        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 border-t border-v1-line px-5 py-4 text-xs text-v1-ink-muted lg:px-[72px]">
+        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 border-t border-v1-line px-5 py-4 text-xs text-v1-ink-muted lg:grid lg:grid-cols-[1fr_auto_1fr] lg:px-[72px]">
           <p>© {new Date().getFullYear()} Hublify. Tous droits réservés.</p>
           <p className="flex flex-wrap gap-4">
             <Link to="/cgu">Mentions légales</Link>
             <Link to="/confidentialite">Confidentialité</Link>
             <Link to="/cgu">CGU</Link>
           </p>
+          {/* Colonne vide : garde les liens légaux centrés, comme dans le zip (badge de statut retiré). */}
+          <span aria-hidden="true" className="hidden lg:block" />
         </div>
       </footer>
     </div>

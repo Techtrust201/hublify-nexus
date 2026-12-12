@@ -93,18 +93,6 @@
   border-color: #002fa7;
   color: #fff;
 }
-/* Retouche du 11/12/2026 : le bouton secondaire du hero s'appelle désormais « Découvrir les
-   fonctionnalités ». À partir de 1280 px, les deux boutons restent côte à côte comme avec
-   l'ancien libellé « Voir la démo », sans toucher l'image du hero. */
-@media (min-width: 1280px) {
-  .lp .hero-cta {
-    flex-wrap: nowrap;
-  }
-  .lp .hero-cta a {
-    padding-inline: 12px;
-    font-size: 14px;
-  }
-}
 .lp .hero-ok {
   display: flex;
   flex-wrap: wrap;
@@ -2548,34 +2536,25 @@ body:has(.lp),
 }
 
 /* ---- Ajouts de l'intégration (contenu factuel, accessibilité, grille tarifaire) ---- */
-.lp .vs dd {
-  white-space: normal;
-  text-align: right;
-  max-width: 62%;
-}
 .lp .vs .best dt {
   color: #d3ddf8;
 }
-.lp .tf-4 > div {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+/* Parité zip (12/12/2026) : cartes de même hauteur pour que les 3 immeubles reposent sur la
+   même ligne de sol (le bandeau chiffré du zip a été retiré). */
+.lp .vs .card {
+  flex: 1 1 auto;
 }
-@media (min-width: 900px) {
-  .lp .tf-4 > div {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    max-width: none;
-  }
-  .lp .tg-3 {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
-  }
+/* Mention « Au-delà de 10 annonces : sur devis » sous les 3 cartes du gabarit du zip. */
+.lp .tf-n {
+  margin-top: 10px;
+  font-size: 13px;
+  color: #545a7a;
 }
-.lp .tc-2c {
-  display: grid;
-  gap: 0 18px;
-}
-@media (min-width: 600px) {
-  .lp .tc-2c {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+.lp .tf p.tf-n b {
+  display: inline;
+  font: inherit;
+  font-weight: 600;
+  color: #151a33;
 }
 .lp .act > span {
   color: #545a7a;
