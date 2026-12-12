@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { Menu, X } from "lucide-react";
+import { Menu } from "lucide-react";
 import { Logo } from "@/components/marque/Logo";
 import { LogoVitrine } from "@/components/marque/LogoVitrine";
 import { cn } from "@/lib/utils";
@@ -97,35 +97,36 @@ export function SitePublic({
             type="button"
             className="inline-flex size-11 items-center justify-center rounded-lg border border-v1-line lg:hidden"
             aria-expanded={ouvert}
-            aria-label={ouvert ? "Fermer le menu" : "Ouvrir le menu"}
+            aria-label="Ouvrir le menu"
             onClick={() => setOuvert((v) => !v)}
           >
-            {ouvert ? <X className="size-4" /> : <Menu className="size-4" />}
+            <Menu className="size-4" />
           </button>
         </div>
-        {ouvert && (
-          <nav className="px-5 pt-2 pb-5 lg:hidden" aria-label="Pages">
-            {LIENS.map((l) => (
-              <a
-                key={l.href}
-                href={l.href}
-                className="block py-3 text-base"
-                onClick={() => setOuvert(false)}
-              >
-                {l.label}
-              </a>
-            ))}
-            <Link to="/connexion" className="block py-3 text-base">
-              Se connecter
-            </Link>
-            <Link
-              to="/choix-du-profil"
-              className="mt-3 flex h-12 items-center justify-center rounded-lg bg-v1-brand text-sm text-white"
+        <nav
+          id="menu-mobile"
+          hidden={!ouvert}
+          aria-label="Menu mobile"
+          style={{ padding: "8px 20px 20px" }}
+        >
+          {LIENS.map((l) => (
+            <a
+              key={l.href}
+              href={l.href}
+              style={{ display: "block", padding: "12px 0" }}
+              onClick={() => setOuvert(false)}
             >
-              Essayer gratuitement
-            </Link>
-          </nav>
-        )}
+              {l.label}
+            </a>
+          ))}
+          <Link
+            to="/connexion"
+            style={{ display: "block", padding: "12px 0" }}
+            onClick={() => setOuvert(false)}
+          >
+            Se connecter
+          </Link>
+        </nav>
       </header>
       <main id="contenu">{children}</main>
       <footer className="border-t border-v1-line bg-v1-canvas">
@@ -248,15 +249,18 @@ export function SitePublic({
             ) : null}
           </form>
         </div>
-        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 border-t border-v1-line px-5 py-4 text-xs text-v1-ink-muted lg:grid lg:grid-cols-[1fr_auto_1fr] lg:px-[72px]">
+        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 border-t border-v1-line px-5 py-4 text-xs text-v1-ink-muted lg:px-[72px]">
           <p>© {new Date().getFullYear()} Hublify. Tous droits réservés.</p>
           <p className="flex flex-wrap gap-4">
             <Link to="/cgu">Mentions légales</Link>
             <Link to="/confidentialite">Confidentialité</Link>
             <Link to="/cgu">CGU</Link>
+            <a href="#statut-services">Statut des services</a>
           </p>
-          {/* Colonne vide : garde les liens légaux centrés, comme dans le zip (badge de statut retiré). */}
-          <span aria-hidden="true" className="hidden lg:block" />
+          <p id="statut-services" className="inline-flex items-center gap-2">
+            <span aria-hidden="true" className="size-1.5 rounded-full bg-v1-brand"></span>
+            Tous les systèmes sont opérationnels
+          </p>
         </div>
       </footer>
     </div>

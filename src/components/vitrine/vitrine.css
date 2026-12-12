@@ -2536,29 +2536,6 @@ body:has(.lp),
 }
 
 /* ---- Ajouts de l'intégration (contenu factuel, accessibilité, grille tarifaire) ---- */
-.lp .vs .best dt {
-  color: #d3ddf8;
-}
-/* Parité zip (12/12/2026) : cartes de même hauteur pour que les 3 immeubles reposent sur la
-   même ligne de sol (le bandeau chiffré du zip a été retiré). */
-.lp .vs .card {
-  flex: 1 1 auto;
-}
-/* Mention « Au-delà de 10 annonces : sur devis » sous les 3 cartes du gabarit du zip. */
-.lp .tf-n {
-  margin-top: 10px;
-  font-size: 13px;
-  color: #545a7a;
-}
-.lp .tf p.tf-n b {
-  display: inline;
-  font: inherit;
-  font-weight: 600;
-  color: #151a33;
-}
-.lp .act > span {
-  color: #545a7a;
-}
 .lp .logo-a {
   display: inline-block;
   flex: none;

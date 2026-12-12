@@ -21,7 +21,7 @@ export function Hero() {
           <div className="hero-cta">
             <Link to="/choix-du-profil">Essayer gratuitement</Link>
             <a href="#fonctionnalites">
-              Fonctionnalités
+              Voir la démo
               <svg
                 xmlns="http://www.w3.org/2000/svg"
                 width="24"
@@ -32,11 +32,10 @@ export function Hero() {
                 strokeWidth="2"
                 strokeLinecap="round"
                 strokeLinejoin="round"
-                className="lucide lucide-arrow-down size-4"
+                className="lucide lucide-play size-4"
                 aria-hidden="true"
               >
-                <path d="M12 5v14"></path>
-                <path d="m19 12-7 7-7-7"></path>
+                <path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"></path>
               </svg>
             </a>
           </div>

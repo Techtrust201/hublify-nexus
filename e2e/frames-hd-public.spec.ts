@@ -24,9 +24,9 @@ test("landing 1440 : pied de page et hero du frame HD", async ({ page }) => {
   await page.getByRole("link", { name: "Contact", exact: true }).click();
   await expect(page).toHaveURL(/\/faq/);
   await page.goto("/");
-  // Le badge statique « Statut des services » a été retiré du pied de page (étape 2).
-  await expect(page.getByRole("link", { name: "Statut des services" })).toHaveCount(0);
-  await expect(page.getByText("Tous les systèmes sont opérationnels")).toHaveCount(0);
+  // Pied de page du zip : lien « Statut des services » et badge de statut (12/12/2026).
+  await expect(page.getByRole("link", { name: "Statut des services" })).toHaveCount(1);
+  await expect(page.getByText("Tous les systèmes sont opérationnels")).toHaveCount(1);
 });
 
 test("auth HD : marque Hublify, 10 caractères, pas de Google", async ({ page }) => {
