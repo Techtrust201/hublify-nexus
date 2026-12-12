@@ -125,7 +125,7 @@ describe("données structurées de l'accueil", () => {
     const texte = JSON.stringify(donneesStructureesAccueil());
     expect(texte).not.toMatch(/aggregateRating|review/i);
   });
-  it("SoftwareApplication avec les offres réelles de offres.ts, et FAQPage de la FAQ affichée", () => {
+  it("SoftwareApplication avec les offres affichées sur la vitrine (tarifs du zip), et FAQPage de la FAQ affichée", () => {
     const appli = graphe.find((n) => n["@type"] === "SoftwareApplication") as
       { offers: { name: string; price?: string; priceCurrency: string }[] } | undefined;
     expect(graphe.map((n) => n["@type"])).toEqual([
@@ -136,10 +136,16 @@ describe("données structurées de l'accueil", () => {
     ]);
     const prix = (nom: string) => appli?.offers.find((o) => o.name === nom)?.price;
     expect(prix("Hublify Solo — mensuel")).toBe("14.90");
-    expect(prix("Hublify Standard — mensuel")).toBe("29.90");
-    expect(prix("Hublify Professionnel et conciergerie — mensuel")).toBe("99.90");
-    expect(prix("Hublify Standard — annuel")).toBe("287.04");
+    expect(prix("Hublify Multi — mensuel")).toBe("24.90");
+    expect(prix("Hublify Premium — mensuel")).toBe("39.90");
+    expect(prix("Hublify Starter Pro — mensuel")).toBe("69.90");
+    expect(prix("Hublify Business — mensuel")).toBe("129");
+    expect(prix("Hublify Enterprise — mensuel")).toBe("249");
     expect(prix("Hublify Freemium")).toBe("0");
+    expect(appli?.offers).toHaveLength(7);
+    expect(appli?.offers.map((o) => o.name).join(" ")).not.toMatch(
+      /Standard|conciergerie|annuel|Au-delà/,
+    );
     expect(appli?.offers.every((o) => o.priceCurrency === "EUR")).toBe(true);
     const faq = graphe.find((n) => n["@type"] === "FAQPage") as
       { mainEntity: { name: string }[] } | undefined;
