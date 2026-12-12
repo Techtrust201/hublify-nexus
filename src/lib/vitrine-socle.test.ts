@@ -1,3 +1,4 @@
+import { QUESTIONS_FAQ } from "@/design/offres";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -123,6 +124,26 @@ describe("données structurées de l'accueil", () => {
     expect(site).toMatchObject({ url: "https://hublify.fr/", inLanguage: "fr-FR" });
     const texte = JSON.stringify(donneesStructureesAccueil());
     expect(texte).not.toMatch(/aggregateRating|review/i);
+  });
+  it("SoftwareApplication avec les offres réelles de offres.ts, et FAQPage de la FAQ affichée", () => {
+    const appli = graphe.find((n) => n["@type"] === "SoftwareApplication") as
+      { offers: { name: string; price?: string; priceCurrency: string }[] } | undefined;
+    expect(graphe.map((n) => n["@type"])).toEqual([
+      "Organization",
+      "WebSite",
+      "SoftwareApplication",
+      "FAQPage",
+    ]);
+    const prix = (nom: string) => appli?.offers.find((o) => o.name === nom)?.price;
+    expect(prix("Hublify Solo — mensuel")).toBe("14.90");
+    expect(prix("Hublify Standard — mensuel")).toBe("29.90");
+    expect(prix("Hublify Professionnel et conciergerie — mensuel")).toBe("99.90");
+    expect(prix("Hublify Standard — annuel")).toBe("287.04");
+    expect(prix("Hublify Freemium")).toBe("0");
+    expect(appli?.offers.every((o) => o.priceCurrency === "EUR")).toBe(true);
+    const faq = graphe.find((n) => n["@type"] === "FAQPage") as
+      { mainEntity: { name: string }[] } | undefined;
+    expect(faq?.mainEntity.map((q) => q.name)).toEqual(QUESTIONS_FAQ.map((q) => q.question));
   });
   it("la balise script échappe `<`", () => {
     expect(scriptJsonLd({ a: "</script>" }).children).not.toContain("</script>");

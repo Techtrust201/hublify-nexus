@@ -133,7 +133,7 @@ function PageInscription() {
             <>
               {" "}
               Code de votre parrain : <b data-code-parrain="">{recherche.code}</b> — il est rattaché
-              à votre compte dès sa création s&apos;il correspond à un compte Hüblify.
+              à votre compte dès sa création s&apos;il correspond à un compte Hublify.
             </>
           ) : null}
         </p>

@@ -35,7 +35,7 @@ test("Parrainage connecté : lien personnel, vrais compteurs, invitation et gard
     await expect(page.getByText("Vous ne pouvez pas vous parrainer vous-même.").first()).toBeVisible();
     await champ.fill("code-inexistant-0000");
     await page.getByRole("button", { name: "Valider", exact: true }).click();
-    await expect(page.getByText("Aucun compte Hüblify ne porte ce code.").first()).toBeVisible();
+    await expect(page.getByText("Aucun compte Hublify ne porte ce code.").first()).toBeVisible();
   }
 
   // Invitation : validation, enregistrement réel, ouverture de la messagerie (mailto).

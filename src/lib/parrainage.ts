@@ -83,12 +83,12 @@ export function validerInvitation(nom: string, email: string): string | null {
 }
 
 export function messageInvitationParDefaut(lien: string): string {
-  return `Bonjour, j’utilise Hüblify pour gérer mes locations et je te le recommande. Inscris-toi avec mon lien de parrainage : ${lien}`;
+  return `Bonjour, j’utilise Hublify pour gérer mes locations et je te le recommande. Inscris-toi avec mon lien de parrainage : ${lien}`;
 }
 
 /** Lien mailto : l'invitation part de la messagerie de l'utilisateur, pas d'un serveur Hublify. */
 export function mailtoInvitation(email: string, message: string): string {
-  const sujet = "Je te recommande Hüblify";
+  const sujet = "Je te recommande Hublify";
   return `mailto:${encodeURIComponent(email.trim())}?subject=${encodeURIComponent(sujet)}&body=${encodeURIComponent(message)}`;
 }
 

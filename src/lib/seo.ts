@@ -12,6 +12,7 @@ import {
   URL_SITE,
   urlDuSite,
 } from "@/lib/site";
+import { AU_DELA, OFFRES, QUESTIONS_FAQ, prixAnnuelCentimes, type Offre } from "@/design/offres";
 
 /** Par défaut, toute page est exclue des moteurs : seules les pages publiques s'ouvrent. */
 export const ROBOTS_PAR_DEFAUT = "noindex, nofollow";
@@ -129,12 +130,73 @@ export function genererRobots(): string {
 /** Raison sociale de l'éditeur (SAS, SIREN 942 512 773). */
 export const EDITEUR_RAISON_SOCIALE = "TECH-TRUST AGENCY";
 
+/** Prix en euros au format schema.org (« 14.90 »). */
+function prixSchema(centimes: number): string {
+  return (centimes / 100).toFixed(2);
+}
+
+/** Offres affichées sur la vitrine, en `Offer` schema.org (prix TTC mensuels de `offres.ts`). */
+function offresSchema(idApplication: string) {
+  const payantes = OFFRES.filter(
+    (o): o is Offre & { prixMoisCentimes: number } => o.prixMoisCentimes != null,
+  );
+  return [
+    ...payantes.flatMap((o) => [
+      {
+        "@type": "Offer",
+        name: `${NOM_DU_SITE} ${o.titreLanding} — mensuel`,
+        description: o.annoncesLanding,
+        price: prixSchema(o.prixMoisCentimes),
+        priceCurrency: "EUR",
+        url: urlDuSite("/#tarifs"),
+        priceSpecification: {
+          "@type": "UnitPriceSpecification",
+          price: prixSchema(o.prixMoisCentimes),
+          priceCurrency: "EUR",
+          unitText: "mois",
+        },
+      },
+      {
+        "@type": "Offer",
+        name: `${NOM_DU_SITE} ${o.titreLanding} — annuel`,
+        description: `${o.annoncesLanding}, remise annuelle de 20 %`,
+        price: prixSchema(prixAnnuelCentimes(o.prixMoisCentimes)),
+        priceCurrency: "EUR",
+        url: urlDuSite("/#tarifs"),
+        priceSpecification: {
+          "@type": "UnitPriceSpecification",
+          price: prixSchema(prixAnnuelCentimes(o.prixMoisCentimes)),
+          priceCurrency: "EUR",
+          unitText: "an",
+        },
+      },
+    ]),
+    {
+      "@type": "Offer",
+      name: `${NOM_DU_SITE} Freemium`,
+      description: OFFRES.find((o) => o.id === "freemium")?.annoncesLanding ?? "",
+      price: "0",
+      priceCurrency: "EUR",
+      url: urlDuSite("/#tarifs"),
+    },
+    {
+      "@type": "Offer",
+      name: `${NOM_DU_SITE} — ${AU_DELA.titreLanding}`,
+      description: "Tarif établi sur devis.",
+      priceCurrency: "EUR",
+      url: urlDuSite("/#tarifs"),
+    },
+  ];
+}
+
 /**
- * Données structurées JSON-LD de l'accueil : éditeur (Organization) et site (WebSite).
+ * Données structurées JSON-LD de l'accueil : éditeur (Organization), site (WebSite),
+ * logiciel (SoftwareApplication) avec ses offres réelles (Offer) et la FAQ affichée (FAQPage).
  * Strictement factuelles : aucune note, aucun avis (`aggregateRating` interdit sans vrais avis).
  */
 export function donneesStructureesAccueil() {
   const idOrganisation = `${urlDuSite("/")}#organisation`;
+  const idApplication = `${urlDuSite("/")}#application`;
   return {
     "@context": "https://schema.org",
     "@graph": [
@@ -155,6 +217,29 @@ export function donneesStructureesAccueil() {
         url: urlDuSite("/"),
         inLanguage: "fr-FR",
         publisher: { "@id": idOrganisation },
+      },
+      {
+        "@type": "SoftwareApplication",
+        "@id": idApplication,
+        name: NOM_DU_SITE,
+        url: urlDuSite("/"),
+        applicationCategory: "BusinessApplication",
+        operatingSystem: "Web",
+        inLanguage: "fr-FR",
+        description:
+          "Logiciel de gestion locative : calendriers, loyers, quittances, documents, ménages et prestataires pour la location saisonnière, étudiante et classique.",
+        publisher: { "@id": idOrganisation },
+        offers: offresSchema(idApplication),
+      },
+      {
+        "@type": "FAQPage",
+        "@id": `${urlDuSite("/")}#faq`,
+        inLanguage: "fr-FR",
+        mainEntity: QUESTIONS_FAQ.map((q) => ({
+          "@type": "Question",
+          name: q.question,
+          acceptedAnswer: { "@type": "Answer", text: q.reponse },
+        })),
       },
     ],
   };

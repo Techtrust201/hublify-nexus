@@ -85,8 +85,8 @@ export function ParrainageGestionnaire() {
     try {
       if (navigator.share) {
         await navigator.share({
-          title: "Hüblify",
-          text: "Je gère mes locations avec Hüblify : inscris-toi avec mon lien de parrainage",
+          title: "Hublify",
+          text: "Je gère mes locations avec Hublify : inscris-toi avec mon lien de parrainage",
           url: lien,
         });
         return;
@@ -133,7 +133,7 @@ export function ParrainageGestionnaire() {
             Parrainage
           </h1>
           <p className={cn("mt-1 text-[15px]", mute)}>
-            Recommandez Hüblify à un confrère ou à un propriétaire : 1 mois offert pour vous et pour
+            Recommandez Hublify à un confrère ou à un propriétaire : 1 mois offert pour vous et pour
             votre filleul.
           </p>
         </div>
@@ -238,7 +238,7 @@ export function ParrainageGestionnaire() {
           ) : (
             <>
               <p className={cn("mb-2.5 mt-1 text-[13px]", mute)}>
-                Vous avez été recommandé par un utilisateur Hüblify ? Saisissez son code de
+                Vous avez été recommandé par un utilisateur Hublify ? Saisissez son code de
                 parrainage avant votre premier paiement.
               </p>
               <div className="flex flex-wrap items-center gap-2">
@@ -288,7 +288,7 @@ export function ParrainageGestionnaire() {
           </div>
           <Note>
             Les mois offerts sont crédités après le premier paiement d’un filleul. Le paiement en
-            ligne n’est pas encore ouvert dans Hüblify : aucun mois n’a donc encore pu être gagné.
+            ligne n’est pas encore ouvert dans Hublify : aucun mois n’a donc encore pu être gagné.
           </Note>
         </section>
 
@@ -388,7 +388,7 @@ export function ParrainageGestionnaire() {
               ["Badge Ambassadeur", "Visible sur votre profil et auprès des prestataires"],
               ["Kit de communication", "Lien personnalisé, QR code et supports à votre image"],
               ["Club ambassadeurs", "Rencontres avec l’équipe et nouveautés en avant-première"],
-              ["Accompagnement dédié", "Un interlocuteur Hüblify pour vos recommandations"],
+              ["Accompagnement dédié", "Un interlocuteur Hublify pour vos recommandations"],
             ].map(([t, s]) => (
               <div key={t} className="rounded-xl border border-[#e3e6ef] px-3 py-2.5">
                 <b className="block text-[13px]">{t}</b>
@@ -410,7 +410,7 @@ export function ParrainageGestionnaire() {
               ],
               [
                 "Filleul abonné.",
-                "La récompense n’est due que lorsque le filleul souscrit un forfait Hüblify.",
+                "La récompense n’est due que lorsque le filleul souscrit un forfait Hublify.",
               ],
               [
                 "Récompense après paiement.",

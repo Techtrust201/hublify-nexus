@@ -15,7 +15,7 @@ test("Prise en main : 12 guides, guide pas à pas jusqu'au bout et progression",
   test.setTimeout(90_000);
   await connecter(page);
   await page.goto("/prise-en-main");
-  await expect(page.getByRole("heading", { name: "Prise en main Hüblify", level: 1 })).toBeVisible({
+  await expect(page.getByRole("heading", { name: "Prise en main Hublify", level: 1 })).toBeVisible({
     timeout: 20_000,
   });
   await page.evaluate(() => {
@@ -61,13 +61,13 @@ test("Prise en main : mobile sans débordement, bulle dans l'écran", async ({ p
   await page.setViewportSize({ width: 390, height: 844 });
   await connecter(page);
   await page.goto("/prise-en-main");
-  await expect(page.getByRole("heading", { name: "Prise en main Hüblify", level: 1 })).toBeVisible({
+  await expect(page.getByRole("heading", { name: "Prise en main Hublify", level: 1 })).toBeVisible({
     timeout: 20_000,
   });
   await page.waitForLoadState("networkidle");
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
-  await page.getByRole("button", { name: /Découvrir Hüblify/ }).click();
-  const bulle = page.getByRole("dialog", { name: /Guide Découvrir Hüblify/ });
+  await page.getByRole("button", { name: /Découvrir Hublify/ }).click();
+  const bulle = page.getByRole("dialog", { name: /Guide Découvrir Hublify/ });
   await expect(bulle).toBeVisible({ timeout: 15_000 });
   const r = await bulle.boundingBox();
   expect(r && r.x >= 0 && r.x + r.width <= 390 && r.y >= 0 && r.y + r.height <= 844).toBeTruthy();

@@ -130,7 +130,7 @@ export const definirParrain = createServerFn({ method: "POST" })
     )) as Ligne[];
     const parrainOrg = cible[0] ? texte(cible[0]["org_id"]) : "";
     if (!parrainOrg)
-      return { ok: false, raison: "message", message: "Aucun compte Hüblify ne porte ce code." };
+      return { ok: false, raison: "message", message: "Aucun compte Hublify ne porte ce code." };
     if (parrainOrg === s.orgId) {
       return {
         ok: false,

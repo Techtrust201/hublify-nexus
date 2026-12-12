@@ -12,7 +12,7 @@ async function connecter(page: Page) {
 }
 
 test.describe("vitrine anonyme", () => {
-  test("`/` affiche la vitrine, indexable, avec JSON-LD Organization + WebSite", async ({
+  test("`/` affiche la vitrine, indexable, avec JSON-LD Organization, WebSite, SoftwareApplication et FAQPage", async ({
     page,
   }) => {
     const reponse = await page.goto("/");
@@ -22,7 +22,7 @@ test.describe("vitrine anonyme", () => {
     const jsonLd = await page.locator('script[type="application/ld+json"]').first().textContent();
     const donnees = JSON.parse(jsonLd ?? "{}") as { "@graph": Array<Record<string, unknown>> };
     const types = donnees["@graph"].map((n) => n["@type"]);
-    expect(types).toEqual(["Organization", "WebSite"]);
+    expect(types).toEqual(["Organization", "WebSite", "SoftwareApplication", "FAQPage"]);
     expect(donnees["@graph"][0]?.["legalName"]).toBe("TECH-TRUST AGENCY");
     expect(jsonLd).not.toMatch(/aggregateRating/);
   });

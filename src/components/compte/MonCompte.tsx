@@ -370,7 +370,7 @@ function OngletInformations() {
           <Num>1</Num>Vos informations personnelles
         </h2>
         <p className={SOUS}>
-          Elles vous identifient sur Hüblify et servent à vérifier votre compte.
+          Elles vous identifient sur Hublify et servent à vérifier votre compte.
         </p>
         <form
           noValidate
@@ -543,7 +543,7 @@ function OngletInformations() {
               </button>
             </div>
             <p className={NOTE}>
-              Hüblify interroge le registre public des entreprises (Sirene et RNE, via l’API
+              Hublify interroge le registre public des entreprises (Sirene et RNE, via l’API
               Recherche d’entreprises de l’État) : la raison sociale, l’adresse du siège et la TVA
               sont proposées dans la fiche ci-dessous, puis nous contrôlons que{" "}
               <b>{`${prenom} ${nom}`.trim() || "vous"}</b> figure parmi les dirigeants.
@@ -935,7 +935,7 @@ function OngletPaiement() {
             onClick={() => {
               void confirmer({
                 titre: "Retirer ce RIB ?",
-                description: "Le compte bancaire est retiré de votre compte Hüblify.",
+                description: "Le compte bancaire est retiré de votre compte Hublify.",
                 libelleConfirmer: "Retirer",
                 danger: true,
               }).then((ok) => {
@@ -1386,7 +1386,7 @@ function ZoneSensible() {
         <AlertTriangle className="size-[18px]" aria-hidden /> Zone sensible
       </h2>
       <p className="mb-2 mt-1 text-[13px] text-[#646a8a]">
-        Ces deux demandes sont traitées par l’équipe Hüblify, avec vous, pour éviter toute perte de
+        Ces deux demandes sont traitées par l’équipe Hublify, avec vous, pour éviter toute perte de
         données.
       </p>
       <div className="flex flex-col gap-3 border-t border-[#f3d6d1] py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-5">
