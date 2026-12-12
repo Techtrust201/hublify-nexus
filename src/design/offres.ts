@@ -244,3 +244,69 @@ export function lienParrainage(origine: string): string {
   url.searchParams.set("parrainage", "1");
   return url.toString();
 }
+
+/**
+ * Grille de la vitrine (gabarit « tarifs » du zip hublify-landing) : chaque point réel d'une
+ * offre (`pointsLanding`) et de `INCLUS_TOUTES_OFFRES` est rangé dans l'une des 6 catégories
+ * de la maquette. Rien n'est ajouté : seuls les points déjà déclarés ci-dessus sont affichés.
+ * Statuts : « i » inclus, « l » inclus avec limite (le nombre d'annonces incluses).
+ */
+export type IdCategorieTarif =
+  "calendrier" | "documents" | "prestataires" | "finances" | "automatisation" | "support";
+
+export type PointTarif = { libelle: string; statut: "i" | "l" };
+export type CategorieTarif = { id: IdCategorieTarif; titre: string; points: PointTarif[] };
+
+export const CATEGORIES_TARIF: readonly { id: IdCategorieTarif; titre: string }[] = [
+  { id: "calendrier", titre: "Calendrier et gestion" },
+  { id: "documents", titre: "Location et documents" },
+  { id: "prestataires", titre: "Prestataires et communication" },
+  { id: "finances", titre: "Pilotage et finances" },
+  { id: "automatisation", titre: "Automatisation et services" },
+  { id: "support", titre: "Support" },
+];
+
+export const CATEGORIE_PAR_POINT: Readonly<Record<string, IdCategorieTarif>> = {
+  "Suivi des biens, des séjours et de l'équipe": "calendrier",
+  "Calendrier ménage et prestations": "calendrier",
+  "Tarifs saisis dans Hublify": "calendrier",
+  "Photos et fiche de chaque bien": "calendrier",
+  "Étude des documents des candidats": "documents",
+  "Consultation des documents locataire": "documents",
+  "Documents centralisés et préparation des baux": "documents",
+  "Outil de création de contrat de gestion": "documents",
+  "Messagerie interne": "prestataires",
+  "Assignation des prestataires": "prestataires",
+  "Missions proposées aux prestataires liés": "prestataires",
+  "Inventaire consommable": "prestataires",
+  "Suivi des loyers et paiements": "finances",
+  "Relances personnalisables": "finances",
+  "Quittances automatiques illimitées": "automatisation",
+  "Accès complet": "automatisation",
+  "Assistance téléphonique": "support",
+  "Auto-onboarding": "support",
+  "Onboarding personnalisé": "support",
+};
+
+const RE_ANNONCES_INCLUSES = /^\d+ annonces? incluses?$/;
+
+/** Catégorie d'un point (les « N annonces incluses » vont dans Calendrier et gestion). */
+export function categorieDuPoint(libelle: string): IdCategorieTarif | null {
+  if (RE_ANNONCES_INCLUSES.test(libelle)) return "calendrier";
+  return CATEGORIE_PAR_POINT[libelle] ?? null;
+}
+
+/** Les 6 catégories de la grille pour une offre, avec ses points réels. */
+export function categoriesTarif(offre: Offre): CategorieTarif[] {
+  const points = [...offre.pointsLanding, ...INCLUS_TOUTES_OFFRES];
+  return CATEGORIES_TARIF.map(({ id, titre }) => ({
+    id,
+    titre,
+    points: points
+      .filter((p) => (categorieDuPoint(p) ?? "automatisation") === id)
+      .map((libelle) => ({
+        libelle,
+        statut: RE_ANNONCES_INCLUSES.test(libelle) ? ("l" as const) : ("i" as const),
+      })),
+  }));
+}

@@ -28,6 +28,16 @@ test("vitrine : grille tarifaire de offres.ts et bascule mensuel / annuel", asyn
   await expect(standard).toContainText("287,04 € / an");
   await tarifs.getByRole("button", { name: /Mensuel/ }).click();
   await expect(standard).toContainText("29,90 €");
+  // Gabarit du zip : 1re carte choisie, légende et détail en 6 catégories.
+  await expect(tarifs.getByRole("button", { name: /Solo/ })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(tarifs.locator(".tlg")).toContainText("Inclus avec limite");
+  await expect(tarifs.locator(".tp:not([hidden]) .tc-c")).toHaveCount(6);
+  await expect(tarifs).toContainText("Au-delà de 10 annonces");
+  await standard.click();
+  await expect(tarifs.locator(".tp:not([hidden])")).toContainText("Onboarding personnalisé");
 });
 
 test("vitrine : contenu factuel (UE, sans tréma, sans chiffres ni statut inventés)", async ({

@@ -36,11 +36,13 @@ export function FaqListe({ idPrefix = "faq" }: { idPrefix?: string }) {
                 </span>
               </button>
             </h3>
-            {estOuvert ? (
-              <p id={panelId} className="mt-3 text-[13px] leading-relaxed text-[#111]">
-                {item.reponse}
-              </p>
-            ) : null}
+            <p
+              id={panelId}
+              hidden={!estOuvert}
+              className="mt-3 text-[13px] leading-relaxed text-[#111]"
+            >
+              {item.reponse}
+            </p>
           </div>
         );
       })}

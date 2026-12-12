@@ -56,11 +56,11 @@ export function Potentiel() {
                 </div>
                 <div>
                   <dt>Rythme</dt>
-                  <dd>Un locataire à l’année</dd>
+                  <dd>À l’année</dd>
                 </div>
                 <div>
                   <dt>Dans Hublify</dt>
-                  <dd>Bail, loyers, quittances et relances</dd>
+                  <dd>Loyers et quittances</dd>
                 </div>
               </dl>
             </div>
@@ -112,11 +112,11 @@ export function Potentiel() {
                 </div>
                 <div>
                   <dt>Rythme</dt>
-                  <dd>Des voyageurs selon la saison</dd>
+                  <dd>Selon la saison</dd>
                 </div>
                 <div>
                   <dt>Dans Hublify</dt>
-                  <dd>Séjours, ménages, check-in et check-out</dd>
+                  <dd>Séjours et ménages</dd>
                 </div>
               </dl>
             </div>
@@ -176,15 +176,15 @@ export function Potentiel() {
               <dl>
                 <div>
                   <dt>Contrat</dt>
-                  <dd>Bail étudiant ou mobilité, puis saisonnier</dd>
+                  <dd>Bail + saisonnier</dd>
                 </div>
                 <div>
                   <dt>Rythme</dt>
-                  <dd>Le bien alterne au fil de l’année</dd>
+                  <dd>Alterné sur l’année</dd>
                 </div>
                 <div>
                   <dt>Dans Hublify</dt>
-                  <dd>Les deux modes dans un seul calendrier</dd>
+                  <dd>Un seul calendrier</dd>
                 </div>
               </dl>
             </div>
