@@ -8,7 +8,7 @@ import { Link } from "@tanstack/react-router";
  */
 export function LogoVitrine() {
   return (
-    <Link to="/" className="logo-a">
+    <Link to="/" className="logo-a" aria-label="Hublify, accueil" activeProps={{}}>
       <svg
         xmlns="http://www.w3.org/2000/svg"
         viewBox="60 -878 3436 1230"

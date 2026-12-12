@@ -5,10 +5,10 @@ export function Createurs() {
         <div className="pf">
           <div className="pf-t">
             <p className="hero-tag">Gestion pour tous les profils</p>
-            <h2>Pensé pour les propriétaires bailleurs comme pour les pros de la gestion.</h2>
+            <h2>Hublify est créé par des particuliers devenus professionnels.</h2>
             <p className="lead">
-              Location étudiante, saisonnière ou classique : Hublify rassemble les outils du
-              quotidien pour suivre vos biens, vos locataires et vos échéances au même endroit.
+              Notre expérience de location étudiante et conciergerie nous permet de proposer une
+              solution à l’épreuve du quotidien pour vous faciliter votre gestion.
             </p>
           </div>
           <img

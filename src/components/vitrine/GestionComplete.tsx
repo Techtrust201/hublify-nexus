@@ -33,11 +33,8 @@ export function GestionComplete() {
                   </g>
                 </svg>
               </i>
-              <h3>Calendrier et réservations</h3>
-              <p>
-                Baux, séjours et réservations Airbnb, Booking ou en direct, suivis dans un seul
-                calendrier.
-              </p>
+              <h3>CRM et Channel manager</h3>
+              <p>Calendriers OTAs, messageries, tarifs. Tous synchronisés au même endroit.</p>
             </div>
             <div className="bt-cal">
               <p>
@@ -64,7 +61,7 @@ export function GestionComplete() {
               <div>
                 <small>Le Suquet</small>
                 <u>
-                  <b style={{ left: "16%", width: "50%", background: "#ffd3da" }}>Airbnb</b>
+                  <b style={{ left: "16%", width: "50%", background: "#d3f0da" }}>Expedia</b>
                   <b style={{ left: "70%", width: "30%", background: "#ffe3b0" }}>Direct</b>
                 </u>
               </div>
