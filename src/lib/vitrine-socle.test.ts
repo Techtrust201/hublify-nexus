@@ -158,8 +158,8 @@ describe("données structurées de l'accueil", () => {
 
 describe("llms.txt", () => {
   const txt = genererLlmsTxt();
-  it("présente Hublify, l'éditeur et les limites actuelles", () => {
-    expect(txt.startsWith("# Hublify\n")).toBe(true);
+  it("présente Hücasa, l'éditeur et les limites actuelles", () => {
+    expect(txt.startsWith("# Hücasa\n")).toBe(true);
     expect(txt).toContain("TECH-TRUST AGENCY");
     expect(txt).toMatch(/Pas de synchronisation automatique avec Airbnb/);
     expect(txt).toContain("https://hublify.fr/");

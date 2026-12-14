@@ -1,16 +1,16 @@
 import { urlDuSite } from "@/lib/site";
 
 /**
- * /llms.txt : présentation factuelle de Hublify pour les moteurs et assistants IA.
+ * /llms.txt : présentation factuelle de Hücasa pour les moteurs et assistants IA.
  * Uniquement ce qui existe dans l'application ; les limites actuelles sont écrites telles quelles.
  */
 export function genererLlmsTxt(): string {
   return [
-    "# Hublify",
+    "# Hücasa",
     "",
-    "> Hublify est un logiciel web français de gestion de biens en location (saisonnière et bail), édité par TECH-TRUST AGENCY. Il réunit dans un seul espace le planning, les réservations, les loyers et quittances, les documents, les ménages et prestataires, et la messagerie.",
+    "> Hücasa est un logiciel web français de gestion de biens en location (saisonnière et bail), édité par TECH-TRUST AGENCY. Il réunit dans un seul espace le planning, les réservations, les loyers et quittances, les documents, les ménages et prestataires, et la messagerie.",
     "",
-    "## Ce que fait Hublify aujourd'hui",
+    "## Ce que fait Hücasa aujourd'hui",
     "- Planning des logements : séjours, baux, blocages et missions sur un même calendrier.",
     "- Réservations et occupants : saisie des séjours, dossiers locataires, canal d'origine noté (Airbnb, Booking, direct).",
     "- Loyers : suivi des paiements et génération de quittances PDF.",
