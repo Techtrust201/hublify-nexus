@@ -57,7 +57,7 @@ test.describe("vitrine anonyme", () => {
     expect(r.status()).toBe(200);
     expect(r.headers()["content-type"]).toContain("text/plain");
     const texte = await r.text();
-    expect(texte).toContain("# Hublify");
+    expect(texte).toContain("# Hücasa");
     expect(texte).toContain("TECH-TRUST AGENCY");
   });
 });
