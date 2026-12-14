@@ -60,7 +60,7 @@ export function CadreAuth({
         <span aria-hidden className="size-[3px] rounded-full bg-ink-subtle" />
         <Link to="/cgu">Conditions d'utilisation</Link>
         <span aria-hidden className="size-[3px] rounded-full bg-ink-subtle" />
-        <span>© {new Date().getFullYear()} Hublify</span>
+        <span>© {new Date().getFullYear()} Hücasa</span>
       </footer>
     </div>
   );

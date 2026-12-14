@@ -19,7 +19,7 @@ export const GESTIONNAIRE = {
   nom: "Yannick Ratti",
   role: "Gestionnaire",
   email: "redris.gestion@gmail.com",
-  societe: "Hublify",
+  societe: "Hücasa",
 };
 
 export const BIENS: Bien[] = [

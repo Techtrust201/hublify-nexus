@@ -91,8 +91,8 @@ function echapper(texte: string) {
 export function mailConfirmation(email: string): Mail {
   return {
     a: email,
-    sujet: "Hublify — inscription à la liste des bailleurs",
-    html: `<p>Votre adresse ${echapper(email)} est inscrite à la liste des bailleurs Hublify.</p>`,
+    sujet: "Hücasa — inscription à la liste des bailleurs",
+    html: `<p>Votre adresse ${echapper(email)} est inscrite à la liste des bailleurs Hücasa.</p>`,
   };
 }
 

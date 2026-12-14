@@ -2542,7 +2542,8 @@ body:has(.lp),
 }
 .lp .logo {
   display: block;
-  height: 40px;
+  /* Logo officiel Hücasa (466 × 154 avec marges) : 60 px de haut pour une icône d'environ 40 px. */
+  height: 60px;
   width: auto;
 }
 /* Le pied de page n'est pas une section « pleine page » : il doit pouvoir être atteint

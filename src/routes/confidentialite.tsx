@@ -7,8 +7,8 @@ export const Route = createFileRoute("/confidentialite")({
   head: () =>
     teteIndexable({
       chemin: "/confidentialite",
-      titre: "Confidentialité — Hublify",
-      description: "Informations sur les données traitées par Hublify.",
+      titre: "Confidentialité — Hücasa",
+      description: "Informations sur les données traitées par Hücasa.",
     }),
   component: Page,
 });

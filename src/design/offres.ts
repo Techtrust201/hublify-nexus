@@ -96,7 +96,7 @@ export const OFFRES: readonly Offre[] = [
       libelleAnnoncesIncluses(ANNONCES_PRO),
       "Accès complet",
       "Onboarding personnalisé",
-      "Tarifs saisis dans Hublify",
+      "Tarifs saisis dans Hücasa",
       "Photos et fiche de chaque bien",
       "Inventaire consommable",
       "Outil de création de contrat de gestion",
@@ -117,7 +117,7 @@ export const AU_DELA: Offre = {
   pointsLanding: [
     "Accès complet",
     "Onboarding personnalisé",
-    "Tarifs saisis dans Hublify",
+    "Tarifs saisis dans Hücasa",
     "Photos et fiche de chaque bien",
     "Inventaire consommable",
     "Outil de création de contrat de gestion",
@@ -147,14 +147,14 @@ export const QUESTIONS_FAQ: readonly { question: string; reponse: string }[] = [
       "Oui. Un import guidé depuis Excel ou votre ancien logiciel reprend biens, baux, locataires et historiques. Notre équipe peut aussi s'en charger avec vous.",
   },
   {
-    question: "Hublify remplace-t-il mon expert-comptable ?",
+    question: "Hücasa remplace-t-il mon expert-comptable ?",
     reponse:
-      "Non. Hublify suit les loyers, les quittances, les frais de gestion et les factures propriétaire, mais il ne tient pas la comptabilité légale ni les déclarations fiscales. Vous exportez les pièces pour votre expert-comptable.",
+      "Non. Hücasa suit les loyers, les quittances, les frais de gestion et les factures propriétaire, mais il ne tient pas la comptabilité légale ni les déclarations fiscales. Vous exportez les pièces pour votre expert-comptable.",
   },
   {
     question: "Les quittances et les documents sont-ils conformes à la réglementation ?",
     reponse:
-      "Les quittances et les avis d'échéance reprennent le bailleur, le locataire, la période et les montants. Les pièces d'identité se déposent en recto et en verso, en photo ou en fichier. Hublify ne se substitue pas à un conseil juridique : relisez chaque modèle avant signature.",
+      "Les quittances et les avis d'échéance reprennent le bailleur, le locataire, la période et les montants. Les pièces d'identité se déposent en recto et en verso, en photo ou en fichier. Hücasa ne se substitue pas à un conseil juridique : relisez chaque modèle avant signature.",
   },
   {
     question: "Comment mes données sont-elles protégées ?",

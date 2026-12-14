@@ -9,8 +9,8 @@ export const Route = createFileRoute("/faq")({
   head: () =>
     teteIndexable({
       chemin: "/faq",
-      titre: "FAQ — Hublify",
-      description: "Questions fréquentes avant de démarrer sur Hublify.",
+      titre: "FAQ — Hücasa",
+      description: "Questions fréquentes avant de démarrer sur Hücasa.",
     }),
   component: PageFaq,
 });

@@ -37,8 +37,8 @@ export const Route = createFileRoute("/nouveautes")({
   head: () =>
     teteIndexable({
       chemin: "/nouveautes",
-      titre: "Nouveautés — Hublify",
-      description: "Ce qui a été livré dans Hublify dans la nuit du 5 novembre 2026.",
+      titre: "Nouveautés — Hücasa",
+      description: "Ce qui a été livré dans Hücasa dans la nuit du 5 novembre 2026.",
     }),
   component: PageNouveautes,
 });
@@ -49,7 +49,7 @@ function PageNouveautes() {
       <PageRessource
         kicker="Nouveautés"
         titre="Journal du 5 novembre 2026"
-        introduction="Ce qui est en place ce matin pour les personnes qui ouvrent Hublify. Pas une liste de commits : les changements que vous pouvez voir."
+        introduction="Ce qui est en place ce matin pour les personnes qui ouvrent Hücasa. Pas une liste de commits : les changements que vous pouvez voir."
         sommaire={ENTREES.map(({ id, titre }) => ({ id, titre }))}
       >
         {ENTREES.map((entree) => (

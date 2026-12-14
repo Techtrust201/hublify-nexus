@@ -14,7 +14,7 @@ test("la connexion ne propose pas Google et la FAQ est publiée", async ({ page 
 
   await page.goto("/faq");
   const question = page.getByRole("button", {
-    name: "Hublify remplace-t-il mon expert-comptable ?",
+    name: "Hücasa remplace-t-il mon expert-comptable ?",
   });
   await expect(async () => {
     if ((await question.getAttribute("aria-expanded")) !== "true") await question.click();

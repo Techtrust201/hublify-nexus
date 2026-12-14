@@ -5,16 +5,16 @@ const MOT_DE_PASSE = process.env["DEMO_AUTH_PASSWORD"] ?? "";
 
 const PAGES_PUBLIQUES = [
   { chemin: "/", titre: /Tous vos biens/ },
-  { chemin: "/faq", titre: /^FAQ — Hublify$/ },
-  { chemin: "/blog", titre: /^Blog — Hublify$/ },
-  { chemin: "/guides", titre: /^Guides bailleurs — Hublify$/ },
-  { chemin: "/modeles", titre: /^Modèles de documents — Hublify$/ },
-  { chemin: "/nouveautes", titre: /^Nouveautés — Hublify$/ },
-  { chemin: "/parrainage", titre: /^Parrainage — Hublify$/ },
-  { chemin: "/cgu", titre: /^Conditions d'utilisation — Hublify$/ },
-  { chemin: "/cgv", titre: /^Conditions de vente — Hublify$/ },
-  { chemin: "/confidentialite", titre: /^Confidentialité — Hublify$/ },
-  { chemin: "/choix-du-profil", titre: /^Choix du profil — Hublify$/ },
+  { chemin: "/faq", titre: /^FAQ — Hücasa$/ },
+  { chemin: "/blog", titre: /^Blog — Hücasa$/ },
+  { chemin: "/guides", titre: /^Guides bailleurs — Hücasa$/ },
+  { chemin: "/modeles", titre: /^Modèles de documents — Hücasa$/ },
+  { chemin: "/nouveautes", titre: /^Nouveautés — Hücasa$/ },
+  { chemin: "/parrainage", titre: /^Parrainage — Hücasa$/ },
+  { chemin: "/cgu", titre: /^Conditions d'utilisation — Hücasa$/ },
+  { chemin: "/cgv", titre: /^Conditions de vente — Hücasa$/ },
+  { chemin: "/confidentialite", titre: /^Confidentialité — Hücasa$/ },
+  { chemin: "/choix-du-profil", titre: /^Choix du profil — Hücasa$/ },
 ];
 
 const PAGES_NOINDEX = [

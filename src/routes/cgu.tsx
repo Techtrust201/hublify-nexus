@@ -7,8 +7,8 @@ export const Route = createFileRoute("/cgu")({
   head: () =>
     teteIndexable({
       chemin: "/cgu",
-      titre: "Conditions d'utilisation — Hublify",
-      description: "Conditions d'utilisation de Hublify.",
+      titre: "Conditions d'utilisation — Hücasa",
+      description: "Conditions d'utilisation de Hücasa.",
     }),
   component: Page,
 });
@@ -18,12 +18,12 @@ function Page() {
     <SitePublic>
       <PageLegale titre="Conditions d'utilisation" kicker="CGU">
         <p>
-          Hublify est édité par TECHTRUST AGENCY. Le compte que vous créez sert à suivre des biens,
+          Hücasa est édité par TECHTRUST AGENCY. Le compte que vous créez sert à suivre des biens,
           des réservations, des documents et des échanges.
         </p>
         <p>
           Vous restez responsable des informations saisies, des baux émis et des décisions prises à
-          partir des documents. Hublify ne se substitue pas à un conseil juridique, comptable ou
+          partir des documents. Hücasa ne se substitue pas à un conseil juridique, comptable ou
           fiscal.
         </p>
         <p>

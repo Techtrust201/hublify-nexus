@@ -44,7 +44,7 @@ export function ParrainagePage() {
           </div>
           <div className="flex flex-col justify-between rounded-2xl bg-v1-canvas-warm p-5">
             <p className="text-sm text-v1-ink-body">
-              Partagez Hublify autour de vous : chaque filleul qui s'abonne vous rapporte un mois
+              Partagez Hücasa autour de vous : chaque filleul qui s'abonne vous rapporte un mois
               offert.
             </p>
             <button

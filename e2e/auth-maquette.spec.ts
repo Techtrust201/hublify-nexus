@@ -15,8 +15,8 @@ test.describe("maquette auth et fond", () => {
     await page.setViewportSize({ width: 1440, height: 1024 });
     await page.goto("/connexion");
     await expect(page.getByRole("heading", { name: "Se connecter" })).toBeVisible();
-    await expect(page.getByText("Accédez à votre espace Hublify")).toBeVisible();
-    await expect(page.getByText("© 2026 Hublify")).toBeVisible();
+    await expect(page.getByText("Accédez à votre espace Hücasa")).toBeVisible();
+    await expect(page.getByText("© 2026 Hücasa")).toBeVisible();
     await expect(page.getByRole("button", { name: "Continuer avec Google" })).toHaveCount(0);
     await expect(
       page.getByText("Utilisez l'adresse associée à votre espace de travail."),

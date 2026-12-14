@@ -8,7 +8,7 @@ import { toastErreur, toastOk } from "@/lib/feedback";
 
 export const Route = createFileRoute("/mot-de-passe-oublie")({
   head: () => ({
-    meta: [{ title: "Mot de passe oublié — Hublify" }],
+    meta: [{ title: "Mot de passe oublié — Hücasa" }],
   }),
   component: PageOublie,
 });

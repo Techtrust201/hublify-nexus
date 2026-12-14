@@ -6,8 +6,8 @@ export const Route = createFileRoute("/choix-du-profil")({
   head: () =>
     teteIndexable({
       chemin: "/choix-du-profil",
-      titre: "Choix du profil — Hublify",
-      description: "Freemium, Solo, Standard ou professionnel : choisissez votre offre Hublify.",
+      titre: "Choix du profil — Hücasa",
+      description: "Freemium, Solo, Standard ou professionnel : choisissez votre offre Hücasa.",
     }),
   component: ChoixOffre,
 });

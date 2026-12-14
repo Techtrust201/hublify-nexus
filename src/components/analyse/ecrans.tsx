@@ -901,9 +901,7 @@ export function EcranEncaissements({ vue }: { vue: AnalyseVue }) {
         </div>
         <button
           type="button"
-          onClick={() =>
-            telechargerDemo("encaissements-hublify.csv", exporterEncaissementsCsv(vue))
-          }
+          onClick={() => telechargerDemo("encaissements-hucasa.csv", exporterEncaissementsCsv(vue))}
           className="inline-flex min-h-11 items-center gap-1 rounded-card border border-line px-3 text-xs text-ink-body"
         >
           <Download className="size-3.5" /> Exporter
@@ -1383,7 +1381,7 @@ export function EcranAnalyse3({ vue, onVoir }: { vue: AnalyseVue; onVoir: (id: s
           `${h.nom};${h.logement};${dateCourte(h.arrivee)};${dateCourte(h.depart)};${h.reference};${(h.montant / 100).toFixed(2)};${(h.commission / 100).toFixed(2)};${h.canal};${h.statutPaiement}`,
       ),
     ];
-    telechargerDemo("fiche-paiement-hublify.csv", lignes.join("\n"));
+    telechargerDemo("fiche-paiement-hucasa.csv", lignes.join("\n"));
   };
   return (
     <div className="space-y-4">

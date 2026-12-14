@@ -11,7 +11,7 @@ export function GestionComplete() {
           </div>
           <p className="lead">
             Chaque fonctionnalité s’imbrique dans un parcours fluide : organiser, encaisser,
-            documenter, communiquer et piloter. Hublify permet de gérer toute la vie de vos biens
+            documenter, communiquer et piloter. Hücasa permet de gérer toute la vie de vos biens
             intuitivement et permet la transition entre la location saisonnière et classique en
             quelques clics.
           </p>

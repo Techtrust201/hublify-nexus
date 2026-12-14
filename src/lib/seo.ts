@@ -1,3 +1,4 @@
+import { NOM_APP } from "@/components/marque/marque-hucasa";
 import {
   CHEMINS_MARKETING,
   estAccueilPortailPublic,
@@ -70,7 +71,7 @@ export function estCheminInconnu(pathname: string): boolean {
 export function metaCommunes() {
   return [
     { name: "robots", content: ROBOTS_PAR_DEFAUT },
-    { property: "og:site_name", content: NOM_DU_SITE },
+    { property: "og:site_name", content: NOM_APP },
     { property: "og:type", content: "website" },
     { property: "og:locale", content: "fr_FR" },
     { property: "og:image", content: urlDuSite(CHEMIN_IMAGE_PARTAGE) },

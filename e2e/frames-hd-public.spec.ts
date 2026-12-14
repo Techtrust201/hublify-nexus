@@ -29,11 +29,11 @@ test("landing 1440 : pied de page et hero du frame HD", async ({ page }) => {
   await expect(page.getByText("Tous les systèmes sont opérationnels")).toHaveCount(1);
 });
 
-test("auth HD : marque Hublify, 10 caractères, pas de Google", async ({ page }) => {
+test("auth HD : marque Hücasa, 10 caractères, pas de Google", async ({ page }) => {
   await page.setViewportSize({ width: 920, height: 1024 });
   await page.goto("/connexion");
-  await expect(page.getByText("espace Hublify")).toBeVisible();
-  await expect(page.getByText("© 2026 Hublify")).toBeVisible();
+  await expect(page.getByText("espace Hücasa")).toBeVisible();
+  await expect(page.getByText("© 2026 Hücasa")).toBeVisible();
   await expect(page.getByRole("button", { name: "Continuer avec Google" })).toHaveCount(0);
   await page.getByRole("link", { name: "Mot de passe oublié ?" }).click();
   await expect(page.getByRole("link", { name: "aide@hublify.app" })).toBeVisible();

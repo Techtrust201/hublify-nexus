@@ -254,17 +254,23 @@ test.describe("gestionnaire mobile", () => {
       await page.setViewportSize(viewport);
       await connecter(page, "amelie.dubois@hublify.app");
       await page.goto("/");
-      await expect(async () => {
-        await page.getByRole("button", { name: "Ouvrir la navigation" }).click();
-        await expect(
-          page.getByRole("dialog").getByRole("link", { name: "Patrimoine", exact: true }),
-        ).toBeVisible({ timeout: 2_000 });
-      }).toPass({ timeout: 20_000 });
-      await page.getByRole("button", { name: "Fermer la navigation" }).click();
-      await expect(page.getByRole("dialog")).toBeHidden();
+      // Menu de la maquette en largeur étroite : bandeau blanc en haut, entrées qui défilent.
+      const barre = page.getByTestId("barre-nav-mobile");
+      await expect(barre).toBeVisible({ timeout: 20_000 });
+      await expect(page.getByRole("button", { name: "Ouvrir la navigation" })).toHaveCount(0);
+      await expect(page.getByRole("navigation", { name: "Navigation rapide" })).toHaveCount(0);
+      const patrimoine = barre.getByRole("link", { name: "Patrimoine", exact: true });
+      await patrimoine.scrollIntoViewIfNeeded();
+      await patrimoine.click();
+      await expect(page).toHaveURL(/\/patrimoines/);
+      await page.goto("/");
+      await expect(page.getByTestId("barre-nav-mobile")).toBeVisible({ timeout: 20_000 });
 
-      await page.getByRole("button", { name: "Notifications" }).click();
-      await expect(page.getByText("Notifications").first()).toBeVisible();
+      // Le bandeau s'hydrate après la redirection vers /vue-generale : on réessaie l'ouverture.
+      await expect(async () => {
+        await page.getByRole("button", { name: "Notifications" }).click();
+        await expect(page.getByText("Notifications").first()).toBeVisible({ timeout: 2_000 });
+      }).toPass({ timeout: 20_000 });
       await page.keyboard.press("Escape");
 
       for (const route of ["/reservations", "/messagerie", "/analyse", "/documents"]) {

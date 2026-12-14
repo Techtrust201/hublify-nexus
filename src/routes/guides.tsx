@@ -21,7 +21,7 @@ const GUIDES = [
     paragraphes: [
       "Le candidat dépose ses pièces dans son espace, recto et verso pour la pièce d'identité, en photo ou en fichier. Vous ne les recevez pas en pièces jointes éparpillées.",
       "Vous ouvrez ensuite un accès limité dans le temps. Le lien peut être révoqué. Les documents confidentiels restent rattachés au dossier, pas à une messagerie personnelle.",
-      "Hublify ne juge pas le dossier à votre place. Il le rend lisible : identité, ressources, pièces demandées, et l'historique de ce qui a déjà été transmis.",
+      "Hücasa ne juge pas le dossier à votre place. Il le rend lisible : identité, ressources, pièces demandées, et l'historique de ce qui a déjà été transmis.",
     ],
   },
   {
@@ -40,7 +40,7 @@ export const Route = createFileRoute("/guides")({
   head: () =>
     teteIndexable({
       chemin: "/guides",
-      titre: "Guides bailleurs — Hublify",
+      titre: "Guides bailleurs — Hücasa",
       description: "Trois guides courts : ouvrir un espace, un dossier locataire, un loyer.",
     }),
   component: PageGuides,
@@ -52,7 +52,7 @@ function PageGuides() {
       <PageRessource
         kicker="Guides bailleurs"
         titre="Trois parcours, sans détour"
-        introduction="De l'ouverture du compte jusqu'à la quittance. Chaque guide s'arrête au geste que vous faites dans Hublify."
+        introduction="De l'ouverture du compte jusqu'à la quittance. Chaque guide s'arrête au geste que vous faites dans Hücasa."
         sommaire={GUIDES.map(({ id, titre }) => ({ id, titre }))}
       >
         {GUIDES.map((guide) => (

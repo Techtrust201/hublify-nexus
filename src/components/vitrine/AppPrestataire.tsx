@@ -221,7 +221,7 @@ export function AppPrestataire() {
             height={890}
             loading="lazy"
             decoding="async"
-            alt="Planning de la plateforme Hublify sur ordinateur"
+            alt="Planning de la plateforme Hücasa sur ordinateur"
           />
           <div className="phn p3">
             <img

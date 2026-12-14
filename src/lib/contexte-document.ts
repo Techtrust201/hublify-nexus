@@ -118,7 +118,14 @@ function estGenerique(valeur: string | undefined) {
   if (!valeur) return true;
   const n = normaliser(valeur);
   if (!n) return true;
-  return n === "gestionnaire hublify" || n === "hublify" || n === "bien au dossier" || n === "vous";
+  return (
+    n === "gestionnaire hublify" ||
+    n === "hublify" ||
+    n === "hucasa" ||
+    n === "gestionnaire hucasa" ||
+    n === "bien au dossier" ||
+    n === "vous"
+  );
 }
 
 type Personne = {
@@ -249,7 +256,7 @@ function logementParNom(nom: string | undefined) {
     adresse: bien?.adresse || pat?.adresse || "",
     surface: pat?.surface ?? "",
     typologie: pat?.typologie ?? "",
-    proprietaire: pat?.proprietaire ?? "Hublify",
+    proprietaire: pat?.proprietaire ?? "Hücasa",
     meuble: pat?.meuble ?? true,
   };
 }
@@ -455,7 +462,7 @@ export function enrichirContexte(titre: string, ctx: ContexteDocument = {}): Con
 
   const piece = extras["piece"] || ctx.piece;
   const legende = extras["legende"] || ctx.legende || (kind === "photo" ? lisible : undefined);
-  const bailleur = extras["bailleur"] || ctx.bailleur || bien?.proprietaire || "Hublify";
+  const bailleur = extras["bailleur"] || ctx.bailleur || bien?.proprietaire || "Hücasa";
 
   const lignes = [
     locataire ? `Locataire : ${locataire}` : undefined,

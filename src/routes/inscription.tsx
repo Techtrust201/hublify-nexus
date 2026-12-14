@@ -16,8 +16,8 @@ export const Route = createFileRoute("/inscription")({
   validateSearch: lireRechercheInscription,
   head: () => ({
     meta: [
-      { title: "Créer un compte — Hublify" },
-      { name: "description", content: "Créer votre espace Hublify." },
+      { title: "Créer un compte — Hücasa" },
+      { name: "description", content: "Créer votre espace Hücasa." },
     ],
   }),
   component: PageInscription,
@@ -133,7 +133,7 @@ function PageInscription() {
             <>
               {" "}
               Code de votre parrain : <b data-code-parrain="">{recherche.code}</b> — il est rattaché
-              à votre compte dès sa création s&apos;il correspond à un compte Hublify.
+              à votre compte dès sa création s&apos;il correspond à un compte Hücasa.
             </>
           ) : null}
         </p>
