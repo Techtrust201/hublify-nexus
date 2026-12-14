@@ -6,7 +6,7 @@ import { chargerFichesUpsellDistantes } from "@/data/outils-remote";
 export const Route = createFileRoute("/outils/upsells")({
   loader: () => chargerFichesUpsellDistantes(),
   head: () => ({
-    meta: [{ title: "Upsells — Hublify" }],
+    meta: [{ title: "Upsells — Hücasa" }],
   }),
   component: PageUpsells,
 });

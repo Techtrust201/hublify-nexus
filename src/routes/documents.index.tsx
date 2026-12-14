@@ -33,7 +33,7 @@ export const Route = createFileRoute("/documents/")({
     };
   },
   head: () => ({
-    meta: [{ title: "Documents — Hublify" }],
+    meta: [{ title: "Documents — Hücasa" }],
   }),
   component: PageDocuments,
 });

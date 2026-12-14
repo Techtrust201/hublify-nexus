@@ -231,7 +231,7 @@ export function PastillesVerif({
 export function BandeauSimulation() {
   return (
     <p className="rounded-2xl border border-dashed border-[#b54708] bg-[#fffaeb] px-3 py-2 text-xs leading-relaxed text-[#93370d]">
-      Simulation — aucun paiement réel. Hublify n'appelle ni Stripe ni un autre prestataire.
+      Simulation — aucun paiement réel. Hücasa n'appelle ni Stripe ni un autre prestataire.
     </p>
   );
 }

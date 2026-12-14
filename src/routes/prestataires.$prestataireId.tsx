@@ -18,13 +18,13 @@ import { emailValide, telephoneValide } from "@/lib/saisie";
 export const Route = createFileRoute("/prestataires/$prestataireId")({
   head: () => ({
     meta: [
-      { title: "Fiche prestataire — Hublify" },
+      { title: "Fiche prestataire — Hücasa" },
       {
         name: "description",
         content:
-          "Fiche prestataire Hublify : coordonnées, catégorie d'intervention et missions affectées.",
+          "Fiche prestataire Hücasa : coordonnées, catégorie d'intervention et missions affectées.",
       },
-      { property: "og:title", content: "Fiche prestataire — Hublify" },
+      { property: "og:title", content: "Fiche prestataire — Hücasa" },
       {
         property: "og:description",
         content: "Coordonnées et missions affectées à un prestataire.",

@@ -32,7 +32,7 @@ test("la page Messagerie reprend la maquette", async ({ page }) => {
   await connecter(page);
   await ouvrirMessagerie(page);
 
-  await expect(page).toHaveTitle("Messagerie — Hublify");
+  await expect(page).toHaveTitle("Messagerie — Hücasa");
   await expect(page.locator("#contenu-principal h1")).toHaveCount(1);
 
   const bandeau = page.getByRole("region", { name: "Nouveaux messages" });

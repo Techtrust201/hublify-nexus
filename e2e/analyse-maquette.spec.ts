@@ -26,7 +26,7 @@ test("la page Analyse reprend la maquette", async ({ page }) => {
   await connecter(page);
   await ouvrirAnalyse(page);
 
-  await expect(page).toHaveTitle("Analyse — Hublify");
+  await expect(page).toHaveTitle("Analyse — Hücasa");
   await expect(page.locator("#contenu-principal h1")).toHaveCount(1);
   await expect(page.getByRole("heading", { name: "Analyse - Occupation", level: 1 })).toBeVisible();
   await expect(

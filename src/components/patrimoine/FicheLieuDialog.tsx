@@ -983,7 +983,7 @@ export function FicheLieuDialog({
                   {apercu && (
                     <article className="rounded-card border border-line bg-surface p-4">
                       <p className="text-xs uppercase tracking-wide text-ink-muted">
-                        Aperçu Hublify
+                        Aperçu Hücasa
                       </p>
                       <h3 className="mt-1 text-lg text-ink">{brouillon.nom || "Sans nom"}</h3>
                       <p className="text-sm text-ink-body">

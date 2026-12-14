@@ -15,7 +15,7 @@ export const Route = createFileRoute("/inventaire/")({
       : {}),
   }),
   head: () => ({
-    meta: [{ title: "Inventaire — Hublify" }],
+    meta: [{ title: "Inventaire — Hücasa" }],
   }),
   component: PageInventaire,
 });

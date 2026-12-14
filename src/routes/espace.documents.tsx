@@ -3,7 +3,7 @@ import { PortailShell } from "@/components/layout/PortailShell";
 import { DocumentsPortail } from "@/components/portail/VuesPortail";
 
 export const Route = createFileRoute("/espace/documents")({
-  head: () => ({ meta: [{ title: "Documents — Espace Hublify" }] }),
+  head: () => ({ meta: [{ title: "Documents — Espace Hücasa" }] }),
   component: () => (
     <PortailShell titre="Documents">
       <DocumentsPortail />

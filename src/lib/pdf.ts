@@ -17,7 +17,7 @@ export async function pdfTexte(titre: string, lignes: string[]): Promise<Uint8Ar
   const font = await doc.embedFont(StandardFonts.Helvetica);
   const gras = await doc.embedFont(StandardFonts.HelveticaBold);
   const { height } = page.getSize();
-  page.drawText("Hublify", {
+  page.drawText("Hücasa", {
     x: 50,
     y: height - 50,
     size: 11,

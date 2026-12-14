@@ -42,7 +42,7 @@ const TYPES = [
 
 function contenuModele(m: ModeleDoc) {
   return [
-    `Modèle Hublify — ${m.designation}`,
+    `Modèle Hücasa — ${m.designation}`,
     `Type : ${m.type}`,
     `Catégorie : ${m.categorie}`,
     `Référence : ${m.reference}`,
@@ -102,7 +102,7 @@ export function ModelesApp() {
         (m) => `${m.designation};${m.type};${m.categorie};${m.reference};${m.utilisations}`,
       ),
     ];
-    telechargerDemo("modeles-hublify.csv", lignes.join("\n"));
+    telechargerDemo("modeles-hucasa.csv", lignes.join("\n"));
   };
 
   const ouvrirCreation = () => {

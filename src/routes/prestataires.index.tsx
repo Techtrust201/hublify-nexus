@@ -10,13 +10,13 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/prestataires/")({
   head: () => ({
     meta: [
-      { title: "Prestataires — Hublify" },
+      { title: "Prestataires — Hücasa" },
       {
         name: "description",
         content:
-          "Annuaire des prestataires Hublify : ménage, maintenance, blanchisserie, accueil et jardinage par ville.",
+          "Annuaire des prestataires Hücasa : ménage, maintenance, blanchisserie, accueil et jardinage par ville.",
       },
-      { property: "og:title", content: "Prestataires — Hublify" },
+      { property: "og:title", content: "Prestataires — Hücasa" },
       {
         property: "og:description",
         content: "Liste des prestataires, catégories et disponibilité.",

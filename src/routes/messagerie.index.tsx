@@ -92,7 +92,7 @@ export const Route = createFileRoute("/messagerie/")({
     return { ...(conv ? { conv } : {}), ...(vue ? { vue } : {}) };
   },
   head: () => ({
-    meta: [{ title: "Messagerie — Hublify" }],
+    meta: [{ title: "Messagerie — Hücasa" }],
   }),
   component: PageMessagerie,
 });

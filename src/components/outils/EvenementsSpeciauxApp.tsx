@@ -148,7 +148,7 @@ export function EvenementsSpeciauxApp() {
           <div className="min-w-0">
             <p className="text-[13px] font-bold text-[#151a33]">Sources des dates</p>
             <p className="mt-0.5 text-xs text-[#646a8a]">
-              Catalogue Hublify (dates relevées, à confirmer auprès des organisateurs) et événements
+              Catalogue Hücasa (dates relevées, à confirmer auprès des organisateurs) et événements
               que vous ajoutez. Aucune mise à jour automatique pour l'instant.
             </p>
           </div>
@@ -315,9 +315,9 @@ export function EvenementsSpeciauxApp() {
           <DialogTitle>D'où viennent ces dates ?</DialogTitle>
           <DialogDescription className="space-y-2 text-sm text-[#646a8a]">
             <span className="block">
-              Les événements du catalogue (MIDEM, MIPIM, Festival de Cannes…) sont saisis par
-              Hublify avec les dates annoncées publiquement. Elles peuvent changer : vérifiez-les
-              auprès des organisateurs.
+              Les événements du catalogue (MIDEM, MIPIM, Festival de Cannes…) sont saisis par Hücasa
+              avec les dates annoncées publiquement. Elles peuvent changer : vérifiez-les auprès des
+              organisateurs.
             </span>
             <span className="block">
               Les événements que vous ajoutez vous-même sont ceux de votre compte, avec les dates

@@ -12,7 +12,7 @@ export const Route = createFileRoute("/tarifs/")({
     }
   },
   head: () => ({
-    meta: [{ title: "Tarifs — Hublify" }],
+    meta: [{ title: "Tarifs — Hücasa" }],
   }),
   component: PageTarifs,
 });

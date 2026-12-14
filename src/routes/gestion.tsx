@@ -28,7 +28,7 @@ import {
 } from "@/lib/gestion-categories";
 
 export const Route = createFileRoute("/gestion")({
-  head: () => ({ meta: [{ title: "Gestion — Hublify" }] }),
+  head: () => ({ meta: [{ title: "Gestion — Hücasa" }] }),
   component: PageGestion,
 });
 

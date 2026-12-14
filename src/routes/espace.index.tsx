@@ -5,7 +5,7 @@ import { OnboardingPortail } from "@/components/portail/OnboardingPortail";
 import { AccueilPortail } from "@/components/portail/VuesPortail";
 
 export const Route = createFileRoute("/espace/")({
-  head: () => ({ meta: [{ title: "Espace — Hublify" }] }),
+  head: () => ({ meta: [{ title: "Espace — Hücasa" }] }),
   component: EspaceAccueil,
 });
 

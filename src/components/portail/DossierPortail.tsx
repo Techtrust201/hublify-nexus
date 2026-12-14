@@ -86,7 +86,7 @@ function Profil() {
         </div>
         <p className="text-[16px] font-semibold">À propos de moi</p>
         <p className="min-h-[66px] rounded-[16px] bg-white px-4 py-3 text-[12px] font-semibold shadow-[var(--portail-ombre)]">
-          Profil Hublify. Les droits d'accès au dossier sont validés ici, pas par le demandeur.
+          Profil Hücasa. Les droits d'accès au dossier sont validés ici, pas par le demandeur.
         </p>
         <p className="text-[16px] font-semibold">Mon historique de location</p>
         <p className="rounded-[16px] bg-white px-4 py-3 text-[14px] font-normal shadow-[var(--portail-ombre)]">
@@ -504,7 +504,7 @@ function PiecesDossier() {
       <Carte className="space-y-2">
         <p className="text-sm font-medium">Partager le dossier</p>
         <p className="text-xs text-[#667085]">
-          E-mail ou téléphone : si le contact est déjà sur Hublify, le profil arrive dans sa
+          E-mail ou téléphone : si le contact est déjà sur Hücasa, le profil arrive dans sa
           messagerie. Sinon il reçoit un lien. Le profil doit encore accepter.
         </p>
         <input

@@ -33,7 +33,7 @@ export function prixAffiche(id: IdOffre, periode: PeriodeOffre, devis = false): 
 
 export function titreAbonnement(a: AbonnementCompte): string {
   if (!a.offre) return "Aucune formule choisie";
-  return `Hublify ${offreParId(a.offre).titreLanding}`;
+  return `Hücasa ${offreParId(a.offre).titreLanding}`;
 }
 
 export function periodeLibelle(p: PeriodeOffre | null): string {

@@ -25,12 +25,12 @@ export const Route = createFileRoute("/reservations/nouveau")({
     const id = (match.search as { id?: string }).id;
     return {
       meta: [
-        { title: id ? "Modifier une réservation — Hublify" : "Créer une réservation — Hublify" },
+        { title: id ? "Modifier une réservation — Hücasa" : "Créer une réservation — Hücasa" },
         {
           name: "description",
           content: id
-            ? "Mettre à jour une réservation dans Hublify."
-            : "Créer une réservation saisonnière ou un bail longue durée dans Hublify.",
+            ? "Mettre à jour une réservation dans Hücasa."
+            : "Créer une réservation saisonnière ou un bail longue durée dans Hücasa.",
         },
       ],
     };

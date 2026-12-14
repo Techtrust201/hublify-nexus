@@ -35,6 +35,8 @@ import {
   useSession,
   useSessionChargee,
 } from "@/data/session";
+import { useIconesApp } from "@/components/marque/useIconesApp";
+import { LOGO_APP, NOM_APP } from "@/components/marque/marque-hucasa";
 
 export function AppShell({
   titre,
@@ -55,6 +57,7 @@ export function AppShell({
   attendDonnees?: boolean;
   children: ReactNode;
 }) {
+  useIconesApp();
   const [mobileOuvert, setMobileOuvert] = useState(false);
   const hamburgerRef = useRef<HTMLButtonElement>(null);
   const pathname = useRouterState({ select: (r) => r.location.pathname });
@@ -120,7 +123,7 @@ export function AppShell({
             <div className="flex items-center justify-between border-b border-surface-soft px-3 py-2">
               <SheetTitle className="text-sm font-medium text-ink">Menu</SheetTitle>
               <SheetDescription className="sr-only">
-                Navigation principale de l'espace {auth?.role ?? "Hublify"}
+                Navigation principale de l’espace {auth?.role ?? "Hücasa"}
               </SheetDescription>
               <button
                 type="button"
@@ -143,17 +146,28 @@ export function AppShell({
           id="contenu-principal"
           className="espace-gestionnaire min-w-0 flex-1 p-4 pb-[calc(4.75rem+env(safe-area-inset-bottom))] lg:p-6 lg:pb-6"
         >
-          <button
-            ref={hamburgerRef}
-            type="button"
-            className="mb-3 flex size-11 shrink-0 items-center justify-center rounded-full border border-line bg-white text-ink-body lg:hidden"
-            onClick={() => setMobileOuvert(true)}
-            aria-label={mobileOuvert ? "Fermer la navigation" : "Ouvrir la navigation"}
-            aria-expanded={mobileOuvert}
-            aria-controls="nav-mobile"
-          >
-            <Menu className="size-4" />
-          </button>
+          {/* Maquette en largeur étroite : le logo Hücasa est centré en tête d'écran. */}
+          <div className="mb-3 flex items-center gap-2 lg:hidden">
+            <button
+              ref={hamburgerRef}
+              type="button"
+              className="flex size-11 shrink-0 items-center justify-center rounded-full border border-line bg-white text-ink-body"
+              onClick={() => setMobileOuvert(true)}
+              aria-label={mobileOuvert ? "Fermer la navigation" : "Ouvrir la navigation"}
+              aria-expanded={mobileOuvert}
+              aria-controls="nav-mobile"
+            >
+              <Menu className="size-4" />
+            </button>
+            <img
+              src={LOGO_APP}
+              alt={NOM_APP}
+              width={190}
+              height={63}
+              className="mx-auto block h-auto w-[min(190px,55vw)]"
+            />
+            <span aria-hidden className="size-11 shrink-0" />
+          </div>
           {sansBandeau(pathname) ? (
             <div className="mb-4 flex items-center justify-end gap-2">
               <Cloche notifications={session.notifications} nonLues={notifsNonLues} />
@@ -279,8 +293,8 @@ function MenuCompte({
         className={
           surBandeau
             ? taille === "accueil"
-              ? "grid size-[30px] place-items-center rounded-full bg-white text-[15px] font-extrabold text-[#1d2fa0] outline-none"
-              : "grid size-[34px] place-items-center rounded-full bg-white text-[16px] font-extrabold text-[#1d2fa0] outline-none"
+              ? "grid size-[30px] place-items-center rounded-full bg-white text-[15px] font-extrabold text-[#002fa7] outline-none"
+              : "grid size-[34px] place-items-center rounded-full bg-white text-[16px] font-extrabold text-[#002fa7] outline-none"
             : "grid size-[34px] place-items-center rounded-full bg-[#eff1f7] text-[16px] font-extrabold text-[#1d2fa0] outline-none"
         }
       >
@@ -358,7 +372,7 @@ function Cloche({
       <DropdownMenuTrigger
         className={
           surBandeau
-            ? "relative inline-flex size-10 items-center justify-center text-white outline-none"
+            ? "relative inline-flex size-10 items-center justify-center rounded-full bg-[rgba(14,28,92,0.5)] text-white outline-none backdrop-blur-[2px] [filter:drop-shadow(0_1px_4px_rgba(8,18,70,0.7))]"
             : "relative inline-flex size-9 shrink-0 items-center justify-center rounded-full text-ink outline-none hover:bg-white/60"
         }
         aria-label="Notifications"

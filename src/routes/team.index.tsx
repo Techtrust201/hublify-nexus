@@ -30,7 +30,7 @@ export const Route = createFileRoute("/team/")({
     }));
   },
   head: () => ({
-    meta: [{ title: "Équipe — Hublify" }],
+    meta: [{ title: "Équipe — Hücasa" }],
   }),
   component: PageTeam,
 });

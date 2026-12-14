@@ -29,7 +29,7 @@ export const GUIDES: readonly Guide[] = [
   {
     id: "ui",
     icone: "home",
-    titre: "Découvrir Hublify",
+    titre: "Découvrir Hücasa",
     resume: "Le menu, la vue générale et où trouver chaque chose.",
     minutes: 1,
     etapes: [
@@ -38,7 +38,7 @@ export const GUIDES: readonly Guide[] = [
         cible: { css: "aside" },
         titre: "Le menu principal",
         texte:
-          "Toutes les rubriques de Hublify sont ici, sur la gauche. Vous pouvez y revenir à tout moment.",
+          "Toutes les rubriques de Hücasa sont ici, sur la gauche. Vous pouvez y revenir à tout moment.",
       },
       {
         cible: menu("/vue-generale"),

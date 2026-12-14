@@ -3,7 +3,7 @@ import { CreerBail } from "@/components/outils/CreerBail";
 
 export const Route = createFileRoute("/outils/baux")({
   head: () => ({
-    meta: [{ title: "Baux — Hublify" }],
+    meta: [{ title: "Baux — Hücasa" }],
   }),
   component: CreerBail,
 });

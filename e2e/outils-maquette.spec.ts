@@ -32,7 +32,7 @@ test("la page Outils reprend la maquette", async ({ page }) => {
   await connecter(page);
   await ouvrirOutils(page);
 
-  await expect(page).toHaveTitle("Outils — Hublify");
+  await expect(page).toHaveTitle("Outils — Hücasa");
   await expect(page.locator("#contenu-principal h1")).toHaveCount(1);
   await expect(
     page.getByText(

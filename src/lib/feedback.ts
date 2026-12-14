@@ -103,7 +103,7 @@ export function telechargerDemo(nomFichier: string, contenu?: string) {
   const csv = nom.endsWith(".csv");
   declencherTelechargement(
     nom,
-    new Blob([contenu ?? `Hublify — ${nom}\n\nDocument de démonstration.\n`], {
+    new Blob([contenu ?? `Hücasa — ${nom}\n\nDocument de démonstration.\n`], {
       type: csv ? "text/csv;charset=utf-8" : "text/plain;charset=utf-8",
     }),
   );

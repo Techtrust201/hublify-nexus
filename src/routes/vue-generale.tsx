@@ -35,13 +35,13 @@ import { paiementViaPlateforme } from "@/data/v1-metier";
 export const Route = createFileRoute("/vue-generale")({
   // Tableau de bord des gestionnaires, derrière la connexion (noindex par défaut).
   // Il vivait sur `/` : `/` est désormais la seule vitrine publique.
-  head: () => ({ meta: [{ title: "Vue générale — Hublify" }] }),
+  head: () => ({ meta: [{ title: "Vue générale — Hücasa" }] }),
   component: VueGenerale,
 });
 
 function VueGenerale() {
   useEffect(() => {
-    document.title = "Vue générale — Hublify";
+    document.title = "Vue générale — Hücasa";
   }, []);
   const navigate = useNavigate();
   const session = useSession();

@@ -274,13 +274,13 @@ export function DocumentsApp({
       "Titre;Type;Logement;Date",
       ...source.map((d) => `${d.titre};${d.type};${d.logement};${d.date}`),
     ];
-    telechargerDemo("documents-hublify.csv", lignes.join("\n"));
+    telechargerDemo("documents-hucasa.csv", lignes.join("\n"));
   };
 
   const envoyerListe = (docs: DocMo1[]) => {
     const source = selection.length ? docs.filter((d) => selection.includes(d.id)) : docs;
     const corps = source.map((d) => `${d.titre} — ${d.logement} (${d.date})`).join("\n");
-    window.location.href = `mailto:?subject=${encodeURIComponent("Documents Hublify")}&body=${encodeURIComponent(corps)}`;
+    window.location.href = `mailto:?subject=${encodeURIComponent("Documents Hücasa")}&body=${encodeURIComponent(corps)}`;
     toastOk("E-mail prêt à envoyer.");
   };
 

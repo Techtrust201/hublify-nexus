@@ -4,7 +4,7 @@ import { EvenementsSpeciauxApp } from "@/components/outils/EvenementsSpeciauxApp
 
 export const Route = createFileRoute("/outils/evenements")({
   head: () => ({
-    meta: [{ title: "Événements spéciaux — Hublify" }],
+    meta: [{ title: "Événements spéciaux — Hücasa" }],
   }),
   component: PageEvenementsSpeciaux,
 });

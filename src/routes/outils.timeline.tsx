@@ -4,7 +4,7 @@ import { AppShell } from "@/components/layout/AppShell";
 
 export const Route = createFileRoute("/outils/timeline")({
   head: () => ({
-    meta: [{ title: "Timeline — Hublify" }],
+    meta: [{ title: "Timeline — Hücasa" }],
   }),
   component: PageTimeline,
 });

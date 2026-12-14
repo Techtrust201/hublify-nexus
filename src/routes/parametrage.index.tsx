@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/parametrage/")({
   head: () => ({
-    meta: [{ title: "Paramétrage — Hublify" }],
+    meta: [{ title: "Paramétrage — Hücasa" }],
   }),
   component: PageParametrage,
 });
@@ -165,7 +165,7 @@ function PageParametrage() {
           <section className="rounded-card border border-line bg-white p-5">
             <h2 className="text-sm font-medium text-ink">Informations sur le Portail Voyageurs</h2>
             <p className="mt-2 text-sm text-ink-body">
-              Le Portail voyageurs Hublify vous permet d'afficher les informations de Wi-Fi et de
+              Le Portail voyageurs Hücasa vous permet d'afficher les informations de Wi-Fi et de
               contact à vos invités, avec un accès accordé une fois leur réservation confirmée et
               leur arrivée proche. Si vous souhaitez que vos invités paient avant d'accéder à leurs
               identifiants, suivez les instructions ci-dessous. Ces paramètres s'appliquent à toutes
@@ -223,13 +223,13 @@ function PageParametrage() {
           <Bloc titre="Documents à fournir obligatoires">
             <Toggle
               label="Exiger le téléchargement du identifiant légal"
-              detail="Lorsque cette option est activée, les utilisateurs doivent télécharger une photographie de leur identifiant légal dans l'application Hublify, en plus de saisir leurs données."
+              detail="Lorsque cette option est activée, les utilisateurs doivent télécharger une photographie de leur identifiant légal dans l'application Hücasa, en plus de saisir leurs données."
               actif={brouillon.exigerIdentifiant}
               onChange={(v) => patch({ exigerIdentifiant: v })}
             />
             <Toggle
               label="Exiger l'identifiant légal pour tous les voyageurs"
-              detail="Lorsque cette option est activée, tous les voyageurs et pas seulement le voyageur principal doivent télécharger une photographie de leur identifiant légal dans l'application Hublify, en plus de saisir leurs données."
+              detail="Lorsque cette option est activée, tous les voyageurs et pas seulement le voyageur principal doivent télécharger une photographie de leur identifiant légal dans l'application Hücasa, en plus de saisir leurs données."
               actif={brouillon.identifiantTousVoyageurs}
               onChange={(v) => patch({ identifiantTousVoyageurs: v })}
             />
@@ -262,7 +262,7 @@ function PageParametrage() {
           <Bloc titre="Paiements">
             <Toggle
               label="Activer la passerelle de paiement"
-              detail="Les invités peuvent régler le dépôt de garantie via le Portail Hublify."
+              detail="Les invités peuvent régler le dépôt de garantie via le Portail Hücasa."
               actif={brouillon.passerellePaiement}
               onChange={(v) => patch({ passerellePaiement: v })}
             />

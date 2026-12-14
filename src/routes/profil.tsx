@@ -11,7 +11,7 @@ export const Route = createFileRoute("/profil")({
     return onglet === "infos" ? {} : { onglet };
   },
   head: () => ({
-    meta: [{ title: "Mon compte — Hublify" }],
+    meta: [{ title: "Mon compte — Hücasa" }],
   }),
   component: PageProfil,
 });

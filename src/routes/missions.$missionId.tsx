@@ -20,11 +20,11 @@ import type { StatutPastille } from "@/data/planning-mo1";
 export const Route = createFileRoute("/missions/$missionId")({
   head: () => ({
     meta: [
-      { title: "Détail de la mission — Hublify" },
+      { title: "Détail de la mission — Hücasa" },
       {
         name: "description",
         content:
-          "Détail d'une mission Hublify : bien concerné, prestataire affecté, consignes et statut.",
+          "Détail d'une mission Hücasa : bien concerné, prestataire affecté, consignes et statut.",
       },
     ],
   }),

@@ -388,7 +388,7 @@ export function TableauReservations({
                     return `${r.occupant};${bien?.nom ?? r.bienId};${r.arrivee};${r.depart};${r.statut};${r.montant}`;
                   }),
                 ];
-                telechargerDemo("reservations-hublify.csv", lignes.join("\n"));
+                telechargerDemo("reservations-hucasa.csv", lignes.join("\n"));
               }}
               className="inline-flex size-8 items-center justify-center rounded-full text-[#646a8a] hover:bg-[#eff1f7]"
             >

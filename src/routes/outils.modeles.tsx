@@ -4,7 +4,7 @@ import { ModelesApp } from "@/components/outils/ModelesApp";
 
 export const Route = createFileRoute("/outils/modeles")({
   head: () => ({
-    meta: [{ title: "Modèles de documents — Hublify" }],
+    meta: [{ title: "Modèles de documents — Hücasa" }],
   }),
   component: PageModeles,
 });

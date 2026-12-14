@@ -3,7 +3,7 @@ import { AppShell } from "@/components/layout/AppShell";
 import { PriceLabApp } from "@/components/outils/PriceLabApp";
 
 export const Route = createFileRoute("/outils/price-lab")({
-  head: () => ({ meta: [{ title: "Price Lab — Hublify" }] }),
+  head: () => ({ meta: [{ title: "Price Lab — Hücasa" }] }),
   component: PagePriceLab,
 });
 

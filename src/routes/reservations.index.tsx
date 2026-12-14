@@ -39,11 +39,11 @@ export const Route = createFileRoute("/reservations/")({
   },
   head: () => ({
     meta: [
-      { title: "Réservations — Hublify" },
+      { title: "Réservations — Hücasa" },
       {
         name: "description",
         content:
-          "Tableau des réservations Hublify : statut, propriété, occupant, dates, montant, filtres et pagination.",
+          "Tableau des réservations Hücasa : statut, propriété, occupant, dates, montant, filtres et pagination.",
       },
     ],
   }),

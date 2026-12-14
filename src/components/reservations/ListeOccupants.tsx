@@ -315,7 +315,7 @@ export function ListeOccupants() {
                         `${o.nom};${o.type};${o.logement};${o.telephone};${o.email};${o.statut}`,
                     ),
                   ];
-                  telechargerDemo("occupants-hublify.csv", lignes.join("\n"));
+                  telechargerDemo("occupants-hucasa.csv", lignes.join("\n"));
                 } else {
                   const lignes = [
                     "Nom;Metier;Telephone;Email;Statut",
@@ -323,7 +323,7 @@ export function ListeOccupants() {
                       (p) => `${p.nom};${p.metier};${p.telephone};${p.email};${p.statut}`,
                     ),
                   ];
-                  telechargerDemo("prestataires-occupants-hublify.csv", lignes.join("\n"));
+                  telechargerDemo("prestataires-occupants-hucasa.csv", lignes.join("\n"));
                 }
               }}
               className="inline-flex h-11 items-center gap-2 rounded-card border border-line px-4 text-sm text-ink-body"

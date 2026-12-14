@@ -5,7 +5,7 @@ import { AppShell } from "@/components/layout/AppShell";
 export const Route = createFileRoute("/occupants/")({
   head: () => ({
     meta: [
-      { title: "Liste des occupants — Hublify" },
+      { title: "Liste des occupants — Hücasa" },
       {
         name: "description",
         content: "Gérez vos locataires, voyageurs et prestataires de services.",
