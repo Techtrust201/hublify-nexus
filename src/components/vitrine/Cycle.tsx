@@ -325,7 +325,7 @@ export function Cycle() {
               <ul>
                 <li>Ménage et prestataires assignés</li>
                 <li>Photos et fiche du bien déjà prêtes</li>
-                <li>Tarifs de la saison saisis dans Hublify</li>
+                <li>Tarifs de la saison saisis dans Hücasa</li>
               </ul>
             </article>
             <article className={`wp${etape === 2 ? " on" : ""}`} data-s="2" hidden={etape !== 2}>
@@ -351,7 +351,7 @@ export function Cycle() {
               </p>
               <ul>
                 <li>Candidatures et documents réunis</li>
-                <li>Bail préparé dans Hublify</li>
+                <li>Bail préparé dans Hücasa</li>
                 <li>Logement remis en état par vos prestataires</li>
               </ul>
             </article>
@@ -361,7 +361,7 @@ export function Cycle() {
           </div>
           <p className="cyc-n">
             <b>Propriétaire, LMNP et professionnels :</b> gérez vos biens à tout moment, pas
-            seulement l’été ou en haute saison. Hublify gère les deux modes au même endroit, avec un
+            seulement l’été ou en haute saison. Hücasa gère les deux modes au même endroit, avec un
             seul calendrier, une seule comptabilité et des documents toujours à jour.
           </p>
         </div>

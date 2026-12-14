@@ -24,8 +24,8 @@ export const Route = createFileRoute("/connexion")({
   },
   head: () => ({
     meta: [
-      { title: "Connexion — Hublify" },
-      { name: "description", content: "Connexion à l'espace Hublify." },
+      { title: "Connexion — Hücasa" },
+      { name: "description", content: "Connexion à l'espace Hücasa." },
     ],
   }),
   component: PageConnexion,
@@ -107,7 +107,7 @@ function PageConnexion() {
     <CadreAuth
       kicker="Commencer"
       titre="Se connecter"
-      description="Accédez à votre espace Hublify et reprenez là où vous vous êtes arrêté."
+      description="Accédez à votre espace Hücasa et reprenez là où vous vous êtes arrêté."
     >
       <div className="space-y-4">
         {boutonGoogleVisible(google) ? (
@@ -174,7 +174,7 @@ function PageConnexion() {
           </button>
         </form>
         <p className="text-center text-sm text-ink">
-          Nouveau sur Hublify ?{" "}
+          Nouveau sur Hücasa ?{" "}
           <Link to="/inscription" className="font-semibold text-ink-deep">
             Créer un compte
           </Link>

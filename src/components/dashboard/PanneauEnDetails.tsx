@@ -763,7 +763,7 @@ function PanneauReservation({
                 })}
               </p>
               <p className="mt-2 text-xs">
-                Pour {avoir.societe || "Hublify"},
+                Pour {avoir.societe || "Hücasa"},
                 {avoir.signataire && <span className="block">{avoir.signataire}</span>}
               </p>
             </div>

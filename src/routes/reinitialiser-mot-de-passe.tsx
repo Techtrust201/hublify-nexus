@@ -11,7 +11,7 @@ export const Route = createFileRoute("/reinitialiser-mot-de-passe")({
     token: typeof search["token"] === "string" ? search["token"] : "",
   }),
   head: () => ({
-    meta: [{ title: "Nouveau mot de passe — Hublify" }],
+    meta: [{ title: "Nouveau mot de passe — Hücasa" }],
   }),
   component: PageReset,
 });

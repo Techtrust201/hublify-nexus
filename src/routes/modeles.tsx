@@ -8,8 +8,8 @@ export const Route = createFileRoute("/modeles")({
   head: () =>
     teteIndexable({
       chemin: "/modeles",
-      titre: "Modèles de documents — Hublify",
-      description: "La liste des modèles déjà présents dans l'espace documents Hublify.",
+      titre: "Modèles de documents — Hücasa",
+      description: "La liste des modèles déjà présents dans l'espace documents Hücasa.",
     }),
   component: PageModeles,
 });
@@ -21,7 +21,7 @@ function PageModeles() {
       <PageRessource
         kicker="Modèles gratuits"
         titre="Les modèles déjà dans l'espace"
-        introduction="Ce sont les pièces livrées avec Hublify : baux, quittance, factures, attestation, devis et contrats. Les ouvrir, les dupliquer ou les remplir se fait une fois connecté, dans Modèles de documents."
+        introduction="Ce sont les pièces livrées avec Hücasa : baux, quittance, factures, attestation, devis et contrats. Les ouvrir, les dupliquer ou les remplir se fait une fois connecté, dans Modèles de documents."
       >
         {categories.map((categorie) => (
           <section key={categorie} className="border-t border-v1-line pt-8">

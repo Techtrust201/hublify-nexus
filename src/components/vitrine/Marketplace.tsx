@@ -12,7 +12,7 @@ export function Marketplace() {
               height={1600}
               loading="lazy"
               decoding="async"
-              alt="Application Hublify : résultats de recherche d’un bail à Cannes"
+              alt="Application Hücasa : résultats de recherche d’un bail à Cannes"
             />
           </div>
           <div className="phn dn">
@@ -24,7 +24,7 @@ export function Marketplace() {
               height={1600}
               loading="lazy"
               decoding="async"
-              alt="Application Hublify : fiche d’une annonce"
+              alt="Application Hücasa : fiche d’une annonce"
             />
           </div>
         </div>
@@ -32,7 +32,7 @@ export function Marketplace() {
           <p className="hero-tag">Marketplace</p>
           <h2>Vos logements visibles, vos locataires au même endroit.</h2>
           <p className="lead">
-            Publiez vos annonces depuis Hublify. Les résidents les retrouvent dans l’application
+            Publiez vos annonces depuis Hücasa. Les résidents les retrouvent dans l’application
             mobile et y déposent leur candidature.
           </p>
           <ul className="fts">

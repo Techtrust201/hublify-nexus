@@ -425,7 +425,7 @@ export function AnalyseApp({
           <button
             type="button"
             onClick={() =>
-              telechargerDemo("encaissements-hublify.csv", exporterEncaissementsCsv(analyse))
+              telechargerDemo("encaissements-hucasa.csv", exporterEncaissementsCsv(analyse))
             }
             className="inline-flex h-10 items-center justify-center gap-1.5 rounded-[10px] border border-[#e3e6ef] bg-white px-3 text-sm font-semibold text-[#151a33] hover:bg-[#f0f3fc]"
           >

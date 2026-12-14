@@ -14,8 +14,8 @@ export function Faq() {
             Tout ce que vous voulez savoir avant de vous lancer
           </h2>
           <p className="mt-4 text-base leading-relaxed text-v1-ink-body">
-            La réponse courte : Hublify est simple à essayer, simple à quitter et toujours
-            disponible pour vous aider.
+            La réponse courte : Hücasa est simple à essayer, simple à quitter et toujours disponible
+            pour vous aider.
           </p>
           <div className="mt-7 rounded-[14px] border border-v1-line bg-white p-5">
             <p className="text-sm text-[#111]">Une autre question ?</p>

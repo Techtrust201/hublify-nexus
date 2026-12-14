@@ -213,7 +213,7 @@ export function etatCanon(): EtatSession {
       {
         id: "p-jean",
         dossierId: "dos-jean",
-        destinataire: "Hublify gestion",
+        destinataire: "Hücasa gestion",
         autorise: true,
         demandeLe: "2026-01-10",
       },

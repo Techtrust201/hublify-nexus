@@ -76,7 +76,7 @@ test("vitrine : textes du zip sur les 14 sections, sans tréma", async ({ page }
     "Devis et factures",
     "Envoyez-la sur le marketplace : les prestataires autour du logement la voient sur la carte",
     // Créateurs
-    "Hublify est créé par des particuliers devenus professionnels.",
+    "Hücasa est créé par des particuliers devenus professionnels.",
     "Notre expérience de location étudiante et conciergerie",
   ];
   for (const t of attendus) expect(texte, t).toContain(t);
@@ -88,16 +88,16 @@ test("vitrine : textes du zip sur les 14 sections, sans tréma", async ({ page }
     /dans l’UE|Connexion chiffrée|Calendrier et réservations|Espace prestataire|Pensé pour les propriétaires|suivi financier/i,
   );
   for (const alt of [
-    "Application Hublify : résultats de recherche d’un bail à Cannes",
-    "Application Hublify : fiche d’une annonce",
+    "Application Hücasa : résultats de recherche d’un bail à Cannes",
+    "Application Hücasa : fiche d’une annonce",
     "Application prestataire : missions proposées sur la carte du marketplace",
     "Application prestataire : missions du jour",
     "Application prestataire : ménage pièce par pièce",
   ]) {
     await expect(page.getByRole("img", { name: alt })).toHaveCount(1);
   }
-  await expect(page.getByRole("img", { name: "Hublify" }).first()).toBeVisible();
-  await expect(page.getByRole("link", { name: "Hublify, accueil" }).first()).toBeVisible();
+  await expect(page.getByRole("img", { name: "Hücasa" }).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "Hücasa, accueil" }).first()).toBeVisible();
 });
 
 test("vitrine mobile : menu du zip, sans bouton d’essai", async ({ page }) => {

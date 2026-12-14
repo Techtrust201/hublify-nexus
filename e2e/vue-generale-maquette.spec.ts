@@ -96,7 +96,10 @@ test("la vue générale reprend la maquette et chaque lien répond", async ({ pa
   await page.keyboard.press("Escape");
   await expect(dialogue).toBeHidden();
 
-  const mission = page.locator("#planning .overflow-auto button, #planning [role='grid'] button").filter({ hasText: /Ménage|Prestation/ }).first();
+  const mission = page
+    .locator("#planning .overflow-auto button, #planning [role='grid'] button")
+    .filter({ hasText: /Ménage|Prestation/ })
+    .first();
   if (await mission.isVisible().catch(() => false)) {
     await mission.click();
     await expect(page.getByText("En détails")).toBeVisible();
@@ -118,7 +121,8 @@ test("la vue générale reprend la maquette et chaque lien répond", async ({ pa
   for (const chemin of ["/", "/gestion", "/planning", "/outils"]) {
     await page.setViewportSize({ width: 360, height: 800 });
     await page.goto(chemin);
-    await expect(page.getByRole("button", { name: "Ouvrir la navigation" })).toBeVisible();
+    // Connecté, « / » mène aussi au back-office : menu de la maquette en largeur étroite.
+    await expect(page.getByTestId("barre-nav-mobile")).toBeVisible();
     const largeur = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );

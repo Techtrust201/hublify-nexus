@@ -11,9 +11,9 @@ export const Route = createFileRoute("/")({
   head: () => {
     const tete = teteIndexable({
       chemin: "/",
-      titre: "Hublify — Tous vos biens. Un seul tableau de bord.",
+      titre: "Hücasa — Tous vos biens. Un seul tableau de bord.",
       description:
-        "Hublify centralise calendriers, loyers, quittances, documents, ménages et prestataires pour la location saisonnière, étudiante et classique.",
+        "Hücasa centralise calendriers, loyers, quittances, documents, ménages et prestataires pour la location saisonnière, étudiante et classique.",
     });
     return {
       ...tete,

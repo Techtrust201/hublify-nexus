@@ -446,7 +446,7 @@ export function QuittanceDialog({
             Bailleur — Nom complet
             <input
               readOnly
-              value="Hublify"
+              value="Hücasa"
               className="mt-1 h-10 w-full rounded-xl border border-line px-3 text-sm text-ink"
             />
           </label>

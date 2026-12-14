@@ -7,9 +7,9 @@ export const Route = createFileRoute("/cgv")({
   head: () =>
     teteIndexable({
       chemin: "/cgv",
-      titre: "Conditions de vente — Hublify",
+      titre: "Conditions de vente — Hücasa",
       description:
-        "Conditions de vente de Hublify : offres, prix, absence d'engagement et résiliation.",
+        "Conditions de vente de Hücasa : offres, prix, absence d'engagement et résiliation.",
     }),
   component: Page,
 });
@@ -21,7 +21,7 @@ function Page() {
         <p>
           L'abonnement est{" "}
           <strong className="font-semibold text-v1-ink">sans engagement et non remboursable</strong>
-          . Hublify est édité par TECHTRUST AGENCY. Ces conditions décrivent uniquement la vente de
+          . Hücasa est édité par TECHTRUST AGENCY. Ces conditions décrivent uniquement la vente de
           l'accès au logiciel. Elles ne couvrent pas les baux, cautions ou honoraires que le
           gestionnaire encaisse pour le compte de ses mandants.
         </p>
@@ -42,7 +42,7 @@ function Page() {
           l'application : la facturation d'une offre payante est confirmée avec vous avant tout
           encaissement. Aucune carte n'est reliée à l'abonnement dans cette version. La passerelle
           affichée dans les paramètres sert aux dépôts de garantie des voyageurs, pas à l'abonnement
-          Hublify.
+          Hücasa.
         </p>
         <h2 className="text-base font-semibold text-v1-ink">Durée et résiliation</h2>
         <p>

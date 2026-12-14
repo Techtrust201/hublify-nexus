@@ -1,7 +1,7 @@
 // SOURCE: Maquette MO1 — sidebar gestionnaire + en-tête (frame Dashboard/Calendar/Missions/3days)
 
 import { Link, useNavigate, useRouter, useRouterState } from "@tanstack/react-router";
-import { Bell, Menu, X } from "lucide-react";
+import { Bell } from "lucide-react";
 import {
   estPagePlanningHorsAccueil,
   RetourVueGenerale,
@@ -11,8 +11,7 @@ import { useAuth, useDroit } from "@/auth/auth-context";
 import { authClient } from "@/lib/auth-client";
 import { signalerDeconnexion } from "@/lib/fin-session";
 import { BandeauSync } from "@/components/layout/BandeauSync";
-import { BarreOngletsMobile } from "@/components/layout/BarreOngletsMobile";
-import { NavChrome } from "@/components/layout/NavChrome";
+import { BarreNavMobile, NavChrome } from "@/components/layout/NavChrome";
 import { Banniere, EncartAide } from "@/components/staywise/Banniere";
 import { GuideOverlay } from "@/components/prise-en-main/GuideOverlay";
 import { cleAstuce, sansBandeau } from "@/components/staywise/astuces-cadre";
@@ -24,7 +23,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { CorpsEnAttente } from "@/components/layout/CorpsEnAttente";
 import type { NotifMo1 } from "@/data/etat-session";
 import {
@@ -35,8 +33,6 @@ import {
   useSession,
   useSessionChargee,
 } from "@/data/session";
-import { useIconesApp } from "@/components/marque/useIconesApp";
-import { LOGO_APP, NOM_APP } from "@/components/marque/marque-hucasa";
 
 export function AppShell({
   titre,
@@ -57,9 +53,6 @@ export function AppShell({
   attendDonnees?: boolean;
   children: ReactNode;
 }) {
-  useIconesApp();
-  const [mobileOuvert, setMobileOuvert] = useState(false);
-  const hamburgerRef = useRef<HTMLButtonElement>(null);
   const pathname = useRouterState({ select: (r) => r.location.pathname });
   const vueReservations = useRouterState({
     select: (r) => {
@@ -82,12 +75,8 @@ export function AppShell({
   const peutParametrer = useDroit("mod-biens");
   const notifsNonLues = session.notifications.filter((n) => !n.lu).length;
 
-  useEffect(() => {
-    setMobileOuvert(false);
-  }, [pathname]);
-
   return (
-    <div className="staywise flex min-h-dvh w-full overflow-x-hidden bg-background font-sans text-foreground">
+    <div className="staywise flex min-h-dvh w-full overflow-x-clip bg-background font-sans text-foreground">
       <a
         href="#contenu-principal"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-toast focus:rounded-card focus:bg-ink focus:px-3 focus:py-2 focus:text-sm focus:text-white"
@@ -103,71 +92,10 @@ export function AppShell({
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
+        <BarreNavMobile pathname={pathname} />
         <BandeauSync />
 
-        <Sheet
-          open={mobileOuvert}
-          onOpenChange={(open) => {
-            setMobileOuvert(open);
-            if (!open) {
-              requestAnimationFrame(() => hamburgerRef.current?.focus());
-            }
-          }}
-        >
-          <SheetContent
-            side="left"
-            showClose={false}
-            id="nav-mobile"
-            className="flex w-[min(236px,85vw)] max-w-[236px] flex-col gap-0 border-[#e3e6ef] bg-white p-0 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] font-sans sm:max-w-[236px]"
-          >
-            <div className="flex items-center justify-between border-b border-surface-soft px-3 py-2">
-              <SheetTitle className="text-sm font-medium text-ink">Menu</SheetTitle>
-              <SheetDescription className="sr-only">
-                Navigation principale de l’espace {auth?.role ?? "Hücasa"}
-              </SheetDescription>
-              <button
-                type="button"
-                className="flex size-11 items-center justify-center rounded-card text-ink-body"
-                onClick={() => setMobileOuvert(false)}
-                aria-label="Fermer la navigation"
-              >
-                <X className="size-4" />
-              </button>
-            </div>
-            <NavChrome
-              pathname={pathname}
-              densite="mobile"
-              onNavigate={() => setMobileOuvert(false)}
-            />
-          </SheetContent>
-        </Sheet>
-
-        <main
-          id="contenu-principal"
-          className="espace-gestionnaire min-w-0 flex-1 p-4 pb-[calc(4.75rem+env(safe-area-inset-bottom))] lg:p-6 lg:pb-6"
-        >
-          {/* Maquette en largeur étroite : le logo Hücasa est centré en tête d'écran. */}
-          <div className="mb-3 flex items-center gap-2 lg:hidden">
-            <button
-              ref={hamburgerRef}
-              type="button"
-              className="flex size-11 shrink-0 items-center justify-center rounded-full border border-line bg-white text-ink-body"
-              onClick={() => setMobileOuvert(true)}
-              aria-label={mobileOuvert ? "Fermer la navigation" : "Ouvrir la navigation"}
-              aria-expanded={mobileOuvert}
-              aria-controls="nav-mobile"
-            >
-              <Menu className="size-4" />
-            </button>
-            <img
-              src={LOGO_APP}
-              alt={NOM_APP}
-              width={190}
-              height={63}
-              className="mx-auto block h-auto w-[min(190px,55vw)]"
-            />
-            <span aria-hidden className="size-11 shrink-0" />
-          </div>
+        <main id="contenu-principal" className="espace-gestionnaire min-w-0 flex-1 p-4 lg:p-6">
           {sansBandeau(pathname) ? (
             <div className="mb-4 flex items-center justify-end gap-2">
               <Cloche notifications={session.notifications} nonLues={notifsNonLues} />
@@ -261,7 +189,6 @@ export function AppShell({
           )}
           <GuideOverlay />
         </main>
-        <BarreOngletsMobile pathname={pathname} onMenu={() => setMobileOuvert(true)} />
       </div>
     </div>
   );
@@ -378,9 +305,7 @@ function Cloche({
         aria-label="Notifications"
       >
         <Bell className={surBandeau ? "size-5" : "size-4"} />
-        {nonLues > 0 && (
-          <span className="absolute right-1 top-1 size-2 rounded-full bg-chip-urgent" />
-        )}
+        {nonLues > 0 ? <span className="sr-only">{nonLues} non lues</span> : null}
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"

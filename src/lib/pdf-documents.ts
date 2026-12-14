@@ -332,7 +332,7 @@ function dessinerBail(
   const adresse = ctx.adresse ?? logement;
   enTete(page, font, gras, "Bail — extrait de dossier");
   page.drawText(t(titreLisible(titre)), { x: 40, y: 748, size: 11, font: gras, color: ENCRE });
-  champ(page, font, gras, "Bailleur", ctx.bailleur ?? "Hublify", 40, 710, 230);
+  champ(page, font, gras, "Bailleur", ctx.bailleur ?? "Hücasa", 40, 710, 230);
   champ(page, font, gras, "Gestionnaire", "Hücasa", 290, 710, 230);
   champ(page, font, gras, "Locataire", locataire, 40, 658, 515);
   champ(page, font, gras, "Logement", logement, 40, 606, 230);
@@ -368,7 +368,7 @@ function dessinerQuittance(
   const locataire = locataireDe(ctx);
   enTete(page, font, gras, "Quittance de loyer");
   page.drawText(t(titreLisible(titre)), { x: 40, y: 748, size: 12, font: gras, color: ENCRE });
-  champ(page, font, gras, "Bailleur / gestionnaire", ctx.bailleur ?? "Hublify", 40, 710, 515);
+  champ(page, font, gras, "Bailleur / gestionnaire", ctx.bailleur ?? "Hücasa", 40, 710, 515);
   champ(page, font, gras, "Locataire", locataire, 40, 658, 515);
   champ(page, font, gras, "Logement", ctx.logement ?? "—", 40, 606, 230);
   champ(page, font, gras, "Adresse", ctx.adresse ?? "—", 290, 606, 230);
@@ -546,7 +546,7 @@ function dessinerAvoir(page: PDFPage, font: PDFFont, gras: PDFFont, ctx: Context
     ? `Fait à ${c["ville"]}, le ${dateLongue(c["date"], false)}`
     : `Fait le ${dateLongue(c["date"], false)}`;
   page.drawText(t(lieu), { x: 40, y: yTexte - 24, size: 10, font, color: ENCRE });
-  page.drawText(t(`Pour ${c["societe"] || "Hublify"},`), {
+  page.drawText(t(`Pour ${c["societe"] || "Hücasa"},`), {
     x: 40,
     y: yTexte - 52,
     size: 10,
@@ -570,7 +570,7 @@ function dessinerAvis(
   enTete(page, font, gras, "Avis d'échéance");
   page.drawText(t(titreLisible(titre)), { x: 40, y: 748, size: 12, font: gras, color: ENCRE });
   champ(page, font, gras, "Locataire", locataire, 40, 700, 515);
-  champ(page, font, gras, "Bailleur", ctx.bailleur ?? "Hublify", 40, 648, 515);
+  champ(page, font, gras, "Bailleur", ctx.bailleur ?? "Hücasa", 40, 648, 515);
   champ(page, font, gras, "Logement", ctx.logement ?? ctx.adresse ?? "—", 40, 596, 515);
   champ(page, font, gras, "Mois", ctx.periode ?? ctx.date ?? aujourdHui(), 40, 544, 230);
   champ(page, font, gras, "Loyer nu", ctx.loyer ?? "—", 40, 492, 230);

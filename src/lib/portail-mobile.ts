@@ -516,7 +516,7 @@ export function resumeFamille(flags: {
 
 export const GESTIONNAIRE_PORTAIL = {
   nom: "Yannick Ratti",
-  societe: "Hublify",
+  societe: "Hücasa",
   telephone: "04 93 00 12 12",
   email: "redris.gestion@gmail.com",
 };

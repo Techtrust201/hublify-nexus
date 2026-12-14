@@ -167,13 +167,13 @@ export const Route = createRootRouteWithContext<{
         name: "viewport",
         content: "width=device-width, initial-scale=1, viewport-fit=cover",
       },
-      { title: "Hublify — pilotage des biens et des missions" },
+      { title: "Hücasa — pilotage des biens et des missions" },
       {
         name: "description",
         content:
-          "Hublify : plateforme de gestion des biens, réservations, prestataires et missions d'intervention.",
+          "Hücasa : plateforme de gestion des biens, réservations, prestataires et missions d'intervention.",
       },
-      { name: "author", content: "Hublify" },
+      { name: "author", content: "Hücasa" },
       ...metaCommunes(),
     ],
     links: [
@@ -196,9 +196,10 @@ export const Route = createRootRouteWithContext<{
         type: "font/woff2",
         crossOrigin: "anonymous",
       },
-      { rel: "icon", href: "/favicon.ico?v=2", type: "image/x-icon" },
-      { rel: "icon", href: "/hublify-mark.png?v=2", type: "image/png", sizes: "128x128" },
-      { rel: "apple-touch-icon", href: "/apple-touch-icon.png?v=2" },
+      // Icônes officielles Hücasa (dossier Favicon du kit de marque, 14/12/2026).
+      { rel: "icon", href: "/hucasa-favicon.ico", sizes: "any" },
+      { rel: "icon", href: "/hucasa-icon.svg", type: "image/svg+xml" },
+      { rel: "apple-touch-icon", href: "/hucasa-apple-touch-icon.png" },
     ],
   }),
   shellComponent: RootShell,

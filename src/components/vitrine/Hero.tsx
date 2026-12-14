@@ -13,7 +13,7 @@ export function Hero() {
           <div className="hero-txt">
             <p>Location saisonnière, étudiante, courte durée ou classique :</p>
             <p>
-              Hublify centralise vos calendriers, loyers, quittances, factures, documents,
+              Hücasa centralise vos calendriers, loyers, quittances, factures, documents,
               comptabilité et ménages. Chaque échéance suivie, chaque locataire informé, chaque bien
               maîtrisé.
             </p>
@@ -89,7 +89,7 @@ export function Hero() {
             width={1920}
             height={1335}
             fetchPriority="high"
-            alt="Tableau de bord Hublify : paiements en retard, arrivées et départs, interventions et planning des logements"
+            alt="Tableau de bord Hücasa : paiements en retard, arrivées et départs, interventions et planning des logements"
           />
         </div>
       </div>

@@ -10,7 +10,7 @@ export const Route = createFileRoute("/parrainage")({
   head: () =>
     teteIndexable({
       chemin: "/parrainage",
-      titre: "Parrainage — Hublify",
+      titre: "Parrainage — Hücasa",
       description: "Parrainage boosté : un mois offert pour vous et votre filleul.",
     }),
   component: PageParrainage,

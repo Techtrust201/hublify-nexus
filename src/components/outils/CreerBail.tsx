@@ -155,7 +155,7 @@ export function CreerBail() {
     ].filter(Boolean);
     try {
       await telechargerPdf(`Bail ${parties.locataire}`, extra, {
-        titulaire: parties.bailleur || bien?.proprietaire || "Hublify",
+        titulaire: parties.bailleur || bien?.proprietaire || "Hücasa",
         locataire: parties.locataire,
         extra,
         ...(bien?.nom ? { logement: bien.nom } : {}),

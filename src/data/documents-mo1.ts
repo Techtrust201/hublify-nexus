@@ -1190,7 +1190,7 @@ export const PROFIL_GESTIONNAIRE = {
   telephone1: "+33 6 12 45 78 90",
   telephone2: "+33 1 42 88 10 20",
   naissance: "12/03/1984",
-  societe: "Hublify",
+  societe: "Hücasa",
   id: "ID#HUB-2026",
   note: 5,
   tags: ["Indépendant", "4 logements", "Paris / Lyon"],

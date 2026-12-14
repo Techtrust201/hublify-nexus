@@ -147,7 +147,7 @@ export function DossierLocataire() {
                 </div>
               </div>
               <h3>Je postule</h3>
-              <p>Aux annonces sur Hublify ou sur les autres plateformes, avec un lien unique.</p>
+              <p>Aux annonces sur Hücasa ou sur les autres plateformes, avec un lien unique.</p>
               <p className="sec">
                 <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
                   <g

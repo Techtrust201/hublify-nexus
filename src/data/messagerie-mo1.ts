@@ -458,7 +458,7 @@ export const DOCUMENTS_LIES: Record<string, DocumentLie[]> = {
 };
 
 export const MODELES_MESSAGE = [
-  "Bonjour, voici le code Wi-Fi : Hublify-Guest.",
+  "Bonjour, voici le code Wi-Fi : Hücasa-Guest.",
   "Votre check-in est prévu à 16h. Merci de prévenir en cas de retard.",
   "Le ménage est confirmé pour le jour du départ.",
 ];
@@ -597,7 +597,7 @@ export const ACTIONS_EN_COURS: ActionEnCours[] = [
 
 export const DROIT_PERSONNALISE_INITIAL: DroitPersonnalise = {
   id: "dp-hublify",
-  nom: "Accès à la messagerie du gestionnaire Hublify",
+  nom: "Accès à la messagerie du gestionnaire Hücasa",
   description: "Peut gérer les mails, les réponses, et les appels",
   membresIds: ["me-fo", "me-kv", "me-mu", "me-tu", "me-eu", "me-cr", "me-ld"],
 };

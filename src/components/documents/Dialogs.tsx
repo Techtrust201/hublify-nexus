@@ -20,7 +20,7 @@ export function GenerateQuittanceDialog({
   onClose: () => void;
   onCree?: (doc: import("@/data/documents-mo1").DocMo1) => void;
 }) {
-  const [bailleur, setBailleur] = useState("Hublify");
+  const [bailleur, setBailleur] = useState("Hücasa");
   const [bailleurAdr, setBailleurAdr] = useState("10 rue Exemple, 75001 PARIS");
   const [locataire, setLocataire] = useState("Jean Dupont");
   const [locAdr, setLocAdr] = useState("Appartement Colette");
@@ -173,7 +173,7 @@ export function GenerateAvisDialog({
   onClose: () => void;
   onCree?: (doc: import("@/data/documents-mo1").DocMo1) => void;
 }) {
-  const [bailleur, setBailleur] = useState("Hublify");
+  const [bailleur, setBailleur] = useState("Hücasa");
   const [bailleurAdr, setBailleurAdr] = useState("10 rue Exemple, 75001 PARIS");
   const [locataire, setLocataire] = useState("Jean Dupont");
   const [locAdr, setLocAdr] = useState("Appartement Colette");

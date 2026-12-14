@@ -147,7 +147,7 @@ export function UpsellsApp({
     const url = URL.createObjectURL(blob);
     const lien = document.createElement("a");
     lien.href = url;
-    lien.download = "upsells-hublify.csv";
+    lien.download = "upsells-hucasa.csv";
     lien.click();
     URL.revokeObjectURL(url);
     toastOk("Tableau téléchargé.");

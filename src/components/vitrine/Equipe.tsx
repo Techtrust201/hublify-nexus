@@ -75,9 +75,7 @@ export function Equipe() {
         <div className="eq-h">
           <p className="hero-tag">Un travail d’équipe</p>
           <h2>Un travail d’équipe</h2>
-          <p className="lead">
-            Hublify est un écosystème qui rassemble tout le monde au quotidien.
-          </p>
+          <p className="lead">Hücasa est un écosystème qui rassemble tout le monde au quotidien.</p>
         </div>
         <svg
           {...survol}

@@ -1,23 +1,12 @@
 import { Link } from "@tanstack/react-router";
+import { LOGO_APP, NOM_APP } from "@/components/marque/marque-hucasa";
 import { cn } from "@/lib/utils";
 
-/**
- * Wordmark du frame Navigation 163:8879 : « H » bleu #002fa7, « Ü » #9e2f1e, reste bleu.
- * Le filet du Ü est dans le mot, pas une image.
- */
+/** Logo officiel Hücasa des pages publiques hors landing (kit de marque, Logos/hucasa-logo.svg). */
 export function Logo({ className, vers = "/" }: { className?: string; vers?: "/" | "/connexion" }) {
   return (
-    <Link
-      to={vers}
-      aria-label="Hublify"
-      className={cn(
-        "inline-flex items-baseline font-display text-[1.75rem] font-bold leading-none tracking-tight text-v1-brand",
-        className,
-      )}
-    >
-      H
-      <span className="-mx-[0.06em] text-[1.28em] font-semibold leading-[0.8] text-v1-mark">Ü</span>
-      blify
+    <Link to={vers} aria-label={NOM_APP} className={cn("inline-flex items-center", className)}>
+      <img src={LOGO_APP} alt="" width={466} height={154} className="block h-[60px] w-auto" />
     </Link>
   );
 }
