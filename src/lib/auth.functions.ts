@@ -252,7 +252,7 @@ export const approuverMembre = createServerFn({ method: "POST" })
     if (comptes[0]?.email) {
       await envoyerMail({
         a: comptes[0].email,
-        sujet: `Votre accès Hublify — ${moi.orgNom}`,
+        sujet: `Votre accès Hücasa — ${moi.orgNom}`,
         html: `<p>Un administrateur de <strong>${moi.orgNom}</strong> a validé votre accès.</p>
 <p>Connexion : <a href="${base}/connexion">${base}/connexion</a></p>`,
       });
@@ -375,7 +375,7 @@ export const inscrireAdherent = createServerFn({ method: "POST" })
     const base = process.env["BETTER_AUTH_URL"] ?? "http://localhost:8080";
     await envoyerMail({
       a: data.email,
-      sujet: "Bienvenue sur Hublify",
+      sujet: "Bienvenue sur Hücasa",
       html: `<p>Votre espace <strong>${data.nomOrg}</strong> est prêt.</p>
 <p>Connectez-vous : <a href="${base}/connexion">${base}/connexion</a></p>
 <p>Un second message contient le lien pour confirmer votre adresse e-mail.</p>`,

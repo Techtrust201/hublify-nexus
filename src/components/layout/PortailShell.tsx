@@ -14,6 +14,7 @@ import { BandeauSync } from "@/components/layout/BandeauSync";
 import { CorpsEnAttente } from "@/components/layout/CorpsEnAttente";
 import { useSession, useSessionChargee } from "@/data/session";
 import { cn } from "@/lib/utils";
+import { useIconesApp } from "@/components/marque/useIconesApp";
 
 export function PortailShell({
   children,
@@ -22,6 +23,7 @@ export function PortailShell({
   sousTitre?: string;
   children: ReactNode;
 }) {
+  useIconesApp();
   return (
     <PortailDonneesProvider>
       <Coque>{children}</Coque>

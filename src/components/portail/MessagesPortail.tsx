@@ -297,7 +297,7 @@ function NouveauContact() {
       <Entete titre="Nouveau contact" surRetour={() => void navigate({ to: "/espace/messages" })} />
       <Carte className="space-y-3">
         <p className="text-xs leading-relaxed text-[#667085]">
-          E-mail ou téléphone. S'il est déjà sur Hublify, le profil arrive dans ses messages. Sinon
+          E-mail ou téléphone. S'il est déjà sur Hücasa, le profil arrive dans ses messages. Sinon
           un lien directionnel est préparé, sans envoi réel.
         </p>
         <input
@@ -354,7 +354,7 @@ function NouveauContact() {
                 return;
               }
               if (connu) {
-                setResultat("Contact déjà sur Hublify : le profil est dans la messagerie.");
+                setResultat("Contact déjà sur Hücasa : le profil est dans la messagerie.");
                 toastOk("Contact trouvé sur la plateforme.");
                 return;
               }

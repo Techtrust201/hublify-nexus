@@ -80,7 +80,7 @@ export const auth = betterAuth({
     sendVerificationEmail: async ({ user, url }) => {
       await envoyerMail({
         a: user.email,
-        sujet: "Vérifiez votre e-mail Hublify",
+        sujet: "Vérifiez votre e-mail Hücasa",
         html: `<p>Confirmez votre adresse :</p><p><a href="${url}">Vérifier mon e-mail</a></p>`,
         sensible: true,
       });

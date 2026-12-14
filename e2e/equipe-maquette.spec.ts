@@ -38,7 +38,7 @@ test("la page Équipe reprend la maquette", async ({ page }) => {
   await connecter(page);
   await ouvrirEquipe(page);
 
-  await expect(page).toHaveTitle("Équipe — Hublify");
+  await expect(page).toHaveTitle("Équipe — Hücasa");
   await expect(page.locator("#contenu-principal h1")).toHaveCount(1);
   await expect(
     page.getByText(/^\d+ team mates? · [A-ZÀ-ÖØ-Þ0-9][A-ZÀ-ÖØ-Þ0-9 '’.-]*$/),

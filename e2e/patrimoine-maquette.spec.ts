@@ -40,7 +40,7 @@ test("la page Patrimoine reprend la maquette", async ({ page }) => {
   await connecter(page);
   await ouvrirPatrimoine(page);
 
-  await expect(page).toHaveTitle("Patrimoine — Hublify");
+  await expect(page).toHaveTitle("Patrimoine — Hücasa");
   await expect(page.locator("#contenu-principal h1")).toHaveCount(1);
   await expect(page.getByText(/^\d+ logements? · \d+ couchages?$/)).toBeVisible();
   await expect(page.getByRole("combobox", { name: "Propriétaire" })).toHaveValue("tous");

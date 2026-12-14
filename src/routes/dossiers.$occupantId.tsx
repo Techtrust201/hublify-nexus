@@ -26,7 +26,7 @@ import { telechargerPdf, toastErreur, toastOk } from "@/lib/feedback";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/dossiers/$occupantId")({
-  head: () => ({ meta: [{ title: "Dossier locataire — Hublify" }] }),
+  head: () => ({ meta: [{ title: "Dossier locataire — Hücasa" }] }),
   component: PageDossierLocataire,
 });
 

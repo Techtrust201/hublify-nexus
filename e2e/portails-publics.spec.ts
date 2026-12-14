@@ -59,7 +59,7 @@ test("le locataire enregistre un message qui survit au rechargement", async ({ p
 test("Je débute affiche le téléphone du profil, pas un numéro figé", async ({ page }) => {
   await connecter(page, "amelie.dubois@hublify.app");
   await page.goto("/outils/debuter");
-  await expect(page.getByRole("heading", { name: "Je débute sur Hublify" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Je débute sur Hücasa" })).toBeVisible();
   await expect(page.getByText("Téléphone à renseigner")).toBeVisible();
   await expect(page.getByText("+33 6 12 45 78 90")).toHaveCount(0);
 });

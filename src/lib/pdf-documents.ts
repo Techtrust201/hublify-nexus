@@ -150,7 +150,7 @@ export async function octetsDocument(titre: string, ctx: ContexteDocument = {}) 
 function enTete(page: PDFPage, font: PDFFont, gras: PDFFont, sousTitre: string) {
   const { width, height } = page.getSize();
   page.drawRectangle({ x: 0, y: height - 72, width, height: 72, color: NAVY });
-  page.drawText("HUBLIFY", { x: 40, y: height - 38, size: 11, font: gras, color: rgb(1, 1, 1) });
+  page.drawText("HÜCASA", { x: 40, y: height - 38, size: 11, font: gras, color: rgb(1, 1, 1) });
   page.drawText(t(sousTitre), { x: 40, y: height - 56, size: 16, font: gras, color: rgb(1, 1, 1) });
 }
 
@@ -207,7 +207,7 @@ function dessinerIdentite(page: PDFPage, font: PDFFont, gras: PDFFont, ctx: Cont
 
   const statut = statutDe(ctx);
   page.drawRectangle({ x: 36, y: 348, width: 523, height: 64, color: rgb(0.93, 0.97, 0.94) });
-  page.drawText("Contrôle Hublify", { x: 52, y: 388, size: 9, font: gras, color: NAVY });
+  page.drawText("Contrôle Hücasa", { x: 52, y: 388, size: 9, font: gras, color: NAVY });
   page.drawText(t(`Statut : ${statut}`), { x: 52, y: 368, size: 12, font: gras, color: ENCRE });
   page.drawText(t(`Vérifié le ${ctx.date ?? aujourdHui()}`), {
     x: 320,
@@ -225,7 +225,7 @@ function dessinerIdentite(page: PDFPage, font: PDFFont, gras: PDFFont, ctx: Cont
   paragraphe(
     page,
     font,
-    "Cette fiche identifie le titulaire dans Hublify. Elle ne remplace pas la pièce originale (CNI ou passeport), conservée par le titulaire.",
+    "Cette fiche identifie le titulaire dans Hücasa. Elle ne remplace pas la pièce originale (CNI ou passeport), conservée par le titulaire.",
     40,
     200,
   );
@@ -333,7 +333,7 @@ function dessinerBail(
   enTete(page, font, gras, "Bail — extrait de dossier");
   page.drawText(t(titreLisible(titre)), { x: 40, y: 748, size: 11, font: gras, color: ENCRE });
   champ(page, font, gras, "Bailleur", ctx.bailleur ?? "Hublify", 40, 710, 230);
-  champ(page, font, gras, "Gestionnaire", "Hublify", 290, 710, 230);
+  champ(page, font, gras, "Gestionnaire", "Hücasa", 290, 710, 230);
   champ(page, font, gras, "Locataire", locataire, 40, 658, 515);
   champ(page, font, gras, "Logement", logement, 40, 606, 230);
   champ(page, font, gras, "Adresse", adresse, 290, 606, 230);
@@ -379,14 +379,14 @@ function dessinerQuittance(
   paragraphe(
     page,
     font,
-    `Le gestionnaire Hublify reconnaît avoir reçu de ${locataire} le loyer et les charges correspondant à la période ${ctx.periode ?? ctx.date ?? ""}.`,
+    `Le gestionnaire Hücasa reconnaît avoir reçu de ${locataire} le loyer et les charges correspondant à la période ${ctx.periode ?? ctx.date ?? ""}.`,
     40,
     440,
     11,
   );
   page.drawText("Signature", { x: 40, y: 150, size: 9, font, color: MUET });
   page.drawRectangle({ x: 40, y: 72, width: 220, height: 70, borderColor: LIGNE, borderWidth: 1 });
-  page.drawText("Hublify", { x: 52, y: 84, size: 10, font, color: MUET });
+  page.drawText("Hücasa", { x: 52, y: 84, size: 10, font, color: MUET });
   pied(page, font, `Quittance — ${locataire} — ${ctx.periode ?? ctx.date ?? aujourdHui()}`);
 }
 
@@ -703,7 +703,7 @@ function dessinerModele(
     font,
     color: ENCRE,
   });
-  pied(page, font, `${titreLisible(titre)} — modèle Hublify`);
+  pied(page, font, `${titreLisible(titre)} — modèle Hücasa`);
 }
 
 function dessinerCourrier(
@@ -713,7 +713,7 @@ function dessinerCourrier(
   titre: string,
   ctx: ContexteDocument,
 ) {
-  enTete(page, font, gras, "Document Hublify");
+  enTete(page, font, gras, "Document Hücasa");
   page.drawText(t(titreLisible(titre)).slice(0, 70), {
     x: 40,
     y: 748,
@@ -726,7 +726,7 @@ function dessinerCourrier(
   champ(page, font, gras, "Date", ctx.date ?? aujourdHui(), 290, 658, 230);
   page.drawRectangle({ x: 40, y: 160, width: 515, height: 420, color: FOND });
   let y = 552;
-  const lignes = (ctx.extra?.length ? ctx.extra : ["Document rattaché au dossier Hublify."]).slice(
+  const lignes = (ctx.extra?.length ? ctx.extra : ["Document rattaché au dossier Hücasa."]).slice(
     0,
     18,
   );

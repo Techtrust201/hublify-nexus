@@ -314,7 +314,7 @@ export function PatrimoineApp({
 
   const exporterAnnonce = () => {
     telechargerDemo(
-      "annonces-hublify.csv",
+      "annonces-hucasa.csv",
       exporterAnnonces(
         visibles.map((l) => ({
           nom: l.nom,
@@ -329,8 +329,8 @@ export function PatrimoineApp({
 
   const exporterNotation = () => {
     const lignes = ["Nom;Note", ...visibles.map((l) => `${l.nom};${l.note.toFixed(1)}`)];
-    telechargerDemo("notations-hublify.csv", lignes.join("\n"));
-    toastOk("Notation extraite du parc Hublify. Les notes OTA ne sont pas lues sans API.");
+    telechargerDemo("notations-hucasa.csv", lignes.join("\n"));
+    toastOk("Notation extraite du parc Hücasa. Les notes OTA ne sont pas lues sans API.");
   };
 
   const importerAnnonce = async (fichier: File) => {
@@ -362,7 +362,7 @@ export function PatrimoineApp({
       "Nom;Typologie;Adresse;Statut;Proprietaire",
       ...visibles.map((l) => `${l.nom};${l.typologie};${l.adresse};${l.statut};${l.proprietaire}`),
     ];
-    telechargerDemo("lieux-hublify.csv", lignes.join("\n"));
+    telechargerDemo("lieux-hucasa.csv", lignes.join("\n"));
   };
 
   const BOUTON_SECONDAIRE =
@@ -629,7 +629,7 @@ export function PatrimoineApp({
                     (i) => `${i.nom};${i.adresse};${i.logements};${i.proprietaire};${i.statut}`,
                   ),
                 ];
-                telechargerDemo("immeubles-hublify.csv", lignes.join("\n"));
+                telechargerDemo("immeubles-hucasa.csv", lignes.join("\n"));
               }}
             >
               <Download className="size-3" /> Exporter

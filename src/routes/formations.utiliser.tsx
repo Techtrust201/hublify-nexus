@@ -32,7 +32,7 @@ const GUIDES = [
 export const Route = createFileRoute("/formations/utiliser")({
   head: () => ({
     meta: [
-      { title: "Utiliser hublify — Hublify" },
+      { title: "Utiliser Hücasa — Hücasa" },
       { name: "description", content: "Mode d'emploi court de l'espace gestionnaire." },
     ],
   }),
@@ -41,7 +41,7 @@ export const Route = createFileRoute("/formations/utiliser")({
 
 function PageUtiliser() {
   return (
-    <AppShell titre="Utiliser hublify" sousTitre="Le geste utile, écran par écran">
+    <AppShell titre="Utiliser Hücasa" sousTitre="Le geste utile, écran par écran">
       <ul className="mx-auto grid max-w-3xl gap-3 sm:grid-cols-2">
         {GUIDES.map((g) => (
           <li key={g.titre} className="flex flex-col rounded-2xl border border-line bg-white p-4">

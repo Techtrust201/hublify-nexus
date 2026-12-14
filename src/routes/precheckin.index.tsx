@@ -20,7 +20,7 @@ export const Route = createFileRoute("/precheckin/")({
   },
   head: () => ({
     meta: [
-      { title: "Pré-checkin — Hublify" },
+      { title: "Pré-checkin — Hücasa" },
       {
         name: "description",
         content:

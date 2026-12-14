@@ -35,7 +35,7 @@ export const Route = createFileRoute("/analyse/")({
     };
   },
   head: () => ({
-    meta: [{ title: "Analyse — Hublify" }],
+    meta: [{ title: "Analyse — Hücasa" }],
   }),
   component: PageAnalyse,
 });

@@ -91,7 +91,7 @@ export function normaliserPaiement(valeur: unknown): PaiementSimulation | null {
     creeLe,
     statut: "simulation",
     fournisseur: "aucun",
-    mention: texte(o["mention"], 240) || "Simulation Hublify",
+    mention: texte(o["mention"], 240) || "Simulation Hücasa",
   };
 }
 

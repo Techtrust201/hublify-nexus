@@ -293,12 +293,12 @@ export function PanneauNotifications({
           </h2>
           <Ligne
             label="Activer la passerelle de paiement"
-            detail="Les invités peuvent régler le dépôt de garantie via le portail Hublify."
+            detail="Les invités peuvent régler le dépôt de garantie via le portail Hücasa."
             actif={brouillon.passerellePaiement}
             onChange={(v) => onPatch({ passerellePaiement: v })}
           />
           <p className="text-xs text-ink-muted">
-            Stripe : non connecté. La passerelle Hublify reste le canal de paiement de la V1.{" "}
+            Stripe : non connecté. La passerelle Hücasa reste le canal de paiement de la V1.{" "}
             <Link to="/cgv" className="underline">
               Conditions de vente
             </Link>

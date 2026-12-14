@@ -12,10 +12,10 @@ import type { MissionMo1, OngletPlanning } from "@/data/planning-mo1";
 export const Route = createFileRoute("/missions/")({
   head: () => ({
     meta: [
-      { title: "Calendrier des missions — Hublify" },
+      { title: "Calendrier des missions — Hücasa" },
       {
         name: "description",
-        content: "Planning des missions Hublify : vue 3 jours, 5 jours ou mois, par bien.",
+        content: "Planning des missions Hücasa : vue 3 jours, 5 jours ou mois, par bien.",
       },
     ],
   }),

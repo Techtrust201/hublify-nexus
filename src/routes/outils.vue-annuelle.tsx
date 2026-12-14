@@ -4,7 +4,7 @@ import { VueAnnuelle } from "@/components/outils/VueAnnuelle";
 
 export const Route = createFileRoute("/outils/vue-annuelle")({
   head: () => ({
-    meta: [{ title: "Vue annuelle — Hublify" }],
+    meta: [{ title: "Vue annuelle — Hücasa" }],
   }),
   component: PageVueAnnuelle,
 });

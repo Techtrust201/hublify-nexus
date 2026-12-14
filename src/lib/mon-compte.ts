@@ -213,7 +213,7 @@ export function descriptionEquipe(auth: {
   orgNom: string;
   droits: readonly string[];
 }): { texte: string; gereEquipe: boolean } {
-  const espace = auth.orgNom.trim() ? `« ${auth.orgNom.trim()} »` : "Hublify";
+  const espace = auth.orgNom.trim() ? `« ${auth.orgNom.trim()} »` : "Hücasa";
   const admin = auth.roleId === "super-admin" || auth.roleId === "administrateur";
   return {
     texte: admin

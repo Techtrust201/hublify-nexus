@@ -6,7 +6,7 @@ import { chargerLivretsDistants } from "@/data/outils-remote";
 export const Route = createFileRoute("/outils/livret")({
   loader: () => chargerLivretsDistants(),
   head: () => ({
-    meta: [{ title: "Fiche d'accès et livret — Hublify" }],
+    meta: [{ title: "Fiche d'accès et livret — Hücasa" }],
   }),
   component: PageLivret,
 });

@@ -30,7 +30,7 @@ const MODULES = [
 export const Route = createFileRoute("/formations/se-former")({
   head: () => ({
     meta: [
-      { title: "Se Former — Hublify" },
+      { title: "Se Former — Hücasa" },
       { name: "description", content: "Parcours de prise en main de l'espace gestionnaire." },
     ],
   }),

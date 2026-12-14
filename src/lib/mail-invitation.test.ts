@@ -40,7 +40,7 @@ describe("mail d'invitation", () => {
 
   it("garde le sujet, le caractère sensible et échappe le nom d'organisation", () => {
     expect(mail.a).toBe("invite@exemple.fr");
-    expect(mail.sujet).toBe("Invitation Hublify — Redris <Gestion>");
+    expect(mail.sujet).toBe("Invitation Hücasa — Redris <Gestion>");
     expect(mail.sensible).toBe(true);
     expect(mail.html).toContain("Redris &lt;Gestion&gt;");
     expect(mail.html).not.toContain("<Gestion>");
@@ -58,7 +58,7 @@ describe("mail émis par sendResetPassword", () => {
 
   it("reste le mail « mot de passe oublié » hors invitation", () => {
     const mail = mailPourJetonMotDePasse(undefined, { email: "a@b.fr" }, url, JETON);
-    expect(mail.sujet).toBe("Réinitialiser votre mot de passe Hublify");
+    expect(mail.sujet).toBe("Réinitialiser votre mot de passe Hücasa");
     expect(mail.html).toContain(`href="${url}"`);
     expect(mail.html).toMatch(/valable 1 heure/);
     expect(mail.html).not.toMatch(/30 minutes/);
@@ -70,7 +70,7 @@ describe("mail émis par sendResetPassword", () => {
       await Promise.resolve();
       return mailPourJetonMotDePasse(invitationEnCours.getStore(), { email: "a@b.fr" }, url, JETON);
     });
-    expect(mail.sujet).toBe("Invitation Hublify — Org");
+    expect(mail.sujet).toBe("Invitation Hücasa — Org");
     expect(mail.html).toContain(
       `https://preview.exemple/reinitialiser-mot-de-passe?token=${JETON}`,
     );

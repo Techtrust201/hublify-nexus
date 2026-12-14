@@ -33,7 +33,7 @@ function isoAujourdHui() {
 
 export const Route = createFileRoute("/outils/etats-des-lieux")({
   head: () => ({
-    meta: [{ title: "États des lieux — Hublify" }],
+    meta: [{ title: "États des lieux — Hücasa" }],
   }),
   component: PageEdl,
 });

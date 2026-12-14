@@ -56,8 +56,8 @@ export function mailInvitation(params: {
   const oubli = `${sansSlashFinal(params.origine)}/mot-de-passe-oublie`;
   return {
     a: params.email,
-    sujet: `Invitation Hublify — ${params.orgNom}`,
-    html: `<p>Vous êtes invité(e) à rejoindre <strong>${org}</strong> sur Hublify.</p>
+    sujet: `Invitation Hücasa — ${params.orgNom}`,
+    html: `<p>Vous êtes invité(e) à rejoindre <strong>${org}</strong> sur Hücasa.</p>
 <p>Pour activer votre compte (${echapper(params.email)}), choisissez votre mot de passe :</p>
 <p><a href="${lien}">Définir mon mot de passe</a></p>
 <p>Ce lien est personnel et valable ${DUREE_LIEN_INVITATION}. Passé ce délai, utilisez « <a href="${oubli}">Mot de passe oublié</a> » avec cette adresse e-mail.</p>
@@ -71,7 +71,7 @@ export function mailInvitation(params: {
 export function mailReinitialisation(email: string, url: string): Mail {
   return {
     a: email,
-    sujet: "Réinitialiser votre mot de passe Hublify",
+    sujet: "Réinitialiser votre mot de passe Hücasa",
     html: `<p>Réinitialisez votre mot de passe :</p><p><a href="${url}">Choisir un nouveau mot de passe</a></p><p>Ce lien est valable ${libelleDureeLien()}.</p>`,
     sensible: true,
   };

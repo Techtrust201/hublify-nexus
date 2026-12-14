@@ -3,8 +3,10 @@ import { dateAffichee } from "@/lib/date-affichee";
 import { ASTUCES_CADRE } from "@/components/staywise/astuces-cadre";
 
 /**
- * Bandeau bleu du cadre (artefact Claude, section.hero / .hero2).
- * Prénom et date : compte connecté et jour réel.
+ * Bandeau bleu du cadre (maquette « Plateforme PC - Vision », section.hero / .hero2) :
+ * fond uni #002fa7 sans décor (l'illustration .crx de la maquette est masquée), rayon 18 px.
+ * Accueil : padding 30 px 34 px 128 px. Autres pages : 26 px 30 px 66 px, date centrée.
+ * L'icône clé « Problèmes de maintenance » n'est pas reprise : son tiroir n'existe pas encore.
  */
 export function Banniere({
   variante,
@@ -22,25 +24,15 @@ export function Banniere({
     <section
       className={
         accueil
-          ? "relative overflow-hidden rounded-[18px] bg-[#1d2fa0] px-[30px] pb-[92px] pt-6 text-white"
-          : "relative flex min-h-[88px] items-center justify-center overflow-hidden rounded-[18px] bg-[#1d2fa0] px-[30px] py-5 text-white"
+          ? "relative overflow-hidden rounded-[18px] bg-[#002fa7] px-[34px] pb-[128px] pt-[30px] text-white"
+          : "relative overflow-hidden rounded-[18px] bg-[#002fa7] px-[30px] pb-[66px] pt-[26px] text-center text-white"
       }
     >
-      <svg
-        viewBox="0 0 560 220"
-        className="pointer-events-none absolute bottom-0 right-0 h-[70%] w-[46%]"
-        aria-hidden="true"
-      >
-        <path d="M80 220 210 118 300 168 430 70 560 132V220Z" fill="#c4352b" />
-        <path d="M0 220 150 150 270 202 400 140 560 196V220Z" fill="#e2412e" />
-        <path d="M300 62 392 26 356 92Z" fill="#f4c430" />
-        <path d="M300 62 356 92 346 70Z" fill="#d7a312" />
-      </svg>
       <div
         className={
           accueil
-            ? "absolute right-[18px] top-[19px] z-10"
-            : "absolute left-[26px] top-1/2 z-10 -translate-y-1/2"
+            ? "absolute right-[18px] top-[19px] z-[2]"
+            : "absolute left-[26px] top-[22px] z-[2]"
         }
       >
         {avatar}
@@ -48,14 +40,14 @@ export function Banniere({
       <div
         className={
           accueil
-            ? "absolute right-[54px] top-[14px] z-10"
-            : "absolute right-[18px] top-1/2 z-10 -translate-y-1/2"
+            ? "absolute right-[54px] top-[14px] z-[4]"
+            : "absolute right-[18px] top-[14px] z-[4]"
         }
       >
         {cloche}
       </div>
       {accueil && prenom ? (
-        <h1 className="relative text-[44px] font-extrabold leading-[1.05] text-white">
+        <h1 className="relative z-[2] m-0 text-[clamp(28px,4vw,44px)] font-extrabold leading-[1.05] text-white">
           Bonjour {prenom},
         </h1>
       ) : null}
@@ -63,8 +55,8 @@ export function Banniere({
         suppressHydrationWarning
         className={
           accueil
-            ? "relative mt-1.5 text-[22px] font-bold text-white"
-            : "relative px-14 text-center text-[clamp(20px,2.2vw,28px)] font-bold text-white"
+            ? "relative z-[2] mt-1.5 text-[clamp(16px,2vw,22px)] font-bold text-white [text-shadow:0_1px_8px_rgba(10,20,80,0.35)]"
+            : "relative z-[2] m-0 text-[clamp(20px,2.2vw,28px)] font-bold text-white [text-shadow:0_1px_8px_rgba(10,20,80,0.35)]"
         }
       >
         {dateAffichee()}

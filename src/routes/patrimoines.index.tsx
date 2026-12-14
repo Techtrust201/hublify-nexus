@@ -8,7 +8,7 @@ export const Route = createFileRoute("/patrimoines/")({
     return logement ? { logement } : {};
   },
   head: () => ({
-    meta: [{ title: "Patrimoine — Hublify" }],
+    meta: [{ title: "Patrimoine — Hücasa" }],
   }),
   component: PagePatrimoines,
 });

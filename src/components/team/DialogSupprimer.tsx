@@ -23,7 +23,7 @@ export function DialogSupprimer({
           <DialogTitle className="text-sm font-normal text-ink">Supprimer ce membre ?</DialogTitle>
           <DialogDescription className="text-xs leading-4 text-ink-subtle">
             {membre
-              ? `${nomComplet(membre)} sera retiré de l'équipe et perdra l'accès à Hublify.`
+              ? `${nomComplet(membre)} sera retiré de l'équipe et perdra l'accès à Hücasa.`
               : ""}
           </DialogDescription>
         </DialogHeader>

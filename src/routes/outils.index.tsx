@@ -32,7 +32,7 @@ import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/outils/")({
   head: () => ({
-    meta: [{ title: "Outils — Hublify" }],
+    meta: [{ title: "Outils — Hücasa" }],
   }),
   component: PageOutils,
 });

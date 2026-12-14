@@ -513,11 +513,11 @@ function FicheAcces() {
         const cred = (await navigator.credentials.create({
           publicKey: {
             challenge: crypto.getRandomValues(new Uint8Array(32)),
-            rp: { name: "Hublify" },
+            rp: { name: "Hücasa" },
             user: {
               id: crypto.getRandomValues(new Uint8Array(16)),
               name: "portail",
-              displayName: "Portail Hublify",
+              displayName: "Portail Hücasa",
             },
             pubKeyCredParams: [{ type: "public-key", alg: -7 }],
             authenticatorSelection: {

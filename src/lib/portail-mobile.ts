@@ -10,7 +10,7 @@ export const FENETRE_EDL_MS = 48 * 60 * 60 * 1000;
 export const DUREE_ACCES_DEMANDE_H = 72;
 
 export const MENTION_PAIEMENT_SIMULE =
-  "Simulation Hublify — aucun débit, aucun prestataire de paiement contacté.";
+  "Simulation Hücasa — aucun débit, aucun prestataire de paiement contacté.";
 
 export const JUSTIFICATIFS_REVENUS =
   "3 derniers bulletins de salaire. Justificatif de versement des indemnités (Pôle emploi, CAF, caisse de retraite, etc.). Attestation de l'employeur mentionnant la rémunération, ou justificatif de versement des indemnités de stage. Pour les travailleurs indépendants : justificatif d'inscription au RCS ou répertoire des métiers + dernier bilan comptable, ou attestation d'un comptable/expert-comptable, ou copie de la déclaration de résultat. Titre de propriété d'un bien immobilier (revenus locatifs par exemple). Justificatif de versement de revenus fonciers, rentes viagères, etc.";

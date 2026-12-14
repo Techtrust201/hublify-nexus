@@ -41,7 +41,7 @@ import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/outils/debuter")({
   head: () => ({
-    meta: [{ title: "Je débute — Hublify" }],
+    meta: [{ title: "Je débute — Hücasa" }],
   }),
   component: PageDebuter,
 });
@@ -281,7 +281,7 @@ function PageDebuter() {
         </Link>
         <header>
           <h1 className="text-[clamp(26px,3vw,34px)] font-extrabold leading-tight text-[#151a33]">
-            Je débute sur Hublify
+            Je débute sur Hücasa
           </h1>
           <p className="mt-1 max-w-2xl text-sm text-ink-subtle">
             Remplissez les informations de base pour accéder au compte, puis enchaînez les étapes

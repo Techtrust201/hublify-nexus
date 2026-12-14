@@ -11,7 +11,7 @@ import { AppShell } from "@/components/layout/AppShell";
 import type { MissionMo1, OngletPlanning } from "@/data/planning-mo1";
 
 export const Route = createFileRoute("/planning")({
-  head: () => ({ meta: [{ title: "Calendrier — Hublify" }] }),
+  head: () => ({ meta: [{ title: "Calendrier — Hücasa" }] }),
   component: PagePlanning,
 });
 

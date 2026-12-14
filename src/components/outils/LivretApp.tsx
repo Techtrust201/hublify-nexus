@@ -319,10 +319,10 @@ function creer(famille: "livret" | "fiche"): LivretAccueil {
       famille === "fiche" ? `ACC${id.slice(-4).toUpperCase()}` : `LIV${id.slice(-4).toUpperCase()}`,
     famille,
     logement: "",
-    modifiePar: "Équipe Hublify",
+    modifiePar: "Équipe Hücasa",
     modifieLe: maintenant.toISOString().slice(0, 10),
     couleurFond: famille === "fiche" ? "#f0f3fc" : "#f7f6f2",
-    logo: "Hublify",
+    logo: "Hücasa",
     pages: [
       {
         id: "accueil",

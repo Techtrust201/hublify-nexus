@@ -8,8 +8,8 @@ import { toastErreur, toastOk } from "@/lib/feedback";
 export const Route = createFileRoute("/assistance")({
   head: () => ({
     meta: [
-      { title: "Contact 24/24h — Hublify" },
-      { name: "description", content: "Écrire à l'assistance Hublify, jour et nuit." },
+      { title: "Contact 24/24h — Hücasa" },
+      { name: "description", content: "Écrire à l'assistance Hücasa, jour et nuit." },
     ],
   }),
   component: PageAssistance,

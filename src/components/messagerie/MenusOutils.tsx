@@ -44,7 +44,7 @@ export function MenuPartage({
         type="button"
         className="w-full px-3 py-2 text-left text-xs text-ink-body hover:bg-surface"
         onClick={() => {
-          void telechargerPdf(`Conversation ${sujet}`, [`Conversation Hublify — ${sujet}`, lien], {
+          void telechargerPdf(`Conversation ${sujet}`, [`Conversation Hücasa — ${sujet}`, lien], {
             ...(nom ? { titulaire: nom, locataire: nom } : {}),
             ...(logement ? { logement, adresse: logement } : {}),
             extra: [`Locataire : ${sujet}`, ...(logement ? [`Logement : ${logement}`] : []), lien],
@@ -58,7 +58,7 @@ export function MenuPartage({
         type="button"
         className="w-full px-3 py-2 text-left text-xs text-ink-body hover:bg-surface"
         onClick={() => {
-          window.location.href = `mailto:?subject=${encodeURIComponent(`Hublify — ${sujet}`)}&body=${encodeURIComponent(lien)}`;
+          window.location.href = `mailto:?subject=${encodeURIComponent(`Hücasa — ${sujet}`)}&body=${encodeURIComponent(lien)}`;
           onFermer();
         }}
       >

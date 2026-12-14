@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { AppShell } from "@/components/layout/AppShell";
 
 export const Route = createFileRoute("/outils/visuels")({
-  head: () => ({ meta: [{ title: "Visuels — Hublify" }] }),
+  head: () => ({ meta: [{ title: "Visuels — Hücasa" }] }),
   component: PageVisuels,
 });
 

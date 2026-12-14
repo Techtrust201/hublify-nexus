@@ -25,7 +25,7 @@ async function debordement(page: Page) {
 test("Mon compte : en-tête, onglets de la maquette et menu", async ({ page }) => {
   await connecter(page);
   await ouvrir(page);
-  await expect(page).toHaveTitle("Mon compte — Hublify");
+  await expect(page).toHaveTitle("Mon compte — Hücasa");
   const nav = page.getByRole("navigation", { name: "Rubriques du compte" });
   await expect(nav.getByRole("button")).toHaveText([
     "Informations",
@@ -153,7 +153,7 @@ test("Mon compte : RIB, notifications, abonnement et zone sensible", async ({ pa
   await formules.getByRole("button", { name: /Solo/ }).click();
   await expect(formules.getByRole("button", { pressed: true })).toContainText("Formule actuelle");
   await expect(page.getByRole("region", { name: "Votre abonnement actuel" })).toContainText(
-    "Hublify Solo",
+    "Hücasa Solo",
   );
   await expect(page.getByRole("link", { name: "Parrainer" })).toHaveAttribute(
     "href",

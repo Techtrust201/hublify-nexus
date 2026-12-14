@@ -12,16 +12,16 @@ import type { CategoriePrestataire } from "@/data/types";
 export const Route = createFileRoute("/prestataires/nouveau")({
   head: () => ({
     meta: [
-      { title: "Ajouter un prestataire — Hublify" },
+      { title: "Ajouter un prestataire — Hücasa" },
       {
         name: "description",
         content:
-          "Formulaire d'ajout d'un prestataire Hublify : identité, catégorie d'intervention, coordonnées et ville.",
+          "Formulaire d'ajout d'un prestataire Hücasa : identité, catégorie d'intervention, coordonnées et ville.",
       },
-      { property: "og:title", content: "Ajouter un prestataire — Hublify" },
+      { property: "og:title", content: "Ajouter un prestataire — Hücasa" },
       {
         property: "og:description",
-        content: "Enregistrer un nouveau prestataire dans l'annuaire Hublify.",
+        content: "Enregistrer un nouveau prestataire dans l'annuaire Hücasa.",
       },
     ],
   }),

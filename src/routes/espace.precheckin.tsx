@@ -18,6 +18,6 @@ export const Route = createFileRoute("/espace/precheckin")({
     if (!res.ok) return EXTRA_PRECHECKIN_DEFAUT;
     return res.extra;
   },
-  head: () => ({ meta: [{ title: "Pré-checkin — Espace Hublify" }] }),
+  head: () => ({ meta: [{ title: "Pré-checkin — Espace Hücasa" }] }),
   component: PrecheckinEspace,
 });

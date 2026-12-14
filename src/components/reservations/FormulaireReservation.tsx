@@ -764,7 +764,7 @@ export function FormulaireReservation({
                 >
                   {devis.total !== null ? (
                     <p>
-                      Tarif Hublify :{" "}
+                      Tarif Hücasa :{" "}
                       <span className="font-medium text-ink">
                         {formatMontant(devis.total)} pour {devis.nuits} nuit
                         {devis.nuits > 1 ? "s" : ""}
@@ -807,7 +807,7 @@ export function FormulaireReservation({
                         if (devis.prixMoyen !== null) setPrixNuit(String(devis.prixMoyen));
                       }}
                     >
-                      Reprendre le tarif Hublify
+                      Reprendre le tarif Hücasa
                     </button>
                   ) : null}
                 </div>

@@ -2,6 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useAuth, useDroit } from "@/auth/auth-context";
 import { aLeDroit, type DroitId } from "@/auth/permissions";
+import { LOGO_APP, NOM_APP } from "@/components/marque/marque-hucasa";
+import { useSession } from "@/data/session";
 import { listerEquipe } from "@/lib/auth.functions";
 import { cn } from "@/lib/utils";
 
@@ -71,10 +73,16 @@ export function estActif(pathname: string, url: string) {
   return pathname === url || pathname.startsWith(`${url}/`);
 }
 
+/**
+ * Menu de la maquette (nav.side) : hauteur d'entrée --nh = clamp(22px, (100vh - 186px) / 17, 46px),
+ * texte clamp(12.5px, --nh × 0,37, 15.5px), icônes 19 px, titres de groupe 11,5 px.
+ */
 const item =
-  "flex h-10 w-full items-center gap-3 rounded-[10px] px-3 text-[15px] font-medium text-[#151a33] transition-colors hover:bg-[#eff1f7]";
+  "flex h-[var(--nh)] w-full min-w-0 flex-none items-center gap-3 whitespace-nowrap rounded-[10px] px-3 text-[clamp(12.5px,calc(var(--nh)*0.37),15.5px)] font-medium text-[#151a33] transition-colors hover:bg-[#ecf0fa]";
 const actif =
-  "bg-[#eff1f7] font-bold text-[#1d2fa0] shadow-[inset_0_0_0_1px_#1d2fa0] hover:bg-[#eff1f7]";
+  "bg-[#ecf0fa] font-bold text-[#002fa7] shadow-[inset_0_0_0_1px_#002fa7] hover:bg-[#ecf0fa]";
+const titreGroupe =
+  "mx-3 mb-0.5 mt-[11px] h-[18px] text-[11.5px] font-bold leading-[18px] text-[#646a8a]";
 
 export function NavChrome({
   pathname,
@@ -98,27 +106,35 @@ export function NavChrome({
     staleTime: 5 * 60_000,
   });
   const equipe = (coequipiers ?? []).filter((m) => m.statut === "actif" && m.id !== auth?.userId);
+  const session = useSession();
+  const messagesNonLus = session.conversations.filter((c) => !c.archivee && c.nonLu).length;
 
   return (
     <div
       className={cn(
-        "flex h-full flex-col overflow-y-auto bg-white px-3 pb-4 pt-[22px]",
+        "flex h-full flex-col overflow-y-auto bg-white px-3 pb-2.5 pt-3.5 [--nh:clamp(22px,calc((100vh-186px)/17),46px)]",
         mobile && "min-h-0",
       )}
     >
-      <div className="mb-3 text-center text-[30px] font-extrabold leading-none tracking-[-0.5px] text-[#1d2fa0]">
-        H<span className="text-[#e2412e]">Ü</span>blify
+      <div className="mb-0.5 flex-none">
+        <img
+          src={LOGO_APP}
+          alt={NOM_APP}
+          width={190}
+          height={63}
+          className="mx-auto mt-0.5 block h-auto w-[min(190px,100%)]"
+        />
       </div>
       <Link
         to="/vue-generale"
         onClick={onNavigate}
         data-active={pathname === "/vue-generale" || undefined}
-        className={cn(item, "mb-0.5", pathname === "/vue-generale" && actif, mobile && "min-h-11")}
+        className={cn(item, pathname === "/vue-generale" && actif, mobile && "min-h-11")}
       >
         <Icone nom="accueil" />
         Vue générale
       </Link>
-      <nav className="space-y-0.5" aria-label="Sections">
+      <nav aria-label="Sections">
         {NAV.filter(visible).map((entree) => (
           <Lien
             key={entree.url}
@@ -126,11 +142,14 @@ export function NavChrome({
             actif={estActif(pathname, entree.url)}
             mobile={mobile}
             onNavigate={onNavigate}
+            {...(entree.url === "/messagerie" && messagesNonLus > 0
+              ? { compteur: messagesNonLus }
+              : {})}
           />
         ))}
       </nav>
-      <p className="mb-1 ml-3 mr-3 mt-4 text-xs font-bold text-[#646a8a]">Formations</p>
-      <nav className="space-y-0.5">
+      <p className={titreGroupe}>Formations</p>
+      <nav>
         {FORMATIONS.map((entree) => (
           <Lien
             key={entree.url}
@@ -141,8 +160,8 @@ export function NavChrome({
           />
         ))}
       </nav>
-      <p className="mb-1 ml-3 mr-3 mt-4 text-xs font-bold text-[#646a8a]">Team mate</p>
-      <ul className="space-y-0.5">
+      <p className={titreGroupe}>Team mate</p>
+      <ul>
         {peutEquipe && equipe.length === 0 ? (
           <li className="px-3 py-1.5 text-sm text-[#646a8a]">Aucun membre pour l’instant</li>
         ) : (
@@ -153,7 +172,7 @@ export function NavChrome({
             return (
               <li key={membre.id}>
                 <Link to="/team" onClick={onNavigate} className={cn(item, mobile && "min-h-11")}>
-                  <span className="grid size-7 shrink-0 place-items-center rounded-full bg-[#eff1f7] text-[11px] font-bold text-[#151a33]">
+                  <span className="grid size-6 shrink-0 place-items-center rounded-full bg-[#ecf0fa] text-[10px] font-bold text-[#151a33]">
                     {lettres}
                   </span>
                   <span className="truncate">{nom}</span>
@@ -174,8 +193,8 @@ export function NavChrome({
           Gérer l’équipe
         </Link>
       ) : null}
-      <p className="mb-1 ml-3 mr-3 mt-4 text-xs font-bold text-[#646a8a]">Assistance</p>
-      <nav className="space-y-0.5">
+      <p className={titreGroupe}>Assistance</p>
+      <nav>
         {peutOperer ? (
           <Link
             to="/prise-en-main"
@@ -184,7 +203,7 @@ export function NavChrome({
             className={cn(item, pathname === "/prise-en-main" && actif, mobile && "min-h-11")}
           >
             <Icone nom="aide" />
-            Prise en main Hublify
+            <span className="truncate">Prise en main {NOM_APP}</span>
           </Link>
         ) : null}
         <Link
@@ -215,11 +234,13 @@ function Lien({
   actif: est,
   mobile,
   onNavigate,
+  compteur,
 }: {
   entree: Entree;
   actif: boolean;
   mobile: boolean;
   onNavigate?: (() => void) | undefined;
+  compteur?: number;
 }) {
   return (
     <Link
@@ -229,7 +250,15 @@ function Lien({
       className={cn(item, est && actif, mobile && "min-h-11")}
     >
       <Icone nom={entree.icone} />
-      {entree.titre}
+      <span className="truncate">{entree.titre}</span>
+      {compteur ? (
+        <span
+          className="ml-auto rounded-full bg-[#e2412e] px-[7px] text-[11px] font-bold leading-[16.5px] text-white"
+          aria-label={compteur + " non lus"}
+        >
+          {compteur}
+        </span>
+      ) : null}
     </Link>
   );
 }
@@ -237,7 +266,7 @@ function Lien({
 function Icone({ nom }: { nom: IconeNom }) {
   const commun = {
     viewBox: "0 0 24 24",
-    className: "i size-5 shrink-0",
+    className: "i size-[19px] shrink-0",
     fill: "none",
     stroke: "currentColor",
     strokeWidth: 1.8,
@@ -254,9 +283,7 @@ function Icone({ nom }: { nom: IconeNom }) {
     return (
       <svg {...commun}>
         <circle cx="9" cy="8" r="3.5" />
-        <path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5S15 16.4 15.6 20" />
-        <circle cx="17" cy="9" r="2.5" />
-        <path d="M16 14.5c2.8.3 4.6 2 5.2 5.5" />
+        <path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c1.9.8 3.1 2.6 3.5 5.2" />
       </svg>
     );
   }
@@ -291,7 +318,7 @@ function Icone({ nom }: { nom: IconeNom }) {
   if (nom === "outils") {
     return (
       <svg {...commun}>
-        <path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-2.4z" />
+        <path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z" />
       </svg>
     );
   }
@@ -307,7 +334,7 @@ function Icone({ nom }: { nom: IconeNom }) {
     return (
       <svg {...commun}>
         <rect x="3" y="8" width="18" height="5" rx="1" />
-        <path d="M5 13v8h14v-8M12 8v13M12 8c-2 0-3-2-3-3s2 0 3 3 3-1 3-3-1 3-3 3" />
+        <path d="M5 13v8h14v-8M12 8v13M12 8c-2-4-6-4-6-1.5S9 8 12 8zm0 0c2-4 6-4 6-1.5S15 8 12 8z" />
       </svg>
     );
   }
@@ -315,22 +342,21 @@ function Icone({ nom }: { nom: IconeNom }) {
     return (
       <svg {...commun}>
         <circle cx="12" cy="12" r="9" />
-        <path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.7V14" />
-        <path d="M12 17h.01" />
+        <path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01" />
       </svg>
     );
   }
   if (nom === "contact") {
     return (
       <svg {...commun}>
-        <path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z" />
+        <path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2" />
       </svg>
     );
   }
   return (
     <svg {...commun}>
       <circle cx="12" cy="12" r="3" />
-      <path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1" />
+      <path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" />
     </svg>
   );
 }

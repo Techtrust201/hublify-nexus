@@ -79,7 +79,7 @@ test("l'invitation n'expose aucun mot de passe et envoie un lien de définition"
   const corps = (await mails.json()) as { mails: Array<{ html: string; sujet: string }> };
   expect(corps.mails.length).toBeGreaterThan(0);
   const html = corps.mails[0]?.html ?? "";
-  expect(corps.mails[0]?.sujet ?? "").toMatch(/^Invitation Hublify — /);
+  expect(corps.mails[0]?.sujet ?? "").toMatch(/^Invitation Hücasa — /);
   expect(html).not.toMatch(/mot de passe temporaire/i);
   expect(html).not.toMatch(/Hublify-[A-Za-z0-9_-]{10,}/);
   expect(JSON.stringify(corps)).not.toContain("motDePasseTemporaire");

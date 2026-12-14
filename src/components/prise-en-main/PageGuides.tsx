@@ -48,7 +48,7 @@ export function PageGuides() {
       <div className="mb-4 mt-1 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="m-0 text-[clamp(26px,3vw,34px)] font-extrabold leading-[1.1] text-[#151a33]">
-            Prise en main Hublify
+            Prise en main Hücasa
           </h1>
           <p className="mt-1 text-[15px] text-[#646a8a]">
             Choisissez une fonction : un guide pas à pas vous montre où cliquer, directement dans
