@@ -85,7 +85,7 @@ export function AppShell({
       </a>
 
       <aside
-        className="sticky top-0 hidden h-dvh w-[236px] shrink-0 flex-col overflow-hidden border-r border-[#e3e6ef] bg-white font-sans lg:flex"
+        className="sticky top-0 hidden h-dvh w-[236px] shrink-0 flex-col overflow-hidden border-r border-[#e3e6ef] bg-white min-[901px]:flex"
         aria-label="Navigation principale"
       >
         <NavChrome pathname={pathname} densite="desktop" />
@@ -95,7 +95,10 @@ export function AppShell({
         <BarreNavMobile pathname={pathname} />
         <BandeauSync />
 
-        <main id="contenu-principal" className="espace-gestionnaire min-w-0 flex-1 p-4 lg:p-6">
+        <main
+          id="contenu-principal"
+          className="espace-gestionnaire min-w-0 flex-1 px-[clamp(14px,2vw,28px)] pb-[60px] pt-[18px]"
+        >
           {sansBandeau(pathname) ? (
             <div className="mb-4 flex items-center justify-end gap-2">
               <Cloche notifications={session.notifications} nonLues={notifsNonLues} />

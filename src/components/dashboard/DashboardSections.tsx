@@ -1,17 +1,6 @@
 import { useDroit } from "@/auth/auth-context";
 import { Link } from "@tanstack/react-router";
-import {
-  AlertTriangle,
-  ChevronDown,
-  ChevronUp,
-  FileCheck,
-  Info,
-  LogIn,
-  MessageSquare,
-  Plus,
-  Star,
-  Wrench,
-} from "lucide-react";
+import { ChevronDown, ChevronUp, FileCheck, Info, MessageSquare, Plus, Star } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { CanalMo1, EvenementMo1, LoyerMo1, MessageMo1 } from "@/data/planning-mo1";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -35,10 +24,9 @@ export function KpiCards({
   const kpi = useKpiMo1();
   const voirFinances = useDroit("voir-finances");
   return (
-    <div className="grid gap-3 sm:grid-cols-3">
+    <div className="grid grid-cols-1 gap-[18px] min-[901px]:grid-cols-3">
       {voirFinances && (
         <CarteKpi
-          icone={AlertTriangle}
           titre="Paiements en retard"
           titreDanger
           badge={kpi.loyersRetard > 0 ? "Urgent" : "À jour"}
@@ -55,7 +43,6 @@ export function KpiCards({
         />
       )}
       <CarteKpi
-        icone={LogIn}
         titre="Check-in / Check-out"
         badge="Aujourd'hui"
         valeur={String(kpi.checkTotal)}
@@ -70,19 +57,19 @@ export function KpiCards({
         onClick={onCheck}
       />
       <CarteKpi
-        icone={Wrench}
         titre="Interventions"
         badge="Aujourd'hui"
         valeur={String(kpi.missionsJour)}
         unite="en cours"
         detail={
-          <>
-            Ménage {kpi.menage}
-            {" · Plomberie "}
-            {kpi.plomberie}
-            {" · Électricité "}
-            {kpi.electricite}
-          </>
+          [
+            ["Ménage", kpi.menage],
+            ["Plomberie", kpi.plomberie],
+            ["Électricité", kpi.electricite],
+          ]
+            .filter(([, n]) => Number(n) > 0)
+            .map(([t, n]) => t + " : " + n)
+            .join(" · ") || "Aucune intervention restante"
         }
         onClick={onInterventions}
       />
@@ -91,7 +78,6 @@ export function KpiCards({
 }
 
 function CarteKpi({
-  icone: Icone,
   titre,
   titreDanger,
   badge,
@@ -103,7 +89,6 @@ function CarteKpi({
   vers,
   onClick,
 }: {
-  icone: typeof AlertTriangle;
   titre: string;
   titreDanger?: boolean;
   badge: string;
@@ -116,33 +101,25 @@ function CarteKpi({
   onClick?: (() => void) | undefined;
 }) {
   const corps = (
-    <div className="rounded-lg border border-border bg-card px-3.5 py-2.5 font-sans shadow-card">
-      <div className="flex items-center justify-between gap-2">
-        <p
-          className={cn(
-            "flex min-w-0 items-center gap-1.5 text-[0.78rem]",
-            titreDanger ? "text-alert" : "text-foreground",
-          )}
-        >
-          <Icone className="size-3.5 shrink-0" />
-          <span className="truncate">{titre}</span>
-        </p>
+    <div className="h-full rounded-[14px] border border-[#e3e6ef] bg-white px-[22px] py-[18px] text-left text-[15px] leading-[1.5] text-[#151a33] shadow-[0_6px_18px_rgb(20_30_80/0.06)]">
+      <div className="flex justify-between gap-2 text-[15px] font-semibold">
+        <span className={titreDanger ? "text-[#e2412e]" : undefined}>{titre}</span>
         <span
           className={cn(
-            "shrink-0 rounded-full px-2 py-0.5 text-[0.62rem]",
+            "self-start whitespace-nowrap rounded-md border px-2 py-px text-xs font-semibold leading-[18px]",
             badgeUrgent
-              ? "bg-urgent text-urgent-foreground"
-              : "border border-border bg-card text-muted-foreground",
+              ? "border-[#f6c3bb] bg-[#fde3df] text-[#a92417]"
+              : "border-[#e3e6ef] text-[#646a8a]",
           )}
         >
           {badge}
         </span>
       </div>
-      <p className="mt-1">
-        <span className="text-lg font-medium text-foreground">{valeur} </span>
-        <span className="text-[0.72rem] text-muted-foreground">{unite}</span>
+      <p className="mt-2.5 text-[26px] font-extrabold leading-[1.2]">
+        {valeur}
+        <small className="ml-1.5 text-sm font-medium text-[#646a8a]">{unite}</small>
       </p>
-      <p className="mt-0.5 text-[0.66rem] text-muted-foreground">{detail}</p>
+      <p className="text-[13px] text-[#646a8a]">{detail}</p>
     </div>
   );
   const classe =
