@@ -1,6 +1,5 @@
 import { Link } from "@tanstack/react-router";
 import { estMotifOuverture } from "@/lib/blocage-motif";
-import { Check } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useAuth, useDroit } from "@/auth/auth-context";
 import { useFichesLieu } from "@/data/patrimoine-fiche";
@@ -9,17 +8,49 @@ import { useReglagesMessagerie } from "@/components/messagerie/useReglagesMessag
 import { useSession, useSessionChargee } from "@/data/session";
 import { listerEquipe } from "@/lib/auth.functions";
 
+/** Étapes, textes et libellés de boutons de la maquette (onbHTML). */
 const ETAPES = [
-  { id: "logement", titre: "Ajouter votre premier logement", action: "Ajouter" },
-  { id: "periode", titre: "Définir la période de location", action: "Définir" },
-  { id: "canaux", titre: "Connecter vos canaux de réservation", action: "Connecter" },
-  { id: "messages", titre: "Configurer vos messages automatiques", action: "Configurer" },
-  { id: "equipe", titre: "Inviter un team mate", action: "Inviter" },
-  { id: "reservation", titre: "Créer votre première réservation", action: "Créer" },
+  {
+    id: "logement",
+    titre: "Ajouter votre premier logement",
+    detail: "Adresse, composition, couchages, photos et paramétrage location saisonnière ou bail.",
+    action: "Ajouter",
+  },
+  {
+    id: "periode",
+    titre: "Définir la période de location",
+    detail: "Indiquez pour chaque logement les dates ouvertes en location saisonnière ou en bail.",
+    action: "Définir",
+  },
+  {
+    id: "canaux",
+    titre: "Connecter vos canaux de réservation",
+    detail: "Synchronisez Airbnb, Booking ou Expedia depuis la fiche du logement.",
+    action: "Patrimoine",
+  },
+  {
+    id: "messages",
+    titre: "Configurer vos messages automatiques",
+    detail: "Rattachez l’automatisation standard à vos logements.",
+    action: "Configurer",
+  },
+  {
+    id: "equipe",
+    titre: "Inviter un team mate",
+    detail: "Partagez le planning et les missions avec votre équipe.",
+    action: "Inviter",
+  },
+  {
+    id: "reservation",
+    titre: "Créer votre première réservation",
+    detail: "Séjour courte durée ou bail, depuis le planning ou le bouton « Nouvelle action ».",
+    action: "Créer",
+  },
 ] as const;
 
+/** .btn.sm de la maquette : 34 px de haut, 6 px × 10 px, 13 px gras, rayon 10 px, #002fa7. */
 const BOUTON =
-  "inline-flex h-8 items-center rounded-[10px] bg-[#1d2fa0] px-3 text-sm font-bold text-white hover:bg-[#2c45d1]";
+  "inline-flex min-h-[34px] items-center whitespace-nowrap rounded-[10px] bg-[#002fa7] px-2.5 py-1.5 text-[13px] font-bold text-white";
 
 function ActionEtape({
   id,
@@ -140,18 +171,21 @@ export function CarteBienvenue({ onDefinirPeriode }: { onDefinirPeriode: () => v
   return (
     <section
       aria-label="Bienvenue sur Hücasa"
-      className="mt-4 rounded-2xl border border-[#e3e6ef] bg-white p-5 shadow-[0_8px_24px_rgba(20,30,80,0.06)]"
+      className="mb-[18px] rounded-2xl border border-[#e3e6ef] bg-white px-5 py-[18px]"
     >
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 className="text-lg font-extrabold text-[#151a33]">Bienvenue sur Hücasa</h2>
-          <p className="mt-1 text-sm text-[#646a8a]">
-            Votre compte est prêt. Suivez ces étapes pour démarrer · {compte}/6 terminées
+          <h2 className="m-0 text-[22px] font-bold leading-[1.2] text-[#151a33]">
+            Bienvenue sur Hücasa
+          </h2>
+          <p className="mt-1 text-[15px] leading-[1.5] text-[#646a8a]">
+            Votre compte est prêt. Suivez ces étapes pour démarrer · {compte}/{ETAPES.length}{" "}
+            terminée{compte > 1 ? "s" : ""}
           </p>
         </div>
         <button
           type="button"
-          className="shrink-0 text-sm font-bold text-[#1d2fa0]"
+          className="shrink-0 whitespace-nowrap p-1.5 text-[13px] font-bold text-[#002fa7]"
           onClick={() => {
             setMasquee(true);
             try {
@@ -164,37 +198,39 @@ export function CarteBienvenue({ onDefinirPeriode }: { onDefinirPeriode: () => v
           Masquer
         </button>
       </div>
-      <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-[#eff1f7]" aria-hidden>
+      <div className="mb-3.5 mt-3 h-1.5 overflow-hidden rounded-md bg-[#e3e6ef]" aria-hidden>
         <div
-          className="h-full rounded-full bg-[#1d2fa0]"
-          style={{ width: `${(compte / 6) * 100}%` }}
+          className="h-full bg-[#002fa7]"
+          style={{ width: String((compte / ETAPES.length) * 100) + "%" }}
         />
       </div>
-      <ol className="mt-3 divide-y divide-[#e3e6ef]">
+      <ol className="grid gap-2">
         {ETAPES.map((etape, index) => {
           const fait = faites[etape.id];
           return (
-            <li key={etape.id} className="flex items-center gap-3 py-2.5">
-              {fait ? (
-                <span className="grid size-7 shrink-0 place-items-center rounded-full bg-[#e3f6e7] text-[#1d7a3a]">
-                  <Check className="size-4" aria-hidden />
+            <li
+              key={etape.id}
+              className={
+                "flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-[#e3e6ef] px-3 py-2.5" +
+                (fait ? " opacity-60" : "")
+              }
+            >
+              <div className="flex min-w-0 items-center gap-3">
+                <span
+                  className={
+                    "grid size-[26px] shrink-0 place-items-center rounded-full text-[13px] font-bold " +
+                    (fait ? "bg-[#1f9d55] text-white" : "bg-[#e3e6ef] text-[#151a33]")
+                  }
+                >
+                  {fait ? "✓" : index + 1}
                 </span>
-              ) : (
-                <span className="grid size-7 shrink-0 place-items-center rounded-full border border-[#e3e6ef] text-sm font-bold text-[#1d2fa0]">
-                  {index + 1}
-                </span>
-              )}
-              <span
-                className={
-                  fait
-                    ? "min-w-0 flex-1 text-sm text-[#646a8a]"
-                    : "min-w-0 flex-1 text-sm font-semibold text-[#151a33]"
-                }
-              >
-                {etape.titre}
-              </span>
+                <div className="min-w-0">
+                  <b className="block text-sm font-bold text-[#151a33]">{etape.titre}</b>
+                  <small className="block text-[13px] text-[#646a8a]">{etape.detail}</small>
+                </div>
+              </div>
               {fait ? (
-                <span className="text-sm font-semibold text-[#1d7a3a]">Terminé</span>
+                <span className="text-[13px] text-[#646a8a]">Terminé</span>
               ) : (
                 <ActionEtape
                   id={etape.id}

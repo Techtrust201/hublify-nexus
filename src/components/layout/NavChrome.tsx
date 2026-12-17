@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useAuth, useDroit } from "@/auth/auth-context";
 import { aLeDroit, type DroitId } from "@/auth/permissions";
-import { LOGO_APP, NOM_APP } from "@/components/marque/marque-hucasa";
+import { LOGO_APP_SERRE, NOM_APP } from "@/components/marque/marque-hucasa";
 import { useSession } from "@/data/session";
 import { listerEquipe } from "@/lib/auth.functions";
 import { cn } from "@/lib/utils";
@@ -116,12 +116,12 @@ export function NavChrome({
         mobile && "min-h-0",
       )}
     >
-      <div className="mb-0.5 flex-none">
+      <div className="mb-1.5 flex-none">
         <img
-          src={LOGO_APP}
+          src={LOGO_APP_SERRE}
           alt={NOM_APP}
           width={190}
-          height={63}
+          height={51}
           className="mx-auto mt-0.5 block h-auto w-[min(190px,100%)]"
         />
       </div>
@@ -161,11 +161,18 @@ export function NavChrome({
         ))}
       </nav>
       <p className={titreGroupe}>Team mate</p>
-      <ul>
+      <ul
+        className={cn(
+          "flex-none",
+          equipe.length > 2 &&
+            "max-h-[calc(2*var(--nh)+4px)] overflow-y-auto pb-1.5 [mask-image:linear-gradient(#000_78%,transparent)] [scrollbar-width:thin] hover:[mask-image:none]",
+        )}
+        data-testid="team-mates-menu"
+      >
         {peutEquipe && equipe.length === 0 ? (
           <li className="px-3 py-1.5 text-sm text-[#646a8a]">Aucun membre pour l’instant</li>
         ) : (
-          equipe.slice(0, 6).map((membre) => {
+          equipe.map((membre) => {
             const nom = `${membre.prenom} ${membre.nom}`.trim();
             const lettres =
               `${membre.prenom?.[0] ?? ""}${membre.nom?.[0] ?? ""}`.toUpperCase() || "?";
@@ -257,14 +264,14 @@ export function BarreNavMobile({ pathname }: { pathname: string }) {
     <nav
       aria-label="Navigation principale"
       data-testid="barre-nav-mobile"
-      className="sticky top-0 z-sticky flex flex-none flex-row overflow-x-auto border-b border-[#e3e6ef] bg-white px-3 pb-2.5 pt-3.5 font-sans [--nh:clamp(22px,calc((100vh-186px)/17),46px)] [scrollbar-width:none] lg:hidden"
+      className="sticky top-0 z-sticky flex flex-none flex-row overflow-x-auto border-b border-[#e3e6ef] bg-white px-3 pb-2.5 pt-3.5 [--nh:clamp(22px,calc((100vh-186px)/17),46px)] [scrollbar-width:none] min-[901px]:hidden"
     >
       <div className="ml-1 mr-2 w-[436px] flex-none self-center">
         <img
-          src={LOGO_APP}
+          src={LOGO_APP_SERRE}
           alt={NOM_APP}
           width={190}
-          height={63}
+          height={51}
           className="mx-auto mt-0.5 block h-auto w-[190px]"
         />
       </div>

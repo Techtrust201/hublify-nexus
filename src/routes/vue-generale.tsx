@@ -76,7 +76,7 @@ function VueGenerale() {
 
   return (
     <AppShell attendDonnees>
-      <div className="relative z-10 -mt-16">
+      <div className="relative z-10 mx-[26px] -mt-[100px] mb-6">
         <KpiCards
           versImpayes="/analyse"
           onCheck={() => filtrerPlanning("checkin")}
