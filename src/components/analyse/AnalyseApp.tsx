@@ -286,7 +286,7 @@ export function AnalyseApp({
           <button
             type="button"
             onClick={() => onRecherche({ vue: undefined, onglet: undefined })}
-            className="inline-flex min-h-11 items-center text-sm font-semibold text-[#1d2fa0]"
+            className="inline-flex min-h-11 items-center text-sm font-semibold text-[#002fa7]"
           >
             ← Retour au tableau de bord
           </button>

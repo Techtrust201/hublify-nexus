@@ -35,7 +35,7 @@ function eurosTooltip(value: unknown) {
 }
 
 /** Couleurs de la maquette Analyse - Occupation. */
-const BLEU_MAQUETTE = "#1d2fa0";
+const BLEU_MAQUETTE = "#002fa7";
 const VERT_MAQUETTE = "#1f5c4a";
 const GRIS_MAQUETTE = "#b8bccb";
 const AXE_MAQUETTE = { fontSize: 11, fill: "#646a8a" };
@@ -161,8 +161,8 @@ export function GraphiqueEncaissements({ mois }: { mois: MoisAnalyse[] }) {
           <YAxis tick={{ fontSize: 11, fill: "#99A1AF" }} width={48} />
           <Tooltip formatter={(v) => eurosTooltip(v)} />
           <Legend />
-          <Bar dataKey="Encaissés" fill={ENCRE} radius={[4, 4, 0, 0]} maxBarSize={22} />
-          <Bar dataKey="Restant" fill={AMBRE} radius={[4, 4, 0, 0]} maxBarSize={22} />
+          <Bar dataKey="Encaissés" fill={BLEU_MAQUETTE} radius={[4, 4, 0, 0]} maxBarSize={22} />
+          <Bar dataKey="Restant" fill="#f59e0b" radius={[4, 4, 0, 0]} maxBarSize={22} />
         </BarChart>
       </ResponsiveContainer>
     </div>

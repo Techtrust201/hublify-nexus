@@ -100,7 +100,7 @@ export function EcranOccupation({ vue }: { vue: AnalyseVue }) {
           <div className="flex items-start justify-between gap-3">
             <div>
               <h2 className="text-[13px] font-bold text-[#151a33]">Taux d'occupation</h2>
-              <p className="mt-2 text-4xl font-extrabold tracking-tight text-[#1d2fa0]">
+              <p className="mt-2 text-4xl font-extrabold tracking-tight text-[#002fa7]">
                 {k.tauxOccupation} %
               </p>
             </div>
@@ -201,7 +201,7 @@ export function EcranOccupation({ vue }: { vue: AnalyseVue }) {
           >
             <Clock aria-hidden className="size-4 text-[#646a8a]" />
             Durée moyenne de séjour saisonnier :
-            <strong className="text-2xl font-extrabold text-[#1d2fa0]">
+            <strong className="text-2xl font-extrabold text-[#002fa7]">
               {dureeEnJours(k.dureeMoyenne)}
             </strong>
             <span className="text-xs text-[#646a8a]">(hors bail)</span>
@@ -440,7 +440,7 @@ export function EcranRevenus({
                           <button
                             type="button"
                             onClick={() => onRelancer(l.id)}
-                            className="inline-flex h-8 items-center rounded-full bg-ink px-3 text-xs font-medium text-white"
+                            className="inline-flex h-8 items-center rounded-full bg-[#002fa7] px-3 text-xs font-semibold text-white hover:bg-[#002382]"
                           >
                             Relancer
                           </button>
@@ -504,7 +504,7 @@ export function EcranRevenus({
                           <button
                             type="button"
                             onClick={() => onPayer(f.id)}
-                            className="inline-flex h-8 items-center rounded-full bg-ink px-3 text-xs font-medium text-white"
+                            className="inline-flex h-8 items-center rounded-full bg-[#002fa7] px-3 text-xs font-semibold text-white hover:bg-[#002382]"
                           >
                             Payer
                           </button>
@@ -594,7 +594,7 @@ export function EcranRevenus({
             )}
             <button
               type="submit"
-              className="inline-flex h-10 items-center rounded-full bg-ink px-4 text-sm font-medium text-white"
+              className="inline-flex h-10 items-center rounded-full bg-[#002fa7] px-4 text-sm font-semibold text-white hover:bg-[#002382]"
             >
               Enregistrer
             </button>

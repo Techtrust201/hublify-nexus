@@ -119,7 +119,7 @@ const REPARTITION: ReadonlyArray<{
   couleur: string;
   canaux: readonly CanalAnalyse[];
 }> = [
-  { id: "airbnb", libelle: "Airbnb", couleur: "#1d2fa0", canaux: ["Airbnb"] },
+  { id: "airbnb", libelle: "Airbnb", couleur: "#002fa7", canaux: ["Airbnb"] },
   { id: "booking", libelle: "Booking.com", couleur: "#f6c9d6", canaux: ["Booking.com"] },
   { id: "direct", libelle: "Direct", couleur: "#f2b62c", canaux: ["Direct"] },
   { id: "bail", libelle: "Bail", couleur: "#cfe8e4", canaux: ["Bail"] },
