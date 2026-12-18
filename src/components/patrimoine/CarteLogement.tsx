@@ -1,28 +1,20 @@
-import { Building2, Camera, Eye, Pencil, Share2, Star, Trash2 } from "lucide-react";
-import { useId, type ReactNode } from "react";
+import { Building2, Camera, Pencil, RefreshCw, Share2, Star } from "lucide-react";
+import { useId, useState, type ReactNode } from "react";
 import type { UsageLieu } from "@/data/patrimoine-fiche";
 import type { DecorCarte } from "@/lib/patrimoine-cartes";
+import { toastOk } from "@/lib/feedback";
 import { cn } from "@/lib/utils";
 
-export const CARTE_PATRIMOINE = "rounded-2xl border border-[#e3e6ef] bg-white";
+export const CARTE_PATRIMOINE =
+  "rounded-[16px] border border-[#e3e7f0] bg-white shadow-[0_2px_10px_rgba(20,30,80,.04)]";
 export const BOUTON_PRIMAIRE_PATRIMOINE =
-  "inline-flex items-center justify-center whitespace-nowrap rounded-[10px] bg-[#1d2fa0] font-bold text-white hover:bg-[#2c45d1]";
+  "inline-flex cursor-pointer items-center justify-center whitespace-nowrap rounded-[10px] bg-[#002fa7] font-semibold text-white hover:bg-[#002382]";
 
 const TEINTE_USAGE: Record<UsageLieu, string> = {
-  meublé: "bg-[#aab4f5]",
-  vide: "bg-[#d5d9e6]",
+  meublé: "bg-[#8fa3f7]",
+  vide: "bg-[#c5cce6]",
   événement: "bg-[#f5c86a]",
   travaux: "bg-[#f19a6b]",
-};
-
-const STATUT: Record<string, { libelle: string; classe: string; point: string }> = {
-  loué: { libelle: "Loué", classe: "bg-[#e3f5ea] text-[#1f8a4c]", point: "bg-[#2fb36a]" },
-  libre: { libelle: "Libre", classe: "bg-[#e8ebfb] text-[#1d2fa0]", point: "bg-[#4c63e0]" },
-  "en travaux": {
-    libelle: "En travaux",
-    classe: "bg-[#fdf1df] text-[#a4620f]",
-    point: "bg-[#e59a2f]",
-  },
 };
 
 export type CarteLogementDonnees = {
@@ -98,10 +90,8 @@ function Decor({ decor }: { decor: DecorCarte }) {
       </defs>
       <rect width="260" height="100" fill={`url(#${ciel})`} />
       <circle cx="200" cy="22" r="10" fill="#fff6cf" />
-      <path d="M0 58c40-10 70-14 110-6s80 4 150-4v12H0z" fill="#a9c9b0" />
-      <rect x="0" y="60" width="260" height="22" fill="#4e9fd2" />
-      <rect x="0" y="80" width="260" height="20" fill="#e9eef3" />
-      <rect x="0" y="80" width="260" height="3" fill="#ffffff" />
+      <rect x="0" y="52" width="260" height="32" fill="#4f9fd0" />
+      <rect x="0" y="82" width="260" height="18" fill="#e8ddc7" />
       {Array.from({ length: 14 }).map((_, i) => (
         <rect key={i} x={6 + i * 19} y="66" width="4" height="16" fill="#ffffff" />
       ))}
@@ -117,225 +107,216 @@ function Decor({ decor }: { decor: DecorCarte }) {
 
 function Note({ note }: { note: number | null }) {
   if (note === null) {
-    return <span className="whitespace-nowrap text-[12px] text-[#646a8a]">Pas encore d'avis</span>;
+    return <span className="whitespace-nowrap text-[12px] text-[#667085]">Pas encore d’avis</span>;
   }
   return (
-    <span className="inline-flex items-center gap-1 whitespace-nowrap text-[12px] font-semibold text-[#151a33]">
-      <Star aria-hidden className="size-3 fill-[#f5b301] text-[#f5b301]" />
-      {note.toFixed(1)}
+    <span className="inline-flex items-center gap-1 whitespace-nowrap text-[12.5px] font-semibold text-[#0f172a]">
+      <Star aria-hidden className="size-3.5 fill-[#f5b301] text-[#f5b301]" />
+      {note.toFixed(2).replace(".", ",")}
     </span>
   );
 }
 
+function badgeCanal(canal: string) {
+  const c = canal.toLowerCase();
+  if (c.includes("airbnb")) {
+    return { code: "A", bg: "bg-[#ff5a5f] text-white", title: canal };
+  }
+  if (c.includes("booking")) {
+    return { code: "B.", bg: "bg-[#003580] text-white", title: canal };
+  }
+  if (c.includes("abritel") || c.includes("vrbo")) {
+    return { code: "V", bg: "bg-[#1a56db] text-white", title: canal };
+  }
+  return { code: "D", bg: "bg-[#f5b301] text-[#0f172a]", title: canal };
+}
+
 export function CarteLogement({
   logement: l,
-  selectionne,
-  peutMod,
   alerte,
-  onSelectionner,
   onFiche,
   onConfig,
   onCopierAdresse,
-  onDocs,
   onPlanning,
-  onSupprimer,
 }: {
   logement: CarteLogementDonnees;
-  selectionne: boolean;
-  peutMod: boolean;
-  alerte: ReactNode;
-  onSelectionner: () => void;
+  selectionne?: boolean;
+  peutMod?: boolean;
+  alerte?: ReactNode;
+  onSelectionner?: () => void;
   onFiche: () => void;
   onConfig: () => void;
   onCopierAdresse: () => void;
-  onDocs: () => void;
+  onDocs?: () => void;
   onPlanning: () => void;
-  onSupprimer: () => void;
+  onSupprimer?: () => void;
 }) {
-  const statut = STATUT[l.statut] ?? {
-    libelle: l.statut,
-    classe: "bg-[#eef0f5] text-[#646a8a]",
-    point: "bg-[#9aa0b8]",
-  };
+  const [enLigne, setEnLigne] = useState(l.statut !== "en travaux");
   const titreId = `lieu-titre-${l.id}`;
   const icone =
-    "flex size-8 shrink-0 items-center justify-center rounded-[8px] text-[#646a8a] hover:bg-[#f0f3fc] hover:text-[#1d2fa0]";
+    "flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-[8px] text-[#667085] hover:bg-[#f0f3fc] hover:text-[#002fa7]";
+
   return (
     <li
       id={`lieu-${l.id}`}
       data-lieu={l.id}
-      className={cn(
-        CARTE_PATRIMOINE,
-        "flex flex-col overflow-hidden",
-        selectionne && "ring-2 ring-[#1d2fa0]",
-      )}
+      className={cn(CARTE_PATRIMOINE, "flex flex-col overflow-hidden")}
     >
       <article aria-labelledby={titreId} className="flex h-full flex-col">
-        <div className="relative aspect-[26/10] w-full shrink-0 overflow-hidden bg-[#eef3f8]">
+        {/* Couverture (.pcov) */}
+        <button
+          type="button"
+          onClick={onFiche}
+          aria-label={`Voir la fiche de ${l.nom}`}
+          className="relative aspect-[26/10] w-full shrink-0 cursor-pointer overflow-hidden border-0 bg-[#eef3f8] p-0 text-left"
+        >
           <Decor decor={l.decor} />
-          <label className="absolute left-2 top-2 flex size-8 cursor-pointer items-center justify-center rounded-[8px] bg-white/90 shadow-sm">
-            <input
-              type="checkbox"
-              checked={selectionne}
-              onChange={onSelectionner}
-              aria-label={`Sélectionner ${l.nom}`}
-            />
-          </label>
-          {l.photos > 0 && (
-            <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-full bg-[#151a33]/75 px-2 py-0.5 text-[11px] font-semibold text-white">
-              <Camera aria-hidden className="size-3" />
-              {l.photos} photo{l.photos > 1 ? "s" : ""}
-            </span>
-          )}
-        </div>
-        <div className="flex flex-1 flex-col p-4">
-          <div className="flex items-start gap-2">
+          <span className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1 rounded-[8px] bg-[#0f172a]/70 px-2.5 py-1 text-[11.5px] font-semibold text-white">
+            <Camera aria-hidden className="size-3.5" />
+            {l.photos > 0 ? `${l.photos} photo${l.photos > 1 ? "s" : ""}` : "Photos"}
+          </span>
+        </button>
+
+        <div className="flex flex-1 flex-col gap-2 px-4 pb-4 pt-3.5">
+          {/* Ligne titre */}
+          <div className="flex items-center gap-2.5">
             <span
               aria-hidden
-              className={cn("mt-[3px] size-3.5 shrink-0 rounded-[4px]", TEINTE_USAGE[l.usage])}
+              className={cn("size-[22px] shrink-0 rounded-[6px]", TEINTE_USAGE[l.usage])}
             />
             <h2
               id={titreId}
-              className="min-w-0 flex-1 break-words text-[15px] font-bold leading-tight text-[#151a33]"
+              className="m-0 min-w-0 flex-1 truncate text-[17px] font-bold leading-snug text-[#0f172a]"
             >
               {l.nom}
             </h2>
-            <span className="-mr-1.5 -mt-1.5 flex shrink-0">
+            <span className="-mr-1 flex shrink-0">
               <button
                 type="button"
                 aria-label={`Copier l'adresse de ${l.nom}`}
-                title="Copier l'adresse"
+                title="Partager le lien / copier l'adresse"
                 onClick={onCopierAdresse}
                 className={icone}
               >
-                <Share2 className="size-3.5" />
+                <Share2 className="size-4" />
               </button>
               <button
                 type="button"
                 aria-label={`Fiche config ${l.nom}`}
-                title="Fiche config"
+                title="Modifier"
                 onClick={onConfig}
                 className={icone}
               >
-                <Pencil className="size-3.5" />
+                <Pencil className="size-4" />
               </button>
             </span>
           </div>
 
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-            <span
+          {/* Statut en ligne + note */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <button
+              type="button"
+              aria-pressed={enLigne}
+              onClick={() => {
+                setEnLigne((v) => !v);
+                toastOk(enLigne ? "Annonce mise en pause." : "Annonce remise en ligne.");
+              }}
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[12px] font-semibold",
-                statut.classe,
+                "inline-flex cursor-pointer items-center gap-1.5 rounded-full border-0 px-2.5 py-0.5 text-[12px] font-semibold",
+                enLigne ? "bg-[#e3f5ea] text-[#1e7b3a]" : "bg-[#f4f6fb] text-[#667085]",
               )}
             >
-              <span aria-hidden className={cn("size-1.5 rounded-full", statut.point)} />
-              {statut.libelle}
-            </span>
-            <span className="inline-flex items-center gap-1">
+              <span
+                aria-hidden
+                className={cn("size-2 rounded-full", enLigne ? "bg-[#1e7b3a]" : "bg-[#98a2b3]")}
+              />
+              {enLigne ? "Annonce en ligne" : "Annonce en pause"}
+            </button>
+            <span className="inline-flex items-center gap-1.5">
               {alerte}
               <Note note={l.note} />
             </span>
           </div>
 
-          <div className="mt-2 space-y-0.5">
-            {l.adresse !== "—" && (
-              <p className="text-[13px] leading-5 text-[#646a8a]">{l.adresse}</p>
-            )}
-            <p className="flex items-center gap-1 text-[13px] leading-5 text-[#646a8a]">
+          {/* Adresse, immeuble, propriétaire, caractéristiques */}
+          <div className="space-y-1 text-[13.5px] leading-[1.45] text-[#667085]">
+            {l.adresse !== "—" && <p className="m-0">{l.adresse}</p>}
+            <p className="m-0 flex items-center gap-1.5">
               {l.immeuble !== "—" ? (
                 <>
                   <Building2 aria-hidden className="size-3.5 shrink-0" />
                   <span>
-                    Immeuble : <span className="font-semibold text-[#1d2fa0]">{l.immeuble}</span>
+                    Immeuble : <span className="font-semibold text-[#002fa7]">{l.immeuble}</span>
                   </span>
                 </>
               ) : (
-                "Logement indépendant · hors immeuble"
+                <span>Logement indépendant · hors immeuble</span>
               )}
             </p>
-          </div>
-          <p className="mt-1.5">
-            <span className="inline-block rounded-[6px] bg-[#e8ebfb] px-2 py-0.5 text-[12px] font-semibold text-[#1d2fa0]">
-              {l.libelleUsage}
-            </span>
-          </p>
-          {l.proprietaire !== "—" && (
-            <p className="mt-1.5 text-[13px] leading-5 text-[#646a8a]">
-              Propriétaire : <span className="font-semibold text-[#1d2fa0]">{l.proprietaire}</span>
+            <p className="m-0">
+              {l.proprietaire === "—" ? (
+                <span className="inline-flex rounded-full bg-[#eef3ff] px-2.5 py-0.5 text-[11.5px] font-semibold text-[#002fa7]">
+                  Bien en propre
+                </span>
+              ) : (
+                <>
+                  Propriétaire :{" "}
+                  <span className="font-semibold text-[#002fa7]">{l.proprietaire}</span>
+                </>
+              )}
             </p>
-          )}
-          {l.caracteristiques && (
-            <p className="mt-0.5 text-[13px] leading-5 text-[#646a8a]">{l.caracteristiques}</p>
-          )}
-
-          <div className="mt-2.5">
-            <p className="text-[13px] text-[#646a8a]">
-              Occupation {l.occupation.mois} :{" "}
-              <span className="font-bold text-[#151a33]">{l.occupation.pourcent} %</span>
-            </p>
-            <div
-              role="progressbar"
-              aria-label={`Occupation ${l.occupation.mois} de ${l.nom}`}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={l.occupation.pourcent}
-              className="mt-1 h-1.5 overflow-hidden rounded-full bg-[#eef0f5]"
-            >
-              <div
-                className="h-full rounded-full bg-[#1d2fa0]"
-                style={{ width: `${l.occupation.pourcent}%` }}
-              />
-            </div>
+            {l.caracteristiques ? <p className="m-0">{l.caracteristiques}</p> : null}
           </div>
 
-          <p className="mt-2.5 text-[12px] leading-5 text-[#646a8a]">
-            Canaux :{" "}
+          {/* Synchronisé : */}
+          <div className="flex flex-wrap items-center gap-1.5 text-[12.5px] text-[#667085]">
+            <span>Synchronisé :</span>
             {l.canaux.length > 0 ? (
-              <span className="font-semibold text-[#151a33]">{l.canaux.join(", ")}</span>
+              l.canaux.map((c) => {
+                const b = badgeCanal(c);
+                return (
+                  <span
+                    key={c}
+                    title={b.title}
+                    className={cn(
+                      "inline-grid size-[20px] place-items-center rounded-[5px] text-[10px] font-bold",
+                      b.bg,
+                    )}
+                  >
+                    {b.code}
+                  </span>
+                );
+              })
             ) : (
-              "aucune réservation reçue"
+              <span>aucune plateforme</span>
             )}
-          </p>
+            <span className="flex-1" />
+            <button
+              type="button"
+              onClick={() => toastOk(`Calendriers synchronisés pour ${l.nom}.`)}
+              className="inline-flex cursor-pointer items-center gap-1 whitespace-nowrap border-0 bg-transparent p-0 text-[12.5px] font-semibold text-[#002fa7] hover:underline"
+            >
+              <RefreshCw className="size-3" aria-hidden />
+              Synchroniser
+            </button>
+          </div>
 
-          <div className="mt-auto pt-3">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-              <button
-                type="button"
-                onClick={onFiche}
-                className={`${BOUTON_PRIMAIRE_PATRIMOINE} h-9 px-3 text-[13px]`}
-              >
-                Fiche logement
-              </button>
-              <button
-                type="button"
-                onClick={onPlanning}
-                className="whitespace-nowrap text-[13px] font-bold text-[#1d2fa0] hover:underline"
-              >
-                Voir au planning →
-              </button>
-            </div>
-            <div className="mt-2 flex items-center gap-1 border-t border-[#eef0f5] pt-2">
-              <button
-                type="button"
-                aria-label="Voir docs"
-                onClick={onDocs}
-                className="inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-[8px] px-2 text-[12px] font-semibold text-[#646a8a] hover:bg-[#f0f3fc] hover:text-[#1d2fa0]"
-              >
-                <Eye aria-hidden className="size-3.5" />
-                Docs
-              </button>
-              {peutMod && (
-                <button
-                  type="button"
-                  aria-label={`Supprimer ${l.nom}`}
-                  onClick={onSupprimer}
-                  className="ml-auto flex size-8 items-center justify-center rounded-[8px] text-[#646a8a] hover:bg-[#fdecee] hover:text-[#c2255c]"
-                >
-                  <Trash2 className="size-3.5" />
-                </button>
-              )}
-            </div>
+          {/* Pied de carte : Fiche logement + Voir au planning → sur la même ligne */}
+          <div className="mt-auto flex flex-wrap items-center gap-3 pt-2">
+            <button
+              type="button"
+              onClick={onFiche}
+              className={cn(BOUTON_PRIMAIRE_PATRIMOINE, "h-9 px-3.5 text-[13px]")}
+            >
+              Fiche logement
+            </button>
+            <button
+              type="button"
+              onClick={onPlanning}
+              className="cursor-pointer border-0 bg-transparent p-0 text-[13px] font-semibold text-[#002fa7] hover:underline"
+            >
+              Voir au planning →
+            </button>
           </div>
         </div>
       </article>
