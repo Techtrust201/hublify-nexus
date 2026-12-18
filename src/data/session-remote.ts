@@ -34,6 +34,14 @@ import {
   rouvrirMaintenance,
 } from "@/data/maintenance-serveur";
 import type { SaisieSignalementMaintenance } from "@/lib/maintenance";
+import {
+  accepterMissionRecue,
+  archiverMissionRecue,
+  archiverMissionsTerminees,
+  lireMissionsRecues,
+  quitterEquipeExterne,
+  refuserMissionRecue,
+} from "@/data/missions-recues-serveur";
 import { appliquerAjustementTarif, lireAjustementsTarif } from "@/data/ajustements-tarif-serveur";
 import { enregistrerPromotionsAuto, lirePromotionsAuto } from "@/data/promotions-auto-serveur";
 import {
@@ -441,3 +449,27 @@ export const rouvrirMaintenanceDistant = createServerFn({ method: "POST" })
 export const creerSignalementMaintenanceDistant = createServerFn({ method: "POST" })
   .validator((input: SaisieSignalementMaintenance) => input)
   .handler(({ data }) => creerSignalementMaintenance(deps, data));
+
+export const lireMissionsRecuesDistant = createServerFn({ method: "GET" }).handler(async () =>
+  lireMissionsRecues(deps),
+);
+
+export const accepterMissionRecueDistant = createServerFn({ method: "POST" })
+  .validator((d: { missionId: string; heure: string }) => d)
+  .handler(async ({ data }) => accepterMissionRecue(deps, data.missionId, data.heure));
+
+export const refuserMissionRecueDistant = createServerFn({ method: "POST" })
+  .validator((d: { missionId: string }) => d)
+  .handler(async ({ data }) => refuserMissionRecue(deps, data.missionId));
+
+export const archiverMissionRecueDistant = createServerFn({ method: "POST" })
+  .validator((d: { missionId: string; archivee: boolean }) => d)
+  .handler(async ({ data }) => archiverMissionRecue(deps, data.missionId, data.archivee));
+
+export const archiverMissionsTermineesDistant = createServerFn({ method: "POST" }).handler(
+  async () => archiverMissionsTerminees(deps),
+);
+
+export const quitterEquipeExterneDistant = createServerFn({ method: "POST" })
+  .validator((d: { equipeId: string }) => d)
+  .handler(async ({ data }) => quitterEquipeExterne(deps, data.equipeId));

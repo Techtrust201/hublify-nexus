@@ -37,7 +37,8 @@ export function cleAstuce(pathname: string): string | null {
   ) {
     return "outils";
   }
-  if (pathname === "/team" || pathname.startsWith("/team/")) return "equipe";
+  if (pathname === "/team" || pathname.startsWith("/team/") || pathname === "/missions-recues")
+    return "equipe";
   return null;
 }
 

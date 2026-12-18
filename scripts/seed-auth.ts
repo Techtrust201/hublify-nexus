@@ -242,6 +242,44 @@ async function main() {
     });
   }
 
+
+  // Missions reçues (migration 040) : jeu de démonstration fidèle à la maquette Hücasa
+  const [{ existe: mrExiste }] = (await sql`
+    select exists (
+      select 1 from information_schema.tables
+      where table_schema = 'public' and table_name = 'missions_recues'
+    ) as existe
+  `) as { existe: boolean }[];
+  if (mrExiste) {
+    await sql`
+      insert into public.equipes_externes
+        (org_id, id, nom_org, gestionnaire, role_libelle, visibilite, membre_depuis, actif)
+      values
+        (${ORG_REDRIS_ID}::uuid, 'eq-cannes-lerins', 'Conciergerie Cannes Lérins', 'Sophie Marchal', 'Agent terrain', 'Lecture seule', '2026-08-03', true)
+      on conflict (org_id, id) do nothing
+    `;
+    const demoMissions = [
+      ['tm-demo-1', 'eq-cannes-lerins', 'Conciergerie Cannes Lérins', 'Sophie Marchal', 'État des lieux', 'Villa Californie', '12 avenue de Vallauris, 06400 Cannes', '2026-12-19', '09:00', '12:00', 60, 'État des lieux d’entrée avec photos pièce par pièce, signature du locataire sur l’application.', 'new', null],
+      ['tm-demo-2', 'eq-cannes-lerins', 'Conciergerie Cannes Lérins', 'Sophie Marchal', 'Inventaire mobilier', 'Villa Californie', '12 avenue de Vallauris, 06400 Cannes', '2026-12-19', '09:00', '13:00', 60, 'Vérifier la liste du mobilier et signaler tout élément manquant ou abîmé.', 'new', null],
+      ['tm-demo-3', 'eq-cannes-lerins', 'Conciergerie Cannes Lérins', 'Sophie Marchal', 'Check-in', 'Studio Palm Beach', '4 boulevard Eugène Gazagnaire, 06400 Cannes', '2026-12-20', '15:00', '19:00', 45, 'Accueillir 2 voyageurs, remettre les clés, présenter le logement.', 'new', null],
+      ['tm-demo-4', 'eq-cannes-lerins', 'Conciergerie Cannes Lérins', 'Sophie Marchal', 'Maintenance', 'Studio Palm Beach', '4 boulevard Eugène Gazagnaire, 06400 Cannes', '2026-12-20', '14:00', '18:00', 90, 'Ampoule de la salle de bain et joint du robinet de cuisine à changer (fournitures dans le placard).', 'new', null],
+      ['tm-demo-5', 'eq-cannes-lerins', 'Conciergerie Cannes Lérins', 'Sophie Marchal', 'Ménage', 'T3 Croisette', '58 boulevard de la Croisette, 06400 Cannes', '2026-12-22', '10:00', '15:00', 150, 'Ménage de fin de séjour, linge fourni sur place.', 'new', null],
+      ['tm-demo-6', 'eq-cannes-lerins', 'Conciergerie Cannes Lérins', 'Sophie Marchal', 'Check-out', 'T3 Croisette', '58 boulevard de la Croisette, 06400 Cannes', '2026-12-22', '09:00', '11:00', 30, 'Départ de la famille Moreau : récupérer les 2 jeux de clés, relever les compteurs.', 'new', null],
+      ['tm-demo-7', 'eq-cannes-lerins', 'Conciergerie Cannes Lérins', 'Sophie Marchal', 'Inventaire logement', 'T3 Croisette', '58 boulevard de la Croisette, 06400 Cannes', '2026-11-25', '10:00', '12:00', 60, 'Inventaire du linge et de la vaisselle.', 'ref', null],
+      ['tm-demo-8', 'eq-cannes-lerins', 'Conciergerie Cannes Lérins', 'Sophie Marchal', 'Check-out', 'Studio Palm Beach', '4 boulevard Eugène Gazagnaire, 06400 Cannes', '2026-11-28', '09:00', '11:00', 30, 'Récupérer les clés, vérifier l’état du studio.', 'acc', '10:00'],
+      ['tm-demo-9', 'eq-cannes-lerins', 'Conciergerie Cannes Lérins', 'Sophie Marchal', 'Check-in', 'T3 Croisette', '58 boulevard de la Croisette, 06400 Cannes', '2026-12-18', '14:00', '18:00', 45, 'Arrivée de M. Laurent, remise des badges parking.', 'acc', '15:00'],
+    ] as const;
+    for (const m of demoMissions) {
+      await sql`
+        insert into public.missions_recues
+          (org_id, id, equipe_id, org_emetteur, gestionnaire, type_mission, logement, adresse, date_mission, plage_debut, plage_fin, duree_min, note, statut, heure_choisie)
+        values
+          (${ORG_REDRIS_ID}::uuid, ${m[0]}, ${m[1]}, ${m[2]}, ${m[3]}, ${m[4]}, ${m[5]}, ${m[6]}, ${m[7]}, ${m[8]}, ${m[9]}, ${m[10]}, ${m[11]}, ${m[12]}, ${m[13]})
+        on conflict (org_id, id) do nothing
+      `;
+    }
+  }
+
   const n = await sql`select count(*)::int as n from public.org_membres`;
   const biens =
     await sql`select count(*)::int as n from public.biens where org_id = ${ORG_REDRIS_ID}::uuid`;
