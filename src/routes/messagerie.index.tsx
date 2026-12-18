@@ -99,7 +99,7 @@ export const Route = createFileRoute("/messagerie/")({
 
 const CARTE = "rounded-2xl border border-[#e3e6ef] bg-white";
 const BOUTON_PRIMAIRE =
-  "inline-flex items-center justify-center whitespace-nowrap rounded-[10px] bg-[#1d2fa0] font-bold text-white hover:bg-[#2c45d1]";
+  "inline-flex cursor-pointer items-center justify-center whitespace-nowrap rounded-[10px] bg-[#002fa7] font-semibold text-white hover:bg-[#002382]";
 const BOUTON_SECONDAIRE =
   "inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-[10px] border border-[#e3e6ef] bg-white px-3 text-[13px] font-semibold text-[#151a33] hover:bg-[#f0f3fc]";
 
@@ -527,6 +527,15 @@ function PageMessagerie() {
             onSelection={selectionner}
             sectionsOuvertes={sectionsOuvertes}
             onToggleSection={(s) => setSectionsOuvertes((o) => ({ ...o, [s]: !o[s] }))}
+            onSupprimerMultiple={(ids) => {
+              if (ids.length === 0) return;
+              setConversations((liste) => liste.filter((c) => !ids.includes(c.id)));
+              setMessages((liste) => liste.filter((m) => !ids.includes(m.conversationId)));
+              if (ids.includes(selection)) setSelection("");
+              toastOk(
+                `${ids.length} conversation${ids.length > 1 ? "s" : ""} supprimée${ids.length > 1 ? "s" : ""}.`,
+              );
+            }}
           />
 
           {vue === "automatiques" ? (
