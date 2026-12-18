@@ -195,6 +195,33 @@ async function main() {
   await ecrireParametrage(sql, ORG_REDRIS_ID, canon.parametrage);
   await semerOutilsDemo(sql, ORG_REDRIS_ID);
 
+  // Signalement de maintenance de démo (si la migration 039 est appliquée).
+  const maintTable =
+    await sql`select count(*)::int as n from information_schema.tables where table_schema = 'public' and table_name = 'maintenance_signalements'`;
+  if (Number((maintTable[0] as { n: number | string } | undefined)?.n ?? 0) === 1) {
+    await sql`
+      insert into public.maintenance_signalements (
+        org_id, id, source, bien_id, bien_nom, piece, categorie, urgence,
+        libelle_source, auteur, description, nb_photos, date_signalement, heure_signalement
+      ) values (
+        ${ORG_REDRIS_ID}::uuid,
+        'mt-demo-mitigeur',
+        'app',
+        'colette',
+        'Appartement Colette',
+        'Salle de bain',
+        'Plomberie',
+        'Normale',
+        'Application résident · J’ai un problème',
+        'Résident',
+        'Le mitigeur de la douche goutte en continu, même fermé.',
+        1,
+        '2026-11-30',
+        '19:42'
+      ) on conflict (org_id, id) do nothing
+    `;
+  }
+
   const cleAcces = process.env.APP_CRYPTO_KEY;
   if (cleAcces) {
     await ecrireAccesLieu(sql, ORG_REDRIS_ID, cleAcces, {

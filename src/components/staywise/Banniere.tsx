@@ -6,18 +6,21 @@ import { ASTUCES_CADRE } from "@/components/staywise/astuces-cadre";
  * Bandeau bleu du cadre (maquette « Plateforme PC - Vision », section.hero / .hero2) :
  * fond uni #002fa7 sans décor (l'illustration .crx de la maquette est masquée), rayon 18 px.
  * Accueil : padding 30 px 34 px 128 px. Autres pages : 26 px 30 px 66 px, date centrée.
- * L'icône clé « Problèmes de maintenance » n'est pas reprise : son tiroir n'existe pas encore.
+ * Inclut le bouton clé à molette « Problèmes de maintenance » (.bell.wr, right 96 px sur
+ * l'accueil, right 60 px sur les autres pages), la cloche et l'avatar.
  */
 export function Banniere({
   variante,
   prenom,
   avatar,
   cloche,
+  maintenance,
 }: {
   variante: "accueil" | "page";
   prenom?: string;
   avatar: ReactNode;
   cloche?: ReactNode;
+  maintenance?: ReactNode;
 }) {
   const accueil = variante === "accueil";
   return (
@@ -37,6 +40,17 @@ export function Banniere({
       >
         {avatar}
       </div>
+      {maintenance ? (
+        <div
+          className={
+            accueil
+              ? "absolute right-[96px] top-[14px] z-[4]"
+              : "absolute right-[60px] top-[14px] z-[4]"
+          }
+        >
+          {maintenance}
+        </div>
+      ) : null}
       <div
         className={
           accueil

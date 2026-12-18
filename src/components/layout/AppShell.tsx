@@ -13,6 +13,9 @@ import { signalerDeconnexion } from "@/lib/fin-session";
 import { BandeauSync } from "@/components/layout/BandeauSync";
 import { BarreNavMobile, NavChrome } from "@/components/layout/NavChrome";
 import { Banniere, EncartAide } from "@/components/staywise/Banniere";
+import { BoutonMaintenance, TiroirMaintenance } from "@/components/staywise/TiroirMaintenance";
+import { useMaintenance } from "@/data/maintenance-client";
+import { compterMaintenanceOuverts } from "@/lib/maintenance";
 import { GuideOverlay } from "@/components/prise-en-main/GuideOverlay";
 import { cleAstuce, sansBandeau } from "@/components/staywise/astuces-cadre";
 import {
@@ -65,6 +68,9 @@ export function AppShell({
     (!(pathname === "/reservations" || pathname === "/reservations/") ||
       vueReservations === "planning");
   const session = useSession();
+  const { items: itemsMaintenance } = useMaintenance();
+  const [maintenanceOuverte, setMaintenanceOuverte] = useState(false);
+  const maintenanceOuverts = compterMaintenanceOuverts(itemsMaintenance);
   const chargee = useSessionChargee();
   const lectureEchouee = useLectureEchouee();
   const auth = useAuth();
@@ -143,6 +149,12 @@ export function AppShell({
                     }}
                   />
                 }
+                maintenance={
+                  <BoutonMaintenance
+                    ouverts={maintenanceOuverts}
+                    onClick={() => setMaintenanceOuverte(true)}
+                  />
+                }
                 cloche={
                   <Cloche
                     notifications={session.notifications}
@@ -193,6 +205,10 @@ export function AppShell({
           <GuideOverlay />
         </main>
       </div>
+      <TiroirMaintenance
+        ouvert={maintenanceOuverte}
+        onFermer={() => setMaintenanceOuverte(false)}
+      />
     </div>
   );
 }
