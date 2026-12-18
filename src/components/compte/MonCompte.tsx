@@ -63,11 +63,11 @@ const H3 = "m-0 text-[17px] font-bold text-[#151a33]";
 const SOUS = "mt-1 text-[13px] text-[#646a8a]";
 const LABEL = "text-[13px] font-semibold text-[#646a8a]";
 const CHAMP =
-  "min-h-11 w-full rounded-[10px] border border-[#e3e6ef] bg-[#f3f4f8] px-[11px] py-[9px] text-base text-[#151a33] outline-none focus:border-[#2c45d1] disabled:opacity-60";
+  "min-h-11 w-full rounded-[10px] border border-[#e3e6ef] bg-[#f3f4f8] px-[11px] py-[9px] text-base text-[#151a33] outline-none focus:border-[#002382] disabled:opacity-60";
 const BTN =
-  "inline-flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] bg-[#1d2fa0] px-4 py-2.5 text-[15px] font-bold text-white hover:bg-[#2c45d1] disabled:cursor-not-allowed disabled:opacity-45";
+  "inline-flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] bg-[#002fa7] px-4 py-2.5 text-[15px] font-bold text-white hover:bg-[#002382] disabled:cursor-not-allowed disabled:opacity-45";
 const BTN_GHOST =
-  "inline-flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] border border-[#e3e6ef] bg-white px-4 py-2.5 text-[15px] font-bold text-[#151a33] hover:border-[#2c45d1]";
+  "inline-flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] border border-[#e3e6ef] bg-white px-4 py-2.5 text-[15px] font-bold text-[#151a33] hover:border-[#002382]";
 const BTN_SM = "min-h-9 px-3 py-1.5 text-[13px]";
 const NOTE = "mt-2 text-[13px] text-[#646a8a]";
 
@@ -96,7 +96,7 @@ export function MonCompte({
       <div className="grid items-start gap-4 md:grid-cols-[210px_minmax(0,1fr)] md:gap-[22px]">
         <nav
           aria-label="Rubriques du compte"
-          className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1 md:sticky md:top-3 md:flex-col md:overflow-visible md:pb-0"
+          className="flex flex-wrap gap-1 pb-1 md:sticky md:top-3 md:flex-col md:pb-0"
         >
           {ONGLETS_COMPTE.map((o) => (
             <button
@@ -107,7 +107,7 @@ export function MonCompte({
               onClick={() => onOnglet(o.id)}
               className={cn(
                 "shrink-0 rounded-[10px] px-3.5 py-2.5 text-left text-sm text-[#151a33] hover:bg-[#eff1f7]",
-                onglet === o.id && "bg-[#e3e9f8] font-bold text-[#1d2fa0] hover:bg-[#e3e9f8]",
+                onglet === o.id && "bg-[#e3e9f8] font-bold text-[#002fa7] hover:bg-[#e3e9f8]",
               )}
             >
               {o.libelle}
@@ -435,7 +435,7 @@ function OngletInformations() {
               recto && verso && "border-solid border-[#a9d9b9] bg-[#f4fbf6]",
             )}
           >
-            <span className="grid size-[38px] flex-none place-items-center rounded-[10px] bg-[#eef2fd] text-[#1d2fa0]">
+            <span className="grid size-[38px] flex-none place-items-center rounded-[10px] bg-[#eef2fd] text-[#002fa7]">
               <User className="size-5" aria-hidden />
             </span>
             <div className="min-w-[220px] flex-1">
@@ -507,7 +507,7 @@ function OngletInformations() {
               }}
               className={cn(
                 "flex-1 rounded-lg p-2 text-sm font-bold text-[#151a33]",
-                estSociete === v && "bg-[#1d2fa0] text-white",
+                estSociete === v && "bg-[#002fa7] text-white",
               )}
             >
               {l}
@@ -674,7 +674,7 @@ function OngletInformations() {
             <p className={NOTE}>
               Intégrez votre propre site internet dans notre market place afin que les candidats
               locataires ainsi que les voyageurs puissent trouver vos annonces.{" "}
-              <Link to="/assistance" className="font-bold text-[#1d2fa0] underline">
+              <Link to="/assistance" className="font-bold text-[#002fa7] underline">
                 Contactez-nous
               </Link>
             </p>
@@ -863,7 +863,7 @@ function AutorisationsTierces() {
       </h2>
       <p className="mt-2 text-sm text-[#151a33]">{equipe.texte}</p>
       {equipe.gereEquipe ? (
-        <Link to="/team" className="mt-2 inline-flex text-sm font-bold text-[#1d2fa0] underline">
+        <Link to="/team" className="mt-2 inline-flex text-sm font-bold text-[#002fa7] underline">
           Gérer l’équipe et les droits d’accès
         </Link>
       ) : (
@@ -917,7 +917,7 @@ function OngletPaiement() {
       </p>
       {compte.iban ? (
         <div className="mt-3 flex flex-wrap items-center gap-3 rounded-xl border border-[#e3e6ef] px-3.5 py-3">
-          <span className="grid size-[38px] flex-none place-items-center rounded-[10px] bg-[#eef2fd] text-[#1d2fa0]">
+          <span className="grid size-[38px] flex-none place-items-center rounded-[10px] bg-[#eef2fd] text-[#002fa7]">
             <Building2 className="size-5" aria-hidden />
           </span>
           <div className="min-w-[200px] flex-1">
@@ -1052,7 +1052,7 @@ function OngletNotifications() {
       <p className={NOTE}>
         Les relances automatiques (loyers, factures, rappels de paiement) et le portail voyageur se
         règlent dans{" "}
-        <Link to="/parametrage" className="font-bold text-[#1d2fa0] underline">
+        <Link to="/parametrage" className="font-bold text-[#002fa7] underline">
           Paramétrage
         </Link>{" "}
         et dans la fiche de chaque logement.
@@ -1117,7 +1117,7 @@ function OngletAbonnement() {
     <>
       <section
         aria-label="Votre abonnement actuel"
-        className="flex flex-col gap-3 rounded-2xl bg-[linear-gradient(135deg,#1d2fa0,#3b4fc4)] px-[22px] py-5 text-white sm:flex-row sm:items-center sm:justify-between"
+        className="flex flex-col gap-3 rounded-2xl bg-[linear-gradient(135deg,#002fa7,#3b4fc4)] px-[22px] py-5 text-white sm:flex-row sm:items-center sm:justify-between"
       >
         <div>
           <small className="text-[#dfe4ff]">Votre abonnement actuel</small>
@@ -1165,7 +1165,7 @@ function OngletAbonnement() {
               onClick={() => setPeriode(p)}
               className={cn(
                 "min-h-10 rounded-[10px] border-[1.5px] border-[#e3e6ef] bg-white px-3.5 text-[13.5px] font-semibold text-[#151a33]",
-                periode === p && "border-[#1d2fa0] bg-[#f3f5ff] text-[#1d2fa0]",
+                periode === p && "border-[#002fa7] bg-[#f3f5ff] text-[#002fa7]",
               )}
             >
               {p === "mensuel" ? "Mensuel" : `Annuel (−${Math.round(REMISE_ANNUELLE * 100)} %)`}
@@ -1188,7 +1188,7 @@ function OngletAbonnement() {
                 onClick={() => void choisir(o.id)}
                 className={cn(
                   "flex flex-col gap-1 rounded-[14px] border-[1.5px] border-[#e3e6ef] bg-white p-4 text-left text-[#151a33] disabled:opacity-60",
-                  actuelle && "border-[#1d2fa0] bg-[#f3f5ff]",
+                  actuelle && "border-[#002fa7] bg-[#f3f5ff]",
                 )}
               >
                 <b>{o.titreLanding}</b>
@@ -1197,7 +1197,7 @@ function OngletAbonnement() {
                   {prixAffiche(o.id, periode, o.id === "professionnel")}
                 </span>
                 {actuelle && (
-                  <i className="text-[11.5px] font-bold not-italic text-[#1d2fa0]">
+                  <i className="text-[11.5px] font-bold not-italic text-[#002fa7]">
                     Formule actuelle
                   </i>
                 )}
@@ -1430,7 +1430,7 @@ function Num({ children }: { children: ReactNode }) {
   return (
     <span
       aria-hidden
-      className="mr-2 inline-grid size-6 place-items-center rounded-full bg-[#1d2fa0] align-[1px] text-xs text-white"
+      className="mr-2 inline-grid size-6 place-items-center rounded-full bg-[#002fa7] align-[1px] text-xs text-white"
     >
       {children}
     </span>
