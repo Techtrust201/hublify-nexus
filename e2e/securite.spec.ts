@@ -65,6 +65,7 @@ async function deconnecter(page: Page) {
     if ((await direct.count()) > 0) {
       await direct.first().click();
     } else {
+      await page.evaluate(() => window.scrollTo(0, 0));
       await page.getByRole("button", { name: "Compte gestionnaire" }).click();
       await page.getByRole("menuitem", { name: "Se déconnecter" }).click();
     }
@@ -149,6 +150,7 @@ test.describe("cloisonnement par rôle", () => {
 
 /** Ouvre le dialogue de création d'événement du tableau de bord. */
 async function ouvrirDialogueEvenement(page: Page) {
+  await page.goto("/reservations?vue=planning");
   const section = page.locator("section").filter({ hasText: "Événements en Cours" }).first();
   const dialogue = page.getByRole("dialog").filter({ hasText: "Créer un événement" });
   // Le HTML est servi par le serveur : un clic avant l'hydratation n'a pas d'effet.
@@ -213,6 +215,7 @@ test("un événement est partagé dans l'org et isolé hors de l'org", async ({ 
     await deconnecter(page);
 
     await connecter(page, COMPTES.gestionnaire);
+    await page.goto("/reservations?vue=planning");
     await expect(page.getByText(marqueur).first()).toBeVisible({ timeout: 15_000 });
     await deconnecter(page);
 

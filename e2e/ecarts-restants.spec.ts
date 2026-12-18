@@ -15,17 +15,19 @@ test("les tarifs dessinent l'événement et la quittance porte ses libellés", a
   test.setTimeout(90_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   await connecter(page);
-  await page.goto("/");
+  await page.goto("/reservations?vue=planning");
   await expect(page.getByText("Festival de Jazz de Paris").first()).toBeVisible({
     timeout: 20_000,
   });
   await expect(page.getByText("27 avril – 2 mai 2026").first()).toBeVisible();
 
-  await page.goto("/");
+  await page.goto("/reservations?vue=planning");
   const quittance = page.getByRole("button", { name: /quittance/i }).first();
   await expect(quittance).toBeVisible({ timeout: 20_000 });
   await quittance.click();
-  await expect(page.getByRole("heading", { name: "Générer un reçu ou une quittance" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Générer un reçu ou une quittance" }),
+  ).toBeVisible();
   await expect(page.getByText("Bailleur — Nom complet")).toBeVisible();
   await expect(page.getByRole("button", { name: "Aperçu PDF" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Enregistrer" })).toBeVisible();

@@ -56,7 +56,7 @@ test("les libellés du gestionnaire sont en français cohérent", async ({ page 
   await page.goto("/outils/vue-annuelle");
   await expect(page.getByRole("heading", { name: "Vue annuelle" })).toBeVisible();
 
-  await page.goto("/");
+  await page.goto("/reservations?vue=planning");
   await expect(page.getByRole("button", { name: /Événements en cours/ })).toBeVisible();
 
   await page.goto("/parametrage");
@@ -97,6 +97,8 @@ test("le lien de parrainage confirme la copie", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Parrainage", level: 1 })).toBeVisible();
   await expect(async () => {
     await page.getByRole("button", { name: "Copier", exact: true }).click();
-    await expect(page.getByText("Lien de parrainage copié.").first()).toBeVisible({ timeout: 3_000 });
+    await expect(page.getByText("Lien de parrainage copié.").first()).toBeVisible({
+      timeout: 3_000,
+    });
   }).toPass({ timeout: 15_000 });
 });

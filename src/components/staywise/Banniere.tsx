@@ -31,8 +31,8 @@ export function Banniere({
       <div
         className={
           accueil
-            ? "absolute right-[18px] top-[19px] z-[2]"
-            : "absolute left-[26px] top-[22px] z-[2]"
+            ? "absolute right-[18px] top-[19px] z-[4]"
+            : "absolute left-[26px] top-[22px] z-[4]"
         }
       >
         {avatar}
