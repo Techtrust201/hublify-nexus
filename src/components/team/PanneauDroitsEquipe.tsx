@@ -46,7 +46,7 @@ export function PanneauDroitsEquipe({
         <h2
           id="titre-panneau-modifier-droits"
           tabIndex={-1}
-          className="text-sm text-ink outline-none focus-visible:ring-2 focus-visible:ring-[#1d2fa0] focus-visible:ring-offset-2"
+          className="text-sm text-ink outline-none focus-visible:ring-2 focus-visible:ring-[#002fa7] focus-visible:ring-offset-2"
         >
           Droits d'accès
           <span className="sr-only"> de {nomComplet(membre)}</span>

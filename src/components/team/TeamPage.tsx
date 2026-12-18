@@ -24,6 +24,8 @@ import {
   chiffresEquipe,
   droitModifiable,
   droitsApresBascule,
+  estAVenir,
+  estAssigneeA,
   logementsDuMembre,
   membreEditeAJour,
   missionsDuMembre,
@@ -37,12 +39,12 @@ import { PanneauDroitsEquipe } from "./PanneauDroitsEquipe";
 
 const CARTE = "rounded-2xl border border-[#e3e6ef] bg-white";
 const BOUTON_PRIMAIRE =
-  "inline-flex h-11 items-center justify-center gap-2 rounded-[10px] bg-[#1d2fa0] px-4 text-sm font-semibold text-white hover:bg-[#16248a] md:h-10";
+  "inline-flex h-11 items-center justify-center gap-2 rounded-[10px] bg-[#002fa7] px-4 text-sm font-semibold text-white hover:bg-[#002382] md:h-10";
 const BOUTON_SECONDAIRE =
   "inline-flex h-11 items-center gap-1.5 rounded-[10px] border border-[#e3e6ef] bg-white px-3 text-sm font-medium text-[#383e5c] hover:bg-[#f6f7fb] md:h-9";
 
 const BADGE: Record<ReturnType<typeof badgeStatut>, string> = {
-  Admin: "bg-[#e8ebfb] text-[#1d2fa0]",
+  Admin: "bg-[#e8ebfb] text-[#002fa7]",
   Actif: "bg-[#e3f6ec] text-[#1f7a4d]",
   "En attente": "bg-[#fff4de] text-[#9a6200]",
   "En externe": "bg-[#f1f2f6] text-[#646a8a]",
@@ -95,6 +97,7 @@ export function TeamPage({ membres }: { membres: MembreEquipe[] }) {
   const [descDroit, setDescDroit] = useState("");
   const droitsPerso = session.droitsPersonnalises;
   const [selectMembres, setSelectMembres] = useState<string | null>(null);
+  const [historiqueOuvert, setHistoriqueOuvert] = useState(false);
   const [enCours, setEnCours] = useState<string | null>(null);
   const auth = useAuth();
   const aujourdhui = jourLocalIso();
@@ -172,9 +175,20 @@ export function TeamPage({ membres }: { membres: MembreEquipe[] }) {
             {sousTitreEquipe(membres.length, auth?.orgNom)}
           </p>
         </div>
-        <button type="button" onClick={() => setInviter(true)} className={BOUTON_PRIMAIRE}>
-          + Inviter un team mate
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setHistoriqueOuvert((o) => !o)}
+            aria-expanded={historiqueOuvert}
+            className={BOUTON_SECONDAIRE}
+          >
+            <Clock className="size-3.5" aria-hidden />
+            Historique des missions
+          </button>
+          <button type="button" onClick={() => setInviter(true)} className={BOUTON_PRIMAIRE}>
+            + Inviter un team mate
+          </button>
+        </div>
       </div>
 
       <div className="grid gap-4 md:grid-cols-3">
@@ -193,12 +207,60 @@ export function TeamPage({ membres }: { membres: MembreEquipe[] }) {
           <p className="mt-2 text-[28px] font-extrabold text-[#151a33]">{chiffres.aAttribuer}</p>
           <Link
             to="/planning"
-            className="mt-auto self-end pt-3 text-sm font-semibold text-[#1d2fa0] hover:underline"
+            className="mt-auto self-end pt-3 text-sm font-semibold text-[#002fa7] hover:underline"
           >
             Voir le planning →
           </Link>
         </article>
       </div>
+
+      {historiqueOuvert && (
+        <section className={cn(CARTE, "p-5")} aria-label="Historique des missions">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h2 className="text-base font-bold text-[#0f172a]">Historique des missions</h2>
+              <p className="mt-0.5 text-xs text-[#646a8a]">
+                Missions réalisées et passées enregistrées sur votre portefeuille.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setHistoriqueOuvert(false)}
+              className={BOUTON_SECONDAIRE}
+            >
+              Fermer
+            </button>
+          </div>
+          {session.missions.filter((ms) => ms.statut === "terminee" || ms.date < aujourdhui)
+            .length === 0 ? (
+            <p className="mt-4 text-sm text-[#646a8a]">Aucune mission terminée pour le moment.</p>
+          ) : (
+            <ul className="mt-4 divide-y divide-[#eef1f8] text-sm">
+              {session.missions
+                .filter((ms) => ms.statut === "terminee" || ms.date < aujourdhui)
+                .slice(0, 12)
+                .map((ms) => (
+                  <li
+                    key={ms.id}
+                    className="flex flex-wrap items-center justify-between gap-2 py-2"
+                  >
+                    <div>
+                      <p className="font-semibold text-[#0f172a]">
+                        {ms.type} · {session.biens.find((b) => b.id === ms.bienId)?.nom ?? ms.titre}
+                      </p>
+                      <p className="text-xs text-[#646a8a]">
+                        {ms.date} · {ms.assigne || "Non attribuée"}
+                      </p>
+                    </div>
+                    <span className="rounded-full bg-[#eef3ff] px-2.5 py-0.5 text-xs font-semibold text-[#002fa7]">
+                      {ms.statut}
+                    </span>
+                  </li>
+                ))}
+            </ul>
+          )}
+        </section>
+      )}
 
       <section className={cn(CARTE, "overflow-hidden")} aria-labelledby="titre-membres">
         <header className="flex flex-col gap-3 border-b border-[#e3e6ef] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
@@ -257,10 +319,16 @@ export function TeamPage({ membres }: { membres: MembreEquipe[] }) {
                   const admin = badge === "Admin";
                   return (
                     <Fragment key={m.id}>
-                      <tr className="border-t border-[#e3e6ef] align-middle" data-membre={m.id}>
+                      <tr
+                        className={cn(
+                          "border-t border-[#e3e6ef] align-middle",
+                          profilPour === m.id && "bg-[#eef3ff]",
+                        )}
+                        data-membre={m.id}
+                      >
                         <td className="px-5 py-3.5">
                           <div className="flex items-center gap-3">
-                            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#e8ebfb] text-xs font-bold text-[#1d2fa0]">
+                            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#e8ebfb] text-xs font-bold text-[#002fa7]">
                               {m.initiales}
                             </span>
                             <div className="min-w-0">
@@ -500,6 +568,87 @@ export function TeamPage({ membres }: { membres: MembreEquipe[] }) {
         )}
       </section>
 
+      {(() => {
+        const sel = membres.find((x) => x.id === profilPour);
+        if (!sel) return null;
+        const nomSel = nomComplet(sel);
+        const aVenir = session.missions
+          .filter((ms) => estAVenir(ms, aujourdhui) && estAssigneeA(ms.assigne, sel))
+          .slice(0, 12);
+        return (
+          <section className={cn(CARTE, "p-5")} aria-label={`Planning de ${nomSel}`}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-base font-bold text-[#0f172a]">Planning de {nomSel}</h2>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setMessagePour((id) => (id === sel.id ? null : sel.id))}
+                  className={BOUTON_SECONDAIRE}
+                >
+                  <Mail className="size-3.5" aria-hidden />
+                  Messagerie
+                </button>
+                {!sel.protege && (
+                  <button
+                    type="button"
+                    onClick={() => ouvrirEdition(sel)}
+                    className={BOUTON_SECONDAIRE}
+                  >
+                    Modifier
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setProfilPour(null)}
+                  className={BOUTON_SECONDAIRE}
+                >
+                  Fermer
+                </button>
+              </div>
+            </div>
+            <p className="mt-2 text-xs text-[#646a8a]">
+              <strong className="text-[#0f172a]">
+                {session.biens.length} logement{session.biens.length > 1 ? "s" : ""} assigné
+                {session.biens.length > 1 ? "s" : ""}
+              </strong>{" "}
+              · {logementsDuMembre(sel, droitsPerso)}
+            </p>
+            <div className="mt-2.5 flex flex-wrap gap-1.5">
+              {session.biens.map((b) => (
+                <span
+                  key={b.id}
+                  className="rounded-md border border-[#e3e6ef] bg-[#f8faff] px-2 py-0.5 text-xs font-medium text-[#383e5c]"
+                >
+                  {b.nom}
+                </span>
+              ))}
+            </div>
+            {aVenir.length === 0 ? (
+              <p className="mt-3 text-xs text-[#646a8a]">
+                Aucune mission à venir. Attribuez-lui des missions depuis la carte d&rsquo;une
+                mission (section Attribution).
+              </p>
+            ) : (
+              <ul className="mt-3 divide-y divide-[#eef1f8] text-sm">
+                {aVenir.map((ms) => (
+                  <li key={ms.id} className="flex items-center justify-between gap-2 py-2">
+                    <div>
+                      <p className="font-semibold text-[#0f172a]">
+                        {ms.type} · {session.biens.find((b) => b.id === ms.bienId)?.nom ?? ms.titre}
+                      </p>
+                      <p className="text-xs text-[#646a8a]">{ms.date}</p>
+                    </div>
+                    <Link to="/planning" className={BOUTON_SECONDAIRE}>
+                      Ouvrir
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        );
+      })()}
+
       <section className={cn(CARTE, "overflow-hidden")} aria-labelledby="titre-matrice">
         <header className="border-b border-[#e3e6ef] px-5 py-4">
           <h2 id="titre-matrice" className="text-base font-bold text-[#151a33]">
@@ -542,7 +691,7 @@ export function TeamPage({ membres }: { membres: MembreEquipe[] }) {
                         <td key={m.id} className="px-4 py-3 text-center">
                           <input
                             type="checkbox"
-                            className="size-4 accent-[#1d2fa0] disabled:opacity-40"
+                            className="size-4 accent-[#002fa7] disabled:opacity-40"
                             checked={m.droits.includes(d.id)}
                             disabled={!modifiable || enCours === m.id}
                             title={
@@ -591,7 +740,7 @@ export function TeamPage({ membres }: { membres: MembreEquipe[] }) {
                       }));
                       toastOk("Action validée.");
                     }}
-                    className="inline-flex h-11 flex-1 items-center justify-center gap-1 rounded-card bg-ink text-[10px] font-medium text-white md:h-[29px]"
+                    className="inline-flex h-11 flex-1 items-center justify-center gap-1 rounded-card bg-[#002fa7] text-[10px] font-semibold text-white hover:bg-[#002382] md:h-[29px]"
                   >
                     <Check className="size-2.5" />
                     Valider
