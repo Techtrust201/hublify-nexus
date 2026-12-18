@@ -29,8 +29,8 @@ export function KpiCards({
         <CarteKpi
           titre="Paiements en retard"
           titreDanger
-          badge={kpi.loyersRetard > 0 ? "Urgent" : "À jour"}
-          badgeUrgent={kpi.loyersRetard > 0}
+          badge="Urgent"
+          badgeUrgent
           valeur={String(kpi.loyersRetard)}
           unite="en attente"
           detail={

@@ -106,7 +106,6 @@ test("la vue générale reprend la maquette et chaque lien répond", async ({ pa
     await expect(page.getByRole("button", { name: /Prestation/ })).toBeVisible();
   }
 
-  await page.getByRole("button", { name: "Occupants" }).click();
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({ path: "test-results/vue-generale-390.png", fullPage: false });
   await page.screenshot({

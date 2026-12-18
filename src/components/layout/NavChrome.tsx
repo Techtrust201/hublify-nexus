@@ -237,29 +237,18 @@ export function NavChrome({
 }
 
 /**
- * Menu de la maquette en largeur étroite (≤ 900 px dans la maquette, < lg ici) : bandeau blanc
- * collé en haut, logo centré sur un bloc de 436 px, puis les entrées principales qui défilent à
- * l'horizontale. Les groupes Formations, Team mate et Assistance sont masqués dans la maquette
- * (.xtra) : leurs pages restent atteignables en fin de défilement pour ne perdre aucun accès.
+ * Menu de la maquette en largeur étroite (≤ 900 px) : bandeau blanc collé en haut, logo centré
+ * sur un bloc de 436 px, puis les entrées principales (Vue générale jusqu'à Outils) qui défilent
+ * à l'horizontale. Les groupes Formations, Team mate et Assistance sont masqués (.xtra), comme
+ * sur la maquette (décision de Hugo du 18/12/2026).
  */
 export function BarreNavMobile({ pathname }: { pathname: string }) {
   const auth = useAuth();
-  const peutEquipe = useDroit("gerer-equipe");
-  const peutOperer = useDroit("mod-reservations");
   const droits = auth?.droits ?? [];
   const visible = (entree: Entree) => !entree.droit || aLeDroit(droits, entree.droit);
   const session = useSession();
   const messagesNonLus = session.conversations.filter((c) => !c.archivee && c.nonLu).length;
   const enLigne = "w-auto flex-none";
-  const suite: Entree[] = [
-    ...FORMATIONS,
-    ...(peutEquipe ? [{ titre: "Gérer l’équipe", url: "/team", icone: "equipe" } as Entree] : []),
-    ...(peutOperer
-      ? [{ titre: "Prise en main " + NOM_APP, url: "/prise-en-main", icone: "aide" } as Entree]
-      : []),
-    { titre: "Contact 24/24h", url: "/assistance", icone: "contact" },
-    { titre: "Mon compte", url: "/profil", icone: "parametres" },
-  ];
   return (
     <nav
       aria-label="Navigation principale"
@@ -293,15 +282,6 @@ export function BarreNavMobile({ pathname }: { pathname: string }) {
           {...(entree.url === "/messagerie" && messagesNonLus > 0
             ? { compteur: messagesNonLus }
             : {})}
-        />
-      ))}
-      {suite.map((entree) => (
-        <Lien
-          key={entree.url}
-          entree={entree}
-          actif={estActif(pathname, entree.url)}
-          mobile={false}
-          enLigne
         />
       ))}
     </nav>

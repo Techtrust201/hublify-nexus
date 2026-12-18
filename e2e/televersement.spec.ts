@@ -34,11 +34,12 @@ test("un téléversement de pièce reste visible après rechargement", async ({ 
   await page.getByRole("button", { name: "Se connecter" }).click();
   await expect(page).toHaveTitle(/Vue générale/, { timeout: 20_000 });
 
-  const festival = page.locator("li", { hasText: "Festival de Jazz de Paris" });
-  await expect(festival).toContainText("27 avril");
-
   const carte = page.getByRole("link", { name: /Paiements en retard/ });
   await expect(carte).toHaveAttribute("href", "/analyse?onglet=revenus#paiements-attente");
+
+  await page.goto("/reservations?vue=planning");
+  const festival = page.locator("li", { hasText: "Festival de Jazz de Paris" });
+  await expect(festival).toContainText("27 avril");
 
   await page.goto("/profil");
   await expect(page.getByRole("heading", { name: "Mon compte", level: 1 })).toBeVisible({

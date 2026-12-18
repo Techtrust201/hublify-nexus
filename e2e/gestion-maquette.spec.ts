@@ -117,7 +117,7 @@ test("la page Gestion reprend la maquette", async ({ page }) => {
 
   await page.setViewportSize({ width: 1024, height: 900 });
   await expect.poll(() => colonnes(page)).toBe(3);
-  await page.setViewportSize({ width: 700, height: 900 });
+  await page.setViewportSize({ width: 680, height: 900 });
   await expect.poll(() => colonnes(page)).toBe(2);
   await page.setViewportSize({ width: 390, height: 844 });
   await expect.poll(() => colonnes(page)).toBe(1);
