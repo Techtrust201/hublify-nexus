@@ -76,34 +76,21 @@ function PageReservations() {
               Toutes les réservations de vos logements, classées par catégorie
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setVue("planning")}
-              className="inline-flex h-10 items-center whitespace-nowrap rounded-[10px] border border-[#e3e6ef] px-3 text-sm text-[#151a33]"
-            >
-              Planning
-            </button>
-            <Link
-              to="/precheckin"
-              className="inline-flex h-10 items-center whitespace-nowrap rounded-[10px] border border-[#e3e6ef] px-3 text-sm text-[#151a33]"
-            >
-              Pré-checkin
-            </Link>
-            <label className="flex h-10 min-w-[240px] items-center gap-2 rounded-[10px] border border-[#e3e6ef] bg-white px-3">
-              <Search className="size-4 shrink-0 text-[#646a8a]" />
+          <div className="flex flex-wrap items-center gap-2.5">
+            <label className="flex h-10 w-full min-w-0 items-center gap-2 rounded-[10px] border border-[#e3e7f0] bg-white px-3 sm:w-auto sm:min-w-[290px]">
+              <Search className="size-4 shrink-0 text-[#667085]" />
               <input
                 value={recherche}
                 onChange={(e) => setRecherche(e.target.value)}
                 placeholder="Appartement, locataire ou prestataire"
-                aria-label="Appartement, locataire ou prestataire"
-                className="h-full w-full bg-transparent text-sm text-[#151a33] outline-none placeholder:text-[#646a8a]"
+                aria-label="Rechercher une réservation"
+                className="h-full w-full bg-transparent text-[14px] text-[#0f172a] outline-none placeholder:text-[#667085]"
               />
             </label>
             {peutReserver && (
               <Link
                 to="/reservations/nouveau"
-                className="inline-flex h-10 items-center whitespace-nowrap rounded-[10px] bg-[#1d2fa0] px-4 text-sm font-bold text-white hover:bg-[#2c45d1]"
+                className="inline-flex h-10 items-center whitespace-nowrap rounded-[10px] bg-[#002fa7] px-4 text-[14px] font-semibold text-white hover:bg-[#002382]"
               >
                 + Ajouter une réservation
               </Link>
