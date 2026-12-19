@@ -27,6 +27,13 @@ import {
   enregistrerChoixEvenements,
   lireChoixEvenements,
 } from "@/data/evenements-speciaux-serveur";
+import {
+  creerSignalementMaintenance,
+  lireMaintenance,
+  marquerMaintenanceResolu,
+  rouvrirMaintenance,
+} from "@/data/maintenance-serveur";
+import type { SaisieSignalementMaintenance } from "@/lib/maintenance";
 import { appliquerAjustementTarif, lireAjustementsTarif } from "@/data/ajustements-tarif-serveur";
 import { enregistrerPromotionsAuto, lirePromotionsAuto } from "@/data/promotions-auto-serveur";
 import {
@@ -414,3 +421,23 @@ export const heuresArriveeDistant = createServerFn({ method: "GET" }).handler(()
 export const loyersBiensDistant = createServerFn({ method: "GET" }).handler(() =>
   lireLoyersBiens(deps),
 );
+
+/** Tiroir « Maintenance » : lecture des problèmes (signalements, EDL, rapports). */
+export const lireMaintenanceDistant = createServerFn({ method: "GET" }).handler(() =>
+  lireMaintenance(deps),
+);
+
+/** Tiroir « Maintenance » : marquer un problème comme résolu. */
+export const marquerMaintenanceResoluDistant = createServerFn({ method: "POST" })
+  .validator((input: { itemId: string }) => ({ itemId: String(input?.itemId ?? "") }))
+  .handler(({ data }) => marquerMaintenanceResolu(deps, data.itemId));
+
+/** Tiroir « Maintenance » : rouvrir un problème résolu. */
+export const rouvrirMaintenanceDistant = createServerFn({ method: "POST" })
+  .validator((input: { itemId: string }) => ({ itemId: String(input?.itemId ?? "") }))
+  .handler(({ data }) => rouvrirMaintenance(deps, data.itemId));
+
+/** Tiroir « Maintenance » : créer un signalement de maintenance. */
+export const creerSignalementMaintenanceDistant = createServerFn({ method: "POST" })
+  .validator((input: SaisieSignalementMaintenance) => input)
+  .handler(({ data }) => creerSignalementMaintenance(deps, data));
