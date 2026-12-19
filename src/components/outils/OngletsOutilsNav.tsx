@@ -16,7 +16,7 @@ export function OngletsOutilsNav({ actif }: { actif: string }) {
       aria-label="Outils"
       // Défilement horizontal seulement : overflow-x-auto passerait sinon overflow-y en auto
       // et afficherait des flèches de défilement vertical à grande largeur.
-      className="flex min-w-0 flex-wrap gap-1 border-b border-[#e3e6ef]"
+      className="flex min-w-0 flex-wrap gap-1 overflow-y-hidden border-b border-[#e3e6ef]"
     >
       {onglets.map((o) => {
         const courant = o.id === actif;
