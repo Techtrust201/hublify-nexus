@@ -19,8 +19,8 @@ export function Carte({
       id={id}
       className={cn(
         "rounded-card border border-line bg-white p-4 shadow-[var(--shadow-carte)]",
-        teinte === "menthe" && "border-transparent bg-gest-vert",
-        teinte === "sable" && "border-transparent bg-gest-jaune",
+        teinte === "menthe" && "border-[#d8e1fa] bg-gradient-to-b from-[#edf2ff] to-[#f7f9ff]",
+        teinte === "sable" && "border-[#e3e6ef] bg-white",
         className,
       )}
     >
@@ -48,7 +48,8 @@ export function Kpi({
   onAction?: () => void;
   icone?: ReactNode;
 }) {
-  const valeurClasse = "text-ink";
+  const valeurClasse =
+    teinte === "menthe" ? "font-extrabold text-[#002fa7]" : "font-extrabold text-[#0f172a]";
   return (
     <Carte teinte={teinte} className="flex min-h-[132px] flex-col">
       <div className="flex items-start justify-between gap-2">
@@ -92,7 +93,7 @@ export function BarreOnglets<T extends string>({
       role="tablist"
       aria-label={label}
       className={cn(
-        "flex w-full min-w-0 gap-1 overflow-x-auto",
+        "flex w-full min-w-0 flex-wrap gap-1",
         !sansBordure && "border-b border-[#e3e6ef]",
       )}
     >
@@ -108,7 +109,7 @@ export function BarreOnglets<T extends string>({
             className={cn(
               "-mb-px min-h-11 shrink-0 border-b-2 px-3 text-sm",
               actif
-                ? "border-[#151a33] font-bold text-[#151a33]"
+                ? "border-[#002fa7] font-bold text-[#0f172a]"
                 : "border-transparent font-semibold text-[#646a8a] hover:text-[#151a33]",
             )}
           >
