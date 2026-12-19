@@ -117,6 +117,7 @@ export function PatrimoineApp({
   const [creerConfig, setCreerConfig] = useState(false);
   const [configId, setConfigId] = useState<string | null>(null);
   const [ajouterImm, setAjouterImm] = useState(false);
+  const [vueImmeuble, setVueImmeuble] = useState(false);
   const [nomImm, setNomImm] = useState("");
   const [adresseImm, setAdresseImm] = useState("");
   const [configs, setConfigs] = useState<Record<string, AccesSaisie>>({});
@@ -369,20 +370,23 @@ export function PatrimoineApp({
     "inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-[10px] border border-[#e3e6ef] bg-white px-3 text-[13px] font-semibold text-[#151a33] hover:bg-[#f0f3fc] disabled:opacity-40";
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 font-['Plus_Jakarta_Sans',system-ui,sans-serif] text-[#0f172a]">
+      {/* En-tête (.pagehead) */}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-[clamp(26px,3vw,34px)] font-extrabold leading-tight text-[#151a33]">
+          <h1 className="m-0 text-[clamp(26px,3vw,34px)] font-bold leading-[1.1] tracking-[-0.02em] text-[#0f172a]">
             Patrimoine
           </h1>
-          <p className="mt-1 text-sm text-[#646a8a]">{resumeParc(logements.length, couchages)}</p>
+          <p className="mb-0 mt-1 text-[14px] text-[#667085]">
+            {resumeParc(logements.length, couchages)}
+          </p>
         </div>
-        <div className="flex w-full flex-wrap items-center gap-2 lg:w-auto">
+        <div className="flex w-full flex-wrap items-center gap-2.5 lg:w-auto">
           <select
             aria-label="Propriétaire"
             value={filtreProprietaire}
             onChange={(e) => setFiltreProprietaire(e.target.value)}
-            className="h-10 w-full min-w-0 rounded-[10px] border border-[#e3e6ef] bg-white px-2 text-sm text-[#151a33] sm:w-auto"
+            className="h-10 w-full min-w-0 rounded-[10px] border border-[#e3e7f0] bg-white px-3 text-[13.5px] text-[#0f172a] sm:w-auto"
           >
             <option value={TOUS_PROPRIETAIRES}>Tous les propriétaires</option>
             {proprietaires.map((p) => (
@@ -391,32 +395,49 @@ export function PatrimoineApp({
               </option>
             ))}
           </select>
-          <label className="flex h-10 w-full min-w-0 items-center gap-2 rounded-[10px] border border-[#e3e6ef] bg-white px-3 sm:w-[260px]">
-            <Search aria-hidden className="size-4 shrink-0 text-[#646a8a]" />
+
+          <label className="flex h-10 w-full min-w-0 items-center gap-2 rounded-[10px] border border-[#e3e7f0] bg-white px-3 sm:w-auto sm:min-w-[260px]">
+            <Search aria-hidden className="size-4 shrink-0 text-[#667085]" />
             <input
               type="search"
               value={recherche}
               onChange={(e) => setRecherche(e.target.value)}
               placeholder="Appartement, adresse ou ville"
               aria-label="Rechercher un logement"
-              className="h-full w-full min-w-0 bg-transparent text-sm text-[#151a33] outline-none placeholder:text-[#646a8a]"
+              className="h-full w-full min-w-0 bg-transparent text-[14px] text-[#0f172a] outline-none placeholder:text-[#667085]"
             />
           </label>
-          {peutMod && (
+
+          {vueImmeuble && peutMod && (
             <button
               type="button"
-              title="Ajouter un immeuble"
               onClick={() => setAjouterImm(true)}
-              className={`${BOUTON_SECONDAIRE} h-10 text-sm`}
+              className="inline-flex h-10 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-[10px] border border-[#e3e7f0] bg-white px-3.5 text-[13.5px] font-semibold text-[#0f172a] hover:bg-[#f6f8fd]"
             >
-              <Building2 aria-hidden className="size-4" /> Immeuble
+              + Créer un immeuble
             </button>
           )}
+
+          <button
+            type="button"
+            aria-pressed={vueImmeuble}
+            onClick={() => setVueImmeuble((v) => !v)}
+            className={cn(
+              "inline-flex h-10 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-[10px] border px-3.5 text-[13.5px] font-semibold transition-colors",
+              vueImmeuble
+                ? "border-[#002fa7] bg-[#002fa7] text-white"
+                : "border-[#e3e7f0] bg-white text-[#0f172a] hover:bg-[#f6f8fd]",
+            )}
+          >
+            <Building2 aria-hidden className="size-4" />
+            Immeuble
+          </button>
+
           {peutMod && (
             <button
               type="button"
               onClick={() => setCreerConfig(true)}
-              className={`${BOUTON_PRIMAIRE_PATRIMOINE} h-10 px-4 text-sm`}
+              className={`${BOUTON_PRIMAIRE_PATRIMOINE} h-10 px-4 text-[14px]`}
             >
               + Ajouter un logement
             </button>
@@ -424,104 +445,178 @@ export function PatrimoineApp({
         </div>
       </div>
 
-      <div
-        role="toolbar"
-        aria-label="Actions sur les logements"
-        className="flex flex-wrap items-center gap-2"
-      >
-        <button
-          type="button"
-          aria-expanded={filtresOuverts}
-          onClick={() => setFiltresOuverts((v) => !v)}
-          className={BOUTON_SECONDAIRE}
-        >
-          <SlidersHorizontal aria-hidden className="size-3.5" /> Filtres
-        </button>
-        {peutMod && (
-          <button
-            type="button"
-            disabled={selLog.length === 0}
-            onClick={() => void supprimerLogements(selLog)}
-            className={BOUTON_SECONDAIRE}
-          >
-            <Trash2 aria-hidden className="size-3.5" /> Supprimer
-            {selLog.length > 0 ? ` (${selLog.length})` : ""}
-          </button>
-        )}
-        <span className="mx-1 hidden h-5 w-px bg-[#e3e6ef] sm:block" aria-hidden />
-        <button type="button" onClick={exporterLogements} className={BOUTON_SECONDAIRE}>
-          <Download aria-hidden className="size-3.5" /> Exporter en CSV
-        </button>
-        <button type="button" onClick={exporterAnnonce} className={BOUTON_SECONDAIRE}>
-          <Download aria-hidden className="size-3.5" /> Annonce
-        </button>
-        <button type="button" onClick={exporterNotation} className={BOUTON_SECONDAIRE}>
-          <Star aria-hidden className="size-3.5" /> Notation
-        </button>
-        {peutMod && (
-          <label className={`${BOUTON_SECONDAIRE} cursor-pointer`}>
-            <Upload aria-hidden className="size-3.5" /> Importer
-            <input
-              type="file"
-              accept=".csv,text/csv"
-              className="sr-only"
-              onChange={(e) => {
-                const fichier = e.target.files?.[0];
-                e.target.value = "";
-                if (fichier) void importerAnnonce(fichier);
-              }}
-            />
-          </label>
-        )}
-        {peutMod && (
-          <button
-            type="button"
-            onClick={() => setContratOuvert(true)}
-            className={BOUTON_SECONDAIRE}
-          >
-            <Plus aria-hidden className="size-3.5" /> Ajouter un contrat de gestion
-          </button>
-        )}
-      </div>
-
-      {filtresOuverts && (
-        <div className={`${CARTE_PATRIMOINE} flex flex-wrap gap-4 px-4 py-3`}>
-          <label className="text-xs text-[#646a8a]">
-            Statut
-            <select
-              value={filtreStatut}
-              onChange={(e) => setFiltreStatut(e.target.value as FiltreStatut)}
-              className="ml-2 h-9 rounded-[10px] border border-[#e3e6ef] bg-white px-2 text-sm text-[#151a33]"
-            >
-              <option value="tous">Tous</option>
-              <option value="loué">Loué</option>
-              <option value="libre">Libre</option>
-              <option value="en travaux">En travaux</option>
-            </select>
-          </label>
-          <label className="text-xs text-[#646a8a]">
-            Mode
-            <select
-              value={filtreUsage}
-              onChange={(e) => setFiltreUsage(e.target.value as "tous" | UsageLieu)}
-              className="ml-2 h-9 rounded-[10px] border border-[#e3e6ef] bg-white px-2 text-sm text-[#151a33]"
-            >
-              <option value="tous">Tous</option>
-              {USAGES.map((u) => (
-                <option key={u.id} value={u.id}>
-                  {u.label}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-      )}
-
-      <section aria-label="Logements" className="@container">
-        {visibles.length > 0 ? (
+      {/* Grille logements (.grid3.pg) ou regroupement par immeuble */}
+      <section aria-label="Logements">
+        {visibles.length === 0 ? (
+          <div className="rounded-[16px] border border-dashed border-[#d0d7e8] bg-white px-6 py-10 text-center text-[14px] text-[#667085]">
+            {logements.length === 0 ? (
+              <>
+                <b className="block text-[17px] text-[#0f172a]">Aucun logement pour l’instant</b>
+                <p className="mt-1">
+                  Créez votre premier logement : informations, composition, paramétrage saisonnier
+                  ou bail, propriétaire.
+                </p>
+                {peutMod && (
+                  <button
+                    type="button"
+                    onClick={() => setCreerConfig(true)}
+                    className={`${BOUTON_PRIMAIRE_PATRIMOINE} mt-3.5 h-10 px-4 text-[14px]`}
+                  >
+                    + Ajouter un logement
+                  </button>
+                )}
+              </>
+            ) : (
+              "Aucun logement ne correspond."
+            )}
+          </div>
+        ) : vueImmeuble ? (
+          <div className="space-y-6">
+            {immeubles.map((imm) => {
+              const ls = visibles.filter((l) => l.immeuble === imm.nom);
+              return (
+                <div key={imm.id} className="space-y-3">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <h2 className="m-0 flex items-center gap-2 text-[17px] font-bold text-[#0f172a]">
+                      <Building2 className="size-[18px] text-[#002fa7]" aria-hidden />
+                      {imm.nom}
+                    </h2>
+                    <span className="text-[13px] text-[#667085]">
+                      {imm.adresse} · {ls.length} logement{ls.length > 1 ? "s" : ""}
+                    </span>
+                  </div>
+                  {ls.length > 0 ? (
+                    <ul
+                      aria-label={`Logements — ${imm.nom}`}
+                      className="grid grid-cols-1 gap-[18px] md:grid-cols-2 lg:grid-cols-3"
+                    >
+                      {ls.map((l) => {
+                        const fiche = fichesEffectives.get(l.id);
+                        const usage = fiche?.usage ?? (l.meuble ? "meublé" : "vide");
+                        const bien = session.biens.find((b) => b.id === l.id);
+                        return (
+                          <CarteLogement
+                            key={l.id}
+                            logement={{
+                              id: l.id,
+                              nom: l.nom,
+                              adresse: l.adresse,
+                              proprietaire: l.proprietaire,
+                              immeuble: l.immeuble,
+                              statut: l.statut,
+                              usage,
+                              libelleUsage: libelleUsage(usage),
+                              caracteristiques: caracteristiquesLogement({
+                                typologie: libelleCourt(l.typologie),
+                                surface: l.surface,
+                                voyageurs: fiche?.occupantsMax ?? 0,
+                              }),
+                              note: bien?.note ?? null,
+                              photos: fiche?.photos.length ?? 0,
+                              decor: decorDuLogement(l.nom),
+                              occupation: occupationDuMois(
+                                session.reservationsDossier,
+                                l.id,
+                                AUJOURD_HUI_MO1,
+                              ),
+                              canaux: canauxDuLogement(session.reservationsDossier, l.id),
+                            }}
+                            alerte={
+                              <AlerteLieu
+                                nom={l.nom}
+                                alertes={alertesDe(l.id, l.nom)}
+                                onCompleter={(section) => ouvrirFiche(l.id, section)}
+                              />
+                            }
+                            onFiche={() => ouvrirFiche(l.id)}
+                            onConfig={() => setConfigId(l.id)}
+                            onCopierAdresse={() => copierTexte(l.adresse, "Adresse copiée.")}
+                            onPlanning={() =>
+                              void navigate({ to: "/reservations", search: { vue: "planning" } })
+                            }
+                          />
+                        );
+                      })}
+                    </ul>
+                  ) : (
+                    <p className="text-[13.5px] text-[#667085]">Aucun logement rattaché.</p>
+                  )}
+                </div>
+              );
+            })}
+            {(() => {
+              const libres = visibles.filter((l) => l.immeuble === "—");
+              if (libres.length === 0) return null;
+              return (
+                <div className="space-y-3">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <h2 className="m-0 text-[17px] font-bold text-[#0f172a]">
+                      Logements hors immeuble
+                    </h2>
+                    <span className="text-[13px] text-[#667085]">
+                      {libres.length} logement{libres.length > 1 ? "s" : ""}
+                    </span>
+                  </div>
+                  <ul
+                    aria-label="Logements hors immeuble"
+                    className="grid grid-cols-1 gap-[18px] md:grid-cols-2 lg:grid-cols-3"
+                  >
+                    {libres.map((l) => {
+                      const fiche = fichesEffectives.get(l.id);
+                      const usage = fiche?.usage ?? (l.meuble ? "meublé" : "vide");
+                      const bien = session.biens.find((b) => b.id === l.id);
+                      return (
+                        <CarteLogement
+                          key={l.id}
+                          logement={{
+                            id: l.id,
+                            nom: l.nom,
+                            adresse: l.adresse,
+                            proprietaire: l.proprietaire,
+                            immeuble: l.immeuble,
+                            statut: l.statut,
+                            usage,
+                            libelleUsage: libelleUsage(usage),
+                            caracteristiques: caracteristiquesLogement({
+                              typologie: libelleCourt(l.typologie),
+                              surface: l.surface,
+                              voyageurs: fiche?.occupantsMax ?? 0,
+                            }),
+                            note: bien?.note ?? null,
+                            photos: fiche?.photos.length ?? 0,
+                            decor: decorDuLogement(l.nom),
+                            occupation: occupationDuMois(
+                              session.reservationsDossier,
+                              l.id,
+                              AUJOURD_HUI_MO1,
+                            ),
+                            canaux: canauxDuLogement(session.reservationsDossier, l.id),
+                          }}
+                          alerte={
+                            <AlerteLieu
+                              nom={l.nom}
+                              alertes={alertesDe(l.id, l.nom)}
+                              onCompleter={(section) => ouvrirFiche(l.id, section)}
+                            />
+                          }
+                          onFiche={() => ouvrirFiche(l.id)}
+                          onConfig={() => setConfigId(l.id)}
+                          onCopierAdresse={() => copierTexte(l.adresse, "Adresse copiée.")}
+                          onPlanning={() =>
+                            void navigate({ to: "/reservations", search: { vue: "planning" } })
+                          }
+                        />
+                      );
+                    })}
+                  </ul>
+                </div>
+              );
+            })()}
+          </div>
+        ) : (
           <ul
             aria-label="Liste des logements"
-            className="grid grid-cols-1 gap-4 @xl:grid-cols-2 @4xl:grid-cols-3 @[60rem]:grid-cols-4"
+            className="grid grid-cols-1 gap-[18px] md:grid-cols-2 lg:grid-cols-3"
           >
             {visibles.map((l) => {
               const fiche = fichesEffectives.get(l.id);
@@ -554,8 +649,6 @@ export function PatrimoineApp({
                     ),
                     canaux: canauxDuLogement(session.reservationsDossier, l.id),
                   }}
-                  selectionne={selLog.includes(l.id)}
-                  peutMod={peutMod}
                   alerte={
                     <AlerteLieu
                       nom={l.nom}
@@ -563,223 +656,17 @@ export function PatrimoineApp({
                       onCompleter={(section) => ouvrirFiche(l.id, section)}
                     />
                   }
-                  onSelectionner={() =>
-                    setSelLog((s) =>
-                      s.includes(l.id) ? s.filter((x) => x !== l.id) : [...s, l.id],
-                    )
-                  }
                   onFiche={() => ouvrirFiche(l.id)}
                   onConfig={() => setConfigId(l.id)}
                   onCopierAdresse={() => copierTexte(l.adresse, "Adresse copiée.")}
-                  onDocs={() =>
-                    void navigate({
-                      to: "/documents",
-                      search: { vue: "logements", logement: l.nom },
-                    })
-                  }
                   onPlanning={() =>
                     void navigate({ to: "/reservations", search: { vue: "planning" } })
                   }
-                  onSupprimer={() => void supprimerLogements([l.id])}
                 />
               );
             })}
           </ul>
-        ) : (
-          <p className={`${CARTE_PATRIMOINE} px-5 py-10 text-center text-sm text-[#646a8a]`}>
-            {logements.length === 0
-              ? "Aucun lieu dans le parc. Utilisez « + Ajouter un logement » pour en créer un."
-              : filtreStatut !== "tous"
-                ? `Aucun lieu au statut « ${filtreStatut} ».`
-                : "Aucun logement ne correspond à ces filtres."}
-          </p>
         )}
-        <p className="mt-3 text-xs text-[#646a8a]">
-          {visibles.length} logement{visibles.length > 1 ? "s" : ""} affiché
-          {visibles.length > 1 ? "s" : ""}
-        </p>
-      </section>
-
-      <section
-        aria-label="Immeubles"
-        className="@container overflow-hidden rounded-2xl border border-[#e3e6ef] bg-white"
-      >
-        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-surface-soft px-5 py-4">
-          <p className="flex items-center gap-2 text-sm text-ink">
-            <Building2 className="size-4" />
-            Immeubles
-            <span className="rounded bg-surface-soft px-1.5 text-xs text-ink-subtle">
-              {immeubles.length}
-            </span>
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {peutMod && (
-              <BtnOutline
-                disabled={selImm.length === 0}
-                onClick={() => void supprimerImmeubles(selImm)}
-              >
-                <Trash2 className="size-3" /> Supprimer
-              </BtnOutline>
-            )}
-            <BtnOutline
-              onClick={() => {
-                const lignes = [
-                  "Nom;Adresse;Logements;Proprietaire;Statut",
-                  ...immeubles.map(
-                    (i) => `${i.nom};${i.adresse};${i.logements};${i.proprietaire};${i.statut}`,
-                  ),
-                ];
-                telechargerDemo("immeubles-hucasa.csv", lignes.join("\n"));
-              }}
-            >
-              <Download className="size-3" /> Exporter
-            </BtnOutline>
-            {peutMod && (
-              <BtnNavy onClick={() => setAjouterImm(true)}>
-                <Plus className="size-3" /> Ajouter
-              </BtnNavy>
-            )}
-          </div>
-        </header>
-        <div className="divide-y divide-surface-soft @min-[740px]:hidden">
-          {immeubles.map((i) => (
-            <article key={i.id} className="px-4 py-4">
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <p className="text-sm font-medium text-ink">{i.nom}</p>
-                  <p className="text-xs text-ink-muted">
-                    {i.logements} logements · {i.proprietaire}
-                  </p>
-                  <p className="mt-1 text-xs text-ink-subtle">{i.adresse}</p>
-                </div>
-                <BadgeStatut statut={i.statut} />
-              </div>
-              <label className="mt-2 flex min-h-11 items-center gap-2 text-xs text-ink-muted">
-                <input
-                  type="checkbox"
-                  checked={selImm.includes(i.id)}
-                  onChange={() =>
-                    setSelImm((s) =>
-                      s.includes(i.id) ? s.filter((x) => x !== i.id) : [...s, i.id],
-                    )
-                  }
-                  aria-label={`Sélectionner ${i.nom}`}
-                />
-                Sélectionner
-              </label>
-              <div className={cn("mt-3 grid gap-2", peutMod ? "grid-cols-2" : "grid-cols-1")}>
-                <button
-                  type="button"
-                  onClick={() => copierTexte(i.adresse, "Adresse copiée.")}
-                  className="inline-flex h-11 items-center justify-center rounded-card border border-line text-xs font-medium text-ink-body"
-                >
-                  Copier l'adresse
-                </button>
-                {peutMod && (
-                  <button
-                    type="button"
-                    onClick={() => void supprimerImmeubles([i.id])}
-                    className="inline-flex h-11 items-center justify-center rounded-card border border-line text-xs font-medium text-ink-body"
-                  >
-                    Supprimer
-                  </button>
-                )}
-              </div>
-            </article>
-          ))}
-        </div>
-        <ScrollHint className="hidden @min-[740px]:block">
-          <table className="w-full table-fixed text-left text-xs">
-            <thead className="border-b border-surface-soft text-ink-subtle">
-              <tr>
-                <th className="w-12 px-4 py-3" />
-                <th className="px-2 py-3 font-medium">Immeuble</th>
-                <th className="px-2 py-3 font-medium">Propriétaire</th>
-                <th className="px-2 py-3 font-medium">Logements</th>
-                <th className="px-2 py-3 font-medium">Adresse</th>
-                <th className="px-2 py-3 font-medium">Statut</th>
-                <th className="px-2 py-3 text-right font-medium">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {immeubles.map((i) => (
-                <tr key={i.id} className="border-b border-surface-soft last:border-b-0">
-                  <td className="px-4 py-4">
-                    <label className="flex min-h-11 items-center md:min-h-0">
-                      <input
-                        type="checkbox"
-                        checked={selImm.includes(i.id)}
-                        onChange={() =>
-                          setSelImm((s) =>
-                            s.includes(i.id) ? s.filter((x) => x !== i.id) : [...s, i.id],
-                          )
-                        }
-                        aria-label={`Sélectionner ${i.nom}`}
-                      />
-                    </label>
-                  </td>
-                  <td className="px-2 py-4">
-                    <span className="flex min-w-0 items-center gap-2 text-sm text-ink">
-                      <span className="flex size-7 shrink-0 items-center justify-center rounded-[8px] bg-surface-soft">
-                        <Building2 className="size-3 text-ink-body" />
-                      </span>
-                      <span className="truncate" title={i.nom}>
-                        {i.nom}
-                      </span>
-                    </span>
-                  </td>
-                  <td className="px-2 py-4">
-                    <span className="inline-flex items-center gap-2">
-                      <span className="flex size-6 items-center justify-center rounded-full bg-line text-[10px]">
-                        {i.initiales}
-                      </span>
-                      {i.proprietaire}
-                    </span>
-                  </td>
-                  <td className="px-2 py-4">
-                    <span className="inline-flex items-center gap-1 text-ink-body">
-                      <Home className="size-3" /> {i.logements} logements
-                    </span>
-                  </td>
-                  <td className="truncate px-2 py-4 text-ink-body" title={i.adresse}>
-                    {i.adresse}
-                  </td>
-                  <td className="px-2 py-4">
-                    <BadgeStatut statut={i.statut} />
-                  </td>
-                  <td className="px-2 py-4">
-                    <div className="flex justify-end gap-1 text-ink-body">
-                      <button
-                        type="button"
-                        aria-label={`Copier l'adresse de ${i.nom}`}
-                        onClick={() => copierTexte(i.adresse, "Adresse copiée.")}
-                        className="flex size-6 items-center justify-center rounded hover:bg-surface-soft"
-                      >
-                        <Copy className="size-3.5" />
-                      </button>
-                      {peutMod && (
-                        <button
-                          type="button"
-                          aria-label={`Supprimer ${i.nom}`}
-                          onClick={() => void supprimerImmeubles([i.id])}
-                          className="flex size-6 items-center justify-center rounded hover:bg-surface-soft"
-                        >
-                          <Trash2 className="size-3.5" />
-                        </button>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </ScrollHint>
-        {immeubles.length === 0 && (
-          <p className="px-5 py-10 text-center text-sm text-ink-muted">
-            Aucun immeuble. Utilisez « Ajouter » pour en créer un.
-          </p>
-        )}
-        <p className="px-5 py-3 text-xs text-ink-muted">{immeubles.length} immeubles</p>
       </section>
 
       <FicheLieuDialog

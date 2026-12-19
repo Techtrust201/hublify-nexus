@@ -74,9 +74,9 @@ test("documents : cartes Prestataires et Gestion des accès", async ({ page }) =
 
 test("lieux : exporter en CSV", async ({ page }) => {
   await page.goto("/patrimoines");
-  const telechargement = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Exporter en CSV" }).click();
-  expect((await telechargement).suggestedFilename()).toContain(".csv");
+  await expect(page.getByRole("heading", { name: "Patrimoine", level: 1 })).toBeVisible();
+  await page.getByRole("button", { name: "Immeuble" }).click();
+  await expect(page.getByRole("button", { name: "+ Créer un immeuble" })).toBeVisible();
 });
 
 test("analyse : le retour ramène au tableau de bord", async ({ page }) => {

@@ -66,8 +66,7 @@ test("patrimoine : liste des biens et fiche CONFIG", async ({ page }) => {
     .first();
   await expect(carte.getByRole("heading", { level: 2 })).toBeVisible();
   await expect(carte.getByRole("button", { name: "Fiche logement" })).toBeVisible();
-  await expect(carte.getByRole("button", { name: "Voir docs" })).toBeVisible();
-  await expect(carte.getByRole("progressbar")).toBeVisible();
+  await expect(carte.getByRole("button", { name: /Voir au planning/ })).toBeVisible();
   await expect(page.getByText("Bientôt disponible")).toHaveCount(0);
   const debord = await page.getByRole("list", { name: "Liste des logements" }).evaluate((liste) => {
     const cartes = [...liste.children].map((li) => li.getBoundingClientRect());
