@@ -185,7 +185,7 @@ test("gestionnaire : documents filtre et messagerie", async ({ page }) => {
   await expect(page.getByText("Contact Parcours Démo").first()).toBeVisible();
   await page.getByText("Contact Parcours Démo").first().click();
   await expect(page.getByText(MESSAGE).first()).toBeVisible();
-  await page.getByRole("button", { name: "Supprimer" }).click();
+  await page.getByRole("button", { name: "Supprimer", exact: true }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Supprimer" }).click();
   await expect(page.getByText("Conversation supprimée.")).toBeVisible();
   await laisserEnregistrer(page);
