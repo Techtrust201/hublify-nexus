@@ -669,6 +669,100 @@ export function PatrimoineApp({
         )}
       </section>
 
+      <FicheLieuDialog
+        ouvert={Boolean(bienFiche)}
+        bien={bienFiche}
+        fiche={
+          bienFiche
+            ? (fichesEffectives.get(bienFiche.id) ?? ficheEffective(bienFiche, fiches))
+            : ficheVierge()
+        }
+        acces={ficheId ? (configs[ficheId] ?? accesVide()) : accesVide()}
+        immeubles={session.immeubles}
+        gestionnaires={gestionnaires}
+        typesPerso={typesPerso}
+        peutMod={peutMod}
+        section={sectionFiche}
+        onFermer={() => setFicheId(null)}
+        onAjouterType={ajouterType}
+        onEnregistrer={(saisie) => {
+          if (!ficheId || !bienFiche) return;
+          const patch = patchBienDepuisFiche(bienFiche, {
+            nom: saisie.nom,
+            typologie: saisie.typologie,
+            adresse: saisie.adresse,
+            proprietaire: saisie.proprietaire,
+            fiche: saisie.fiche,
+          });
+          sauver(ficheId, saisie.fiche);
+          poserCollection("biens", (liste) =>
+            liste.map((b) => (b.id === ficheId ? { ...b, ...patch, id: b.id } : b)),
+          );
+          void sauverAccesLieu({ data: { bienId: ficheId, ...saisie.acces } }).then((res) => {
+            if (!res.ok) {
+              toastErreur(
+                res.raison === "non_configure"
+                  ? "Fiche enregistrée. Les codes ne le sont pas : le chiffrement n'est pas configuré."
+                  : "Fiche enregistrée. Les codes ne le sont pas : la base est injoignable.",
+              );
+            } else {
+              toastOk("Lieu enregistré.");
+            }
+            setConfigs((c) => ({ ...c, [ficheId]: saisie.acces }));
+          });
+          setFicheId(null);
+        }}
+      />
+
+      <ContratGestionDialog
+        ouvert={contratOuvert}
+        logements={logements}
+        gestionnaires={gestionnaires}
+        onFermer={() => setContratOuvert(false)}
+        onEnregistrer={(bienId, mandat) => {
+          const bien = session.biens.find((b) => b.id === bienId);
+          if (!bien) return;
+          const actuelle = ficheEffective(bien, fiches);
+          sauver(bienId, {
+            ...actuelle,
+            gestionnaire: mandat.gestionnaire,
+            mandat,
+            accesProprietaire: mandat.signe
+              ? { financier: false, calendrier: false, messagerie: false, documents: false }
+              : actuelle.accesProprietaire,
+          });
+          poserCollection("biens", (liste) =>
+            liste.map((b) =>
+              b.id === bienId
+                ? {
+                    ...b,
+                    proprietaire: mandat.proprietaire,
+                    initiales: initialesDe(mandat.proprietaire),
+                  }
+                : b,
+            ),
+          );
+          setContratOuvert(false);
+          toastOk(
+            mandat.signe
+              ? "Mandat signé. L'accès se limite au gestionnaire en charge."
+              : "Contrat de gestion enregistré.",
+          );
+        }}
+      />
+
+      <ConfigLieuDialog
+        ouvert={creerConfig || Boolean(configId)}
+        bien={configId ? (session.biens.find((b) => b.id === configId) ?? null) : null}
+        fiches={fiches}
+        immeubles={session.immeubles}
+        onFermer={() => {
+          setCreerConfig(false);
+          setConfigId(null);
+        }}
+        onEnregistrer={enregistrerConfig}
+      />
+
       <Dialog open={ajouterImm} onOpenChange={(o) => !o && setAjouterImm(false)}>
         <DialogContent className="max-w-md">
           <DialogTitle>Ajouter un immeuble</DialogTitle>
