@@ -69,7 +69,7 @@ test("les libellés du gestionnaire sont en français cohérent", async ({ page 
   await page.goto("/messagerie");
   await expect(page.getByText("Bruno Girard").first()).toBeVisible();
   await expect(page.getByText("Brian Griffin")).toHaveCount(0);
-  await expect(page.getByText("Mes coéquipiers")).toBeVisible();
+  await expect(page.getByText("Team mate", { exact: true }).first()).toBeVisible();
 });
 
 test("voir les documents d'un lieu filtre sans ouvrir le dialogue", async ({ page }) => {

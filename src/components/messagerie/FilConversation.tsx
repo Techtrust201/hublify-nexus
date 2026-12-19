@@ -190,7 +190,7 @@ export function FilConversation({
 
       <div
         ref={zoneFil}
-        className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto bg-[color-mix(in srgb, var(--surface) 30%, transparent)] p-4"
+        className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto bg-white p-4"
       >
         {messages.length === 0 && (
           <p className="m-auto max-w-xs text-center text-xs text-ink-muted">
@@ -218,10 +218,8 @@ export function FilConversation({
               {m.texte ? (
                 <div
                   className={cn(
-                    "max-w-[70%] whitespace-pre-line rounded-[16px] px-3.5 py-2.5 text-xs leading-[19.5px]",
-                    envoye
-                      ? "rounded-tr-md bg-ink text-white"
-                      : "rounded-tl-md bg-surface-soft text-ink-body",
+                    "max-w-[72%] whitespace-pre-line rounded-[12px] px-3.5 py-2.5 text-[13px] leading-[1.5] text-[#0f172a]",
+                    envoye ? "bg-[#e2e9fb]" : "bg-[#fbe1de]",
                   )}
                 >
                   {m.texte}
@@ -340,7 +338,7 @@ export function FilConversation({
           <button
             type="submit"
             disabled={!peutEnvoyer}
-            className="flex size-11 shrink-0 items-center justify-center rounded-[14px] bg-ink text-white disabled:opacity-40 max-sm:order-4 max-sm:ml-auto"
+            className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-[12px] bg-[#002fa7] text-white hover:bg-[#002382] disabled:opacity-40 max-sm:order-4 max-sm:ml-auto"
             aria-label="Envoyer"
           >
             <Send className="size-3.5" />
