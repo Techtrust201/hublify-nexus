@@ -302,6 +302,7 @@ test("« Supprimer la série » retire les passages à venir de la série", asyn
   nettoyer();
   try {
     const ligne = await ouvrirPlanningMois(page);
+    await page.getByRole("button", { name: "Suivant", exact: true }).click();
     const plage = await selectionner(page, ligne, 12, 12);
     await page
       .getByRole("dialog", { name: "Nouvelle action" })
