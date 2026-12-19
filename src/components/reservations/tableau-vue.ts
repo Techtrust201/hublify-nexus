@@ -32,6 +32,9 @@ export type CriteresTableau = {
   mois: string;
   /** Restreint à l'année quand `mois` vaut « tous ». */
   annee?: string;
+  /** Plage personnalisée « Période du … au … » (maquette Hücasa). */
+  periodeDebut?: string;
+  periodeFin?: string;
   /** Faux : la recherche ignore le mois et l'année, pour retrouver un séjour hors de la période affichée. */
   calendrier?: boolean;
   aujourdHui: string;
@@ -91,7 +94,9 @@ export function filtrerReservations<T extends ReservationTableau>(
     if (criteres.periode === "departs" && r.depart !== auj) return false;
     if (criteres.periode === "passes" && !(r.depart < auj)) return false;
     if (criteres.calendrier !== false) {
-      if (criteres.mois !== "tous") {
+      if (criteres.periodeDebut && criteres.periodeFin) {
+        if (r.depart < criteres.periodeDebut || r.arrivee > criteres.periodeFin) return false;
+      } else if (criteres.mois !== "tous") {
         const fin = finDeMois(criteres.mois);
         if (r.depart < `${criteres.mois}-01` || r.arrivee > fin) return false;
       } else if (criteres.annee) {

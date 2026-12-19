@@ -33,7 +33,7 @@ test("la vue par défaut de /reservations est le tableau de la maquette", async 
   await expect(page.getByRole("navigation", { name: "Fil d'Ariane" })).toHaveCount(0);
   await expect(page.getByPlaceholder("Appartement, locataire ou prestataire")).toBeVisible();
   await expect(page.getByRole("link", { name: "+ Ajouter une réservation" })).toBeVisible();
-  await expect(page.getByText(/Réservations présentes en /)).toBeVisible();
+  await expect(page.getByText("Période du")).toBeVisible();
 
   const tableau = page.getByRole("table");
   await expect(tableau).toBeVisible();
@@ -47,11 +47,7 @@ test("la vue par défaut de /reservations est le tableau de la maquette", async 
   await expect(page.getByRole("button", { name: "Départs" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Passés" })).toBeVisible();
   await expect(page.getByRole("group", { name: "Statuts affichés" }).getByRole("button", { name: "Confirmé" })).toHaveAttribute("aria-pressed", "true");
-
-  await expect(page.getByText(/Affichage de \d+ réservation/)).toBeVisible();
-  await expect(page.getByRole("button", { name: "Précédent", exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Suivant", exact: true })).toBeVisible();
-  await page.getByRole("combobox", { name: "Mois", exact: true }).selectOption("tous");
+  await expect(page.getByRole("button", { name: "Exporter en CSV" })).toBeVisible();
 
   await expect(tableau.getByRole("row").nth(1)).toBeVisible();
 });

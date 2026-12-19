@@ -11,12 +11,10 @@ import {
   Download,
   History,
   Home,
-  Hourglass,
   KeyRound,
   LayoutGrid,
   LogIn,
   LogOut,
-  ShieldCheck,
   Users,
   X,
 } from "lucide-react";
@@ -41,6 +39,7 @@ import {
 import { methodeParDefaut } from "@/data/v1-metier";
 import {
   comptesReservations,
+  finDeMois,
   paginerReservations,
   sejourAvecCle,
   TAILLE_PAGE_RESERVATIONS,
@@ -95,10 +94,10 @@ export function TableauReservations({
   const [periode, setPeriode] = useState<FiltrePeriode>("tous");
   const [mois, setMois] = useState(AUJOURD_HUI_MO1.slice(5, 7));
   const [annee, setAnnee] = useState(AUJOURD_HUI_MO1.slice(0, 4));
+  const [plageCustom, setPlageCustom] = useState<{ debut: string; fin: string } | null>(null);
   const [tri, setTri] = useState<{ colonne: ColonneTri; sens: SensTri } | null>(null);
   const [page, setPage] = useState(1);
   const [detail, setDetail] = useState<ReservationMo1 | null>(null);
-  const [selection, setSelection] = useState<string[]>([]);
   const detailLive = useMemo(
     () => (detail ? (reservations.find((r) => r.id === detail.id) ?? null) : null),
     [detail, reservations],
@@ -154,11 +153,12 @@ export function TableauReservations({
       periode,
       mois: mois === "tous" ? "tous" : `${annee}-${mois}`,
       ...(mois === "tous" ? { annee } : {}),
+      ...(plageCustom ? { periodeDebut: plageCustom.debut, periodeFin: plageCustom.fin } : {}),
       aujourdHui: AUJOURD_HUI_MO1,
       nomBien,
     });
     return { filtrees: vues.lignes, pourCompteurs: vues.pourCompteurs };
-  }, [rechercheEffective, statuts, periode, mois, annee, reservations, biens]);
+  }, [rechercheEffective, statuts, periode, mois, annee, plageCustom, reservations, biens]);
   const triees = useMemo(() => {
     const nomBien = (id: string) => biens.find((b) => b.id === id)?.nom ?? "";
     return trierReservations(filtrees, tri, nomBien);
@@ -176,7 +176,14 @@ export function TableauReservations({
     );
     setPage(1);
   };
+  const filtrerStatutUnique = (valeur: StatutReservationMo1) => {
+    setStatuts((liste) => (liste.length === 1 && liste[0] === valeur ? STATUTS_TABLEAU : [valeur]));
+    setPage(1);
+  };
+  const debutParDefaut = mois === "tous" ? `${annee}-01-01` : `${annee}-${mois}-01`;
+  const finParDefaut = mois === "tous" ? `${annee}-12-31` : finDeMois(`${annee}-${mois}`);
   const decalerMois = (sens: -1 | 1) => {
+    setPlageCustom(null);
     setPage(1);
     if (mois === "tous") {
       setAnnee(String(Number(annee) + sens));
@@ -196,14 +203,26 @@ export function TableauReservations({
     setAnnee(String(an));
   };
   const revenirAujourdhui = () => {
+    setPlageCustom(null);
     setMois(AUJOURD_HUI_MO1.slice(5, 7));
     setAnnee(AUJOURD_HUI_MO1.slice(0, 4));
     setPage(1);
   };
+  const LIBELLE_PERIODE: Record<FiltrePeriode, string> = {
+    tous: "Toutes",
+    en_cours: "En cours",
+    a_venir: "À venir",
+    departs: "Départs",
+    passes: "Passés",
+  };
   const legende =
-    mois === "tous"
-      ? `Réservations présentes en ${annee}`
-      : `Réservations présentes en ${MOIS_FR[Number(mois) - 1]} ${annee}`;
+    periode !== "tous"
+      ? `Filtre « ${LIBELLE_PERIODE[periode]} » (tous les mois)`
+      : plageCustom
+        ? `Réservations présentes du ${formatDateLongue(plageCustom.debut)} au ${formatDateLongue(plageCustom.fin)}`
+        : mois === "tous"
+          ? `Réservations présentes en ${annee}`
+          : `Réservations présentes en ${MOIS_FR[Number(mois) - 1]} ${annee}`;
   const basculerTri = (colonne: ColonneTri) => {
     setTri((actuel) => {
       if (actuel?.colonne !== colonne) return { colonne, sens: "asc" };
@@ -212,21 +231,14 @@ export function TableauReservations({
     });
     setPage(1);
   };
-  const idsVisibles = visibles.map((r) => r.id);
-  const toutSelectionne =
-    idsVisibles.length > 0 && idsVisibles.every((id) => selection.includes(id));
-  const aExporter =
-    selection.length > 0 ? filtrees.filter((r) => selection.includes(r.id)) : filtrees;
-
-  const basculerSelection = (id: string) => {
-    setSelection((liste) => (liste.includes(id) ? liste.filter((x) => x !== id) : [...liste, id]));
-  };
 
   return (
-    <div className="flex min-h-0 flex-col gap-0 md:min-h-[640px] md:flex-row">
-      <aside className="hidden w-[210px] shrink-0 border-r border-[#e3e6ef] px-2 md:block">
-        <p className="px-2 pt-4 text-[11px] font-bold tracking-wide text-[#646a8a]">FILTRES</p>
-        <div className="mt-2 space-y-0.5">
+    <div className="grid min-h-0 grid-cols-1 overflow-hidden rounded-[14px] border border-[#e3e7f0] bg-white md:min-h-[560px] md:grid-cols-[190px_minmax(0,1fr)]">
+      <aside className="hidden border-r border-[#e3e7f0] px-3 py-4 md:block">
+        <p className="mb-2 ml-1.5 text-[11px] font-semibold tracking-[0.02em] text-[#667085]">
+          FILTRES
+        </p>
+        <div className="space-y-0.5">
           <FiltreLigne
             icone={LayoutGrid}
             label="Toutes"
@@ -263,55 +275,66 @@ export function TableauReservations({
             onClick={() => setPeriode("passes")}
           />
         </div>
-        <div className="mx-2 my-3 h-px bg-[#e3e6ef]" />
-        <p className="px-2 text-[11px] font-bold tracking-wide text-[#646a8a]">STATUTS</p>
-        <div className="mt-2 space-y-0.5">
-          <FiltreLigne
-            icone={ShieldCheck}
-            label="Confirmé"
-            compte={comptes.confirme}
-            actif={statuts.includes("Confirmé")}
-            onClick={() => basculerStatut("Confirmé")}
-          />
-          <FiltreLigne
-            icone={Hourglass}
-            label="En attente"
-            compte={comptes.attente}
-            actif={statuts.includes("En attente")}
-            onClick={() => basculerStatut("En attente")}
-          />
-          <FiltreLigne
-            icone={X}
-            label="Annulé"
-            compte={comptes.annule}
-            actif={statuts.includes("Annulé")}
-            onClick={() => basculerStatut("Annulé")}
-          />
+        <hr className="my-3 border-0 border-t border-[#e3e7f0]" />
+        <p className="mb-2 ml-1.5 text-[11px] font-semibold tracking-[0.02em] text-[#667085]">
+          STATUTS
+        </p>
+        <div className="space-y-0.5">
+          {STATUTS_TABLEAU.map((st) => {
+            const actifUnique = statuts.length === 1 && statuts[0] === st;
+            const c =
+              st === "Confirmé"
+                ? comptes.confirme
+                : st === "En attente"
+                  ? comptes.attente
+                  : comptes.annule;
+            return (
+              <button
+                key={st}
+                type="button"
+                onClick={() => filtrerStatutUnique(st)}
+                className={cn(
+                  "flex w-full cursor-pointer items-center gap-2 rounded-[8px] px-2 py-2 text-left text-[14px] text-[#0f172a] hover:bg-[#f4f6fb]",
+                  actifUnique && "bg-[#f4f6fb] font-bold",
+                )}
+              >
+                <span className="truncate">{st}</span>
+                <span
+                  className={cn(
+                    "ml-auto rounded-[6px] px-[7px] py-[1px] text-[11px] text-[#667085]",
+                    actifUnique ? "bg-white" : "bg-[#f4f6fb]",
+                  )}
+                >
+                  {c}
+                </span>
+              </button>
+            );
+          })}
         </div>
       </aside>
 
-      <div className="@container min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-2 px-4 py-3">
+      <div className="@container min-w-0 px-3.5 py-3">
+        <div className="mb-3 flex flex-wrap items-center gap-2 text-[14px]">
           <button
             type="button"
             aria-label="Mois précédent"
             onClick={() => decalerMois(-1)}
-            className="flex size-8 items-center justify-center rounded-full text-[#151a33] hover:bg-[#eff1f7]"
+            className="inline-flex h-[36px] w-[32px] cursor-pointer items-center justify-center rounded-[10px] border border-[#e3e7f0] bg-white text-[#0f172a] hover:bg-[#f6f8fd]"
           >
             <ChevronLeft className="size-4" />
           </button>
           <button
             type="button"
             onClick={revenirAujourdhui}
-            className="inline-flex h-8 items-center whitespace-nowrap rounded-full border border-[#e3e6ef] px-3 text-xs font-semibold text-[#151a33]"
+            className="inline-flex h-[36px] cursor-pointer items-center whitespace-nowrap rounded-[10px] border border-[#e3e7f0] bg-white px-3 text-[13.5px] font-medium text-[#0f172a] hover:bg-[#f6f8fd]"
           >
-            Aujourd'hui
+            Aujourd’hui
           </button>
           <button
             type="button"
             aria-label="Mois suivant"
             onClick={() => decalerMois(1)}
-            className="flex size-8 items-center justify-center rounded-full text-[#151a33] hover:bg-[#eff1f7]"
+            className="inline-flex h-[36px] w-[32px] cursor-pointer items-center justify-center rounded-[10px] border border-[#e3e7f0] bg-white text-[#0f172a] hover:bg-[#f6f8fd]"
           >
             <ChevronRight className="size-4" />
           </button>
@@ -319,10 +342,11 @@ export function TableauReservations({
             aria-label="Mois"
             value={mois}
             onChange={(e) => {
+              setPlageCustom(null);
               setMois(e.target.value);
               setPage(1);
             }}
-            className="h-8 rounded-full border border-[#e3e6ef] bg-white px-3 text-xs text-[#151a33]"
+            className="h-[36px] rounded-[10px] border border-[#e3e7f0] bg-white px-2.5 text-[13.5px] text-[#0f172a]"
           >
             <option value="tous">Tous les mois</option>
             {MOIS_FR.map((nom, index) => (
@@ -335,10 +359,11 @@ export function TableauReservations({
             aria-label="Année"
             value={annee}
             onChange={(e) => {
+              setPlageCustom(null);
               setAnnee(e.target.value);
               setPage(1);
             }}
-            className="h-8 rounded-full border border-[#e3e6ef] bg-white px-3 text-xs text-[#151a33]"
+            className="h-[36px] rounded-[10px] border border-[#e3e7f0] bg-white px-2.5 text-[13.5px] text-[#0f172a]"
           >
             {[
               ...new Set([
@@ -357,6 +382,48 @@ export function TableauReservations({
                 </option>
               ))}
           </select>
+
+          <span className="ml-1 text-[13px] text-[#667085]">Période du</span>
+          <input
+            type="date"
+            aria-label="Début de période"
+            value={plageCustom ? plageCustom.debut : debutParDefaut}
+            onChange={(e) => {
+              const debut = e.target.value;
+              if (!debut) return;
+              setPlageCustom((prev) => ({ debut, fin: prev?.fin ?? finParDefaut }));
+              setPage(1);
+            }}
+            className="h-[36px] max-w-full rounded-[10px] border border-[#e3e7f0] bg-white px-2.5 text-[13px] text-[#0f172a]"
+          />
+          <span className="text-[13px] text-[#667085]">au</span>
+          <input
+            type="date"
+            aria-label="Fin de période"
+            value={plageCustom ? plageCustom.fin : finParDefaut}
+            onChange={(e) => {
+              const fin = e.target.value;
+              if (!fin) return;
+              setPlageCustom((prev) => ({ debut: prev?.debut ?? debutParDefaut, fin }));
+              setPage(1);
+            }}
+            className="h-[36px] max-w-full rounded-[10px] border border-[#e3e7f0] bg-white px-2.5 text-[13px] text-[#0f172a]"
+          />
+          {plageCustom ? (
+            <button
+              type="button"
+              title="Revenir au mois"
+              aria-label="Revenir au mois"
+              onClick={() => {
+                setPlageCustom(null);
+                setPage(1);
+              }}
+              className="inline-flex h-[36px] w-[32px] cursor-pointer items-center justify-center rounded-[10px] border border-[#e3e7f0] bg-white text-[13px] text-[#0f172a] hover:bg-[#f6f8fd]"
+            >
+              ✕
+            </button>
+          ) : null}
+
           <div className="flex flex-wrap gap-1.5" role="group" aria-label="Statuts affichés">
             {STATUTS_TABLEAU.map((valeur) => (
               <button
@@ -365,39 +432,22 @@ export function TableauReservations({
                 aria-pressed={statuts.includes(valeur)}
                 onClick={() => basculerStatut(valeur)}
                 className={cn(
-                  "inline-flex h-8 items-center whitespace-nowrap rounded-full px-3 text-xs font-bold",
+                  "inline-flex min-h-[38px] cursor-pointer items-center whitespace-nowrap rounded-[10px] border px-3 py-1.5 text-[14px] font-semibold transition-colors",
                   statuts.includes(valeur)
-                    ? "bg-[#1d2fa0] text-white"
-                    : "border border-[#e3e6ef] bg-white text-[#646a8a]",
+                    ? "border-[#002fa7] bg-[#002fa7] text-white"
+                    : "border-[#e3e7f0] bg-white text-[#0f172a] hover:bg-[#f6f8fd]",
                 )}
               >
                 {valeur}
               </button>
             ))}
           </div>
-          <div className="ml-auto flex flex-col items-end gap-1">
-            <p className="text-xs text-[#646a8a]">{legende}</p>
-            <button
-              type="button"
-              aria-label={selection.length > 0 ? `Exporter (${selection.length})` : "Exporter"}
-              onClick={() => {
-                const lignes = [
-                  "Occupant;Bien;Arrivee;Depart;Statut;Montant",
-                  ...aExporter.map((r) => {
-                    const bien = bienParId(r.bienId);
-                    return `${r.occupant};${bien?.nom ?? r.bienId};${r.arrivee};${r.depart};${r.statut};${r.montant}`;
-                  }),
-                ];
-                telechargerDemo("reservations-hucasa.csv", lignes.join("\n"));
-              }}
-              className="inline-flex size-8 items-center justify-center rounded-full text-[#646a8a] hover:bg-[#eff1f7]"
-            >
-              <Download className="size-4" />
-            </button>
-          </div>
+
+          <span className="flex-1" />
+          <p className="m-0 text-[12.5px] text-[#667085]">{legende}</p>
         </div>
 
-        <div className="flex flex-wrap gap-2 px-4 py-3 md:hidden">
+        <div className="mb-2 flex flex-wrap gap-1.5 md:hidden">
           <FiltreLigne
             className="w-auto shrink-0"
             icone={LayoutGrid}
@@ -415,6 +465,7 @@ export function TableauReservations({
             onClick={() => setPeriode("en_cours")}
           />
           <FiltreLigne
+            className="w-auto shrink-0"
             icone={LogIn}
             label="À venir"
             compte={comptes.a_venir}
@@ -422,6 +473,7 @@ export function TableauReservations({
             onClick={() => setPeriode("a_venir")}
           />
           <FiltreLigne
+            className="w-auto shrink-0"
             icone={LogOut}
             label="Départs"
             compte={comptes.departs}
@@ -429,6 +481,7 @@ export function TableauReservations({
             onClick={() => setPeriode("departs")}
           />
           <FiltreLigne
+            className="w-auto shrink-0"
             icone={History}
             label="Passés"
             compte={comptes.passes}
@@ -437,9 +490,9 @@ export function TableauReservations({
           />
         </div>
 
-        <div className="divide-y divide-surface-soft @min-[900px]:hidden">
+        <div className="divide-y divide-[#eef1f8] @min-[900px]:hidden">
           {visibles.length === 0 ? (
-            <p className="px-4 py-10 text-center text-sm text-[#646a8a]">
+            <p className="px-4 py-10 text-center text-[14px] text-[#667085]">
               Aucune réservation ne correspond à ces filtres.
             </p>
           ) : null}
@@ -451,28 +504,28 @@ export function TableauReservations({
                 key={r.id}
                 type="button"
                 onClick={() => ouvrir(r)}
-                className="flex w-full flex-col gap-1 px-4 py-4 text-left"
+                className="flex w-full cursor-pointer flex-col gap-1 px-2 py-3.5 text-left"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-sm font-medium text-ink">{r.occupant}</p>
+                  <p className="text-[14px] font-semibold text-[#0f172a]">{r.occupant}</p>
                   <span
                     className={cn(
-                      "inline-flex h-7 items-center rounded px-2 text-[11px]",
+                      "inline-flex h-6 items-center rounded-[6px] px-2 text-[11.5px] font-semibold",
                       r.statut === "Confirmé"
-                        ? "bg-ink text-white"
+                        ? "bg-[#151a33] text-white"
                         : r.statut === "En attente"
-                          ? "bg-surface-soft text-ink-body"
-                          : "border border-line text-ink-muted",
+                          ? "bg-[#f4f6fb] text-[#0f172a]"
+                          : "border border-[#e3e7f0] text-[#667085]",
                     )}
                   >
                     {libelleStatutReservation(r.statut)}
                   </span>
                 </div>
-                <p className="text-xs text-ink-muted">
+                <p className="text-[12.5px] text-[#667085]">
                   {bien?.nom} · {formatDateLongue(r.arrivee)}
                 </p>
-                <p className="text-sm text-ink">
-                  {formatMontant(r.montant)} · {pct}% réglé
+                <p className="text-[13.5px] font-medium text-[#0f172a]">
+                  {formatMontant(r.montant)} · {pct} % réglé
                 </p>
               </button>
             );
@@ -480,44 +533,27 @@ export function TableauReservations({
         </div>
 
         <ScrollHint className="hidden @min-[900px]:block">
-          <table className="w-full min-w-[880px] text-left">
+          <table className="w-full min-w-[820px] text-left">
             <thead>
-              <tr className="border-y border-surface-soft text-xs text-ink-subtle">
-                <th className="w-10 px-3 py-3 font-normal">
-                  <label className="flex min-h-11 items-center md:min-h-0">
-                    <input
-                      type="checkbox"
-                      aria-label="Tout sélectionner"
-                      className="size-3.5"
-                      checked={toutSelectionne}
-                      onChange={() => {
-                        setSelection((liste) =>
-                          toutSelectionne
-                            ? liste.filter((id) => !idsVisibles.includes(id))
-                            : [...new Set([...liste, ...idsVisibles])],
-                        );
-                      }}
-                    />
-                  </label>
-                </th>
+              <tr className="border-y border-[#eef1f8] text-[12px] text-[#667085]">
+                <th className="w-9 px-2 py-3 font-normal" aria-label="Nature" />
                 <EnteteTri label="Statut" colonne="statut" tri={tri} onTri={basculerTri} />
                 <EnteteTri label="Propriété" colonne="propriete" tri={tri} onTri={basculerTri} />
                 <th className="px-3 py-3 font-normal">Occupant</th>
                 <EnteteTri label="Arrivée" colonne="arrivee" tri={tri} onTri={basculerTri} />
-                <th className="px-3 py-3 font-normal tracking-[0.3px]">TYPE</th>
+                <th className="px-3 py-3 font-normal">Type</th>
                 <th className="px-3 py-3 font-normal">Voyageurs</th>
-                <th className="px-3 py-3 font-normal">Montant</th>
+                <th className="px-3 py-3 text-right font-normal">Montant</th>
                 <EnteteTri label="Paiement" colonne="paiement" tri={tri} onTri={basculerTri} />
-                <th className="w-10 px-3 py-3 font-normal">
-                  <span className="sr-only">Ouvrir</span>
-                </th>
               </tr>
             </thead>
             <tbody>
               {visibles.length === 0 && (
                 <tr>
-                  <td colSpan={10} className="px-4 py-10 text-center text-sm text-[#646a8a]">
-                    Aucune réservation ne correspond à ces filtres.
+                  <td colSpan={9} className="px-4 py-12 text-center text-[14px] text-[#667085]">
+                    {attendHydrate
+                      ? "Chargement des réservations…"
+                      : "Aucune réservation ne correspond à ces filtres."}
                   </td>
                 </tr>
               )}
@@ -528,90 +564,76 @@ export function TableauReservations({
                   <tr
                     key={r.id}
                     className={cn(
-                      "cursor-pointer border-b border-surface-soft hover:bg-surface",
-                      detail?.id === r.id && "bg-surface",
+                      "cursor-pointer border-b border-[#eef1f8] hover:bg-[#f8faff]",
+                      detail?.id === r.id && "bg-[#f4f7ff]",
                     )}
                     onClick={() => ouvrir(r)}
                   >
-                    <td className="px-3 py-3" onClick={(e) => e.stopPropagation()}>
-                      <label className="flex min-h-11 items-center md:min-h-0">
-                        <input
-                          type="checkbox"
-                          aria-label={r.occupant}
-                          className="size-3.5"
-                          checked={selection.includes(r.id)}
-                          onChange={() => basculerSelection(r.id)}
-                        />
-                      </label>
-                    </td>
-                    <td className="px-3 py-3">
-                      <span className="inline-flex items-center gap-2">
-                        {sejourAvecCle(r.type) ? (
-                          <KeyRound className="size-3.5 shrink-0 text-ink" aria-hidden />
-                        ) : (
-                          <Home className="size-3.5 shrink-0 text-ink" aria-hidden />
-                        )}
-                        <span
-                          className={cn(
-                            "inline-flex h-[22px] items-center rounded px-2 text-[11px]",
-                            r.statut === "Confirmé"
-                              ? "bg-ink text-white"
-                              : r.statut === "En attente"
-                                ? "bg-surface-soft text-ink-body"
-                                : "border border-line text-ink-muted",
-                          )}
-                        >
-                          {r.statut}
-                        </span>
-                      </span>
-                    </td>
-                    <td className="px-3 py-3">
-                      <p className="text-xs font-medium text-ink">{bien?.nom}</p>
-                      <p className="text-[11px] text-ink-muted">{bien?.adresse}</p>
-                    </td>
-                    <td className="px-3 py-3 text-xs text-ink">{r.occupant}</td>
-                    <td className="px-3 py-3">
-                      <p className="text-xs text-ink">{formatDateLongue(r.arrivee)}</p>
-                      <p className="text-[11px] text-ink-muted">{r.heureArrivee || "00:00"}</p>
+                    <td
+                      className="px-2 py-3 text-[#0f172a]"
+                      title={sejourAvecCle(r.type) ? "Location saisonnière" : "Bail"}
+                    >
+                      {sejourAvecCle(r.type) ? (
+                        <KeyRound className="size-4 shrink-0 text-[#475467]" aria-hidden />
+                      ) : (
+                        <Home className="size-4 shrink-0 text-[#475467]" aria-hidden />
+                      )}
                     </td>
                     <td className="px-3 py-3">
                       <span
                         className={cn(
-                          "inline-flex h-[22px] items-center rounded px-2 text-[11px] font-medium",
+                          "inline-flex h-[24px] items-center rounded-[6px] px-2.5 text-[11.5px] font-semibold",
+                          r.statut === "Confirmé"
+                            ? "bg-[#151a33] text-white"
+                            : r.statut === "En attente"
+                              ? "bg-[#f4f6fb] text-[#0f172a]"
+                              : "border border-[#e3e7f0] text-[#667085]",
+                        )}
+                      >
+                        {r.statut}
+                      </span>
+                    </td>
+                    <td className="px-3 py-3">
+                      <p className="text-[13.5px] font-semibold text-[#0f172a]">{bien?.nom}</p>
+                      <p className="text-[12px] text-[#667085]">{bien?.adresse}</p>
+                    </td>
+                    <td className="px-3 py-3 text-[13.5px] text-[#0f172a]">{r.occupant}</td>
+                    <td className="whitespace-nowrap px-3 py-3">
+                      <p className="text-[13.5px] text-[#0f172a]">{formatDateLongue(r.arrivee)}</p>
+                      <p className="text-[12px] text-[#667085]">{r.heureArrivee || "00:00"}</p>
+                    </td>
+                    <td className="px-3 py-3">
+                      <span
+                        className={cn(
+                          "inline-flex h-[22px] items-center rounded-[6px] px-2 text-[11px] font-semibold",
                           r.plateforme === "Airbnb"
-                            ? "bg-ink text-white"
-                            : "bg-surface-soft text-ink-body",
+                            ? "bg-[#151a33] text-white"
+                            : "bg-[#f4f6fb] text-[#0f172a]",
                         )}
                       >
                         {CODE_PLATEFORME[r.plateforme] ?? r.plateforme}
                       </span>
                     </td>
-                    <td className="px-3 py-3">
-                      <span className="inline-flex items-center gap-1 text-xs text-ink-body">
-                        <Users className="size-2.5" />
+                    <td className="whitespace-nowrap px-3 py-3">
+                      <span className="inline-flex items-center gap-1.5 text-[13.5px] text-[#0f172a]">
+                        <Users className="size-3.5 text-[#667085]" />
                         {r.voyageurs}
                       </span>
                     </td>
-                    <td className="px-3 py-3 text-xs font-medium text-ink">
+                    <td className="whitespace-nowrap px-3 py-3 text-right text-[13.5px] font-semibold text-[#0f172a]">
                       {formatMontant(r.montant)}
                     </td>
-                    <td className="px-3 py-3">
-                      <span className="inline-flex items-center gap-1.5 text-xs text-ink-body">
+                    <td className="whitespace-nowrap px-3 py-3">
+                      <span className="inline-flex items-center gap-1.5 text-[13.5px] text-[#0f172a]">
                         <span
-                          className={cn(
-                            "size-2 rounded-full",
-                            pct === 100 && "bg-ink-subtle",
-                            pct > 0 &&
-                              pct < 100 &&
-                              "border border-ink-subtle bg-[linear-gradient(90deg,var(--ink-subtle)_50%,transparent_50%)]",
-                            pct === 0 && "border border-ink-muted",
-                          )}
+                          className="size-2 rounded-full"
+                          style={{
+                            backgroundColor:
+                              pct >= 100 ? "#1f2433" : pct > 0 ? "#8a90a8" : "#d8dbe6",
+                          }}
                         />
-                        {pct}%
+                        {pct} %
                       </span>
-                    </td>
-                    <td className="px-3 py-3">
-                      <ChevronRight className="size-3.5 text-ink-muted" aria-hidden />
                     </td>
                   </tr>
                 );
@@ -620,52 +642,63 @@ export function TableauReservations({
           </table>
         </ScrollHint>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
-          <p role="status" className="text-xs text-ink-muted">
-            {tri
-              ? `Tri ${tri.colonne === "propriete" ? "Propriété" : tri.colonne === "arrivee" ? "Arrivée" : tri.colonne} ${tri.sens === "asc" ? "croissant" : "décroissant"}`
-              : "Sans tri"}
-            {" · "}
-            Page {pageCourante} sur {pages}
-          </p>
-          <p className="text-xs text-ink-muted">
-            {attendHydrate
-              ? "Chargement des réservations…"
-              : `Affichage de ${filtrees.length} réservation${filtrees.length > 1 ? "s" : ""}`}
-          </p>
-          <nav aria-label="Pagination" className="flex items-center gap-1">
-            <button
-              type="button"
-              disabled={pageCourante <= 1}
-              onClick={() => setPage((p) => p - 1)}
-              className="h-11 rounded border border-line px-3 text-xs text-ink-body disabled:opacity-40 md:h-[30px]"
-            >
-              Précédent
-            </button>
-            {Array.from({ length: pages }, (_, i) => i + 1).map((n) => (
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
+          {pages > 1 ? (
+            <nav aria-label="Pagination" className="flex items-center gap-1">
               <button
-                key={n}
                 type="button"
-                aria-current={n === pageCourante ? "page" : undefined}
-                aria-label={`Page ${n}`}
-                onClick={() => setPage(n)}
-                className={cn(
-                  "size-11 rounded text-xs md:size-7",
-                  n === pageCourante ? "bg-ink text-white" : "text-ink-body",
-                )}
+                disabled={pageCourante <= 1}
+                onClick={() => setPage((p) => p - 1)}
+                className="h-9 rounded-[8px] border border-[#e3e7f0] px-3 text-xs text-[#0f172a] disabled:opacity-40"
               >
-                {n}
+                Précédent
               </button>
-            ))}
-            <button
-              type="button"
-              disabled={pageCourante >= pages}
-              onClick={() => setPage((p) => p + 1)}
-              className="h-11 rounded border border-line px-3 text-xs text-ink-body disabled:opacity-40 md:h-[30px]"
-            >
-              Suivant
-            </button>
-          </nav>
+              {Array.from({ length: pages }, (_, i) => i + 1).map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  aria-current={n === pageCourante ? "page" : undefined}
+                  aria-label={`Page ${n}`}
+                  onClick={() => setPage(n)}
+                  className={cn(
+                    "size-9 rounded-[8px] text-xs",
+                    n === pageCourante ? "bg-[#002fa7] text-white" : "text-[#0f172a]",
+                  )}
+                >
+                  {n}
+                </button>
+              ))}
+              <button
+                type="button"
+                disabled={pageCourante >= pages}
+                onClick={() => setPage((p) => p + 1)}
+                className="h-9 rounded-[8px] border border-[#e3e7f0] px-3 text-xs text-[#0f172a] disabled:opacity-40"
+              >
+                Suivant
+              </button>
+            </nav>
+          ) : (
+            <span />
+          )}
+
+          <button
+            type="button"
+            title="Exporter en CSV"
+            aria-label="Exporter en CSV"
+            onClick={() => {
+              const lignes = [
+                "Occupant;Bien;Arrivee;Depart;Statut;Montant",
+                ...filtrees.map((r) => {
+                  const bien = bienParId(r.bienId);
+                  return `${r.occupant};${bien?.nom ?? r.bienId};${r.arrivee};${r.depart};${r.statut};${r.montant}`;
+                }),
+              ];
+              telechargerDemo("reservations-hucasa.csv", lignes.join("\n"));
+            }}
+            className="inline-grid size-9 cursor-pointer place-items-center rounded-[10px] border border-[#e3e7f0] bg-white text-[#667085] hover:bg-[#f6f8fd] hover:text-[#0f172a]"
+          >
+            <Download className="size-4" />
+          </button>
         </div>
       </div>
 
