@@ -39,7 +39,7 @@ export const Route = createFileRoute("/outils/")({
 
 const CARTE = "rounded-2xl border border-[#e3e6ef] bg-white";
 const BOUTON_PRIMAIRE =
-  "inline-flex items-center justify-center whitespace-nowrap rounded-[10px] bg-[#1d2fa0] font-bold text-white hover:bg-[#2c45d1]";
+  "inline-flex cursor-pointer items-center justify-center whitespace-nowrap rounded-[10px] bg-[#002fa7] font-semibold text-white hover:bg-[#002382]";
 const BOUTON_SECONDAIRE =
   "inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-[10px] border border-[#e3e6ef] bg-white px-3 text-[13px] font-semibold text-[#151a33] hover:bg-[#f0f3fc]";
 
@@ -104,6 +104,33 @@ function PageOutils() {
 
   return (
     <AppShell attendDonnees>
+      <div className="mb-4 flex flex-wrap gap-3">
+        <div className="flex w-full items-center gap-3 rounded-2xl border border-[#e3e6ef] bg-white px-3.5 py-2.5 shadow-[0_1px_2px_rgba(15,23,42,.04)] sm:w-auto sm:min-w-[260px]">
+          <span
+            aria-hidden
+            className="size-10 shrink-0 rounded-[10px] bg-gradient-to-br from-[#fbbf24] to-[#ea580c]"
+          />
+          <div className="min-w-0">
+            <p className="text-[13px] font-bold leading-snug text-[#0f172a]">
+              Kit d&rsquo;accueil Argan Savons 100 pièces
+            </p>
+            <p className="text-[12px] text-[#646a8a]">45,40 € · Hücasa.com</p>
+          </div>
+        </div>
+        <div className="flex w-full items-center gap-3 rounded-2xl border border-[#e3e6ef] bg-white px-3.5 py-2.5 shadow-[0_1px_2px_rgba(15,23,42,.04)] sm:w-auto sm:min-w-[260px]">
+          <span
+            aria-hidden
+            className="size-10 shrink-0 rounded-[10px] bg-gradient-to-br from-[#9fbaff] to-[#002fa7]"
+          />
+          <div className="min-w-0">
+            <p className="text-[13px] font-bold leading-snug text-[#0f172a]">
+              Kit 4 doseurs gel douche &amp; shampoing
+            </p>
+            <p className="text-[12px] text-[#646a8a]">99,00 € · Amazon</p>
+          </div>
+        </div>
+      </div>
+
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-[clamp(26px,3vw,34px)] font-extrabold leading-tight text-[#151a33]">
@@ -159,7 +186,7 @@ function PageOutils() {
                     className={cn(
                       "min-h-10 shrink-0 border-b-2 px-2 text-[13px]",
                       actif
-                        ? "border-[#4c63e0] font-bold text-[#151a33]"
+                        ? "border-[#002fa7] font-bold text-[#0f172a]"
                         : "border-transparent font-semibold text-[#646a8a] hover:text-[#151a33]",
                     )}
                   >

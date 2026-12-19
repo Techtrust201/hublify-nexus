@@ -275,7 +275,7 @@ function PageDebuter() {
         <Link
           to="/vue-generale"
           onClick={() => reafficherCarteBienvenue(auth?.userId ?? "session")}
-          className="inline-flex text-sm font-bold text-[#1d2fa0]"
+          className="inline-flex text-sm font-bold text-[#002fa7]"
         >
           Afficher la carte Bienvenue
         </Link>

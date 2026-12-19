@@ -16,7 +16,7 @@ export function OngletsOutilsNav({ actif }: { actif: string }) {
       aria-label="Outils"
       // Défilement horizontal seulement : overflow-x-auto passerait sinon overflow-y en auto
       // et afficherait des flèches de défilement vertical à grande largeur.
-      className="flex min-w-0 gap-1 overflow-x-auto overflow-y-hidden shadow-[inset_0_-1px_0_#e3e6ef]"
+      className="flex min-w-0 flex-wrap gap-1 overflow-y-hidden border-b border-[#e3e6ef]"
     >
       {onglets.map((o) => {
         const courant = o.id === actif;
@@ -30,7 +30,7 @@ export function OngletsOutilsNav({ actif }: { actif: string }) {
             className={cn(
               "inline-flex min-h-11 shrink-0 items-center border-b-2 px-2.5 text-[13px]",
               courant
-                ? "border-[#151a33] font-bold text-[#151a33]"
+                ? "border-[#002fa7] font-bold text-[#0f172a]"
                 : "border-transparent font-semibold text-[#646a8a] hover:text-[#151a33]",
             )}
           >
