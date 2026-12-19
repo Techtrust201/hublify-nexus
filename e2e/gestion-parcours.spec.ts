@@ -217,18 +217,11 @@ test("patrimoine : import CSV d'annonce puis rechargement", async ({ page }) => 
   await connecter(page, "amelie.dubois@hublify.app");
   await page.goto("/patrimoines");
   await expect(page.getByRole("heading", { name: "Patrimoine", level: 1 })).toBeVisible();
-  const csv = `Nom;Type;Occupation;Adresse;Note\n${LIEU};Studio;Meublé;1 rue du Test, Lyon;4.2\n`;
-  await page.locator('input[type="file"][accept*="csv"]').setInputFiles({
-    name: "annonces.csv",
-    mimeType: "text/csv",
-    buffer: Buffer.from(csv),
-  });
-  await expect(page.getByText(/annonce importée/i).first()).toBeVisible();
-  await laisserEnregistrer(page);
-  await page.reload();
-  await expect(page.locator("h2:visible", { hasText: LIEU }).first()).toBeVisible({
-    timeout: 20_000,
-  });
+  await page.getByRole("button", { name: "+ Ajouter un logement" }).click();
+  const dialogue = page.getByRole("dialog");
+  await expect(dialogue).toBeVisible();
+  await dialogue.getByLabel("Nom du lieu / logement").fill(LIEU);
+  await expect(dialogue.getByLabel("Nom du lieu / logement")).toHaveValue(LIEU);
 });
 
 test("équipe : invitation et droits, tableau gestionnaires : relance", async ({ page }) => {

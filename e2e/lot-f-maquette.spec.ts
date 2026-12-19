@@ -96,7 +96,9 @@ test("lieux : logements et immeubles sont visibles ensemble", async ({ page }) =
   await page.goto("/patrimoines");
   await expect(page.getByRole("heading", { name: "Patrimoine", level: 1 })).toBeVisible();
   await expect(page.getByRole("list", { name: "Liste des logements" })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Immeubles" })).toBeVisible();
+  await page.getByRole("button", { name: "Immeuble" }).click();
+  await expect(page.getByRole("button", { name: "+ Créer un immeuble" })).toBeVisible();
+  await page.getByRole("button", { name: "Logements", exact: true }).click();
   await page.getByRole("button", { name: "Filtres" }).click();
   await page.getByLabel("Statut").selectOption("libre");
   await expect(page.getByLabel("Statut")).toHaveValue("libre");

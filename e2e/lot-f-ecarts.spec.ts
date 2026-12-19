@@ -42,11 +42,7 @@ test("le hub documents place l'alerte avant la recherche", async ({ page }) => {
 test("la fiche lieu expose la grille du frame HD", async ({ page }) => {
   await page.goto("/patrimoines");
   // exact : le bandeau d'aide contient « La fiche logement affiche… » dans son nom.
-  await page
-    .getByRole("list", { name: "Liste des logements" })
-    .getByRole("button", { name: "Fiche logement", exact: true })
-    .first()
-    .click();
+  await page.getByRole("button", { name: "+ Ajouter un logement" }).click();
   const dialogue = page.getByRole("dialog");
   await expect(dialogue.getByText("Lieu ou logement")).toBeVisible();
   await expect(dialogue.getByRole("button", { name: "Informations", pressed: true })).toBeVisible();
