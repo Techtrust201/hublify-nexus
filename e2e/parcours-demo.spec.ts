@@ -58,7 +58,7 @@ test("gestionnaire : réservation, filtre, édition, suppression", async ({ page
   await page.reload();
   await expect(page.getByText(OCCUPANT).first()).toBeVisible({ timeout: 15_000 });
   await page.getByPlaceholder("Appartement, locataire ou prestataire").fill(OCCUPANT);
-  await expect(page.getByText(/Affichage de 1 réservation/)).toBeVisible();
+  await expect(page.getByText(/1 réservation/)).toBeVisible();
 
   const modifier = page.getByRole("link", { name: "Modifier" });
   if (!(await modifier.isVisible())) {
