@@ -247,7 +247,8 @@ test("Messagerie : une recherche sans résultat ne rouvre pas un fil hors liste"
   await expect(
     liste(page)
       .getByRole("button")
-      .filter({ hasNot: page.locator("[aria-expanded]") }),
+      .filter({ hasNot: page.locator("[aria-expanded]") })
+      .filter({ hasNotText: /Sélectionner pour supprimer/ }),
   ).toHaveCount(1);
   await page.getByRole("button", { name: "Archiver", exact: true }).click();
   await expect(liste(page).getByText("Aucune conversation pour cette recherche.")).toBeVisible();

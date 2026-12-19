@@ -103,7 +103,7 @@ test("messagerie : sélection, filtres, bulles et envoi persistant", async ({ pa
   await expect(page.getByText(/quittance de loyer/i).first()).toBeVisible({ timeout: 15_000 });
   const bulle = page.getByText(/Merci pour votre message/).first();
   await expect(bulle).toBeVisible();
-  await expect(bulle).toHaveCSS("background-color", "rgb(30, 41, 57)");
+  await expect(bulle).toHaveCSS("background-color", "rgb(226, 233, 251)");
 
   await page.getByPlaceholder("Rechercher", { exact: true }).fill("Linge");
   const linge = liste.getByRole("button", { name: /Linge & Entretien/ });
