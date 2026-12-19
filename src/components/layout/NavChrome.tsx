@@ -4,6 +4,8 @@ import { useAuth, useDroit } from "@/auth/auth-context";
 import { aLeDroit, type DroitId } from "@/auth/permissions";
 import { LOGO_APP_SERRE, NOM_APP } from "@/components/marque/marque-hucasa";
 import { useSession } from "@/data/session";
+import { useMissionsRecues } from "@/data/missions-recues-client";
+import { compterMissionsRecuesNouvelles } from "@/lib/missions-recues";
 import { listerEquipe } from "@/lib/auth.functions";
 import { cn } from "@/lib/utils";
 
@@ -108,6 +110,8 @@ export function NavChrome({
   const equipe = (coequipiers ?? []).filter((m) => m.statut === "actif" && m.id !== auth?.userId);
   const session = useSession();
   const messagesNonLus = session.conversations.filter((c) => !c.archivee && c.nonLu).length;
+  const { missions: missionsRecues } = useMissionsRecues();
+  const nouvellesMissionsRecues = compterMissionsRecuesNouvelles(missionsRecues);
 
   return (
     <div
@@ -198,6 +202,35 @@ export function NavChrome({
         >
           <Icone nom="equipe" />
           Gérer l’équipe
+        </Link>
+      ) : null}
+      {peutOperer ? (
+        <Link
+          to="/missions-recues"
+          onClick={onNavigate}
+          data-active={pathname === "/missions-recues" || undefined}
+          className={cn(item, pathname === "/missions-recues" && actif, mobile && "min-h-11")}
+        >
+          <svg
+            width="15"
+            height="15"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.9"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+            className="shrink-0"
+          >
+            <path d="M6 3h8l4 4v14H6zM9 14l2 2 4-4" />
+          </svg>
+          <span className="truncate">Missions reçues</span>
+          {nouvellesMissionsRecues > 0 ? (
+            <span className="ml-auto inline-flex min-w-[18px] items-center justify-center rounded-full bg-[#e53935] px-[6px] py-[1px] text-[10px] font-bold leading-[14px] text-white">
+              {nouvellesMissionsRecues}
+            </span>
+          ) : null}
         </Link>
       ) : null}
       <p className={titreGroupe}>Assistance</p>

@@ -49,6 +49,7 @@ export const SEGMENTS_APPLICATION = [
   "profil",
   "reservations",
   "tarifs",
+  "missions-recues",
   "team",
   "vue-generale",
 ] as const;

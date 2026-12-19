@@ -22,6 +22,7 @@ import { Route as GestionRouteImport } from './routes/gestion'
 import { Route as GuidesRouteImport } from './routes/guides'
 import { Route as InscriptionRouteImport } from './routes/inscription'
 import { Route as LlmsDottxtRouteImport } from './routes/llms[.]txt'
+import { Route as MissionsRecuesRouteImport } from './routes/missions-recues'
 import { Route as ModelesRouteImport } from './routes/modeles'
 import { Route as MotDePasseOublieRouteImport } from './routes/mot-de-passe-oublie'
 import { Route as NouveautesRouteImport } from './routes/nouveautes'
@@ -141,6 +142,11 @@ const InscriptionRoute = InscriptionRouteImport.update({
 const LlmsDottxtRoute = LlmsDottxtRouteImport.update({
   id: '/llms.txt',
   path: '/llms.txt',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MissionsRecuesRoute = MissionsRecuesRouteImport.update({
+  id: '/missions-recues',
+  path: '/missions-recues',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ModelesRoute = ModelesRouteImport.update({
@@ -434,6 +440,7 @@ export interface FileRoutesByFullPath {
   '/guides': typeof GuidesRoute
   '/inscription': typeof InscriptionRoute
   '/llms.txt': typeof LlmsDottxtRoute
+  '/missions-recues': typeof MissionsRecuesRoute
   '/modeles': typeof ModelesRoute
   '/mot-de-passe-oublie': typeof MotDePasseOublieRoute
   '/nouveautes': typeof NouveautesRoute
@@ -504,6 +511,7 @@ export interface FileRoutesByTo {
   '/guides': typeof GuidesRoute
   '/inscription': typeof InscriptionRoute
   '/llms.txt': typeof LlmsDottxtRoute
+  '/missions-recues': typeof MissionsRecuesRoute
   '/modeles': typeof ModelesRoute
   '/mot-de-passe-oublie': typeof MotDePasseOublieRoute
   '/nouveautes': typeof NouveautesRoute
@@ -575,6 +583,7 @@ export interface FileRoutesById {
   '/guides': typeof GuidesRoute
   '/inscription': typeof InscriptionRoute
   '/llms.txt': typeof LlmsDottxtRoute
+  '/missions-recues': typeof MissionsRecuesRoute
   '/modeles': typeof ModelesRoute
   '/mot-de-passe-oublie': typeof MotDePasseOublieRoute
   '/nouveautes': typeof NouveautesRoute
@@ -647,6 +656,7 @@ export interface FileRouteTypes {
     | '/guides'
     | '/inscription'
     | '/llms.txt'
+    | '/missions-recues'
     | '/modeles'
     | '/mot-de-passe-oublie'
     | '/nouveautes'
@@ -717,6 +727,7 @@ export interface FileRouteTypes {
     | '/guides'
     | '/inscription'
     | '/llms.txt'
+    | '/missions-recues'
     | '/modeles'
     | '/mot-de-passe-oublie'
     | '/nouveautes'
@@ -787,6 +798,7 @@ export interface FileRouteTypes {
     | '/guides'
     | '/inscription'
     | '/llms.txt'
+    | '/missions-recues'
     | '/modeles'
     | '/mot-de-passe-oublie'
     | '/nouveautes'
@@ -858,6 +870,7 @@ export interface RootRouteChildren {
   GuidesRoute: typeof GuidesRoute
   InscriptionRoute: typeof InscriptionRoute
   LlmsDottxtRoute: typeof LlmsDottxtRoute
+  MissionsRecuesRoute: typeof MissionsRecuesRoute
   ModelesRoute: typeof ModelesRoute
   MotDePasseOublieRoute: typeof MotDePasseOublieRoute
   NouveautesRoute: typeof NouveautesRoute
@@ -1006,6 +1019,13 @@ declare module '@tanstack/react-router' {
       path: '/llms.txt'
       fullPath: '/llms.txt'
       preLoaderRoute: typeof LlmsDottxtRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/missions-recues': {
+      id: '/missions-recues'
+      path: '/missions-recues'
+      fullPath: '/missions-recues'
+      preLoaderRoute: typeof MissionsRecuesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/modeles': {
@@ -1410,6 +1430,7 @@ const rootRouteChildren: RootRouteChildren = {
   GuidesRoute: GuidesRoute,
   InscriptionRoute: InscriptionRoute,
   LlmsDottxtRoute: LlmsDottxtRoute,
+  MissionsRecuesRoute: MissionsRecuesRoute,
   ModelesRoute: ModelesRoute,
   MotDePasseOublieRoute: MotDePasseOublieRoute,
   NouveautesRoute: NouveautesRoute,
