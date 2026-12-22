@@ -258,16 +258,24 @@ async function main() {
         (${ORG_REDRIS_ID}::uuid, 'eq-cannes-lerins', 'Conciergerie Cannes Lérins', 'Sophie Marchal', 'Agent terrain', 'Lecture seule', '2026-08-03', true)
       on conflict (org_id, id) do nothing
     `;
+    // Dates relatives au jour du seed : des dates figées deviennent passées avec le temps
+    // (une mission acceptée dont la date est passée s'affiche « ✓ Terminée » et non « ✓ Acceptée »),
+    // ce qui cassait l'E2E missions-recues à partir du 20/12/2026.
+    const jourRelatif = (decalage: number): string => {
+      const d = new Date();
+      d.setUTCDate(d.getUTCDate() + decalage);
+      return d.toISOString().slice(0, 10);
+    };
     const demoMissions = [
-      ['tm-demo-1', 'eq-cannes-lerins', 'Conciergerie Cannes Lérins', 'Sophie Marchal', 'État des lieux', 'Villa Californie', '12 avenue de Vallauris, 06400 Cannes', '2026-12-19', '09:00', '12:00', 60, 'État des lieux d’entrée avec photos pièce par pièce, signature du locataire sur l’application.', 'new', null],
-      ['tm-demo-2', 'eq-cannes-lerins', 'Conciergerie Cannes Lérins', 'Sophie Marchal', 'Inventaire mobilier', 'Villa Californie', '12 avenue de Vallauris, 06400 Cannes', '2026-12-19', '09:00', '13:00', 60, 'Vérifier la liste du mobilier et signaler tout élément manquant ou abîmé.', 'new', null],
-      ['tm-demo-3', 'eq-cannes-lerins', 'Conciergerie Cannes Lérins', 'Sophie Marchal', 'Check-in', 'Studio Palm Beach', '4 boulevard Eugène Gazagnaire, 06400 Cannes', '2026-12-20', '15:00', '19:00', 45, 'Accueillir 2 voyageurs, remettre les clés, présenter le logement.', 'new', null],
-      ['tm-demo-4', 'eq-cannes-lerins', 'Conciergerie Cannes Lérins', 'Sophie Marchal', 'Maintenance', 'Studio Palm Beach', '4 boulevard Eugène Gazagnaire, 06400 Cannes', '2026-12-20', '14:00', '18:00', 90, 'Ampoule de la salle de bain et joint du robinet de cuisine à changer (fournitures dans le placard).', 'new', null],
-      ['tm-demo-5', 'eq-cannes-lerins', 'Conciergerie Cannes Lérins', 'Sophie Marchal', 'Ménage', 'T3 Croisette', '58 boulevard de la Croisette, 06400 Cannes', '2026-12-22', '10:00', '15:00', 150, 'Ménage de fin de séjour, linge fourni sur place.', 'new', null],
-      ['tm-demo-6', 'eq-cannes-lerins', 'Conciergerie Cannes Lérins', 'Sophie Marchal', 'Check-out', 'T3 Croisette', '58 boulevard de la Croisette, 06400 Cannes', '2026-12-22', '09:00', '11:00', 30, 'Départ de la famille Moreau : récupérer les 2 jeux de clés, relever les compteurs.', 'new', null],
-      ['tm-demo-7', 'eq-cannes-lerins', 'Conciergerie Cannes Lérins', 'Sophie Marchal', 'Inventaire logement', 'T3 Croisette', '58 boulevard de la Croisette, 06400 Cannes', '2026-11-25', '10:00', '12:00', 60, 'Inventaire du linge et de la vaisselle.', 'ref', null],
-      ['tm-demo-8', 'eq-cannes-lerins', 'Conciergerie Cannes Lérins', 'Sophie Marchal', 'Check-out', 'Studio Palm Beach', '4 boulevard Eugène Gazagnaire, 06400 Cannes', '2026-11-28', '09:00', '11:00', 30, 'Récupérer les clés, vérifier l’état du studio.', 'acc', '10:00'],
-      ['tm-demo-9', 'eq-cannes-lerins', 'Conciergerie Cannes Lérins', 'Sophie Marchal', 'Check-in', 'T3 Croisette', '58 boulevard de la Croisette, 06400 Cannes', '2026-12-18', '14:00', '18:00', 45, 'Arrivée de M. Laurent, remise des badges parking.', 'acc', '15:00'],
+      ['tm-demo-1', 'eq-cannes-lerins', 'Conciergerie Cannes Lérins', 'Sophie Marchal', 'État des lieux', 'Villa Californie', '12 avenue de Vallauris, 06400 Cannes', jourRelatif(1), '09:00', '12:00', 60, 'État des lieux d’entrée avec photos pièce par pièce, signature du locataire sur l’application.', 'new', null],
+      ['tm-demo-2', 'eq-cannes-lerins', 'Conciergerie Cannes Lérins', 'Sophie Marchal', 'Inventaire mobilier', 'Villa Californie', '12 avenue de Vallauris, 06400 Cannes', jourRelatif(1), '09:00', '13:00', 60, 'Vérifier la liste du mobilier et signaler tout élément manquant ou abîmé.', 'new', null],
+      ['tm-demo-3', 'eq-cannes-lerins', 'Conciergerie Cannes Lérins', 'Sophie Marchal', 'Check-in', 'Studio Palm Beach', '4 boulevard Eugène Gazagnaire, 06400 Cannes', jourRelatif(2), '15:00', '19:00', 45, 'Accueillir 2 voyageurs, remettre les clés, présenter le logement.', 'new', null],
+      ['tm-demo-4', 'eq-cannes-lerins', 'Conciergerie Cannes Lérins', 'Sophie Marchal', 'Maintenance', 'Studio Palm Beach', '4 boulevard Eugène Gazagnaire, 06400 Cannes', jourRelatif(2), '14:00', '18:00', 90, 'Ampoule de la salle de bain et joint du robinet de cuisine à changer (fournitures dans le placard).', 'new', null],
+      ['tm-demo-5', 'eq-cannes-lerins', 'Conciergerie Cannes Lérins', 'Sophie Marchal', 'Ménage', 'T3 Croisette', '58 boulevard de la Croisette, 06400 Cannes', jourRelatif(4), '10:00', '15:00', 150, 'Ménage de fin de séjour, linge fourni sur place.', 'new', null],
+      ['tm-demo-6', 'eq-cannes-lerins', 'Conciergerie Cannes Lérins', 'Sophie Marchal', 'Check-out', 'T3 Croisette', '58 boulevard de la Croisette, 06400 Cannes', jourRelatif(4), '09:00', '11:00', 30, 'Départ de la famille Moreau : récupérer les 2 jeux de clés, relever les compteurs.', 'new', null],
+      ['tm-demo-7', 'eq-cannes-lerins', 'Conciergerie Cannes Lérins', 'Sophie Marchal', 'Inventaire logement', 'T3 Croisette', '58 boulevard de la Croisette, 06400 Cannes', jourRelatif(-23), '10:00', '12:00', 60, 'Inventaire du linge et de la vaisselle.', 'ref', null],
+      ['tm-demo-8', 'eq-cannes-lerins', 'Conciergerie Cannes Lérins', 'Sophie Marchal', 'Check-out', 'Studio Palm Beach', '4 boulevard Eugène Gazagnaire, 06400 Cannes', jourRelatif(-20), '09:00', '11:00', 30, 'Récupérer les clés, vérifier l’état du studio.', 'acc', '10:00'],
+      ['tm-demo-9', 'eq-cannes-lerins', 'Conciergerie Cannes Lérins', 'Sophie Marchal', 'Check-in', 'T3 Croisette', '58 boulevard de la Croisette, 06400 Cannes', jourRelatif(0), '14:00', '18:00', 45, 'Arrivée de M. Laurent, remise des badges parking.', 'acc', '15:00'],
     ] as const;
     for (const m of demoMissions) {
       await sql`
