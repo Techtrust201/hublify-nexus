@@ -69,10 +69,6 @@ export function Tarifs() {
     (mode === "par" ? "Prix TTC. Essai gratuit de 3 mois, sans engagement." : "Prix TTC.");
 
   useEffect(() => {
-    window.dispatchEvent(new Event("resize"));
-  }, [mode, red]);
-
-  useEffect(() => {
     if (!modale) {
       document.documentElement.style.overflow = "";
       return;
@@ -173,8 +169,10 @@ export function Tarifs() {
                 <p className="tz-d">{p.d}</p>
                 <p className="tz-pr">
                   {red ? <s>{eur(p.p)} / mois</s> : null}
-                  <b>{eur(price(p))}</b>
-                  <small>/ mois TTC</small>
+                  <span className="tz-pr-main">
+                    <b>{eur(price(p))}</b>
+                    <small>/&nbsp;mois&nbsp;TTC</small>
+                  </span>
                 </p>
                 <p className="tz-sub">{per.sub(p)}</p>
                 <p className="tz-lg">
@@ -235,7 +233,15 @@ export function Tarifs() {
                     </span>
                   </p>
                 ) : null}
-                <h4>{prev ? `Les fonctionnalités ${prev.n}, + :` : `Inclus dans ${p.n} :`}</h4>
+                <h4>
+                  {prev ? (
+                    <>
+                      Les fonctionnalités {prev.n}, <span className="tz-plus">+&nbsp;:</span>
+                    </>
+                  ) : (
+                    `Inclus dans ${p.n}\u00A0:`
+                  )}
+                </h4>
                 <ul>
                   {show.map((f) => {
                     const s = st(f, pi);
