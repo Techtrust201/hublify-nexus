@@ -10,8 +10,8 @@ export const URL_SITE_WWW = "https://www.hublify.fr";
 
 export const ORIGINES_SITE: readonly string[] = [URL_SITE, URL_SITE_WWW];
 
-/** Image de partage 1200 × 630 (public/og-hublify.png). */
-export const CHEMIN_IMAGE_PARTAGE = "/og-hublify.png";
+/** Image de partage 1200 × 630 (public/og-hucasa.png). */
+export const CHEMIN_IMAGE_PARTAGE = "/og-hucasa.png";
 export const LARGEUR_IMAGE_PARTAGE = 1200;
 export const HAUTEUR_IMAGE_PARTAGE = 630;
 export const NOM_DU_SITE = "Hublify";

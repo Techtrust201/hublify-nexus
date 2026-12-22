@@ -79,7 +79,7 @@ export function metaCommunes() {
     { property: "og:image:type", content: "image/png" },
     { property: "og:image:width", content: String(LARGEUR_IMAGE_PARTAGE) },
     { property: "og:image:height", content: String(HAUTEUR_IMAGE_PARTAGE) },
-    { property: "og:image:alt", content: "Hublify — Tous vos biens. Un seul tableau de bord." },
+    { property: "og:image:alt", content: "Hücasa — Tous vos biens. Un seul tableau de bord." },
     { name: "twitter:card", content: "summary_large_image" },
     { name: "twitter:image", content: urlDuSite(CHEMIN_IMAGE_PARTAGE) },
   ];
