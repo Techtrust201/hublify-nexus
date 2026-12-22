@@ -16,7 +16,7 @@ export function ajusterSectionsVitrine(): void {
   const f = feuille;
   f.textContent = "";
   const largeur = window.innerWidth;
-  const hauteur = doc.documentElement.clientHeight - 65;
+  const hauteur = doc.documentElement.clientHeight - 77;
   if (largeur < 900) return;
   const sections = Array.prototype.slice.call(
     doc.querySelectorAll(".lp main > section.scr"),

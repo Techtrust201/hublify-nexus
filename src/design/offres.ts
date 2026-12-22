@@ -7,7 +7,7 @@
  * Le nombre d'annonces incluses vit à un seul endroit (`annonces`) : la landing, le choix de
  * profil et l'onglet Abonnement en dérivent leurs textes. Standard = 3 annonces (décision
  * du 10/12/2026 ; le frame du choix de profil disait 5, il est aligné sur la landing).
- * Pour le professionnel, la landing affiche 99,90 € et 10 annonces, le choix « sur devis ».
+ * Pour le professionnel, la landing affiche Starter Pro à 129,90 € (10 logements), le choix « sur devis ».
  *
  * Le commutateur Annuel porte « –20 % ». Les pastilles « XXX.XX €/annuel »
  * du choix de profil sont des placeholders : le montant annuel est calculé
@@ -62,7 +62,7 @@ export const OFFRES: readonly Offre[] = [
     id: "solo",
     titreLanding: "Solo",
     titreChoix: "Offre Solo",
-    prixMoisCentimes: 1490,
+    prixMoisCentimes: 990,
     annonces: ANNONCES_SOLO,
     annoncesLanding: libelleAnnoncesIncluses(ANNONCES_SOLO),
     detailChoix: `Les outils indispensables pour démarrer, ${libelleAnnonces(ANNONCES_SOLO)}.`,
@@ -73,7 +73,7 @@ export const OFFRES: readonly Offre[] = [
     id: "standard",
     titreLanding: "Standard",
     titreChoix: "Offre Standard",
-    prixMoisCentimes: 2990,
+    prixMoisCentimes: 2490,
     annonces: ANNONCES_STANDARD,
     annoncesLanding: libelleAnnoncesIncluses(ANNONCES_STANDARD),
     detailChoix: `La formule complète pour développer votre activité, ${libelleAnnonces(ANNONCES_STANDARD)}.`,
@@ -88,7 +88,7 @@ export const OFFRES: readonly Offre[] = [
     id: "professionnel",
     titreLanding: "Professionnel et conciergerie",
     titreChoix: "Professionnel sur devis",
-    prixMoisCentimes: 9990,
+    prixMoisCentimes: 12990,
     annonces: ANNONCES_PRO,
     annoncesLanding: libelleAnnoncesIncluses(ANNONCES_PRO),
     detailChoix: "Une solution personnalisée pour votre organisation.",

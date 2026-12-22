@@ -4,7 +4,7 @@ import { FaqListe } from "@/components/marketing/FaqListe";
 
 export function Faq() {
   return (
-    <section id="ressources" className="scr alt">
+    <section id="ressources" className="scr">
       <div className="scr-in grid gap-10 lg:grid-cols-[minmax(0,472px)_minmax(0,1fr)] lg:gap-20">
         <div>
           <p className="inline-flex rounded-full border border-v1-brand px-3 py-1.5 text-[11px] font-medium uppercase tracking-[0.8px] text-v1-brand">

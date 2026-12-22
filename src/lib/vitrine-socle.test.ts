@@ -135,12 +135,12 @@ describe("données structurées de l'accueil", () => {
       "FAQPage",
     ]);
     const prix = (nom: string) => appli?.offers.find((o) => o.name === nom)?.price;
-    expect(prix("Hücasa Solo — mensuel")).toBe("14.90");
+    expect(prix("Hücasa Solo — mensuel")).toBe("9.90");
     expect(prix("Hücasa Multi — mensuel")).toBe("24.90");
-    expect(prix("Hücasa Premium — mensuel")).toBe("39.90");
-    expect(prix("Hücasa Starter Pro — mensuel")).toBe("69.90");
-    expect(prix("Hücasa Business — mensuel")).toBe("129");
-    expect(prix("Hücasa Enterprise — mensuel")).toBe("249");
+    expect(prix("Hücasa Premium — mensuel")).toBe("49.90");
+    expect(prix("Hücasa Starter Pro — mensuel")).toBe("129.90");
+    expect(prix("Hücasa Business — mensuel")).toBe("349.90");
+    expect(prix("Hücasa Enterprise — mensuel")).toBe("599.90");
     expect(prix("Hücasa Freemium")).toBe("0");
     expect(appli?.offers).toHaveLength(7);
     expect(appli?.offers.map((o) => o.name).join(" ")).not.toMatch(

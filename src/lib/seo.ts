@@ -137,12 +137,12 @@ export const EDITEUR_RAISON_SOCIALE = "TECH-TRUST AGENCY";
  * en `Offer` schema.org. Aligné le 12/12/2026 sur les prix visibles de la page.
  */
 const OFFRES_VITRINE = [
-  { nom: "Solo", logements: "1 logement", prix: "14.90", public: "particuliers" },
+  { nom: "Solo", logements: "1 logement", prix: "9.90", public: "particuliers" },
   { nom: "Multi", logements: "3 logements", prix: "24.90", public: "particuliers" },
-  { nom: "Premium", logements: "8 logements", prix: "39.90", public: "particuliers" },
-  { nom: "Starter Pro", logements: "10 logements", prix: "69.90", public: "professionnels" },
-  { nom: "Business", logements: "25 logements", prix: "129", public: "professionnels" },
-  { nom: "Enterprise", logements: "50 logements", prix: "249", public: "professionnels" },
+  { nom: "Premium", logements: "8 logements", prix: "49.90", public: "particuliers" },
+  { nom: "Starter Pro", logements: "10 logements", prix: "129.90", public: "professionnels" },
+  { nom: "Business", logements: "25 logements", prix: "349.90", public: "professionnels" },
+  { nom: "Enterprise", logements: "50 logements", prix: "599.90", public: "professionnels" },
 ] as const;
 
 function offresSchema() {

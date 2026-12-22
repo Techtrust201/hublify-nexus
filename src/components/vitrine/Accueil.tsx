@@ -10,7 +10,6 @@ import { GestionComplete } from "./GestionComplete";
 import { Hero } from "./Hero";
 import { Marketplace } from "./Marketplace";
 import { Potentiel } from "./Potentiel";
-import { Serenite } from "./Serenite";
 import { Tarifs } from "./Tarifs";
 
 // Exécuté dès l'analyse du HTML, juste après les sections : la mise à l'échelle est en place
@@ -39,9 +38,8 @@ export function Accueil() {
       <Marketplace />
       <Equipe />
       <AppPrestataire />
-      <Createurs />
-      <Serenite />
       <Tarifs />
+      <Createurs />
       <Faq />
       {/* Le texte sérialisé diffère entre les transformations serveur et client : rien à hydrater. */}
       <script suppressHydrationWarning dangerouslySetInnerHTML={{ __html: SCRIPT_AJUSTEMENT }} />
