@@ -246,7 +246,7 @@ export function Equipe() {
             data-g="prop"
             onClick={cliquer("prop", "prop")}
           >
-            <rect x="264" y="262" width="72" height="72" rx="18" fill="#002fa7" />
+            <rect x="264" y="262" width="72" height="72" rx="18" fill="#0E9F6E" />
             <svg x="280" y="278" width="40" height="40" viewBox="0 0 24 24" color="#fff">
               <g
                 fill="none"
@@ -258,7 +258,7 @@ export function Equipe() {
                 <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zM9 21v-8h6v8" />
               </g>
             </svg>
-            <circle cx="331" cy="262" r="20" fill="#e2412e" />
+            <circle cx="331" cy="262" r="20" fill="#0A6E7C" />
             <svg x="320" y="250" width="22" height="22" viewBox="0 0 24 24" color="#fff">
               <g
                 fill="none"
@@ -292,7 +292,7 @@ export function Equipe() {
             data-g="gest"
             onClick={cliquer("conc", "gest")}
           >
-            <circle cx="261" cy="182" r="23" fill="#151a33" />
+            <circle cx="261" cy="182" r="23" fill="#002fa7" />
             <svg x="249" y="170" width="24" height="24" viewBox="0 0 24 24" color="#fff">
               <g
                 fill="none"
@@ -312,7 +312,7 @@ export function Equipe() {
             data-g="gest"
             onClick={cliquer("aide", "gest")}
           >
-            <circle cx="432" cy="296" r="23" fill="#151a33" />
+            <circle cx="432" cy="296" r="23" fill="#002fa7" />
             <svg x="420" y="284" width="24" height="24" viewBox="0 0 24 24" color="#fff">
               <g
                 fill="none"
@@ -332,7 +332,7 @@ export function Equipe() {
             data-g="gest"
             onClick={cliquer("agen", "gest")}
           >
-            <circle cx="267" cy="413" r="23" fill="#2c45d1" />
+            <circle cx="267" cy="413" r="23" fill="#002fa7" />
             <svg x="255" y="401" width="24" height="24" viewBox="0 0 24 24" color="#fff">
               <g
                 fill="none"
@@ -351,8 +351,8 @@ export function Equipe() {
             data-g="pres"
             onClick={cliquer("mena", "pres")}
           >
-            <circle cx="117" cy="212" r="23" fill="#fff" />
-            <svg x="105" y="200" width="24" height="24" viewBox="0 0 24 24" color="#002fa7">
+            <circle cx="117" cy="212" r="23" fill="#0A6E7C" />
+            <svg x="105" y="200" width="24" height="24" viewBox="0 0 24 24" color="#fff">
               <g
                 fill="none"
                 stroke="currentColor"
@@ -370,8 +370,8 @@ export function Equipe() {
             data-g="pres"
             onClick={cliquer("plom", "pres")}
           >
-            <circle cx="475" cy="203" r="23" fill="#fff" />
-            <svg x="463" y="191" width="24" height="24" viewBox="0 0 24 24" color="#002fa7">
+            <circle cx="475" cy="203" r="23" fill="#0A6E7C" />
+            <svg x="463" y="191" width="24" height="24" viewBox="0 0 24 24" color="#fff">
               <g
                 fill="none"
                 stroke="currentColor"
@@ -389,8 +389,8 @@ export function Equipe() {
             data-g="pres"
             onClick={cliquer("mont", "pres")}
           >
-            <circle cx="160" cy="435" r="23" fill="#fff" />
-            <svg x="148" y="423" width="24" height="24" viewBox="0 0 24 24" color="#002fa7">
+            <circle cx="160" cy="435" r="23" fill="#0A6E7C" />
+            <svg x="148" y="423" width="24" height="24" viewBox="0 0 24 24" color="#fff">
               <g
                 fill="none"
                 stroke="currentColor"
@@ -408,8 +408,8 @@ export function Equipe() {
             data-g="pres"
             onClick={cliquer("chec", "pres")}
           >
-            <circle cx="389" cy="481" r="23" fill="#fff" />
-            <svg x="377" y="469" width="24" height="24" viewBox="0 0 24 24" color="#002fa7">
+            <circle cx="389" cy="481" r="23" fill="#0A6E7C" />
+            <svg x="377" y="469" width="24" height="24" viewBox="0 0 24 24" color="#fff">
               <g
                 fill="none"
                 stroke="currentColor"
@@ -428,8 +428,8 @@ export function Equipe() {
             data-g="occu"
             onClick={cliquer("voya", "occu")}
           >
-            <circle cx="406" cy="68" r="23" fill="#f0a92b" />
-            <svg x="394" y="56" width="24" height="24" viewBox="0 0 24 24" color="#151a33">
+            <circle cx="406" cy="68" r="23" fill="#F4C3AF" />
+            <svg x="394" y="56" width="24" height="24" viewBox="0 0 24 24" color="#7A3018">
               <g
                 fill="none"
                 stroke="currentColor"
@@ -448,7 +448,7 @@ export function Equipe() {
             data-g="occu"
             onClick={cliquer("loca", "occu")}
           >
-            <circle cx="127" cy="103" r="23" fill="#c9321f" />
+            <circle cx="127" cy="103" r="23" fill="#C4552E" />
             <svg x="115" y="91" width="24" height="24" viewBox="0 0 24 24" color="#fff">
               <g
                 fill="none"
@@ -467,7 +467,7 @@ export function Equipe() {
             data-g="occu"
             onClick={cliquer("loca", "occu")}
           >
-            <circle cx="559" cy="264" r="23" fill="#c9321f" />
+            <circle cx="559" cy="264" r="23" fill="#C4552E" />
             <svg x="547" y="252" width="24" height="24" viewBox="0 0 24 24" color="#fff">
               <g
                 fill="none"
@@ -486,8 +486,8 @@ export function Equipe() {
             data-g="occu"
             onClick={cliquer("voya", "occu")}
           >
-            <circle cx="57" cy="393" r="23" fill="#f0a92b" />
-            <svg x="45" y="381" width="24" height="24" viewBox="0 0 24 24" color="#151a33">
+            <circle cx="57" cy="393" r="23" fill="#F4C3AF" />
+            <svg x="45" y="381" width="24" height="24" viewBox="0 0 24 24" color="#7A3018">
               <g
                 fill="none"
                 stroke="currentColor"
@@ -506,8 +506,8 @@ export function Equipe() {
             data-g="occu"
             onClick={cliquer("voya", "occu")}
           >
-            <circle cx="475" cy="497" r="23" fill="#f0a92b" />
-            <svg x="463" y="485" width="24" height="24" viewBox="0 0 24 24" color="#151a33">
+            <circle cx="475" cy="497" r="23" fill="#F4C3AF" />
+            <svg x="463" y="485" width="24" height="24" viewBox="0 0 24 24" color="#7A3018">
               <g
                 fill="none"
                 stroke="currentColor"
@@ -526,7 +526,7 @@ export function Equipe() {
             data-g="occu"
             onClick={cliquer("loca", "occu")}
           >
-            <circle cx="267" cy="561" r="23" fill="#c9321f" />
+            <circle cx="267" cy="561" r="23" fill="#C4552E" />
             <svg x="255" y="549" width="24" height="24" viewBox="0 0 24 24" color="#fff">
               <g
                 fill="none"
@@ -574,7 +574,7 @@ export function Equipe() {
             onClick={cliquer("voya", "occu")}
             data-r="voya"
             data-g="occu"
-            style={{ background: "#f0a92b", color: "#151a33" }}
+            style={{ background: "#F4C3AF", color: "#7A3018" }}
           >
             Voyageurs
           </button>
@@ -585,7 +585,7 @@ export function Equipe() {
             onClick={cliquer("loca", "occu")}
             data-r="loca"
             data-g="occu"
-            style={{ background: "#c9321f", color: "#fff" }}
+            style={{ background: "#C4552E", color: "#fff" }}
           >
             Locataires
           </button>
@@ -622,7 +622,7 @@ export function Equipe() {
             onClick={cliquer("conc", "gest")}
             data-r="conc"
             data-g="gest"
-            style={{ background: "#151a33", color: "#fff" }}
+            style={{ background: "#002fa7", color: "#fff" }}
           >
             Conciergerie
           </button>
@@ -633,7 +633,7 @@ export function Equipe() {
             onClick={cliquer("agen", "gest")}
             data-r="agen"
             data-g="gest"
-            style={{ background: "#2c45d1", color: "#fff" }}
+            style={{ background: "#E3E9F8", color: "#002fa7" }}
           >
             Agence immobilière
           </button>
@@ -680,6 +680,7 @@ export function Equipe() {
             onClick={cliquer("mena", "pres")}
             data-r="mena"
             data-g="pres"
+            style={{ background: "#0A6E7C", color: "#fff" }}
           >
             Équipe de ménage
           </button>
@@ -690,6 +691,7 @@ export function Equipe() {
             onClick={cliquer("chec", "pres")}
             data-r="chec"
             data-g="pres"
+            style={{ background: "#DDEEF0", color: "#08515B" }}
           >
             Check-in / check-out
           </button>

@@ -42,7 +42,7 @@ export function Potentiel() {
               <rect x="52" y="290" width="62" height="28" fill="#fff" opacity=".85" />
               <rect x="166" y="290" width="62" height="28" fill="#fff" opacity=".85" />
               <rect x="128" y="288" width="24" height="30" rx="2" fill="#fff" />
-              <path d="M40 280h200v6H40z" fill="#f0a92b" />
+              <path d="M40 280h200v6H40z" fill="#0e9f6e" />
               <g>
                 <path d="M264 318v-22" stroke="#7a5230" strokeWidth="4" />
                 <circle cx="264" cy="286" r="15" fill="#2f8f5b" />
@@ -104,7 +104,7 @@ export function Potentiel() {
               <rect x="52" y="290" width="62" height="28" fill="#fff" opacity=".85" />
               <rect x="166" y="290" width="62" height="28" fill="#fff" opacity=".85" />
               <rect x="128" y="288" width="24" height="30" rx="2" fill="#fff" />
-              <path d="M40 280h200v6H40z" fill="#f0a92b" />
+              <path d="M40 280h200v6H40z" fill="#0e9f6e" />
               <g>
                 <path d="M264 318v-22" stroke="#7a5230" strokeWidth="4" />
                 <circle cx="264" cy="286" r="15" fill="#2f8f5b" />
@@ -178,7 +178,7 @@ export function Potentiel() {
               <rect x="52" y="290" width="62" height="28" fill="#fff" opacity=".85" />
               <rect x="166" y="290" width="62" height="28" fill="#fff" opacity=".85" />
               <rect x="128" y="288" width="24" height="30" rx="2" fill="#fff" />
-              <path d="M40 280h200v6H40z" fill="#f0a92b" />
+              <path d="M40 280h200v6H40z" fill="#0e9f6e" />
               <g>
                 <path d="M264 318v-22" stroke="#7a5230" strokeWidth="4" />
                 <circle cx="264" cy="286" r="15" fill="#2f8f5b" />

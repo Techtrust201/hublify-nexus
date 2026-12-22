@@ -74,7 +74,7 @@ export function SitePublic({
       </a>
       <header className="sticky top-0 z-sticky border-b border-v1-line bg-v1-canvas/95 backdrop-blur-sm">
         <div className="mx-auto flex h-20 max-w-[1440px] items-center justify-between gap-4 px-5 lg:px-[72px]">
-          {vitrine ? <LogoVitrine /> : <Logo />}
+          {vitrine ? <LogoVitrine signature /> : <Logo />}
           <nav className="hidden items-center gap-8 text-sm text-[#111] lg:flex" aria-label="Pages">
             {LIENS.map((l) => (
               <a key={l.href} href={l.href} className="hover:text-v1-brand">
@@ -133,10 +133,21 @@ export function SitePublic({
         <div className="mx-auto grid max-w-[1440px] gap-8 px-5 py-10 sm:grid-cols-2 lg:grid-cols-4 lg:px-[72px]">
           <div>
             {vitrine ? <LogoVitrine /> : <Logo />}
+            {vitrine ? (
+              <p className="acr" lang="en">
+                <b style={{ color: "#002fa7" }}>H</b>ybrid <b style={{ color: "#0e9f6e" }}>U</b>
+                nified <b style={{ color: "#c4552e" }}>C</b>alendar{" "}
+                <b style={{ color: "#0a6e7c" }}>A</b>nd <b style={{ color: "#002fa7" }}>S</b>tays{" "}
+                <b style={{ color: "#0e9f6e" }}>A</b>nywhere
+              </p>
+            ) : null}
             <p className="mt-3 max-w-xs text-sm leading-relaxed text-v1-ink-body">
               La gestion locative claire, fiable et humaine pour les propriétaires bailleurs et les
               petites agences.
             </p>
+            {vitrine ? (
+              <p className="sig">« Un logement, tous ses acteurs enfin connectés »</p>
+            ) : null}
           </div>
           <div>
             <p className="text-xs font-semibold uppercase tracking-wide text-v1-ink">Produit</p>

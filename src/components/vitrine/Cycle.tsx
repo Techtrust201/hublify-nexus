@@ -35,8 +35,8 @@ export function Cycle() {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       setLecture(false);
       progression.current.f = 0.5;
-      placer();
     }
+    placer();
   }, [placer]);
 
   useEffect(() => {
@@ -139,7 +139,7 @@ export function Cycle() {
             <g className={`wh-s${etape === 0 ? " on" : ""}`} data-s="0" onClick={() => choisir(0)}>
               <path
                 d="M263.2 28.0A232 232 0 1 1 28.0 263.2L90.0 262.4A170 170 0 1 0 262.4 90.0Z"
-                fill="#002fa7"
+                fill="#C4552E"
               />
               <text className="wt" fill="#fff">
                 <textPath href="#w-b" startOffset="50%">
@@ -150,7 +150,7 @@ export function Cycle() {
             <g className={`wh-s${etape === 1 ? " on" : ""}`} data-s="1" onClick={() => choisir(1)}>
               <path
                 d="M28.0 256.8A232 232 0 0 1 38.4 191.4L97.6 209.7A170 170 0 0 0 90.0 257.6Z"
-                fill="#d63a28"
+                fill="#0A6E7C"
               />
               <svg x="49" y="217" width="24" height="24" viewBox="0 0 24 24" color="#fff">
                 <g
@@ -167,9 +167,9 @@ export function Cycle() {
             <g className={`wh-s${etape === 2 ? " on" : ""}`} data-s="2" onClick={() => choisir(2)}>
               <path
                 d="M40.4 185.2A232 232 0 0 1 185.2 40.4L205.2 99.1A170 170 0 0 0 99.1 205.2Z"
-                fill="#f0a92b"
+                fill="#F4C3AF"
               />
-              <text className="wt" fill="#151a33">
+              <text className="wt" fill="#7A3018">
                 <textPath href="#w-s" startOffset="50%">
                   Saisonnier
                 </textPath>
@@ -178,7 +178,7 @@ export function Cycle() {
             <g className={`wh-s${etape === 3 ? " on" : ""}`} data-s="3" onClick={() => choisir(3)}>
               <path
                 d="M191.4 38.4A232 232 0 0 1 256.8 28.0L257.6 90.0A170 170 0 0 0 209.7 97.6Z"
-                fill="#d63a28"
+                fill="#0A6E7C"
               />
               <svg x="217" y="49" width="24" height="24" viewBox="0 0 24 24" color="#fff">
                 <g
@@ -226,7 +226,7 @@ export function Cycle() {
               <path
                 d="M222 228 260 199l38 29"
                 fill="none"
-                stroke="#e2412e"
+                stroke="#0E9F6E"
                 strokeWidth="8"
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -265,7 +265,7 @@ export function Cycle() {
               className={etape === 0 ? "on" : undefined}
               aria-pressed={etape === 0}
               onClick={() => choisir(0)}
-              style={{ "--c": "#002fa7", "--t": "#fff" } as CSSProperties}
+              style={{ "--c": "#C4552E", "--t": "#fff" } as CSSProperties}
             >
               <i>1</i>Bail étudiant ou mobilité
             </button>
@@ -275,7 +275,7 @@ export function Cycle() {
               className={etape === 1 ? "on" : undefined}
               aria-pressed={etape === 1}
               onClick={() => choisir(1)}
-              style={{ "--c": "#d63a28", "--t": "#fff" } as CSSProperties}
+              style={{ "--c": "#0A6E7C", "--t": "#fff" } as CSSProperties}
             >
               <i>2</i>Préparer la saison
             </button>
@@ -285,7 +285,7 @@ export function Cycle() {
               className={etape === 2 ? "on" : undefined}
               aria-pressed={etape === 2}
               onClick={() => choisir(2)}
-              style={{ "--c": "#f0a92b", "--t": "#151a33" } as CSSProperties}
+              style={{ "--c": "#F4C3AF", "--t": "#7A3018" } as CSSProperties}
             >
               <i>3</i>Locations saisonnières
             </button>
@@ -295,7 +295,7 @@ export function Cycle() {
               className={etape === 3 ? "on" : undefined}
               aria-pressed={etape === 3}
               onClick={() => choisir(3)}
-              style={{ "--c": "#d63a28", "--t": "#fff" } as CSSProperties}
+              style={{ "--c": "#0A6E7C", "--t": "#fff" } as CSSProperties}
             >
               <i>4</i>Préparer le nouveau bail
             </button>
@@ -305,7 +305,7 @@ export function Cycle() {
               {lecture ? "Pause" : "Lecture"}
             </button>
             <article className={`wp${etape === 0 ? " on" : ""}`} data-s="0" hidden={etape !== 0}>
-              <p className="wp-d" style={{ "--c": "#002fa7" } as CSSProperties}>
+              <p className="wp-d" style={{ "--c": "#C4552E" } as CSSProperties}>
                 De septembre à mai
               </p>
               <h3>Bail étudiant ou mobilité</h3>
@@ -317,7 +317,7 @@ export function Cycle() {
               </ul>
             </article>
             <article className={`wp${etape === 1 ? " on" : ""}`} data-s="1" hidden={etape !== 1}>
-              <p className="wp-d" style={{ "--c": "#d63a28" } as CSSProperties}>
+              <p className="wp-d" style={{ "--c": "#0A6E7C" } as CSSProperties}>
                 Quelques jours en juin
               </p>
               <h3>Préparer la saison</h3>
@@ -329,7 +329,7 @@ export function Cycle() {
               </ul>
             </article>
             <article className={`wp${etape === 2 ? " on" : ""}`} data-s="2" hidden={etape !== 2}>
-              <p className="wp-d" style={{ "--c": "#f0a92b" } as CSSProperties}>
+              <p className="wp-d" style={{ "--c": "#F4C3AF" } as CSSProperties}>
                 Tout l’été
               </p>
               <h3>Locations saisonnières</h3>
@@ -341,7 +341,7 @@ export function Cycle() {
               </ul>
             </article>
             <article className={`wp${etape === 3 ? " on" : ""}`} data-s="3" hidden={etape !== 3}>
-              <p className="wp-d" style={{ "--c": "#d63a28" } as CSSProperties}>
+              <p className="wp-d" style={{ "--c": "#0A6E7C" } as CSSProperties}>
                 Quelques jours fin août
               </p>
               <h3>Préparer le nouveau bail</h3>

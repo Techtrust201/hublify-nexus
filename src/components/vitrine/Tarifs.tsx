@@ -1,33 +1,115 @@
-import { Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import {
+  FONCTIONNALITES_TARIFS,
+  PLANS_TARIFS,
+  type FonctionnaliteTarif,
+  type PlanTarif,
+} from "./tarifs-data";
+
+const CATEGORIES = [...new Set(FONCTIONNALITES_TARIFS.map((f) => f.c))];
+
+function eur(v: number): string {
+  return (
+    v.toLocaleString("fr-FR", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }) + " €"
+  );
+}
+
+function st(f: FonctionnaliteTarif, i: number): string {
+  return f.s[i] ?? "x";
+}
+
+function has(s: string): boolean {
+  return s !== "x" && s !== "o";
+}
+
+function lab(s: string): string {
+  return s.startsWith("l:") ? s.slice(2) : "";
+}
 
 /**
- * Tarifs de la vitrine : reproduction exacte du zip « hublify-landing » (bascule Particuliers /
- * Professionnels, 6 offres, légende, grille de 6 catégories, mention Freemium), demande de Hugo
- * du 12/12/2026. Comportement repris du script du zip : changer de type de compte sélectionne la
- * 1re offre du groupe (0 ou 3), puis un « resize » réapplique l'ajustement d'écran.
+ * Tarifs de la vitrine : reproduction fidèle de la maquette « Hücasa — landing de travail »
+ * (bascule Particuliers / Professionnels, interrupteur Mensuel / Annuel −20 % ou Engagement 3 ans,
+ * 3 cartes par profil, modale Récapitulatif et modale Comparer les forfaits).
  */
 export function Tarifs() {
   const [mode, setMode] = useState<"par" | "pro">("par");
-  const [plan, setPlan] = useState(0);
-  // Avant tout clic, le balisage du zip marque Solo (0) et Starter Pro (3) comme choisis.
-  const [touche, setTouche] = useState(false);
-  const choisirPlan = (p: number) => {
-    setTouche(true);
-    setPlan(p);
-  };
-  const choisirMode = (m: "par" | "pro") => {
-    setMode(m);
-    choisirPlan(m === "par" ? 0 : 3);
-  };
-  const choisi = (p: number) => (touche ? plan === p : p === 0 || p === 3);
+  const [red, setRed] = useState(false);
+  const [modale, setModale] = useState<{ type: "recap"; pi: number } | { type: "compare" } | null>(
+    null,
+  );
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
+  const lastFocusRef = useRef<HTMLElement | null>(null);
+
+  const indices = mode === "par" ? ([0, 1, 2] as const) : ([3, 4, 5] as const);
+  const price = (p: PlanTarif) => (red ? Math.round(p.p * 80) / 100 : p.p);
+
+  const per =
+    mode === "par"
+      ? {
+          a: "Mensuel",
+          b: "Annuel",
+          sub: (p: PlanTarif) =>
+            red
+              ? `Facturé ${eur(price(p) * 12)} par an`
+              : "Sans engagement, résiliable chaque mois",
+        }
+      : {
+          a: "Mensuel",
+          b: "Engagement 3 ans",
+          sub: () => (red ? "Engagement de 36 mois, payé chaque mois" : ""),
+        };
+
+  const note =
+    (mode === "par"
+      ? "Remise de 20 % pour un paiement annuel. "
+      : "Pas de remise annuelle pour les professionnels : 20 % de remise pour un engagement de 3 ans. ") +
+    (mode === "par" ? "Prix TTC. Essai gratuit de 3 mois, sans engagement." : "Prix TTC.");
+
   useEffect(() => {
     window.dispatchEvent(new Event("resize"));
-  }, [mode, plan]);
+  }, [mode, red]);
+
+  useEffect(() => {
+    if (!modale) {
+      document.documentElement.style.overflow = "";
+      return;
+    }
+    document.documentElement.style.overflow = "hidden";
+    closeBtnRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setModale(null);
+        lastFocusRef.current?.focus();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.documentElement.style.overflow = "";
+    };
+  }, [modale]);
+
+  const fermer = () => {
+    setModale(null);
+    lastFocusRef.current?.focus();
+  };
+
+  const ouvrirRecap = (pi: number, el: HTMLElement | null) => {
+    lastFocusRef.current = el;
+    setModale({ type: "recap", pi });
+  };
+
+  const ouvrirCompare = (el: HTMLElement | null) => {
+    lastFocusRef.current = el;
+    setModale({ type: "compare" });
+  };
 
   return (
     <section id="tarifs" className="scr">
-      <div className="scr-in">
+      <div className="scr-in tz">
         <div className="vs-h">
           <div>
             <p className="hero-tag">Un tarif lisible</p>
@@ -38,1166 +120,348 @@ export function Tarifs() {
             avec votre portefeuille.
           </p>
         </div>
-        <div className="tm-s" role="group" aria-label="Type de compte">
-          <button
-            type="button"
-            data-m="par"
-            aria-pressed={mode === "par"}
-            onClick={() => choisirMode("par")}
-          >
-            <b>Particuliers</b>
-            <small>1 à 8 logements</small>
-          </button>
-          <button
-            type="button"
-            data-m="pro"
-            aria-pressed={mode === "pro"}
-            onClick={() => choisirMode("pro")}
-          >
-            <b>Professionnels</b>
-            <small>10 logements et plus</small>
-          </button>
-        </div>
-        <div className="tf">
-          <div data-m="par" hidden={mode !== "par"}>
+
+        <div className="tz-bar">
+          <div className="tz-seg" role="group" aria-label="Type de compte">
             <button
               type="button"
-              data-p="0"
-              aria-pressed={choisi(0)}
-              onClick={() => choisirPlan(0)}
+              data-m="par"
+              aria-pressed={mode === "par"}
+              onClick={() => setMode("par")}
             >
-              <span>Solo</span>
-              <b>14,90 €</b>
-              <small>/ mois</small>
-              <em>1 logement</em>
+              Particuliers
             </button>
             <button
               type="button"
-              data-p="1"
-              aria-pressed={choisi(1)}
-              onClick={() => choisirPlan(1)}
+              data-m="pro"
+              aria-pressed={mode === "pro"}
+              onClick={() => setMode("pro")}
             >
-              <span>Multi</span>
-              <b>24,90 €</b>
-              <small>/ mois</small>
-              <em>3 logements</em>
-            </button>
-            <button
-              type="button"
-              data-p="2"
-              aria-pressed={choisi(2)}
-              onClick={() => choisirPlan(2)}
-            >
-              <span>Premium</span>
-              <b>39,90 €</b>
-              <small>/ mois</small>
-              <em>8 logements</em>
+              Professionnels
             </button>
           </div>
-          <div data-m="pro" hidden={mode !== "pro"}>
-            <button
-              type="button"
-              data-p="3"
-              aria-pressed={choisi(3)}
-              onClick={() => choisirPlan(3)}
-            >
-              <span>Starter Pro</span>
-              <b>69,90 €</b>
-              <small>/ mois</small>
-              <em>10 logements</em>
-            </button>
-            <button
-              type="button"
-              data-p="4"
-              aria-pressed={choisi(4)}
-              onClick={() => choisirPlan(4)}
-            >
-              <span>Business</span>
-              <b>129 €</b>
-              <small>/ mois</small>
-              <em>25 logements</em>
-            </button>
-            <button
-              type="button"
-              data-p="5"
-              aria-pressed={choisi(5)}
-              onClick={() => choisirPlan(5)}
-            >
-              <span>Enterprise</span>
-              <b>249 €</b>
-              <small>/ mois</small>
-              <em>50 logements</em>
-            </button>
+          <button
+            type="button"
+            className="tz-sw"
+            role="switch"
+            aria-checked={red}
+            onClick={() => setRed((v) => !v)}
+          >
+            <span className="tz-a">{per.a}</span>
+            <i aria-hidden="true" />
+            <span className="tz-b">{per.b}</span>
+            <em>−20 %</em>
+          </button>
+        </div>
+
+        <div className="tz-cards" aria-live="polite">
+          {indices.map((pi, j) => {
+            const p = PLANS_TARIFS[pi]!;
+            const prev = j > 0 ? PLANS_TARIFS[indices[j - 1]!]! : null;
+            const feats = FONCTIONNALITES_TARIFS.filter(
+              (f) =>
+                has(st(f, pi)) &&
+                (!prev || !has(st(f, pi - 1)) || (st(f, pi - 1) !== "i" && st(f, pi) === "i")),
+            );
+            const show = feats.slice(0, 5);
+            const more = feats.length - show.length;
+
+            return (
+              <article key={p.k} className={`tz-c${p.pop ? " pop" : ""}`}>
+                {p.pop ? <p className="tz-pop">Le plus populaire</p> : null}
+                <h3>{p.n}</h3>
+                <p className="tz-d">{p.d}</p>
+                <p className="tz-pr">
+                  {red ? <s>{eur(p.p)} / mois</s> : null}
+                  <b>{eur(price(p))}</b>
+                  <small>/ mois TTC</small>
+                </p>
+                <p className="tz-sub">{per.sub(p)}</p>
+                <p className="tz-lg">
+                  <svg
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" />
+                  </svg>
+                  Jusqu’à{" "}
+                  <b>
+                    {p.l} logement{p.l > 1 ? "s" : ""}
+                  </b>
+                </p>
+                <div className="tz-bt">
+                  <button
+                    type="button"
+                    className="tz-go"
+                    data-p={pi}
+                    onClick={(e) => ouvrirRecap(pi, e.currentTarget)}
+                  >
+                    Commencer l’aventure
+                  </button>
+                  <button
+                    type="button"
+                    className="tz-mo"
+                    data-p={pi}
+                    onClick={(e) => ouvrirCompare(e.currentTarget)}
+                  >
+                    En savoir +
+                  </button>
+                </div>
+                {mode === "par" ? (
+                  <p className="tz-gift">
+                    <svg
+                      width="18"
+                      height="18"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <rect x="3" y="8" width="18" height="4" rx="1" />
+                      <path d="M12 8v13M19 12v8a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-8M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5" />
+                    </svg>
+                    <span>
+                      <b>3 mois d’essai gratuit</b>
+                    </span>
+                  </p>
+                ) : null}
+                <h4>{prev ? `Les fonctionnalités ${prev.n}, + :` : `Inclus dans ${p.n} :`}</h4>
+                <ul>
+                  {show.map((f) => {
+                    const s = st(f, pi);
+                    const l = lab(s);
+                    return (
+                      <li key={f.n} className={s === "i" ? "" : "l"}>
+                        {f.n}
+                        {l ? ` (${l})` : ""}
+                      </li>
+                    );
+                  })}
+                </ul>
+                {more > 0 ? (
+                  <button
+                    type="button"
+                    className="tz-more"
+                    data-p={pi}
+                    onClick={(e) => ouvrirCompare(e.currentTarget)}
+                  >
+                    Et {more} autres fonctionnalités
+                  </button>
+                ) : null}
+              </article>
+            );
+          })}
+        </div>
+
+        <p className="tz-n">{note}</p>
+      </div>
+
+      <div
+        className="tz-ov"
+        hidden={!modale}
+        onClick={(e) => {
+          if (e.target === e.currentTarget) fermer();
+        }}
+      >
+        <div className="tz-dlg" role="dialog" aria-modal="true" aria-labelledby="tz-t">
+          <button
+            ref={closeBtnRef}
+            type="button"
+            className="tz-x"
+            aria-label="Fermer"
+            onClick={fermer}
+          >
+            ×
+          </button>
+          <div className="tz-body">
+            {modale?.type === "recap" ? (
+              (() => {
+                const pi = modale.pi;
+                const p = PLANS_TARIFS[pi]!;
+                const v = price(p);
+                const y = red && mode === "par";
+                const periode = red ? (mode === "par" ? "annuel" : "3ans") : "mensuel";
+                const url = `/choix-du-profil?offre=${p.k}&periode=${periode}`;
+                return (
+                  <>
+                    <h2 id="tz-t">Récapitulatif : forfait {p.n}</h2>
+                    <p className="lead">
+                      Vérifiez votre forfait et ce qu’il comprend avant de passer au paiement.
+                    </p>
+                    <div className="rc">
+                      <div>
+                        {CATEGORIES.map((c) => {
+                          const L = FONCTIONNALITES_TARIFS.filter(
+                            (f) => f.c === c && st(f, pi) !== "x",
+                          );
+                          if (!L.length) return null;
+                          return (
+                            <div key={c} className="rc-g">
+                              <h3>{c}</h3>
+                              <dl>
+                                {L.map((f) => {
+                                  const s = st(f, pi);
+                                  return (
+                                    <div key={f.n}>
+                                      <dt>
+                                        {f.n}
+                                        {s === "o" ? (
+                                          <span className="rc-t o">Option payante</span>
+                                        ) : s !== "i" ? (
+                                          <span className="rc-t l">
+                                            {lab(s) || f.q || "Inclus avec limite"}
+                                          </span>
+                                        ) : null}
+                                      </dt>
+                                      <dd>{f.d}</dd>
+                                    </div>
+                                  );
+                                })}
+                              </dl>
+                            </div>
+                          );
+                        })}
+                      </div>
+                      <aside className="rc-side">
+                        <div className="rc-sum">
+                          <p>
+                            <span>Forfait</span>
+                            <b>{p.n}</b>
+                          </p>
+                          <p>
+                            <span>Logements</span>
+                            <b>Jusqu’à {p.l}</b>
+                          </p>
+                          <p>
+                            <span>Formule</span>
+                            <b>{red ? per.b : per.a}</b>
+                          </p>
+                          <p className="big">
+                            <span>Prix mensuel</span>
+                            <b>
+                              {red ? <s>{eur(p.p)}</s> : null}
+                              {eur(v)}
+                            </b>
+                          </p>
+                          {y ? (
+                            <>
+                              <p>
+                                <span>Total payé par an</span>
+                                <b>{eur(v * 12)}</b>
+                              </p>
+                              <p>
+                                <span>Vous économisez</span>
+                                <b>{eur((p.p - v) * 12)} par an</b>
+                              </p>
+                            </>
+                          ) : red ? (
+                            <p>
+                              <span>Économie sur 3 ans</span>
+                              <b>{eur((p.p - v) * 36)}</b>
+                            </p>
+                          ) : null}
+                          <a className="rc-pay" href={url}>
+                            Passer au paiement
+                          </a>
+                          <small>
+                            Prix TTC. {mode === "par" ? "Essai gratuit de 3 mois. " : ""}Vous pouvez
+                            changer de forfait à tout moment.
+                          </small>
+                        </div>
+                      </aside>
+                    </div>
+                  </>
+                );
+              })()
+            ) : modale?.type === "compare" ? (
+              <>
+                <h2 id="tz-t">
+                  Comparer les forfaits {mode === "par" ? "particuliers" : "professionnels"}
+                </h2>
+                <p className="tz-lgd">
+                  <span>
+                    <b className="ck">✓</b> Inclus
+                  </span>
+                  <span>
+                    <b className="cl">Limité</b> Inclus avec limite
+                  </span>
+                  <span>
+                    <b className="co">Option</b> Payante
+                  </span>
+                  <span>
+                    <b className="cx">—</b> Non disponible
+                  </span>
+                </p>
+                <table className="cp">
+                  <thead>
+                    <tr>
+                      <th scope="col" style={{ textAlign: "left" }}>
+                        Fonctionnalité
+                      </th>
+                      {indices.map((i) => (
+                        <th key={i} scope="col">
+                          {PLANS_TARIFS[i]!.n}
+                          <small
+                            style={{
+                              display: "block",
+                              font: '400 12px "Plus Jakarta Sans", sans-serif',
+                              color: "#646a8a",
+                            }}
+                          >
+                            {eur(price(PLANS_TARIFS[i]!))} / mois
+                          </small>
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {CATEGORIES.map((c) => (
+                      <>
+                        <tr key={`cg-${c}`} className="cg">
+                          <td colSpan={4}>{c}</td>
+                        </tr>
+                        {FONCTIONNALITES_TARIFS.filter((f) => f.c === c).map((f) => (
+                          <tr key={`${c}-${f.n}`}>
+                            <th scope="row">{f.n}</th>
+                            {indices.map((i) => {
+                              const s = st(f, i);
+                              return (
+                                <td key={i}>
+                                  {s === "i" ? (
+                                    <span className="ck" aria-label="Inclus">
+                                      ✓
+                                    </span>
+                                  ) : s === "x" ? (
+                                    <span className="cx" aria-label="Non disponible">
+                                      —
+                                    </span>
+                                  ) : s === "o" ? (
+                                    <span className="co">Option</span>
+                                  ) : (
+                                    <span className="cl">{lab(s) || "Limité"}</span>
+                                  )}
+                                </td>
+                              );
+                            })}
+                          </tr>
+                        ))}
+                      </>
+                    ))}
+                  </tbody>
+                </table>
+              </>
+            ) : null}
           </div>
-        </div>
-        <div className="card tps">
-          <p className="tlg">
-            <span className="i">Inclus</span>
-            <span className="l">Inclus avec limite</span>
-            <span className="o">En option, payant</span>
-          </p>
-          <article className="tp" data-p="0" hidden={plan !== 0}>
-            <div className="tg-c">
-              <div className="tc-c">
-                <h3>
-                  <i>
-                    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                      <g
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <rect x="3" y="5" width="18" height="16" rx="2" />
-                        <path d="M3 10h18M8 3v4M16 3v4" />
-                      </g>
-                    </svg>
-                  </i>
-                  Calendrier et gestion<small>7</small>
-                </h3>
-                <ul>
-                  <li className="i">Dashboard général</li>
-                  <li className="i">Gestion des réservations</li>
-                  <li className="i">Moteur de réservation direct</li>
-                  <li className="i">Alternance saisonnier / bail</li>
-                  <li className="l">Synchronisation OTA / iCal</li>
-                  <li className="l">Gestion des annonces</li>
-                  <li className="l">Analyse du taux d’occupation</li>
-                </ul>
-              </div>
-              <div className="tc-c">
-                <h3>
-                  <i>
-                    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                      <g
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h5" />
-                      </g>
-                    </svg>
-                  </i>
-                  Location et documents<small>7</small>
-                </h3>
-                <ul>
-                  <li className="i">Gestion des documents</li>
-                  <li className="i">Dossier de location sécurisé</li>
-                  <li className="l">Rédaction de bail</li>
-                  <li className="l">Espace locataire / voyageur</li>
-                  <li className="l">Validation profil candidat</li>
-                  <li className="o">Signature électronique</li>
-                  <li className="o">Recherche de candidats</li>
-                </ul>
-              </div>
-              <div className="tc-c">
-                <h3>
-                  <i>
-                    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                      <g
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <circle cx="12" cy="8" r="4" />
-                        <path d="M4 21a8 8 0 0 1 16 0" />
-                      </g>
-                    </svg>
-                  </i>
-                  Prestataires et communication<small>5</small>
-                </h3>
-                <ul>
-                  <li className="i">Messagerie interne</li>
-                  <li className="i">Pré-check-in en ligne</li>
-                  <li className="i">Signalement d’incident</li>
-                  <li className="i">Infos d’arrivée et de départ</li>
-                  <li className="o">Livret d’accueil</li>
-                </ul>
-              </div>
-              <div className="tc-c">
-                <h3>
-                  <i>
-                    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                      <g
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <path d="M18 6a7 7 0 1 0 0 12M3 10h10M3 14h10" />
-                      </g>
-                    </svg>
-                  </i>
-                  Pilotage et finances<small>0</small>
-                </h3>
-                <ul>
-                  <li className="x">Non inclus</li>
-                </ul>
-              </div>
-              <div className="tc-c">
-                <h3>
-                  <i>
-                    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                      <g
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <path d="M22 2 11 13M22 2l-7 20-4-9-9-4z" />
-                      </g>
-                    </svg>
-                  </i>
-                  Automatisation et services<small>6</small>
-                </h3>
-                <ul>
-                  <li className="i">Automatisation des tâches</li>
-                  <li className="i">Comparateur de prix Airbnb / Booking</li>
-                  <li className="i">Sécurité biométrique</li>
-                  <li className="i">Multilingue et contacts d’urgence</li>
-                  <li className="i">Programme de parrainage</li>
-                  <li className="o">Mise en avant des annonces</li>
-                </ul>
-              </div>
-              <div className="tc-c">
-                <h3>
-                  <i>
-                    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                      <g
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <circle cx="12" cy="12" r="9" />
-                        <path d="M9 10a3 3 0 1 1 4 2.800c-.700.300-1 .900-1 1.600M12 17h.01" />
-                      </g>
-                    </svg>
-                  </i>
-                  Support<small>1</small>
-                </h3>
-                <ul>
-                  <li className="i">Support par e-mail</li>
-                </ul>
-              </div>
-            </div>
-          </article>
-          <article className="tp" data-p="1" hidden={plan !== 1}>
-            <div className="tg-c">
-              <div className="tc-c">
-                <h3>
-                  <i>
-                    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                      <g
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <rect x="3" y="5" width="18" height="16" rx="2" />
-                        <path d="M3 10h18M8 3v4M16 3v4" />
-                      </g>
-                    </svg>
-                  </i>
-                  Calendrier et gestion<small>10</small>
-                </h3>
-                <ul>
-                  <li className="i">Dashboard général</li>
-                  <li className="i">Calendrier multi-logements</li>
-                  <li className="i">Synchronisation OTA / iCal</li>
-                  <li className="i">Gestion des réservations</li>
-                  <li className="i">Gestion des annonces</li>
-                  <li className="i">Alternance saisonnier / bail</li>
-                  <li className="l">Calendrier de tarification</li>
-                  <li className="l">Analyse du taux d’occupation</li>
-                  <li className="l">Modèles de règles tarifaires (3 modèles enregistrés)</li>
-                  <li className="o">Moteur de réservation direct</li>
-                </ul>
-              </div>
-              <div className="tc-c">
-                <h3>
-                  <i>
-                    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                      <g
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h5" />
-                      </g>
-                    </svg>
-                  </i>
-                  Location et documents<small>10</small>
-                </h3>
-                <ul>
-                  <li className="i">Rédaction de bail</li>
-                  <li className="i">Gestion des documents</li>
-                  <li className="i">Dossier de location sécurisé</li>
-                  <li className="l">Création d’état des lieux</li>
-                  <li className="l">Création d’inventaire</li>
-                  <li className="l">Inventaire du mobilier</li>
-                  <li className="l">Espace locataire / voyageur</li>
-                  <li className="l">Validation profil candidat</li>
-                  <li className="o">Signature électronique</li>
-                  <li className="o">Recherche de candidats</li>
-                </ul>
-              </div>
-              <div className="tc-c">
-                <h3>
-                  <i>
-                    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                      <g
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <circle cx="12" cy="8" r="4" />
-                        <path d="M4 21a8 8 0 0 1 16 0" />
-                      </g>
-                    </svg>
-                  </i>
-                  Prestataires et communication<small>12</small>
-                </h3>
-                <ul>
-                  <li className="i">Messagerie interne</li>
-                  <li className="i">Pré-check-in en ligne</li>
-                  <li className="i">Livret d’accueil</li>
-                  <li className="i">Automatisation des messages</li>
-                  <li className="i">Vente d’options aux voyageurs</li>
-                  <li className="i">Signalement d’incident</li>
-                  <li className="i">Infos d’arrivée et de départ</li>
-                  <li className="l">Marketplace prestataires</li>
-                  <li className="l">Gestion des interventions</li>
-                  <li className="l">Demandes de devis prestataires (2 devis par mois)</li>
-                  <li className="l">Rapport de mission</li>
-                  <li className="o">Bourse aux missions</li>
-                </ul>
-              </div>
-              <div className="tc-c">
-                <h3>
-                  <i>
-                    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                      <g
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <path d="M18 6a7 7 0 1 0 0 12M3 10h10M3 14h10" />
-                      </g>
-                    </svg>
-                  </i>
-                  Pilotage et finances<small>1</small>
-                </h3>
-                <ul>
-                  <li className="i">Facturation automatique</li>
-                </ul>
-              </div>
-              <div className="tc-c">
-                <h3>
-                  <i>
-                    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                      <g
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <path d="M22 2 11 13M22 2l-7 20-4-9-9-4z" />
-                      </g>
-                    </svg>
-                  </i>
-                  Automatisation et services<small>6</small>
-                </h3>
-                <ul>
-                  <li className="i">Automatisation des tâches</li>
-                  <li className="i">Comparateur de prix Airbnb / Booking</li>
-                  <li className="i">Sécurité biométrique</li>
-                  <li className="i">Multilingue et contacts d’urgence</li>
-                  <li className="i">Programme de parrainage</li>
-                  <li className="o">Mise en avant des annonces</li>
-                </ul>
-              </div>
-              <div className="tc-c">
-                <h3>
-                  <i>
-                    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                      <g
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <circle cx="12" cy="12" r="9" />
-                        <path d="M9 10a3 3 0 1 1 4 2.800c-.700.300-1 .900-1 1.600M12 17h.01" />
-                      </g>
-                    </svg>
-                  </i>
-                  Support<small>2</small>
-                </h3>
-                <ul>
-                  <li className="i">Support par e-mail</li>
-                  <li className="l">Accompagnement personnalisé</li>
-                </ul>
-              </div>
-            </div>
-          </article>
-          <article className="tp" data-p="2" hidden={plan !== 2}>
-            <div className="tg-c">
-              <div className="tc-c">
-                <h3>
-                  <i>
-                    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                      <g
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <rect x="3" y="5" width="18" height="16" rx="2" />
-                        <path d="M3 10h18M8 3v4M16 3v4" />
-                      </g>
-                    </svg>
-                  </i>
-                  Calendrier et gestion<small>11</small>
-                </h3>
-                <ul>
-                  <li className="i">Dashboard général</li>
-                  <li className="i">Calendrier multi-logements</li>
-                  <li className="i">Calendrier de tarification</li>
-                  <li className="i">Synchronisation OTA / iCal</li>
-                  <li className="i">Gestion des réservations</li>
-                  <li className="i">Moteur de réservation direct</li>
-                  <li className="i">Gestion des annonces</li>
-                  <li className="i">Analyse du taux d’occupation</li>
-                  <li className="i">Gestion des immeubles / résidences</li>
-                  <li className="i">Modèles de règles tarifaires</li>
-                  <li className="i">Alternance saisonnier / bail</li>
-                </ul>
-              </div>
-              <div className="tc-c">
-                <h3>
-                  <i>
-                    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                      <g
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h5" />
-                      </g>
-                    </svg>
-                  </i>
-                  Location et documents<small>10</small>
-                </h3>
-                <ul>
-                  <li className="i">Rédaction de bail</li>
-                  <li className="i">Signature électronique</li>
-                  <li className="i">Création d’état des lieux</li>
-                  <li className="i">Création d’inventaire</li>
-                  <li className="i">Inventaire du mobilier</li>
-                  <li className="i">Gestion des documents</li>
-                  <li className="i">Espace locataire / voyageur</li>
-                  <li className="i">Recherche de candidats</li>
-                  <li className="i">Dossier de location sécurisé</li>
-                  <li className="l">Validation profil candidat</li>
-                </ul>
-              </div>
-              <div className="tc-c">
-                <h3>
-                  <i>
-                    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                      <g
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <circle cx="12" cy="8" r="4" />
-                        <path d="M4 21a8 8 0 0 1 16 0" />
-                      </g>
-                    </svg>
-                  </i>
-                  Prestataires et communication<small>15</small>
-                </h3>
-                <ul>
-                  <li className="i">Paramétrage prestataire complet</li>
-                  <li className="i">Marketplace prestataires</li>
-                  <li className="i">Gestion des interventions</li>
-                  <li className="i">Messagerie interne</li>
-                  <li className="i">Pré-check-in en ligne</li>
-                  <li className="i">Livret d’accueil</li>
-                  <li className="i">Livret d’accueil visuel</li>
-                  <li className="i">Automatisation des messages</li>
-                  <li className="i">Vente d’options aux voyageurs</li>
-                  <li className="i">Gestion des consommables</li>
-                  <li className="i">Demandes de devis prestataires</li>
-                  <li className="i">Rapport de mission</li>
-                  <li className="i">Bourse aux missions</li>
-                  <li className="i">Signalement d’incident</li>
-                  <li className="i">Infos d’arrivée et de départ</li>
-                </ul>
-              </div>
-              <div className="tc-c">
-                <h3>
-                  <i>
-                    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                      <g
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <path d="M18 6a7 7 0 1 0 0 12M3 10h10M3 14h10" />
-                      </g>
-                    </svg>
-                  </i>
-                  Pilotage et finances<small>9</small>
-                </h3>
-                <ul>
-                  <li className="i">Gestion multi-propriétaires</li>
-                  <li className="i">Accès propriétaire</li>
-                  <li className="i">Dashboard propriétaire</li>
-                  <li className="i">Export comptable</li>
-                  <li className="i">Gestion des commissions</li>
-                  <li className="i">Facturation automatique</li>
-                  <li className="i">Relevé de gestion propriétaire</li>
-                  <li className="l">Utilisateurs</li>
-                  <li className="l">Rôles et permissions</li>
-                </ul>
-              </div>
-              <div className="tc-c">
-                <h3>
-                  <i>
-                    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                      <g
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <path d="M22 2 11 13M22 2l-7 20-4-9-9-4z" />
-                      </g>
-                    </svg>
-                  </i>
-                  Automatisation et services<small>6</small>
-                </h3>
-                <ul>
-                  <li className="i">Automatisation des tâches</li>
-                  <li className="i">Comparateur de prix Airbnb / Booking</li>
-                  <li className="i">Sécurité biométrique</li>
-                  <li className="i">Multilingue et contacts d’urgence</li>
-                  <li className="i">Programme de parrainage</li>
-                  <li className="o">Mise en avant des annonces</li>
-                </ul>
-              </div>
-              <div className="tc-c">
-                <h3>
-                  <i>
-                    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                      <g
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <circle cx="12" cy="12" r="9" />
-                        <path d="M9 10a3 3 0 1 1 4 2.800c-.700.300-1 .900-1 1.600M12 17h.01" />
-                      </g>
-                    </svg>
-                  </i>
-                  Support<small>4</small>
-                </h3>
-                <ul>
-                  <li className="i">Support par e-mail</li>
-                  <li className="i">Support par chat</li>
-                  <li className="i">Accompagnement personnalisé</li>
-                  <li className="l">Formation équipe</li>
-                </ul>
-              </div>
-            </div>
-          </article>
-          <article className="tp" data-p="3" hidden={plan !== 3}>
-            <div className="tg-c">
-              <div className="tc-c">
-                <h3>
-                  <i>
-                    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                      <g
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <rect x="3" y="5" width="18" height="16" rx="2" />
-                        <path d="M3 10h18M8 3v4M16 3v4" />
-                      </g>
-                    </svg>
-                  </i>
-                  Calendrier et gestion<small>11</small>
-                </h3>
-                <ul>
-                  <li className="i">Dashboard général</li>
-                  <li className="i">Calendrier multi-logements</li>
-                  <li className="i">Calendrier de tarification</li>
-                  <li className="i">Synchronisation OTA / iCal</li>
-                  <li className="i">Gestion des réservations</li>
-                  <li className="i">Moteur de réservation direct</li>
-                  <li className="i">Gestion des annonces</li>
-                  <li className="i">Gestion des immeubles / résidences</li>
-                  <li className="i">Alternance saisonnier / bail</li>
-                  <li className="l">Analyse du taux d’occupation</li>
-                  <li className="l">Modèles de règles tarifaires (3 modèles enregistrés)</li>
-                </ul>
-              </div>
-              <div className="tc-c">
-                <h3>
-                  <i>
-                    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                      <g
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h5" />
-                      </g>
-                    </svg>
-                  </i>
-                  Location et documents<small>10</small>
-                </h3>
-                <ul>
-                  <li className="i">Rédaction de bail</li>
-                  <li className="i">Signature électronique</li>
-                  <li className="i">Création d’état des lieux</li>
-                  <li className="i">Création d’inventaire</li>
-                  <li className="i">Inventaire du mobilier</li>
-                  <li className="i">Gestion des documents</li>
-                  <li className="i">Espace locataire / voyageur</li>
-                  <li className="i">Recherche de candidats</li>
-                  <li className="i">Dossier de location sécurisé</li>
-                  <li className="l">Validation profil candidat</li>
-                </ul>
-              </div>
-              <div className="tc-c">
-                <h3>
-                  <i>
-                    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                      <g
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <circle cx="12" cy="8" r="4" />
-                        <path d="M4 21a8 8 0 0 1 16 0" />
-                      </g>
-                    </svg>
-                  </i>
-                  Prestataires et communication<small>15</small>
-                </h3>
-                <ul>
-                  <li className="i">Paramétrage prestataire complet</li>
-                  <li className="i">Marketplace prestataires</li>
-                  <li className="i">Gestion des interventions</li>
-                  <li className="i">Messagerie interne</li>
-                  <li className="i">Pré-check-in en ligne</li>
-                  <li className="i">Livret d’accueil</li>
-                  <li className="i">Livret d’accueil visuel</li>
-                  <li className="i">Vente d’options aux voyageurs</li>
-                  <li className="i">Gestion des consommables</li>
-                  <li className="i">Demandes de devis prestataires</li>
-                  <li className="i">Rapport de mission</li>
-                  <li className="i">Bourse aux missions</li>
-                  <li className="i">Signalement d’incident</li>
-                  <li className="i">Infos d’arrivée et de départ</li>
-                  <li className="l">Automatisation des messages</li>
-                </ul>
-              </div>
-              <div className="tc-c">
-                <h3>
-                  <i>
-                    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                      <g
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <path d="M18 6a7 7 0 1 0 0 12M3 10h10M3 14h10" />
-                      </g>
-                    </svg>
-                  </i>
-                  Pilotage et finances<small>9</small>
-                </h3>
-                <ul>
-                  <li className="i">Gestion multi-propriétaires</li>
-                  <li className="i">Accès propriétaire</li>
-                  <li className="i">Dashboard propriétaire</li>
-                  <li className="i">Utilisateurs : 2 utilisateurs</li>
-                  <li className="i">Rôles et permissions : Basique</li>
-                  <li className="i">Export comptable</li>
-                  <li className="i">Gestion des commissions</li>
-                  <li className="i">Facturation automatique</li>
-                  <li className="i">Relevé de gestion propriétaire</li>
-                </ul>
-              </div>
-              <div className="tc-c">
-                <h3>
-                  <i>
-                    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                      <g
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <path d="M22 2 11 13M22 2l-7 20-4-9-9-4z" />
-                      </g>
-                    </svg>
-                  </i>
-                  Automatisation et services<small>6</small>
-                </h3>
-                <ul>
-                  <li className="i">Comparateur de prix Airbnb / Booking</li>
-                  <li className="i">Sécurité biométrique</li>
-                  <li className="i">Multilingue et contacts d’urgence</li>
-                  <li className="i">Programme de parrainage</li>
-                  <li className="l">Automatisation des tâches</li>
-                  <li className="o">Mise en avant des annonces</li>
-                </ul>
-              </div>
-              <div className="tc-c">
-                <h3>
-                  <i>
-                    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                      <g
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <circle cx="12" cy="12" r="9" />
-                        <path d="M9 10a3 3 0 1 1 4 2.800c-.700.300-1 .900-1 1.600M12 17h.01" />
-                      </g>
-                    </svg>
-                  </i>
-                  Support<small>4</small>
-                </h3>
-                <ul>
-                  <li className="i">Support par e-mail</li>
-                  <li className="i">Support par chat</li>
-                  <li className="o">Accompagnement personnalisé</li>
-                  <li className="o">Formation équipe</li>
-                </ul>
-              </div>
-            </div>
-          </article>
-          <article className="tp" data-p="4" hidden={plan !== 4}>
-            <div className="tg-c">
-              <div className="tc-c">
-                <h3>
-                  <i>
-                    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                      <g
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <rect x="3" y="5" width="18" height="16" rx="2" />
-                        <path d="M3 10h18M8 3v4M16 3v4" />
-                      </g>
-                    </svg>
-                  </i>
-                  Calendrier et gestion<small>11</small>
-                </h3>
-                <ul>
-                  <li className="i">Dashboard général</li>
-                  <li className="i">Calendrier multi-logements</li>
-                  <li className="i">Calendrier de tarification</li>
-                  <li className="i">Synchronisation OTA / iCal</li>
-                  <li className="i">Gestion des réservations</li>
-                  <li className="i">Moteur de réservation direct</li>
-                  <li className="i">Gestion des annonces</li>
-                  <li className="i">Analyse du taux d’occupation</li>
-                  <li className="i">Gestion des immeubles / résidences</li>
-                  <li className="i">Modèles de règles tarifaires</li>
-                  <li className="i">Alternance saisonnier / bail</li>
-                </ul>
-              </div>
-              <div className="tc-c">
-                <h3>
-                  <i>
-                    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                      <g
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h5" />
-                      </g>
-                    </svg>
-                  </i>
-                  Location et documents<small>10</small>
-                </h3>
-                <ul>
-                  <li className="i">Rédaction de bail</li>
-                  <li className="i">Signature électronique</li>
-                  <li className="i">Création d’état des lieux</li>
-                  <li className="i">Création d’inventaire</li>
-                  <li className="i">Inventaire du mobilier</li>
-                  <li className="i">Gestion des documents</li>
-                  <li className="i">Espace locataire / voyageur</li>
-                  <li className="i">Recherche de candidats</li>
-                  <li className="i">Dossier de location sécurisé</li>
-                  <li className="l">Validation profil candidat</li>
-                </ul>
-              </div>
-              <div className="tc-c">
-                <h3>
-                  <i>
-                    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                      <g
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <circle cx="12" cy="8" r="4" />
-                        <path d="M4 21a8 8 0 0 1 16 0" />
-                      </g>
-                    </svg>
-                  </i>
-                  Prestataires et communication<small>15</small>
-                </h3>
-                <ul>
-                  <li className="i">Paramétrage prestataire complet</li>
-                  <li className="i">Marketplace prestataires</li>
-                  <li className="i">Gestion des interventions</li>
-                  <li className="i">Messagerie interne</li>
-                  <li className="i">Pré-check-in en ligne</li>
-                  <li className="i">Livret d’accueil</li>
-                  <li className="i">Livret d’accueil visuel</li>
-                  <li className="i">Automatisation des messages</li>
-                  <li className="i">Vente d’options aux voyageurs</li>
-                  <li className="i">Gestion des consommables</li>
-                  <li className="i">Demandes de devis prestataires</li>
-                  <li className="i">Rapport de mission</li>
-                  <li className="i">Bourse aux missions</li>
-                  <li className="i">Signalement d’incident</li>
-                  <li className="i">Infos d’arrivée et de départ</li>
-                </ul>
-              </div>
-              <div className="tc-c">
-                <h3>
-                  <i>
-                    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                      <g
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <path d="M18 6a7 7 0 1 0 0 12M3 10h10M3 14h10" />
-                      </g>
-                    </svg>
-                  </i>
-                  Pilotage et finances<small>9</small>
-                </h3>
-                <ul>
-                  <li className="i">Gestion multi-propriétaires</li>
-                  <li className="i">Accès propriétaire</li>
-                  <li className="i">Dashboard propriétaire</li>
-                  <li className="i">Utilisateurs : 5 utilisateurs</li>
-                  <li className="i">Rôles et permissions : Avancé</li>
-                  <li className="i">Export comptable</li>
-                  <li className="i">Gestion des commissions</li>
-                  <li className="i">Facturation automatique</li>
-                  <li className="i">Relevé de gestion propriétaire</li>
-                </ul>
-              </div>
-              <div className="tc-c">
-                <h3>
-                  <i>
-                    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                      <g
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <path d="M22 2 11 13M22 2l-7 20-4-9-9-4z" />
-                      </g>
-                    </svg>
-                  </i>
-                  Automatisation et services<small>7</small>
-                </h3>
-                <ul>
-                  <li className="i">Automatisation des tâches</li>
-                  <li className="i">Comparateur de prix Airbnb / Booking</li>
-                  <li className="i">Sécurité biométrique</li>
-                  <li className="i">Multilingue et contacts d’urgence</li>
-                  <li className="i">Programme de parrainage</li>
-                  <li className="o">API / intégrations avancées</li>
-                  <li className="o">Mise en avant des annonces</li>
-                </ul>
-              </div>
-              <div className="tc-c">
-                <h3>
-                  <i>
-                    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                      <g
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <circle cx="12" cy="12" r="9" />
-                        <path d="M9 10a3 3 0 1 1 4 2.800c-.700.300-1 .900-1 1.600M12 17h.01" />
-                      </g>
-                    </svg>
-                  </i>
-                  Support<small>4</small>
-                </h3>
-                <ul>
-                  <li className="i">Support par e-mail</li>
-                  <li className="i">Support par chat</li>
-                  <li className="o">Accompagnement personnalisé</li>
-                  <li className="o">Formation équipe</li>
-                </ul>
-              </div>
-            </div>
-          </article>
-          <article className="tp" data-p="5" hidden={plan !== 5}>
-            <div className="tg-c">
-              <div className="tc-c">
-                <h3>
-                  <i>
-                    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                      <g
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <rect x="3" y="5" width="18" height="16" rx="2" />
-                        <path d="M3 10h18M8 3v4M16 3v4" />
-                      </g>
-                    </svg>
-                  </i>
-                  Calendrier et gestion<small>11</small>
-                </h3>
-                <ul>
-                  <li className="i">Dashboard général</li>
-                  <li className="i">Calendrier multi-logements</li>
-                  <li className="i">Calendrier de tarification</li>
-                  <li className="i">Synchronisation OTA / iCal</li>
-                  <li className="i">Gestion des réservations</li>
-                  <li className="i">Moteur de réservation direct</li>
-                  <li className="i">Gestion des annonces</li>
-                  <li className="i">Analyse du taux d’occupation</li>
-                  <li className="i">Gestion des immeubles / résidences</li>
-                  <li className="i">Modèles de règles tarifaires</li>
-                  <li className="i">Alternance saisonnier / bail</li>
-                </ul>
-              </div>
-              <div className="tc-c">
-                <h3>
-                  <i>
-                    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                      <g
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h5" />
-                      </g>
-                    </svg>
-                  </i>
-                  Location et documents<small>10</small>
-                </h3>
-                <ul>
-                  <li className="i">Rédaction de bail</li>
-                  <li className="i">Signature électronique</li>
-                  <li className="i">Création d’état des lieux</li>
-                  <li className="i">Création d’inventaire</li>
-                  <li className="i">Inventaire du mobilier</li>
-                  <li className="i">Gestion des documents</li>
-                  <li className="i">Espace locataire / voyageur</li>
-                  <li className="i">Validation profil candidat</li>
-                  <li className="i">Recherche de candidats</li>
-                  <li className="i">Dossier de location sécurisé</li>
-                </ul>
-              </div>
-              <div className="tc-c">
-                <h3>
-                  <i>
-                    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                      <g
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <circle cx="12" cy="8" r="4" />
-                        <path d="M4 21a8 8 0 0 1 16 0" />
-                      </g>
-                    </svg>
-                  </i>
-                  Prestataires et communication<small>15</small>
-                </h3>
-                <ul>
-                  <li className="i">Paramétrage prestataire complet</li>
-                  <li className="i">Marketplace prestataires</li>
-                  <li className="i">Gestion des interventions</li>
-                  <li className="i">Messagerie interne</li>
-                  <li className="i">Pré-check-in en ligne</li>
-                  <li className="i">Livret d’accueil</li>
-                  <li className="i">Livret d’accueil visuel</li>
-                  <li className="i">Automatisation des messages</li>
-                  <li className="i">Vente d’options aux voyageurs</li>
-                  <li className="i">Gestion des consommables</li>
-                  <li className="i">Demandes de devis prestataires</li>
-                  <li className="i">Rapport de mission</li>
-                  <li className="i">Bourse aux missions</li>
-                  <li className="i">Signalement d’incident</li>
-                  <li className="i">Infos d’arrivée et de départ</li>
-                </ul>
-              </div>
-              <div className="tc-c">
-                <h3>
-                  <i>
-                    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                      <g
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <path d="M18 6a7 7 0 1 0 0 12M3 10h10M3 14h10" />
-                      </g>
-                    </svg>
-                  </i>
-                  Pilotage et finances<small>10</small>
-                </h3>
-                <ul>
-                  <li className="i">Gestion multi-propriétaires</li>
-                  <li className="i">Accès propriétaire</li>
-                  <li className="i">Dashboard propriétaire</li>
-                  <li className="i">Utilisateurs : Illimité</li>
-                  <li className="i">Rôles et permissions : Avancé</li>
-                  <li className="i">Export comptable</li>
-                  <li className="i">Gestion des commissions</li>
-                  <li className="i">Facturation automatique</li>
-                  <li className="i">Relevé de gestion propriétaire</li>
-                  <li className="i">Multi-agences / entités</li>
-                </ul>
-              </div>
-              <div className="tc-c">
-                <h3>
-                  <i>
-                    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                      <g
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <path d="M22 2 11 13M22 2l-7 20-4-9-9-4z" />
-                      </g>
-                    </svg>
-                  </i>
-                  Automatisation et services<small>7</small>
-                </h3>
-                <ul>
-                  <li className="i">Automatisation des tâches</li>
-                  <li className="i">API / intégrations avancées</li>
-                  <li className="i">Comparateur de prix Airbnb / Booking</li>
-                  <li className="i">Sécurité biométrique</li>
-                  <li className="i">Multilingue et contacts d’urgence</li>
-                  <li className="i">Programme de parrainage</li>
-                  <li className="o">Mise en avant des annonces</li>
-                </ul>
-              </div>
-              <div className="tc-c">
-                <h3>
-                  <i>
-                    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                      <g
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <circle cx="12" cy="12" r="9" />
-                        <path d="M9 10a3 3 0 1 1 4 2.800c-.700.300-1 .900-1 1.600M12 17h.01" />
-                      </g>
-                    </svg>
-                  </i>
-                  Support<small>4</small>
-                </h3>
-                <ul>
-                  <li className="i">Support par e-mail</li>
-                  <li className="i">Support par chat</li>
-                  <li className="i">Accompagnement personnalisé</li>
-                  <li className="i">Formation équipe</li>
-                </ul>
-              </div>
-            </div>
-          </article>
-        </div>
-        <div className="act">
-          <Link className="btn" to="/choix-du-profil">
-            Commencer l’aventure
-          </Link>
-          <span>
-            <b>Freemium :</b> découverte de la plateforme en version limitée, pour une durée
-            d’essai.
-          </span>
         </div>
       </div>
     </section>

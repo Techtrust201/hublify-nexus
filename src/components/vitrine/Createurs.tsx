@@ -1,6 +1,6 @@
 export function Createurs() {
   return (
-    <section className="scr">
+    <section className="scr alt">
       <div className="scr-in">
         <div className="pf">
           <div className="pf-t">
