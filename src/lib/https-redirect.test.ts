@@ -127,4 +127,44 @@ describe("redirection HTTP → HTTPS", () => {
       ),
     ).toBeNull();
   });
+
+  it("redirige l'ancien domaine hublify.fr et www.hublify.fr en 301 vers https://hucasa.fr", () => {
+    const r1 = reponseRedirectionHttps(
+      requete("https://hublify.fr/faq?utm=1", {
+        "x-forwarded-proto": "https",
+        host: "hublify.fr",
+      }),
+      production,
+    );
+    expect(r1?.status).toBe(301);
+    expect(r1?.headers.get("Location")).toBe("https://hucasa.fr/faq?utm=1");
+
+    const r2 = reponseRedirectionHttps(
+      requete("http://www.hublify.fr/tarifs", {
+        "x-forwarded-proto": "http",
+        host: "www.hublify.fr",
+      }),
+      production,
+    );
+    expect(r2?.status).toBe(301);
+    expect(r2?.headers.get("Location")).toBe("https://hucasa.fr/tarifs");
+  });
+
+  it("redirige la racine de hublify.fr en 301 vers https://hucasa.fr/ sans toucher test.hublify.fr", () => {
+    const r = reponseRedirectionHttps(
+      requete("https://hublify.fr/", { "x-forwarded-proto": "https", host: "hublify.fr" }),
+      production,
+    );
+    expect(r?.status).toBe(301);
+    expect(r?.headers.get("Location")).toBe("https://hucasa.fr/");
+    expect(
+      reponseRedirectionHttps(
+        requete("https://test.hublify.fr/", {
+          "x-forwarded-proto": "https",
+          host: "test.hublify.fr",
+        }),
+        production,
+      ),
+    ).toBeNull();
+  });
 });
