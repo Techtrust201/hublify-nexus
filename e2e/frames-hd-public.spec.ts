@@ -36,7 +36,7 @@ test("auth HD : marque Hücasa, 10 caractères, pas de Google", async ({ page })
   await expect(page.getByText("© 2026 Hücasa")).toBeVisible();
   await expect(page.getByRole("button", { name: "Continuer avec Google" })).toHaveCount(0);
   await page.getByRole("link", { name: "Mot de passe oublié ?" }).click();
-  await expect(page.getByRole("link", { name: "aide@hublify.app" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "support@hucasa.fr" })).toBeVisible();
   await page.goto("/inscription");
   await expect(page.getByText("10 caractères")).toBeVisible();
   await expect(page.getByRole("button", { name: "S'inscrire avec Google" })).toHaveCount(0);

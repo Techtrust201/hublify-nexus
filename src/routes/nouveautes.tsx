@@ -10,7 +10,7 @@ const ENTREES = [
     meta: "5 novembre 2026",
     paragraphes: [
       "Les écrans d'entrée sont centrés sur fond blanc, avec un bouton principal sur toute la largeur du formulaire. Le mot de passe demandé fait au moins 10 caractères, avec un chiffre et un caractère spécial.",
-      "La connexion avec Google n'est pas affichée : elle n'est pas encore ouverte. Le lien de réinitialisation part vers l'adresse du compte, et l'aide écrit à aide@hublify.app.",
+      "La connexion avec Google n'est pas affichée : elle n'est pas encore ouverte. Le lien de réinitialisation part vers l'adresse du compte, et l'aide écrit à support@hucasa.fr.",
     ],
   },
   {

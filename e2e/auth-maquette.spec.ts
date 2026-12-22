@@ -90,9 +90,9 @@ test.describe("maquette auth et fond", () => {
     await expect(page.getByRole("heading", { name: "Mot de passe oublié ?" })).toBeVisible();
     await expect(page.getByText("Vérifiez l'orthographe avant de continuer.")).toBeVisible();
     await expect(page.getByText("Lien valable 1 heure")).toBeVisible();
-    await expect(page.getByRole("link", { name: "aide@hublify.app" })).toHaveAttribute(
+    await expect(page.getByRole("link", { name: "support@hucasa.fr" })).toHaveAttribute(
       "href",
-      "mailto:aide@hublify.app",
+      "mailto:support@hucasa.fr",
     );
     await page.getByRole("link", { name: "Se connecter" }).click();
     await expect(page).toHaveURL(/\/connexion/);
