@@ -1,5 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
-import { CalendarDays, CalendarOff, FileText, KeyRound } from "lucide-react";
+import { Bell, Home, Lock, Users } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Dialog, DialogClose, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import type { MissionMo1 } from "@/data/planning-mo1";
@@ -14,22 +14,22 @@ const MISSIONS: Array<{
   assistant?: boolean;
 }> = [
   { label: "Ménage", type: "Menage", fond: "#e9e5fb", assistant: true },
-  { label: "Check-in", type: "Check-in", fond: "#e3f6e7" },
-  { label: "Check-out", type: "Check-out", fond: "#fff1d6" },
-  { label: "État des lieux", type: "Inventaire", fond: "#e0e7ff" },
+  { label: "Check-in", type: "Check-in", fond: "#d9f0de" },
+  { label: "Check-out", type: "Check-out", fond: "#e6e9cf" },
+  { label: "État des lieux", type: "Inventaire", fond: "#dbe5fe" },
   {
     label: "Inventaire logement",
     type: "Inventaire",
     titre: "Inventaire logement",
-    fond: "#e6f0f2",
+    fond: "#dbe5fe",
   },
   {
     label: "Inventaire mobilier",
     type: "Inventaire",
     titre: "Inventaire mobilier",
-    fond: "#efece6",
+    fond: "#dbe5fe",
   },
-  { label: "Autre prestation", type: "Maintenance", fond: "#fde3df", assistant: true },
+  { label: "Autre prestation", type: "Maintenance", fond: "#fdedcc", assistant: true },
 ];
 
 /** Lendemain d'une date ISO : la nuit du dernier jour sélectionné se termine le matin suivant. */
@@ -150,13 +150,13 @@ export function NouvelleAction({
         <DialogTitle className="pr-12 text-[22px] font-bold text-[#151a33]">
           Nouvelle action
         </DialogTitle>
-        <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_auto_auto]">
-          <label className="block text-xs text-[#646a8a]">
+        <div className="mt-3 grid gap-2.5 sm:grid-cols-[1fr_auto_auto] sm:items-end">
+          <label className="flex flex-col gap-1 text-xs font-semibold text-[#646a8a]">
             Logement
             <select
               value={logement}
               onChange={(e) => setBienId(e.target.value)}
-              className="mt-1 h-10 w-full rounded-[10px] border border-[#e3e6ef] bg-white px-2 text-sm text-[#151a33]"
+              className="h-10 w-full rounded-[10px] border border-[#e3e6ef] bg-white px-2.5 text-sm font-normal text-[#151a33]"
             >
               {biens.map((b) => (
                 <option key={b.id} value={b.id}>
@@ -165,7 +165,7 @@ export function NouvelleAction({
               ))}
             </select>
           </label>
-          <label className="block text-xs text-[#646a8a]">
+          <label className="flex flex-col gap-1 text-xs font-semibold text-[#646a8a]">
             Du
             <input
               type="date"
@@ -174,17 +174,17 @@ export function NouvelleAction({
                 setDu(e.target.value);
                 if (au && e.target.value && au < e.target.value) setAu(e.target.value);
               }}
-              className="mt-1 h-10 rounded-[10px] border border-[#e3e6ef] px-2 text-sm"
+              className="h-10 w-full rounded-[10px] border border-[#e3e6ef] bg-white px-2.5 text-sm font-normal text-[#151a33]"
             />
           </label>
-          <label className="block text-xs text-[#646a8a]">
+          <label className="flex flex-col gap-1 text-xs font-semibold text-[#646a8a]">
             Au
             <input
               type="date"
               value={au}
               min={du || undefined}
               onChange={(e) => setAu(e.target.value)}
-              className="mt-1 h-10 rounded-[10px] border border-[#e3e6ef] px-2 text-sm"
+              className="h-10 w-full rounded-[10px] border border-[#e3e6ef] bg-white px-2.5 text-sm font-normal text-[#151a33]"
             />
           </label>
         </div>
@@ -201,7 +201,7 @@ export function NouvelleAction({
             <Groupe titre="Location" colonnes={2}>
               <Carte
                 pri
-                icone={<CalendarDays className="size-[18px]" strokeWidth={1.8} />}
+                icone={<Users className="size-[18px]" strokeWidth={1.8} />}
                 label="Réservation"
                 detail={
                   plusieurs
@@ -220,7 +220,7 @@ export function NouvelleAction({
                 }}
               />
               <Carte
-                icone={<KeyRound className="size-[18px]" strokeWidth={1.8} />}
+                icone={<Home className="size-[18px]" strokeWidth={1.8} />}
                 label="Bail"
                 detail="Location longue durée pour un locataire."
                 onClick={() => {
@@ -231,7 +231,8 @@ export function NouvelleAction({
             </Groupe>
             <Groupe titre="Disponibilité" colonnes={1}>
               <Carte
-                icone={<CalendarOff className="size-[18px]" strokeWidth={1.8} />}
+                enLigne
+                icone={<Lock className="size-[18px]" strokeWidth={1.8} />}
                 label={
                   bloque
                     ? plusieurs
@@ -277,7 +278,7 @@ export function NouvelleAction({
             </Groupe>
             <Groupe titre="Note et alerte" colonnes={1}>
               <Carte
-                icone={<FileText className="size-[18px]" strokeWidth={1.8} />}
+                icone={<Bell className="size-[18px]" strokeWidth={1.8} />}
                 label="Note avec alerte"
                 detail="Une action à planifier, rappelée à la date choisie et partagée avec un team mate."
                 onClick={() => {
@@ -329,12 +330,14 @@ function Carte({
   detail,
   icone,
   pri,
+  enLigne,
   onClick,
 }: {
   label: string;
   detail: string;
   icone: ReactNode;
   pri?: boolean;
+  enLigne?: boolean;
   onClick: () => void;
 }) {
   return (
@@ -343,23 +346,32 @@ function Carte({
       onClick={onClick}
       className={
         pri
-          ? "flex w-full items-start gap-3 rounded-xl border-2 border-[#1d2fa0] bg-[#f1f3ff] p-3.5 text-left text-[15px] text-[#151a33] hover:border-[#2c45d1]"
-          : "flex w-full items-start gap-3 rounded-xl border border-[#e3e6ef] bg-white p-3.5 text-left text-[15px] text-[#151a33] hover:border-[#2c45d1]"
+          ? "flex w-full items-start gap-3 rounded-xl border-2 border-[#002fa7] bg-[#f1f5ff] p-3.5 text-left text-[15px] text-[#151a33] hover:border-[#1d46c4]"
+          : enLigne
+            ? "flex w-full items-center gap-3 rounded-xl border border-[#e3e6ef] bg-white p-3.5 text-left text-[15px] text-[#151a33] hover:border-[#1d46c4]"
+            : "flex w-full items-start gap-3 rounded-xl border border-[#e3e6ef] bg-white p-3.5 text-left text-[15px] text-[#151a33] hover:border-[#1d46c4]"
       }
     >
       <span
         className={
           pri
-            ? "grid size-10 shrink-0 place-items-center rounded-full bg-[#1d2fa0] text-white"
-            : "grid size-10 shrink-0 place-items-center rounded-full bg-[#eff1f7] text-[#1d2fa0]"
+            ? "grid size-10 shrink-0 place-items-center rounded-full bg-[#002fa7] text-white"
+            : "grid size-10 shrink-0 place-items-center rounded-full bg-[#eff1f7] text-[#002fa7]"
         }
       >
         {icone}
       </span>
-      <span className="min-w-0">
-        <b className="block font-semibold">{label}</b>
-        <small className="mt-0.5 block text-xs font-normal text-[#646a8a]">{detail}</small>
-      </span>
+      {enLigne ? (
+        <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+          <b className="shrink-0 font-semibold">{label}</b>
+          <small className="min-w-0 truncate text-xs font-normal text-[#646a8a]">{detail}</small>
+        </span>
+      ) : (
+        <span className="min-w-0">
+          <b className="block font-semibold">{label}</b>
+          <small className="mt-0.5 block text-xs font-normal text-[#646a8a]">{detail}</small>
+        </span>
+      )}
     </button>
   );
 }

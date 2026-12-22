@@ -89,10 +89,12 @@ const titreGroupe =
 export function NavChrome({
   pathname,
   densite,
+  compact = false,
   onNavigate,
 }: {
   pathname: string;
   densite: "desktop" | "mobile";
+  compact?: boolean;
   onNavigate?: () => void;
 }) {
   const auth = useAuth();
@@ -112,6 +114,77 @@ export function NavChrome({
   const messagesNonLus = session.conversations.filter((c) => !c.archivee && c.nonLu).length;
   const { missions: missionsRecues } = useMissionsRecues();
   const nouvellesMissionsRecues = compterMissionsRecuesNouvelles(missionsRecues);
+
+  if (compact && !mobile) {
+    return (
+      <div
+        data-testid="nav-compact"
+        className="flex h-full flex-col items-center overflow-y-auto bg-white px-[10px] py-[18px]"
+      >
+        <Link
+          to="/planning"
+          title="Calendrier plein écran"
+          aria-label="Calendrier plein écran"
+          className="mb-[22px] grid size-[46px] shrink-0 place-items-center rounded-[12px] bg-[#002fa7] text-white"
+        >
+          <svg
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.9"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <rect x="3" y="4" width="18" height="17" rx="2" />
+            <path d="M16 2v4M8 2v4M3 10h18" />
+          </svg>
+        </Link>
+        <Link
+          to="/vue-generale"
+          onClick={onNavigate}
+          title="Vue générale"
+          aria-label="Vue générale"
+          className={cn(
+            "relative flex size-[48px] shrink-0 items-center justify-center rounded-[10px] text-[#002fa7] transition-colors hover:bg-[#ecf0fa]",
+            pathname === "/vue-generale" && "bg-[#ecf0fa] shadow-[inset_0_0_0_1px_#002fa7]",
+          )}
+        >
+          <Icone nom="accueil" />
+        </Link>
+        <nav aria-label="Sections" className="flex flex-col items-center gap-0.5">
+          {NAV.filter(visible).map((entree) => {
+            const on = estActif(pathname, entree.url);
+            const hasDot = entree.url === "/messagerie" && messagesNonLus > 0;
+            return (
+              <Link
+                key={entree.url}
+                to={entree.url}
+                onClick={onNavigate}
+                title={entree.titre}
+                aria-label={entree.titre}
+                data-active={on || undefined}
+                className={cn(
+                  "relative flex size-[48px] shrink-0 items-center justify-center rounded-[10px] text-[#002fa7] transition-colors hover:bg-[#ecf0fa]",
+                  on && "bg-[#ecf0fa] shadow-[inset_0_0_0_1px_#002fa7]",
+                )}
+              >
+                <Icone nom={entree.icone} />
+                {hasDot ? (
+                  <i
+                    aria-hidden="true"
+                    className="absolute right-1 top-1 size-[9px] rounded-full bg-[#d93829]"
+                  />
+                ) : null}
+              </Link>
+            );
+          })}
+        </nav>
+      </div>
+    );
+  }
 
   return (
     <div

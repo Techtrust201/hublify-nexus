@@ -27,6 +27,7 @@ type Props = {
   coches: string[];
   parametrages: EtatParametrage;
   onToutDecocher: () => void;
+  maquette?: boolean;
 };
 
 async function envoyer(saisie: SaisieParametrage): Promise<boolean> {
@@ -115,7 +116,13 @@ function ChampAuto({
   );
 }
 
-export function ParametrageAnnonceBarre({ biens, coches, parametrages, onToutDecocher }: Props) {
+export function ParametrageAnnonceBarre({
+  biens,
+  coches,
+  parametrages,
+  onToutDecocher,
+  maquette = false,
+}: Props) {
   const selection = useMemo(() => biens.filter((b) => coches.includes(b.id)), [biens, coches]);
   const params = useMemo(
     () => selection.map((b) => parametrageDuBien(b.baseNuit, parametrages.parBien[b.id])),
@@ -136,6 +143,21 @@ export function ParametrageAnnonceBarre({ biens, coches, parametrages, onToutDec
   const verrou = !parametrages.enregistrable;
 
   if (selection.length === 0) {
+    if (maquette) {
+      return (
+        <div
+          data-testid="parametrage-annonce"
+          className="grid grid-cols-1 items-center gap-2 border-b border-[#e3e6ef]/70 px-3.5 py-2.5 md:grid-cols-[190px_minmax(0,1fr)]"
+        >
+          <p className="text-[13px] font-semibold text-[#151a33] md:pr-1.5 md:text-right">
+            Paramétrage de l’annonce
+          </p>
+          <p className="text-[13px] text-[#646a8a]">
+            Cochez un ou plusieurs logements dans la grille pour régler leurs paramètres d’annonce.
+          </p>
+        </div>
+      );
+    }
     return (
       <div
         data-testid="parametrage-annonce"
@@ -166,9 +188,14 @@ export function ParametrageAnnonceBarre({ biens, coches, parametrages, onToutDec
   return (
     <div
       data-testid="parametrage-annonce"
-      className="flex flex-wrap items-center gap-2 border-b border-surface-soft px-4 py-2"
+      className={cn(
+        "border-b border-surface-soft px-4 py-2",
+        maquette
+          ? "grid grid-cols-1 items-center gap-2 border-[#e3e6ef]/70 px-3.5 py-2.5 md:grid-cols-[190px_minmax(0,1fr)]"
+          : "flex flex-wrap items-center gap-2",
+      )}
     >
-      <div className="mr-1 min-w-[150px] text-right">
+      <div className={cn(maquette ? "md:pr-1.5 md:text-right" : "mr-1 min-w-[150px] text-right")}>
         <p className="text-xs font-bold text-[#151a33]">Paramétrage de l'annonce</p>
         <p className="truncate text-[10px] text-[#646a8a]" data-testid="parametrage-cible">
           {selection.length === 1 ? selection[0]?.nom : `${selection.length} logements cochés`}
@@ -179,94 +206,114 @@ export function ParametrageAnnonceBarre({ biens, coches, parametrages, onToutDec
         </p>
       </div>
 
-      <fieldset
-        disabled={verrou}
-        className="flex h-11 items-center gap-1 rounded-lg border border-[#e3e6ef] px-3"
-      >
-        <legend className="sr-only">Séjour minimum</legend>
-        <span className="text-[10px] text-[#646a8a]">Séjour minimum</span>
-        <ChampAuto
-          libelle="Séjour minimum"
-          testId="parametrage-sejour"
-          valeur={sejour}
-          min={1}
-          max={365}
-          largeur="w-14"
-          onValider={(n) => void envoyer({ bienIds: ids, sejourMinimum: n })}
-        />
-        <span className="text-[10px] text-[#646a8a]">Nuits</span>
-      </fieldset>
+      <div className="flex flex-wrap items-center gap-2">
+        <fieldset
+          disabled={verrou}
+          className="flex min-h-[40px] items-center gap-1.5 rounded-[10px] border border-[#e3e6ef] bg-white px-2.5 py-1"
+        >
+          <legend className="sr-only">Séjour minimum</legend>
+          <span className="text-[10px] text-[#646a8a]">Séjour minimum</span>
+          <ChampAuto
+            libelle="Séjour minimum"
+            testId="parametrage-sejour"
+            valeur={sejour}
+            min={1}
+            max={365}
+            largeur="w-14"
+            onValider={(n) => void envoyer({ bienIds: ids, sejourMinimum: n })}
+          />
+          <span className="text-[12px] text-[#646a8a]">Nuits</span>
+          {maquette && sejour !== null ? (
+            <button
+              type="button"
+              onClick={() => void envoyer({ bienIds: ids, sejourMinimum: sejour })}
+              className="ml-1 inline-flex h-7 items-center rounded-[6px] bg-[#002fa7] px-4 text-[13px] font-semibold text-white hover:bg-[#1d46c4]"
+            >
+              Appliquer
+            </button>
+          ) : null}
+        </fieldset>
 
-      <div className="flex h-11 items-center gap-1 rounded-lg border border-[#e3e6ef] px-3">
-        <span className="text-[10px] leading-tight text-[#646a8a]">Tarif standard</span>
-        <ChampAuto
-          libelle="Tarif standard"
-          testId="parametrage-tarif"
-          valeur={tarif}
-          min={1}
-          max={100000}
-          largeur="w-20"
-          onValider={(n) => void envoyer({ bienIds: ids, tarifStandard: n })}
-        />
-        <span className="text-[10px] text-[#646a8a]">€</span>
-      </div>
+        <div className="flex h-11 items-center gap-1 rounded-lg border border-[#e3e6ef] px-3">
+          <span className="text-[10px] leading-tight text-[#646a8a]">Tarif standard</span>
+          <ChampAuto
+            libelle="Tarif standard"
+            testId="parametrage-tarif"
+            valeur={tarif}
+            min={1}
+            max={100000}
+            largeur="w-20"
+            onValider={(n) => void envoyer({ bienIds: ids, tarifStandard: n })}
+          />
+          <span className="text-[12px] text-[#646a8a]">€</span>
+          {maquette && tarif !== null ? (
+            <button
+              type="button"
+              onClick={() => void envoyer({ bienIds: ids, tarifStandard: tarif })}
+              className="ml-1 inline-flex h-7 items-center rounded-[6px] bg-[#002fa7] px-4 text-[13px] font-semibold text-white hover:bg-[#1d46c4]"
+            >
+              Appliquer
+            </button>
+          ) : null}
+        </div>
 
-      <fieldset
-        disabled={verrou}
-        className="flex h-11 items-center gap-1 rounded-lg border border-[#e3e6ef] px-3"
-      >
-        <legend className="sr-only">Tarifs spéciaux</legend>
-        <span className="mr-1 text-[10px] text-[#646a8a]">Tarifs spéciaux</span>
-        {JOURS_BARRE.map(({ jour, court }) => (
+        <fieldset
+          disabled={verrou}
+          className="flex h-11 items-center gap-1 rounded-lg border border-[#e3e6ef] px-3"
+        >
+          <legend className="sr-only">Tarifs spéciaux</legend>
+          <span className="mr-1 text-[10px] text-[#646a8a]">Tarifs spéciaux</span>
+          {JOURS_BARRE.map(({ jour, court }) => (
+            <button
+              key={jour}
+              type="button"
+              aria-pressed={
+                etats[jour] === "actif" ? true : etats[jour] === "mixte" ? "mixed" : false
+              }
+              aria-label={`Majoration du ${jour}`}
+              onClick={() => basculerJour(jour)}
+              className={cn(
+                "h-7 min-w-9 rounded-md border px-1.5 text-[11px] font-medium",
+                etats[jour] === "actif" && "border-[#c7cdf2] bg-[#e8ebfb] text-[#1d2fa0]",
+                etats[jour] === "mixte" && "border-dashed border-[#9aa4e6] bg-white text-[#1d2fa0]",
+                etats[jour] === "inactif" && "border-[#c7cdf2] bg-white text-[#1d2fa0]",
+              )}
+            >
+              {court}
+            </button>
+          ))}
           <button
-            key={jour}
             type="button"
-            aria-pressed={
-              etats[jour] === "actif" ? true : etats[jour] === "mixte" ? "mixed" : false
+            aria-label={
+              signe > 0 ? "Majoration (passer en réduction)" : "Réduction (passer en majoration)"
             }
-            aria-label={`Majoration du ${jour}`}
-            onClick={() => basculerJour(jour)}
+            onClick={() => changerPourcentage(-pourcentage)}
             className={cn(
-              "h-7 min-w-9 rounded-md border px-1.5 text-[11px] font-medium",
-              etats[jour] === "actif" && "border-[#c7cdf2] bg-[#e8ebfb] text-[#1d2fa0]",
-              etats[jour] === "mixte" && "border-dashed border-[#9aa4e6] bg-white text-[#1d2fa0]",
-              etats[jour] === "inactif" && "border-[#c7cdf2] bg-white text-[#1d2fa0]",
+              "ml-1 h-7 w-7 rounded-md text-sm font-bold",
+              signe > 0 ? "bg-[#e3f4e8] text-[#1f7a3a]" : "bg-[#fde8e8] text-[#b42318]",
             )}
           >
-            {court}
+            {signe > 0 ? "+" : "−"}
           </button>
-        ))}
-        <button
-          type="button"
-          aria-label={
-            signe > 0 ? "Majoration (passer en réduction)" : "Réduction (passer en majoration)"
-          }
-          onClick={() => changerPourcentage(-pourcentage)}
-          className={cn(
-            "ml-1 h-7 w-7 rounded-md text-sm font-bold",
-            signe > 0 ? "bg-[#e3f4e8] text-[#1f7a3a]" : "bg-[#fde8e8] text-[#b42318]",
-          )}
-        >
-          {signe > 0 ? "+" : "−"}
-        </button>
-        <ChampAuto
-          libelle="Pourcentage des tarifs spéciaux"
-          testId="parametrage-pourcentage"
-          valeur={commun === null && joursAllumes.length > 0 ? null : Math.abs(pourcentage)}
-          min={1}
-          max={1000}
-          largeur="w-12"
-          onValider={(n) => changerPourcentage(signe * n)}
-        />
-        <span className="flex h-7 w-7 items-center justify-center rounded-md bg-[#e8ebfb] text-xs font-bold text-[#1d2fa0]">
-          %
-        </span>
-      </fieldset>
-      {verrou && parametrages.charge ? (
-        <p className="w-full text-[10px] text-[#646a8a]">
-          Séjour minimum et tarifs spéciaux seront enregistrables après la mise à jour de la base.
-        </p>
-      ) : null}
+          <ChampAuto
+            libelle="Pourcentage des tarifs spéciaux"
+            testId="parametrage-pourcentage"
+            valeur={commun === null && joursAllumes.length > 0 ? null : Math.abs(pourcentage)}
+            min={1}
+            max={1000}
+            largeur="w-12"
+            onValider={(n) => changerPourcentage(signe * n)}
+          />
+          <span className="flex h-7 w-7 items-center justify-center rounded-md bg-[#e8ebfb] text-xs font-bold text-[#1d2fa0]">
+            %
+          </span>
+        </fieldset>
+        {verrou && parametrages.charge ? (
+          <p className="w-full text-[10px] text-[#646a8a]">
+            Séjour minimum et tarifs spéciaux seront enregistrables après la mise à jour de la base.
+          </p>
+        ) : null}
+      </div>
     </div>
   );
 }

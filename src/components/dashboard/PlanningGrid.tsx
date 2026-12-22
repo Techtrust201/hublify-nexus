@@ -7,6 +7,7 @@ import {
   ChevronRight,
   CircleDollarSign,
   Plus,
+  Settings,
   SlidersHorizontal,
   Sparkles,
   Tag,
@@ -354,8 +355,8 @@ export function PlanningGrid({
         : [],
     [evenementsLocaux, session.evenements, choixEvenements, session.biens, session.immeubles],
   );
-  const [vacancesScolaires, setVacancesScolaires] = useState(false);
-  const [joursFeries, setJoursFeries] = useState(false);
+  const [vacancesScolaires, setVacancesScolaires] = useState(maquetteAccueil);
+  const [joursFeries, setJoursFeries] = useState(maquetteAccueil);
   // Écarts lot 4 : vacances scolaires affichées dans l'onglet Tarifs (et listées dans sa légende).
   const vacancesAffichees = useVacancesAffichees(vacancesScolaires && onglet === "tarifs");
 
@@ -368,11 +369,13 @@ export function PlanningGrid({
     setFinPeriode(jour);
   }, [clePeriode]);
 
-  const nbJours = vue === "3jours" ? 3 : vue === "5jours" ? 5 : 0;
-  const jours = useMemo(
-    () => (nbJours ? Array.from({ length: nbJours }, (_, i) => ajouterJours(ancre, i)) : []),
-    [ancre, nbJours],
-  );
+  const nbJours =
+    maquetteAccueil && !pleinEcran ? 6 : vue === "3jours" ? 3 : vue === "5jours" ? 5 : 0;
+  const jours = useMemo(() => {
+    if (!nbJours) return [];
+    const depart = maquetteAccueil && !pleinEcran ? ajouterJours(ancre, -1) : ancre;
+    return Array.from({ length: nbJours }, (_, i) => ajouterJours(depart, i));
+  }, [ancre, nbJours, maquetteAccueil, pleinEcran]);
 
   /** Frise du mois complet (maquette PC) : du 1er au dernier jour du mois de l'ancre. */
   const joursFriseMois = useMemo(() => {
@@ -560,10 +563,22 @@ export function PlanningGrid({
 
   const decaler = (sens: -1 | 1) =>
     setAncre((d) =>
-      vue === "mois"
+      vue === "mois" || (maquetteAccueil && (pleinEcran || onglet === "tarifs"))
         ? new Date(d.getFullYear(), d.getMonth() + sens, 1)
         : ajouterJours(d, sens * (nbJours || 1)),
     );
+  const libellePlageMaquette = useMemo(() => {
+    if (pleinEcran || onglet === "tarifs") {
+      return `${MOIS_FR[ancre.getMonth()] ?? ""} ${ancre.getFullYear()}`;
+    }
+    const first = jours[0];
+    const last = jours[jours.length - 1];
+    if (!first || !last) return "";
+    const sameMonth = first.getMonth() === last.getMonth();
+    const m1 = (MOIS_FR[first.getMonth()] ?? "").slice(0, 3);
+    const m2 = MOIS_FR[last.getMonth()] ?? "";
+    return `${first.getDate()}${sameMonth ? "" : ` ${m1}`} — ${last.getDate()} ${m2} ${last.getFullYear()}`;
+  }, [ancre, jours, pleinEcran, onglet]);
   const basculerFiltre = (id: FiltreMaquette) => {
     const next = new Set(filtres);
     if (next.has(id)) next.delete(id);
@@ -572,20 +587,21 @@ export function PlanningGrid({
   };
   return (
     <LoyersEnChargementContexte.Provider value={loyersEnChargement}>
-      {maquetteAccueil ? (
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-          <div className="min-w-0 flex-1">
+      {maquetteAccueil && !pleinEcran ? (
+        <div className="flex flex-wrap items-center justify-end gap-3">
+          <div className="w-full min-w-[220px] sm:w-[460px] sm:max-w-full">
             <ChampRechercheCalendrier
               valeur={rechercheCal}
               onChange={setRechercheCal}
               placeholder="Rechercher par prestataire, voyageur ou appartement…"
+              className="h-11 rounded-[12px] border-[#e3e6ef] md:h-11"
             />
           </div>
           {peutMissions ? (
             <button
               type="button"
               onClick={() => setNouvelleAction({ debut: isoJour(ancre), fin: isoJour(ancre) })}
-              className="inline-flex h-11 shrink-0 items-center justify-center rounded-[10px] bg-[#1d2fa0] px-4 text-[15px] font-bold text-white hover:bg-[#2c45d1]"
+              className="inline-flex h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-[10px] bg-[#002fa7] px-4 text-[15px] font-bold text-white hover:bg-[#1d46c4]"
             >
               + Nouvelle action
             </button>
@@ -594,11 +610,11 @@ export function PlanningGrid({
       ) : null}
       <div
         className={cn(
-          "overflow-hidden rounded-2xl border border-line bg-white",
-          maquetteAccueil && "mt-3",
+          "overflow-hidden rounded-2xl border border-[#e3e6ef] bg-white",
+          maquetteAccueil && !pleinEcran && "mt-3.5",
         )}
       >
-        {biens.length === 0 && (
+        {!maquetteAccueil && biens.length === 0 && (
           <p className="px-4 py-6 text-sm text-ink-muted">
             Aucun logement pour le moment. Le calendrier se remplira dès qu'un bien sera enregistré.
           </p>
@@ -660,171 +676,431 @@ export function PlanningGrid({
         )}
 
         {maquetteAccueil ? (
-          <>
-            <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[#e3e6ef] px-3 pt-2">
-              <div role="tablist" aria-label="Planning" className="flex items-end gap-5">
-                {(
-                  [
-                    ["missions", libelleMissions],
-                    ...(voirTarifs ? ([["tarifs", "Tarifs"]] as const) : []),
-                  ] as const
-                ).map(([id, label]) => (
+          onglet === "tarifs" ? (
+            <div data-barre-outils="tarifs" className="border-b border-[#e3e6ef]">
+              {/* Ligne 1 (.tz1) : Planning | Tarifs | Ajuster les prix | Règle auto | Tarifs Price Lab | Plein écran / Retour */}
+              <div className="flex flex-wrap items-center gap-1.5 border-b border-[#e3e6ef] px-3.5 pb-1.5 pt-2">
+                <div role="tablist" aria-label="Planning" className="flex items-end gap-1">
+                  {(
+                    [
+                      ["missions", libelleMissions],
+                      ...(voirTarifs ? ([["tarifs", "Tarifs"]] as const) : []),
+                    ] as const
+                  ).map(([id, label]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      role="tab"
+                      aria-selected={onglet === id}
+                      onClick={() => onOnglet(id)}
+                      className={
+                        onglet === id
+                          ? "-mb-[7px] min-h-[44px] border-b-2 border-[#002fa7] px-3 py-2 text-sm font-semibold text-[#151a33]"
+                          : "-mb-[7px] min-h-[44px] border-b-2 border-transparent px-3 py-2 text-sm font-semibold text-[#646a8a] hover:text-[#151a33]"
+                      }
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                {peutFinances ? (
+                  <div data-testid="ajuster-les-prix">
+                    <AjustementPrixControle
+                      encadre
+                      libelle="Ajuster les prix"
+                      pourcentage={pourcentageAjustement}
+                      onChanger={setPourcentageAjustement}
+                      onAppliquer={() => void envoyerAjustement(pourcentageAjustement)}
+                      actif={Boolean(plageTarifs) && ajustements.enregistrable}
+                    />
+                  </div>
+                ) : null}
+                {peutFinances ? (
                   <button
-                    key={id}
                     type="button"
-                    role="tab"
-                    aria-selected={onglet === id}
-                    onClick={() => onOnglet(id)}
-                    className={
-                      onglet === id
-                        ? "border-b-2 border-[#1d2fa0] pb-2 text-sm font-bold text-[#1d2fa0]"
-                        : "border-b-2 border-transparent pb-2 text-sm font-medium text-[#646a8a]"
-                    }
+                    onClick={() => setReglesPromotion(true)}
+                    className="inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-[10px] border border-[#e3e6ef] bg-white px-2.5 py-1 text-[13px] font-medium text-[#151a33] hover:border-[#002fa7]"
                   >
-                    {label}
+                    <Settings className="size-3.5 text-[#646a8a]" />
+                    Règle automatique de promotion
+                    {promotionsAuto.promotions.length > 0 ? (
+                      <span className="rounded-full bg-[#e3e7fb] px-1.5 text-[10px] font-bold text-[#002fa7]">
+                        {promotionsAuto.promotions.length}
+                      </span>
+                    ) : null}
                   </button>
-                ))}
-              </div>
-              <div className="flex flex-wrap items-center gap-2 pb-2">
-                <Link
-                  to="/outils/vue-annuelle"
-                  className="inline-flex h-8 items-center rounded-[10px] border border-[#e3e6ef] bg-white px-3 text-xs font-semibold text-[#151a33]"
-                >
-                  Bloquer / débloquer
-                </Link>
+                ) : null}
                 <button
                   type="button"
-                  disabled={biens.length === 0}
-                  onClick={() => {
-                    const bien = biens[0];
-                    if (!bien) return;
-                    setPeriode({ bienId: bien.id, debut: AUJOURD_HUI_MO1 });
-                    setFinPeriode(AUJOURD_HUI_MO1);
-                  }}
-                  className="inline-flex h-8 items-center rounded-[10px] bg-[#1d2fa0] px-3 text-xs font-bold text-white hover:bg-[#2c45d1] disabled:opacity-50"
+                  onClick={() => setPriceLab(true)}
+                  data-testid="ouvrir-price-lab"
+                  className="inline-flex min-h-[40px] items-center gap-1 whitespace-nowrap rounded-[10px] border border-[#e3e6ef] bg-white px-2.5 py-1 text-[13px] font-medium text-[#151a33] hover:border-[#002fa7]"
                 >
-                  Définir période de location
+                  $ Tarifs Price Lab
                 </button>
+                <span className="ml-auto" />
                 {!pleinEcran ? (
                   <Link
                     to="/planning"
-                    className="inline-flex h-8 items-center text-xs font-bold text-[#1d2fa0]"
+                    className="inline-flex min-h-[36px] items-center whitespace-nowrap px-1.5 text-[13px] font-bold text-[#002fa7] hover:underline"
                   >
-                    Calendrier plein écran →
+                    Calendrier Plein écran →
                   </Link>
-                ) : null}
+                ) : (
+                  <Link
+                    to="/vue-generale"
+                    className="inline-flex min-h-[36px] items-center whitespace-nowrap px-1.5 text-[13px] font-bold text-[#002fa7] hover:underline"
+                  >
+                    ← Retour
+                  </Link>
+                )}
+              </div>
+
+              {/* Ligne 2 (.tz2) : Paramétrage de l'annonce */}
+              {peutFinances ? (
+                <ParametrageAnnonceBarre
+                  maquette
+                  biens={biens}
+                  coches={biensCoches}
+                  parametrages={parametrages}
+                  onToutDecocher={() => setBiensCoches([])}
+                />
+              ) : null}
+
+              {/* Ligne 3 (.tz3) : Navigation mois/année + Aujourd'hui + Filtres colorés + Règle tarifaire */}
+              <div className="grid grid-cols-1 items-center gap-2 px-3.5 py-2.5 md:grid-cols-[190px_minmax(0,1fr)]">
+                <span className="hidden md:block" />
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      aria-label="Mois précédent"
+                      onClick={() => decaler(-1)}
+                      className="inline-flex min-h-[40px] min-w-[34px] items-center justify-center rounded-[10px] border border-[#e3e6ef] bg-white px-2 text-sm text-[#151a33] hover:border-[#002fa7]"
+                    >
+                      ‹
+                    </button>
+                    <select
+                      aria-label="Mois"
+                      value={ancre.getMonth()}
+                      onChange={(e) =>
+                        setAncre((d) => new Date(d.getFullYear(), Number(e.target.value), 1))
+                      }
+                      className="min-h-[40px] rounded-[10px] border border-[#e3e6ef] bg-white px-2.5 text-[13px] text-[#151a33]"
+                    >
+                      {MOIS_FR.map((nom, i) => (
+                        <option key={nom} value={i}>
+                          {nom.charAt(0).toUpperCase() + nom.slice(1)}
+                        </option>
+                      ))}
+                    </select>
+                    <select
+                      aria-label="Année"
+                      value={ancre.getFullYear()}
+                      onChange={(e) =>
+                        setAncre((d) => new Date(Number(e.target.value), d.getMonth(), 1))
+                      }
+                      className="min-h-[40px] rounded-[10px] border border-[#e3e6ef] bg-white px-2.5 text-[13px] text-[#151a33]"
+                    >
+                      {[...new Set([2025, 2026, 2027, 2028, ancre.getFullYear()])]
+                        .sort((a, b) => a - b)
+                        .map((annee) => (
+                          <option key={annee} value={annee}>
+                            {annee}
+                          </option>
+                        ))}
+                    </select>
+                    <button
+                      type="button"
+                      aria-label="Mois suivant"
+                      onClick={() => decaler(1)}
+                      className="inline-flex min-h-[40px] min-w-[34px] items-center justify-center rounded-[10px] border border-[#e3e6ef] bg-white px-2 text-sm text-[#151a33] hover:border-[#002fa7]"
+                    >
+                      ›
+                    </button>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setAncre(new Date())}
+                    className="inline-flex min-h-[40px] items-center whitespace-nowrap rounded-[10px] border border-[#e3e6ef] bg-white px-3 text-[13px] text-[#151a33] hover:border-[#002fa7]"
+                  >
+                    Aujourd’hui
+                  </button>
+                  {(
+                    [
+                      [
+                        "locaux",
+                        "Événements locaux",
+                        "#a0522d",
+                        evenementsLocaux,
+                        setEvenementsLocaux,
+                      ],
+                      [
+                        "vacances",
+                        "Vacances scolaires (A, B, C)",
+                        "#3aa54a",
+                        vacancesScolaires,
+                        setVacancesScolaires,
+                      ],
+                      ["feries", "Jours fériés", "#f0a92b", joursFeries, setJoursFeries],
+                    ] as const
+                  ).map(([id, label, couleur, actif, basculer]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      aria-pressed={actif}
+                      data-testid={id === "vacances" ? "bascule-vacances-tarifs" : undefined}
+                      onClick={() => basculer((v) => !v)}
+                      className={
+                        actif
+                          ? "inline-flex min-h-[40px] flex-col justify-center whitespace-nowrap rounded-[8px] bg-[#e3e9f8] px-2.5 pb-1 pt-1.5 text-[12px] font-medium text-[#1c2140]"
+                          : "inline-flex min-h-[40px] flex-col justify-center whitespace-nowrap rounded-[8px] border border-[#e3e6ef] bg-white px-2.5 pb-1 pt-1.5 text-[12px] font-medium text-[#646a8a]"
+                      }
+                    >
+                      <span>{label}</span>
+                      <i
+                        aria-hidden="true"
+                        className={cn(
+                          "mt-[3px] block h-[3px] w-full rounded-[2px]",
+                          !actif && "opacity-25",
+                        )}
+                        style={{ backgroundColor: couleur }}
+                      />
+                    </button>
+                  ))}
+                  {peutFinances ? (
+                    <button
+                      type="button"
+                      onClick={() => setRegleTarifaire({})}
+                      className="ml-auto inline-flex min-h-[42px] items-center whitespace-nowrap rounded-[10px] border border-[#e3e6ef] bg-white px-5 text-[14px] font-medium text-[#151a33] hover:border-[#002fa7]"
+                    >
+                      Règle tarifaire
+                    </button>
+                  ) : null}
+                </div>
               </div>
             </div>
-            <div data-barre-outils="planning" className="border-b border-surface-soft">
-              <div className="flex flex-wrap items-center gap-1.5 px-3 py-2">
-                <button
-                  type="button"
-                  aria-label="Précédent"
-                  className="flex size-8 shrink-0 items-center justify-center rounded-full text-ink-body hover:bg-surface"
-                  onClick={() => decaler(-1)}
-                >
-                  <ChevronLeft className="size-4" />
-                </button>
-                <select
-                  aria-label="Mois"
-                  value={ancre.getMonth()}
-                  onChange={(e) =>
-                    setAncre((d) => new Date(d.getFullYear(), Number(e.target.value), d.getDate()))
-                  }
-                  className="h-8 shrink-0 whitespace-nowrap rounded-full border border-line bg-white px-3 text-xs uppercase text-ink"
-                >
-                  {MOIS_FR.map((nom, i) => (
-                    <option key={nom} value={i}>
-                      {nom.charAt(0).toUpperCase() + nom.slice(1)}
-                    </option>
+          ) : (
+            <>
+              {/* Onglet Planning : onglets + Définir période location + Calendrier plein écran / ← Retour (SANS Bloquer / débloquer) */}
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-[#e3e6ef] px-3.5 pb-1 pt-1.5">
+                <div role="tablist" aria-label="Planning" className="flex items-end gap-1">
+                  {(
+                    [
+                      ["missions", libelleMissions],
+                      ...(voirTarifs ? ([["tarifs", "Tarifs"]] as const) : []),
+                    ] as const
+                  ).map(([id, label]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      role="tab"
+                      aria-selected={onglet === id}
+                      onClick={() => onOnglet(id)}
+                      className={
+                        onglet === id
+                          ? "-mb-[5px] min-h-[44px] border-b-2 border-[#002fa7] px-3.5 py-2.5 text-sm font-semibold text-[#151a33]"
+                          : "-mb-[5px] min-h-[44px] border-b-2 border-transparent px-3.5 py-2.5 text-sm font-semibold text-[#646a8a] hover:text-[#151a33]"
+                      }
+                    >
+                      {label}
+                    </button>
                   ))}
-                </select>
-                <select
-                  aria-label="Année"
-                  value={ancre.getFullYear()}
-                  onChange={(e) =>
-                    setAncre((d) => new Date(Number(e.target.value), d.getMonth(), d.getDate()))
-                  }
-                  className="h-8 shrink-0 whitespace-nowrap rounded-full border border-line bg-white px-3 text-xs text-ink"
-                >
-                  {[...new Set([2025, 2026, 2027, ancre.getFullYear()])]
-                    .sort((a, b) => a - b)
-                    .map((annee) => (
-                      <option key={annee} value={annee}>
-                        {annee}
+                </div>
+                <span className="ml-auto" />
+                <div className="flex flex-wrap items-center gap-2 py-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const bien = biens[0];
+                      if (!bien) {
+                        toastOk(
+                          "Ajoutez d'abord un logement dans Patrimoine pour définir sa période de location.",
+                        );
+                        return;
+                      }
+                      setPeriode({ bienId: bien.id, debut: AUJOURD_HUI_MO1 });
+                      setFinPeriode(AUJOURD_HUI_MO1);
+                    }}
+                    className="inline-flex min-h-[36px] items-center whitespace-nowrap rounded-[10px] bg-[#002fa7] px-3.5 text-[13px] font-bold text-white hover:bg-[#1d46c4]"
+                  >
+                    Définir période location
+                  </button>
+                  {!pleinEcran ? (
+                    <Link
+                      to="/planning"
+                      className="inline-flex min-h-[36px] items-center whitespace-nowrap px-1.5 text-[13px] font-bold text-[#002fa7] hover:underline"
+                    >
+                      Calendrier plein écran →
+                    </Link>
+                  ) : (
+                    <Link
+                      to="/vue-generale"
+                      className="inline-flex min-h-[36px] items-center whitespace-nowrap px-1.5 text-[13px] font-bold text-[#002fa7] hover:underline"
+                    >
+                      ← Retour
+                    </Link>
+                  )}
+                </div>
+              </div>
+
+              {/* En plein écran (/planning), barre de recherche + "+ Nouvelle action" à l'intérieur du panneau */}
+              {pleinEcran ? (
+                <div className="flex flex-wrap items-center justify-end gap-3 px-3.5 pt-3">
+                  <div className="w-full min-w-[220px] sm:w-[380px] sm:max-w-full">
+                    <ChampRechercheCalendrier
+                      valeur={rechercheCal}
+                      onChange={setRechercheCal}
+                      placeholder="Appartement, locataire ou prestataire"
+                      className="h-11 rounded-[12px] border-[#e3e6ef] md:h-11"
+                    />
+                  </div>
+                  {peutMissions ? (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setNouvelleAction({ debut: isoJour(ancre), fin: isoJour(ancre) })
+                      }
+                      className="inline-flex h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-[10px] bg-[#002fa7] px-4 text-[15px] font-bold text-white hover:bg-[#1d46c4]"
+                    >
+                      + Nouvelle action
+                    </button>
+                  ) : null}
+                </div>
+              ) : null}
+
+              {/* Barre de filtres Planning (.ctrls) : exactement la maquette, sans ligne A-Z/Ouverture/3 jours/5 jours/Mois */}
+              <div data-barre-outils="planning" className="border-b border-[#e3e6ef]/70">
+                <div className="flex flex-wrap items-center gap-2 px-3.5 py-3 text-[14px]">
+                  <span className="inline-flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      aria-label="Précédent"
+                      className="inline-flex min-h-[38px] min-w-[34px] items-center justify-center rounded-[10px] border border-[#e3e6ef] bg-white px-2 text-sm text-[#151a33] hover:border-[#002fa7]"
+                      onClick={() => decaler(-1)}
+                    >
+                      ‹
+                    </button>
+                    <span className="min-w-[10.5em] px-1 text-center text-[14px] font-medium text-[#646a8a]">
+                      {libellePlageMaquette}
+                    </span>
+                    <button
+                      type="button"
+                      aria-label="Suivant"
+                      className="inline-flex min-h-[38px] min-w-[34px] items-center justify-center rounded-[10px] border border-[#e3e6ef] bg-white px-2 text-sm text-[#151a33] hover:border-[#002fa7]"
+                      onClick={() => decaler(1)}
+                    >
+                      ›
+                    </button>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setAncre(new Date())}
+                    className="inline-flex min-h-[38px] shrink-0 items-center whitespace-nowrap rounded-[10px] border border-[#e3e6ef] bg-white px-3 text-[14px] text-[#151a33] hover:border-[#002fa7]"
+                  >
+                    Aujourd’hui
+                  </button>
+                  <select
+                    aria-label="Mois"
+                    value={ancre.getMonth()}
+                    onChange={(e) =>
+                      setAncre(
+                        (d) => new Date(d.getFullYear(), Number(e.target.value), d.getDate()),
+                      )
+                    }
+                    className="min-h-[38px] shrink-0 whitespace-nowrap rounded-[10px] border border-[#e3e6ef] bg-white px-2.5 text-[14px] text-[#151a33]"
+                  >
+                    {MOIS_FR.map((nom, i) => (
+                      <option key={nom} value={i}>
+                        {nom.charAt(0).toUpperCase() + nom.slice(1)}
                       </option>
                     ))}
-                </select>
-                <button
-                  type="button"
-                  aria-label="Suivant"
-                  className="flex size-8 shrink-0 items-center justify-center rounded-full text-ink-body hover:bg-surface"
-                  onClick={() => decaler(1)}
-                >
-                  <ChevronRight className="size-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setAncre(new Date())}
-                  className="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full border border-line bg-white px-3 text-xs text-ink"
-                >
-                  Aujourd'hui
-                </button>
-                {onglet !== "tarifs" ? (
-                  <>
-                    {(
+                  </select>
+                  <select
+                    aria-label="Année"
+                    value={ancre.getFullYear()}
+                    onChange={(e) =>
+                      setAncre((d) => new Date(Number(e.target.value), d.getMonth(), d.getDate()))
+                    }
+                    className="min-h-[38px] shrink-0 whitespace-nowrap rounded-[10px] border border-[#e3e6ef] bg-white px-2.5 text-[14px] text-[#151a33]"
+                  >
+                    {[...new Set([2025, 2026, 2027, 2028, ancre.getFullYear()])]
+                      .sort((a, b) => a - b)
+                      .map((annee) => (
+                        <option key={annee} value={annee}>
+                          {annee}
+                        </option>
+                      ))}
+                  </select>
+                  {(
+                    [
+                      ["checkin", "Check-in"],
+                      ["checkout", "Check-out"],
+                      ["taches", "Tâches"],
+                    ] as const
+                  ).map(([id, label]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      role="checkbox"
+                      aria-checked={filtres.has(id)}
+                      onClick={() => basculerFiltre(id)}
+                      className={cn(
+                        "inline-flex min-h-[38px] shrink-0 items-center whitespace-nowrap rounded-[10px] border px-3 text-[14px] font-semibold",
+                        filtres.has(id)
+                          ? "border-[#002fa7] bg-[#002fa7] text-white"
+                          : "border-[#e3e6ef] bg-white text-[#151a33]",
+                      )}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                  {(
+                    [
                       [
-                        ["checkin", "Check-in"],
-                        ["checkout", "Check-out"],
-                        ["taches", "Tâches"],
-                      ] as const
-                    ).map(([id, label]) => (
-                      <button
-                        key={id}
-                        type="button"
-                        role="checkbox"
-                        aria-checked={filtres.has(id)}
-                        onClick={() => basculerFiltre(id)}
+                        "locaux",
+                        "Événements locaux",
+                        "#a0522d",
+                        evenementsLocaux,
+                        setEvenementsLocaux,
+                      ],
+                      [
+                        "vacances",
+                        "Vacances scolaires",
+                        "#3aa54a",
+                        vacancesScolaires,
+                        setVacancesScolaires,
+                      ],
+                      ["feries", "Jours fériés", "#f0a92b", joursFeries, setJoursFeries],
+                    ] as const
+                  ).map(([id, label, couleur, actif, basculer]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      aria-pressed={actif}
+                      onClick={() => basculer((v) => !v)}
+                      className={
+                        actif
+                          ? "inline-flex min-h-[40px] flex-col justify-center whitespace-nowrap rounded-[8px] bg-[#e3e9f8] px-2.5 pb-1 pt-1.5 text-[12px] font-medium text-[#1c2140]"
+                          : "inline-flex min-h-[40px] flex-col justify-center whitespace-nowrap rounded-[8px] border border-[#e3e6ef] bg-white px-2.5 pb-1 pt-1.5 text-[12px] font-medium text-[#646a8a]"
+                      }
+                    >
+                      <span>{label}</span>
+                      <i
+                        aria-hidden="true"
                         className={cn(
-                          "inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full border px-3 text-xs",
-                          filtres.has(id)
-                            ? "border-[#1d2fa0] bg-[#1d2fa0] font-bold text-white"
-                            : "border-line bg-white text-ink-body",
+                          "mt-[3px] block h-[3px] w-full rounded-[2px]",
+                          !actif && "opacity-25",
                         )}
-                      >
-                        {label}
-                      </button>
-                    ))}
-                    {(
-                      [
-                        ["locaux", "Événements locaux", evenementsLocaux, setEvenementsLocaux],
-                        ["vacances", "Vacances scolaires", vacancesScolaires, setVacancesScolaires],
-                        ["feries", "Jours fériés", joursFeries, setJoursFeries],
-                      ] as const
-                    ).map(([id, label, actif, basculer]) => (
-                      <button
-                        key={id}
-                        type="button"
-                        aria-pressed={actif}
-                        onClick={() => basculer((v) => !v)}
-                        className={
-                          actif
-                            ? "inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full bg-[#eff1f7] px-3 text-xs font-semibold text-[#1d2fa0]"
-                            : "inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full border border-[#e3e6ef] bg-white px-3 text-xs text-[#646a8a]"
-                        }
-                      >
-                        {label}
-                      </button>
-                    ))}
-                  </>
-                ) : null}
-                <label className="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full border border-line bg-white px-2 text-xs text-ink">
-                  <span className="sr-only">Canal</span>
+                        style={{ backgroundColor: couleur }}
+                      />
+                    </button>
+                  ))}
                   <select
                     aria-label="Canal"
                     value={canal}
                     onChange={(e) => setCanal(e.target.value as typeof canal)}
-                    className="bg-transparent text-xs outline-none"
+                    className="min-h-[38px] shrink-0 whitespace-nowrap rounded-[10px] border border-[#e3e6ef] bg-white px-2.5 text-[14px] text-[#151a33]"
                   >
                     <option value="tous">Canal · Tous</option>
                     <option value="airbnb">Canal · Airbnb</option>
@@ -832,62 +1108,10 @@ export function PlanningGrid({
                     <option value="expedia">Canal · Expedia</option>
                     <option value="direct">Canal · Site direct</option>
                   </select>
-                </label>
+                </div>
               </div>
-              <div className="flex flex-wrap items-center justify-end gap-1.5 px-3 pb-2">
-                {/* Vue Mois : le tri A–Z est dans l'en-tête de la colonne des logements (maquette PC). */}
-                {vue === "mois" && onglet !== "tarifs" ? null : (
-                  <button
-                    type="button"
-                    aria-pressed={triAZ}
-                    onClick={() => setTriAZ((v) => !v)}
-                    className="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full border border-line bg-white px-3 text-xs text-ink"
-                  >
-                    A–Z
-                  </button>
-                )}
-                {onglet !== "tarifs" ? (
-                  <button
-                    type="button"
-                    aria-pressed={affichage === "ouverture"}
-                    onClick={() =>
-                      setAffichage((v) => (v === "ouverture" ? "missions" : "ouverture"))
-                    }
-                    className="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full border border-line bg-white px-3 text-xs text-ink-muted"
-                  >
-                    Ouverture
-                  </button>
-                ) : null}
-                {onglet !== "tarifs" && filtres.has("taches") ? (
-                  <span
-                    role="status"
-                    className="inline-flex h-8 shrink-0 items-center whitespace-nowrap text-xs font-medium text-ink"
-                  >
-                    Interventions affichées
-                  </span>
-                ) : null}
-                {(
-                  [
-                    ["3jours", "3 jours"],
-                    ["5jours", "5 jours"],
-                    ["mois", "Mois"],
-                  ] as const
-                ).map(([id, label]) => (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => setVue(id)}
-                    className={cn(
-                      "inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full px-3 text-xs",
-                      vue === id ? "bg-surface-soft font-medium text-ink" : "text-ink-muted",
-                    )}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </>
+            </>
+          )
         ) : (
           <div className="flex flex-wrap items-center gap-3 border-b border-surface-soft bg-surface/50 px-4 py-2">
             <div className="flex items-center gap-1">
@@ -1075,7 +1299,7 @@ export function PlanningGrid({
           </div>
         )}
 
-        {onglet === "tarifs" && voirTarifs && peutFinances ? (
+        {!maquetteAccueil && onglet === "tarifs" && voirTarifs && peutFinances ? (
           <ParametrageAnnonceBarre
             biens={biens}
             coches={biensCoches}
@@ -1084,9 +1308,13 @@ export function PlanningGrid({
           />
         ) : null}
         {onglet === "tarifs" && voirTarifs ? (
-          vue === "mois" ? (
+          vue === "mois" || maquetteAccueil ? (
             <TarifsJours
               friseMois
+              maquetteAccueil={maquetteAccueil}
+              triEntete={
+                maquetteAccueil ? { actif: triAZ, basculer: () => setTriAZ((v) => !v) } : undefined
+              }
               jours={joursFriseMois}
               biens={biensTarif}
               ensembles={ensembles}
@@ -1136,10 +1364,11 @@ export function PlanningGrid({
               }}
             />
           )
-        ) : vue === "mois" ? (
+        ) : vue === "mois" || (maquetteAccueil && pleinEcran) ? (
           <JoursMissions
             jours={joursFriseMois}
             friseMois
+            maquetteAccueil={maquetteAccueil}
             triEntete={{ actif: triAZ, basculer: () => setTriAZ((v) => !v) }}
             evenements={evenementsActifs}
             biens={biensFiltres}
@@ -1165,6 +1394,11 @@ export function PlanningGrid({
         ) : (
           <JoursMissions
             jours={jours}
+            maquetteAccueil={maquetteAccueil}
+            maquetteSemaine={maquetteAccueil}
+            triEntete={
+              maquetteAccueil ? { actif: triAZ, basculer: () => setTriAZ((v) => !v) } : undefined
+            }
             evenements={evenementsActifs}
             biens={biensFiltres}
             missions={missionsFiltrees}
@@ -1410,6 +1644,8 @@ function JoursMissions({
   selectionActive,
   evenements = [],
   friseMois = false,
+  maquetteAccueil = false,
+  maquetteSemaine = false,
   onPeriodes,
   triEntete,
   sejoursGardes,
@@ -1434,6 +1670,8 @@ function JoursMissions({
   evenements?: EvenementPlanning[];
   /** Frise du mois complet de la maquette PC (colonnes de 40 px, en-têtes « L 01 »). */
   friseMois?: boolean;
+  maquetteAccueil?: boolean | undefined;
+  maquetteSemaine?: boolean | undefined;
   /** Frise du mois : tri A–Z placé dans l'en-tête de la colonne des logements. */
   triEntete?: { actif: boolean; basculer: () => void } | undefined;
   onMission: (m: MissionMo1) => void;
@@ -1454,6 +1692,7 @@ function JoursMissions({
           aujourdHui={AUJOURD_HUI_MO1}
           isoJour={isoJour}
           friseMois={friseMois}
+          maquetteSemaine={maquetteSemaine}
           nbLieux={biens.length}
           joursEvenement={joursAvecEvenement(evenements, jours.map(isoJour))}
           {...(triEntete ? { tri: triEntete } : {})}
@@ -1482,6 +1721,60 @@ function JoursMissions({
           />
         ))}
       </div>
+      {maquetteAccueil && biens.length === 0 ? (
+        <p className="border-t border-[#e3e6ef] px-4 py-6 text-center text-sm text-[#646a8a]">
+          Aucun logement pour le moment. Le calendrier se remplira dès qu'un bien sera enregistré.
+        </p>
+      ) : null}
+      {maquetteAccueil ? (
+        <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 border-t border-[#e3e6ef] px-3.5 py-2.5 text-[12px] text-[#646a8a]">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="inline-flex h-4 w-4 items-center justify-center rounded-[4px] bg-[#ff5a5f] text-[9px] font-bold text-white">
+              A
+            </span>
+            Airbnb
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="inline-flex h-4 w-4 items-center justify-center rounded-[4px] bg-[#003580] text-[9px] font-bold text-white">
+              B
+            </span>
+            Booking
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="inline-flex h-4 w-4 items-center justify-center rounded-[4px] bg-[#f5b800] text-[9px] font-bold text-[#151a33]">
+              E
+            </span>
+            Expedia
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="inline-flex h-4 w-4 items-center justify-center rounded-[4px] bg-[#002fa7] text-[9px] font-bold text-white">
+              D
+            </span>
+            Direct
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="inline-block h-3 w-3 rounded-[3px] border border-[#1d46c4] bg-[#e3ebff]" />
+            Bail
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="inline-block h-3 w-3 rounded-[3px] border border-[#e3e6ef] bg-[#fde0da]" />
+            Paiement en retard
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="inline-block h-3 w-3 rounded-[3px] border border-[#e3e6ef] bg-[#e9e5fb]" />
+            Ménage
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="inline-block h-3 w-3 rounded-[3px] border border-[#e3e6ef] bg-[#fdedcc]" />
+            Maintenance
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="inline-block h-3 w-3 rounded-[3px] border border-[#e3e6ef] bg-[#fde0da]" />
+            À attribuer
+          </span>
+          <span>Cliquez une case vide pour créer une réservation</span>
+        </div>
+      ) : null}
     </CadreGrilleCalendrier>
   );
 }
@@ -2073,6 +2366,8 @@ function TarifsJours({
   vacances = null,
   onCase,
   friseMois = false,
+  maquetteAccueil = false,
+  triEntete,
 }: {
   /** Écarts lot 4 : périodes de bail (nuits « Ouverture BAIL ») affichées en teinte et en légende. */
   datesBloquees?: readonly DateBloqueeMo1[];
@@ -2100,6 +2395,8 @@ function TarifsJours({
   onCase: (bienId: string, date: string, etendre: boolean) => void;
   /** Écarts lot 2 : un mois entier, tous les logements en lignes (cases resserrées). */
   friseMois?: boolean;
+  maquetteAccueil?: boolean;
+  triEntete?: { actif: boolean; basculer: () => void } | undefined;
 }) {
   const loyersEnChargement = useLoyersEnChargement();
   const cles = jours.map(isoJour);
@@ -2114,7 +2411,7 @@ function TarifsJours({
   });
   return (
     <CadreGrilleCalendrier>
-      {friseMois ? (
+      {friseMois && !maquetteAccueil ? (
         // Ancienne légende de la vue Mois (TarifsMois), conservée : e2e/pilotage-gestionnaire l'attend.
         <p className="border-b border-surface-soft px-4 py-2 text-xs text-ink-muted">
           Tarifs affichés :{" "}
@@ -2125,28 +2422,66 @@ function TarifsJours({
         </p>
       ) : null}
       <div {...grilleJours(jours.length, friseMois)}>
-        <div className="sticky left-0 z-[5] border-b border-r border-line bg-white px-3 pb-2 pt-8 text-[10px] text-ink-muted">
-          Bien
-        </div>
+        {maquetteAccueil ? (
+          <div className="sticky left-0 top-0 z-[15] flex items-center justify-between gap-2 border-b border-r border-[#e3e6ef] bg-white px-3 py-2">
+            <p className="text-[12px] font-bold uppercase tracking-wide text-[#646a8a]">
+              LIEUX · {biens.length}
+            </p>
+            {triEntete ? (
+              <button
+                type="button"
+                aria-pressed={triEntete.actif}
+                onClick={triEntete.basculer}
+                className="ml-auto rounded-md px-1 text-[12px] font-medium text-[#646a8a] hover:text-[#002fa7]"
+              >
+                {triEntete.actif ? "Ordre initial" : "A–Z"}
+              </button>
+            ) : null}
+          </div>
+        ) : (
+          <div className="sticky left-0 z-[5] border-b border-r border-line bg-white px-3 pb-2 pt-8 text-[10px] text-ink-muted">
+            Bien
+          </div>
+        )}
         {jours.map((d) => {
           const key = isoJour(d);
+          const auj = key === AUJOURD_HUI_MO1;
+          const initJour = ["D", "L", "M", "M", "J", "V", "S"][d.getDay()];
           return (
             <div
               key={key}
               className={cn(
-                "border-b border-r border-surface-soft py-2 text-center",
-                key === AUJOURD_HUI_MO1 && "bg-surface",
+                "relative border-b border-r border-[#e3e6ef] py-1.5 text-center",
+                auj && (maquetteAccueil ? "bg-[#e8eeff]" : "bg-surface"),
               )}
             >
-              <p className="text-xs uppercase text-ink-muted">
-                {d.toLocaleDateString("fr-FR", { weekday: "short" }).replace(".", "")}
-              </p>
-              <p className="text-sm text-ink-body">{d.getDate()}</p>
+              {maquetteAccueil ? (
+                <>
+                  <p className="text-[10px] uppercase leading-tight text-[#646a8a]">{initJour}</p>
+                  <p className="mt-0.5 leading-tight">
+                    <span
+                      className={cn(
+                        "inline-block rounded-[6px] px-1 text-[12px] font-bold",
+                        auj ? "bg-[#002fa7] text-white" : "text-[#151a33]",
+                      )}
+                    >
+                      {String(d.getDate()).padStart(2, "0")}
+                    </span>
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p className="text-xs uppercase text-ink-muted">
+                    {d.toLocaleDateString("fr-FR", { weekday: "short" }).replace(".", "")}
+                  </p>
+                  <p className="text-sm text-ink-body">{d.getDate()}</p>
+                </>
+              )}
               {nuitsVacances.has(key) ? (
                 <span
                   aria-hidden
                   data-testid="jour-vacances"
-                  className="mx-auto mt-0.5 block h-0.5 w-5 rounded-full bg-[#2e9a4b]"
+                  className="mx-auto mt-0.5 block h-[3px] w-5 rounded-full bg-[#3aa54a]"
                 />
               ) : null}
             </div>
@@ -2308,22 +2643,44 @@ function TarifsJours({
           );
         })}
       </div>
-      <div className="flex flex-wrap items-center gap-4 border-t border-surface-soft px-4 py-2 text-[10px] text-ink-muted">
-        <span className="flex items-center gap-1">
-          <span className="size-2 rounded-sm bg-ink" /> Règle active
-        </span>
-        <span className="flex items-center gap-1">
-          <span className="h-0.5 w-4 bg-line-strong" /> Réservé
-        </span>
-        {legende.map((el) => (
-          <ElementLegendeTarifs key={el.id} element={el} />
-        ))}
-        <span className="ml-auto">
-          {edition
-            ? "Cliquez une nuit, puis Maj + clic pour étendre la sélection (plusieurs logements possibles)"
-            : "Consultation des prix. La modification des règles demande le droit finances."}
-        </span>
-      </div>
+      {maquetteAccueil && biens.length === 0 ? (
+        <p className="border-t border-[#e3e6ef] px-4 py-6 text-center text-sm text-[#646a8a]">
+          Aucun logement pour le moment. Le calendrier se remplira dès qu'un bien sera enregistré.
+        </p>
+      ) : null}
+      {maquetteAccueil ? (
+        <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 border-t border-[#e3e6ef] px-3.5 py-2.5 text-[12px] text-[#646a8a]">
+          <span>Cliquez un prix pour créer une règle sur cette nuit</span>
+          <span>Prix en gras : nuit disponible · en gris : réservée ou passée</span>
+          <span className="inline-flex items-center gap-1.5">
+            <i
+              aria-hidden="true"
+              className="inline-block size-3 rounded-[3px] border border-[#002fa7] bg-[#e3ebff]"
+            />
+            Bail (loyer mensuel)
+          </span>
+          {legende.map((el) => (
+            <ElementLegendeTarifs key={el.id} element={el} />
+          ))}
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-center gap-4 border-t border-surface-soft px-4 py-2 text-[10px] text-ink-muted">
+          <span className="flex items-center gap-1">
+            <span className="size-2 rounded-sm bg-ink" /> Règle active
+          </span>
+          <span className="flex items-center gap-1">
+            <span className="h-0.5 w-4 bg-line-strong" /> Réservé
+          </span>
+          {legende.map((el) => (
+            <ElementLegendeTarifs key={el.id} element={el} />
+          ))}
+          <span className="ml-auto">
+            {edition
+              ? "Cliquez une nuit, puis Maj + clic pour étendre la sélection (plusieurs logements possibles)"
+              : "Consultation des prix. La modification des règles demande le droit finances."}
+          </span>
+        </div>
+      )}
     </CadreGrilleCalendrier>
   );
 }

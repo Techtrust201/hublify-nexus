@@ -12,6 +12,7 @@ export function AjustementPrixControle({
   onAppliquer,
   actif,
   sombre = false,
+  encadre = false,
   libelle,
 }: {
   pourcentage: number;
@@ -19,6 +20,7 @@ export function AjustementPrixControle({
   onAppliquer: () => void;
   actif: boolean;
   sombre?: boolean;
+  encadre?: boolean;
   libelle: string;
 }) {
   const [brouillon, setBrouillon] = useState(String(Math.abs(pourcentage)));
@@ -30,7 +32,12 @@ export function AjustementPrixControle({
     else setBrouillon(String(Math.abs(pourcentage)));
   };
   return (
-    <div className="flex items-center gap-1">
+    <div
+      className={cn(
+        "flex items-center gap-1.5",
+        encadre && "min-h-[40px] rounded-[10px] border border-[#e3e6ef] bg-white px-2.5 py-1",
+      )}
+    >
       <span className={cn("text-xs", sombre ? "text-white/80" : "text-[#151a33]")}>{libelle}</span>
       <button
         type="button"
@@ -69,7 +76,10 @@ export function AjustementPrixControle({
             ? `Appliquer ${formaterAjustement(pourcentage)}`
             : "Sélectionnez des nuits dans la grille"
         }
-        className="ml-1 inline-flex h-7 items-center rounded-md bg-[#1d2fa0] px-3 text-xs font-bold text-white hover:bg-[#2c45d1] disabled:opacity-40"
+        className={cn(
+          "ml-1 inline-flex h-7 items-center rounded-[6px] bg-[#002fa7] px-4 text-[13px] font-semibold text-white hover:bg-[#1d46c4] disabled:opacity-40",
+          encadre && "px-5",
+        )}
       >
         Appliquer
       </button>
