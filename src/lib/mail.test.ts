@@ -10,13 +10,13 @@ import {
 const mail = { a: "destinataire@exemple.test", sujet: "Sujet", html: "<p>Corps</p>" };
 
 describe("paramètres d'envoi", () => {
-  it("par défaut : noreply@tech-trust.fr, réponse à contact@tech-trust.fr", () => {
+  it("par défaut : noreply@hucasa.fr, réponse à contact@hucasa.fr", () => {
     expect(parametresEnvoi({})).toEqual({
-      from: "Hublify <noreply@tech-trust.fr>",
-      replyTo: "contact@tech-trust.fr",
+      from: "Hücasa <noreply@hucasa.fr>",
+      replyTo: "contact@hucasa.fr",
     });
-    expect(EXPEDITEUR_PAR_DEFAUT).toBe("Hublify <noreply@tech-trust.fr>");
-    expect(REPONSE_PAR_DEFAUT).toBe("contact@tech-trust.fr");
+    expect(EXPEDITEUR_PAR_DEFAUT).toBe("Hücasa <noreply@hucasa.fr>");
+    expect(REPONSE_PAR_DEFAUT).toBe("contact@hucasa.fr");
   });
 
   it("respecte MAIL_FROM et MAIL_REPLY_TO valides", () => {
@@ -49,11 +49,11 @@ describe("paramètres d'envoi", () => {
 describe("corps Resend", () => {
   it("ajoute reply_to à chaque envoi", () => {
     expect(corpsResend(mail, {})).toEqual({
-      from: "Hublify <noreply@tech-trust.fr>",
+      from: "Hücasa <noreply@hucasa.fr>",
       to: ["destinataire@exemple.test"],
       subject: "Sujet",
       html: "<p>Corps</p>",
-      reply_to: ["contact@tech-trust.fr"],
+      reply_to: ["contact@hucasa.fr"],
     });
   });
 });

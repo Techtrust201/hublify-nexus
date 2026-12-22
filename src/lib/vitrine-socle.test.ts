@@ -92,19 +92,19 @@ describe("poserCacheVitrine", () => {
       headers: { "content-type": "text/html; charset=utf-8", ...(init?.headers ?? {}) },
     });
   it("met en cache CDN une page de vitrine anonyme", () => {
-    const r = poserCacheVitrine(new Request("https://hublify.fr/"), html());
+    const r = poserCacheVitrine(new Request("https://hucasa.fr/"), html());
     expect(r.headers.get("cache-control")).toBe(CACHE_VITRINE);
     expect(CACHE_VITRINE).toContain("s-maxage=");
   });
   it("ne met rien en cache hors vitrine, hors 200, hors HTML, hors GET ou avec cookie", () => {
     const cas: Array<[Request, Response]> = [
-      [new Request("https://hublify.fr/faq"), html()],
-      [new Request("https://hublify.fr/vue-generale"), html()],
-      [new Request("https://hublify.fr/nexistepas"), html({ status: 404 })],
-      [new Request("https://hublify.fr/", { method: "POST" }), html()],
-      [new Request("https://hublify.fr/"), html({ headers: { "set-cookie": "a=1" } })],
+      [new Request("https://hucasa.fr/faq"), html()],
+      [new Request("https://hucasa.fr/vue-generale"), html()],
+      [new Request("https://hucasa.fr/nexistepas"), html({ status: 404 })],
+      [new Request("https://hucasa.fr/", { method: "POST" }), html()],
+      [new Request("https://hucasa.fr/"), html({ headers: { "set-cookie": "a=1" } })],
       [
-        new Request("https://hublify.fr/"),
+        new Request("https://hucasa.fr/"),
         new Response("{}", { headers: { "content-type": "application/json" } }),
       ],
     ];
@@ -120,8 +120,8 @@ describe("données structurées de l'accueil", () => {
     const org = graphe.find((n) => n["@type"] === "Organization");
     const site = graphe.find((n) => n["@type"] === "WebSite");
     expect(EDITEUR_RAISON_SOCIALE).toBe("TECH-TRUST AGENCY");
-    expect(org).toMatchObject({ legalName: "TECH-TRUST AGENCY", url: "https://hublify.fr/" });
-    expect(site).toMatchObject({ url: "https://hublify.fr/", inLanguage: "fr-FR" });
+    expect(org).toMatchObject({ legalName: "TECH-TRUST AGENCY", url: "https://hucasa.fr/" });
+    expect(site).toMatchObject({ url: "https://hucasa.fr/", inLanguage: "fr-FR" });
     const texte = JSON.stringify(donneesStructureesAccueil());
     expect(texte).not.toMatch(/aggregateRating|review/i);
   });
@@ -162,13 +162,13 @@ describe("llms.txt", () => {
     expect(txt.startsWith("# Hücasa\n")).toBe(true);
     expect(txt).toContain("TECH-TRUST AGENCY");
     expect(txt).toMatch(/Pas de synchronisation automatique avec Airbnb/);
-    expect(txt).toContain("https://hublify.fr/");
+    expect(txt).toContain("https://hucasa.fr/");
   });
   it("ne pointe que vers des pages publiques indexables", () => {
-    const liens = [...txt.matchAll(/\]\((https:\/\/hublify\.fr[^)]*)\)/g)].map((m) => m[1]);
+    const liens = [...txt.matchAll(/\]\((https:\/\/hucasa\.fr[^)]*)\)/g)].map((m) => m[1]);
     expect(liens.length).toBeGreaterThan(3);
     for (const l of liens) {
-      expect(CHEMINS_MARKETING.map((c) => `https://hublify.fr${c}`)).toContain(l);
+      expect(CHEMINS_MARKETING.map((c) => `https://hucasa.fr${c}`)).toContain(l);
     }
   });
 });

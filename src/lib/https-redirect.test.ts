@@ -8,48 +8,48 @@ function requete(url: string, entetes: Record<string, string> = {}): Request {
 }
 
 describe("redirection HTTP → HTTPS", () => {
-  it("redirige hublify.fr en 308 en conservant le chemin et la requête", () => {
+  it("redirige hucasa.fr en 308 en conservant le chemin et la requête", () => {
     const reponse = reponseRedirectionHttps(
-      requete("http://hublify.fr/faq?utm=1", {
+      requete("http://hucasa.fr/faq?utm=1", {
         "x-forwarded-proto": "http",
-        host: "hublify.fr",
+        host: "hucasa.fr",
       }),
       production,
     );
     expect(reponse).not.toBeNull();
     expect(reponse!.status).toBe(STATUT_REDIRECTION_HTTPS);
     expect(reponse!.status).toBe(308);
-    expect(reponse!.headers.get("Location")).toBe("https://hublify.fr/faq?utm=1");
+    expect(reponse!.headers.get("Location")).toBe("https://hucasa.fr/faq?utm=1");
   });
 
-  it("redirige www.hublify.fr vers https sur le même hôte, chemin conservé", () => {
+  it("redirige www.hucasa.fr vers https sur le même hôte, chemin conservé", () => {
     const reponse = reponseRedirectionHttps(
-      requete("http://www.hublify.fr/blog", {
+      requete("http://www.hucasa.fr/blog", {
         "x-forwarded-proto": "http",
-        host: "www.hublify.fr",
+        host: "www.hucasa.fr",
       }),
       production,
     );
-    expect(reponse!.headers.get("Location")).toBe("https://www.hublify.fr/blog");
+    expect(reponse!.headers.get("Location")).toBe("https://www.hucasa.fr/blog");
   });
 
   it("prend le protocole et l'hôte dans les en-têtes transmis par le proxy", () => {
     const reponse = reponseRedirectionHttps(
-      requete("https://hublify.fr/connexion", {
+      requete("https://hucasa.fr/connexion", {
         "x-forwarded-proto": "http",
-        "x-forwarded-host": "hublify.fr",
+        "x-forwarded-host": "hucasa.fr",
       }),
       production,
     );
-    expect(reponse!.headers.get("Location")).toBe("https://hublify.fr/connexion");
+    expect(reponse!.headers.get("Location")).toBe("https://hucasa.fr/connexion");
   });
 
   it("ne redirige pas si x-forwarded-proto vaut https", () => {
     expect(
       reponseRedirectionHttps(
-        requete("https://hublify.fr/", {
+        requete("https://hucasa.fr/", {
           "x-forwarded-proto": "https",
-          host: "hublify.fr",
+          host: "hucasa.fr",
         }),
         production,
       ),
@@ -58,7 +58,7 @@ describe("redirection HTTP → HTTPS", () => {
 
   it("ne redirige pas sans x-forwarded-proto, même si l'URL est en http", () => {
     expect(
-      reponseRedirectionHttps(requete("http://hublify.fr/", { host: "hublify.fr" }), production),
+      reponseRedirectionHttps(requete("http://hucasa.fr/", { host: "hucasa.fr" }), production),
     ).toBeNull();
   });
 
@@ -107,9 +107,9 @@ describe("redirection HTTP → HTTPS", () => {
   });
 
   it("ne redirige pas hors production Vercel (dev, CI locale, VERCEL_ENV absent)", () => {
-    const req = requete("http://hublify.fr/", {
+    const req = requete("http://hucasa.fr/", {
       "x-forwarded-proto": "http",
-      host: "hublify.fr",
+      host: "hucasa.fr",
     });
     expect(reponseRedirectionHttps(req, {})).toBeNull();
     expect(reponseRedirectionHttps(req, { VERCEL_ENV: "development" })).toBeNull();

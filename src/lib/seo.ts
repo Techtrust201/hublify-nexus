@@ -190,7 +190,7 @@ export function donneesStructureesAccueil() {
         legalName: EDITEUR_RAISON_SOCIALE,
         url: urlDuSite("/"),
         logo: urlDuSite("/hucasa-icon-512.png"),
-        email: "contact@hublify.fr",
+        email: "contact@hucasa.fr",
         identifier: { "@type": "PropertyValue", propertyID: "SIREN", value: "942512773" },
       },
       {
