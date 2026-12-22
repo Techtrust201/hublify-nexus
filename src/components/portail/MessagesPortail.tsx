@@ -327,7 +327,7 @@ function NouveauContact() {
                 session.prestataires.some((p) => p.email.toLowerCase() === cible) ||
                 cible === GESTIONNAIRE_PORTAIL.email;
               const nom = cible || tel.trim();
-              const lien = `https://hublify.app/invitation?de=${encodeURIComponent(auth?.email ?? "portail")}`;
+              const lien = `https://hucasa.fr/invitation?de=${encodeURIComponent(auth?.email ?? "portail")}`;
               const extrait = connu
                 ? "Profil partagé dans la messagerie."
                 : "Lien directionnel préparé, sans envoi réel.";
