@@ -77,6 +77,7 @@ export function AppShell({
   const navigate = useNavigate();
   const router = useRouter();
   const accueil = pathname === "/vue-generale";
+  const planningPleinEcran = pathname === "/planning";
   const voirDocs = useDroit("voir-documents");
   const peutParametrer = useDroit("mod-biens");
   const notifsNonLues = session.notifications.filter((n) => !n.lu).length;
@@ -91,10 +92,14 @@ export function AppShell({
       </a>
 
       <aside
-        className="sticky top-0 hidden h-dvh w-[236px] shrink-0 flex-col overflow-hidden border-r border-[#e3e6ef] bg-white min-[901px]:flex"
+        className={
+          planningPleinEcran
+            ? "sticky top-0 hidden h-dvh w-[76px] shrink-0 flex-col overflow-hidden border-r border-[#e3e6ef] bg-white min-[901px]:flex"
+            : "sticky top-0 hidden h-dvh w-[236px] shrink-0 flex-col overflow-hidden border-r border-[#e3e6ef] bg-white min-[901px]:flex"
+        }
         aria-label="Navigation principale"
       >
-        <NavChrome pathname={pathname} densite="desktop" />
+        <NavChrome pathname={pathname} densite="desktop" compact={planningPleinEcran} />
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -105,7 +110,7 @@ export function AppShell({
           id="contenu-principal"
           className="espace-gestionnaire min-w-0 flex-1 px-[clamp(14px,2vw,28px)] pb-[60px] pt-[18px]"
         >
-          {sansBandeau(pathname) ? (
+          {planningPleinEcran ? null : sansBandeau(pathname) ? (
             <div className="mb-4 flex items-center justify-end gap-2">
               <Cloche notifications={session.notifications} nonLues={notifsNonLues} />
               <MenuCompte
@@ -166,7 +171,7 @@ export function AppShell({
               {cleAstuce(pathname) ? <EncartAide page={cleAstuce(pathname) as string} /> : null}
             </>
           )}
-          {!accueil && (titre || sousTitre || retourPlanning || actions) ? (
+          {!accueil && !planningPleinEcran && (titre || sousTitre || retourPlanning || actions) ? (
             <div className="mb-4 mt-5 flex items-end justify-between gap-3">
               <div className="min-w-0">
                 {retourPlanning ? <RetourVueGenerale className="mb-2" /> : null}

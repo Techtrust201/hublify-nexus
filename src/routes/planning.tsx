@@ -17,6 +17,7 @@ export const Route = createFileRoute("/planning")({
 
 function PagePlanning() {
   const voir = useDroit("voir-calendrier");
+  const voirFinances = useDroit("voir-finances");
   const navigate = useNavigate();
   const [onglet, setOnglet] = useState<OngletPlanning>("missions");
   const [filtres, setFiltres] = useState<Set<FiltreMaquette>>(() => filtresStaywise());
@@ -24,7 +25,7 @@ function PagePlanning() {
   const [resaId, setResaId] = useState<string | null>(null);
 
   return (
-    <AppShell titre="Calendrier" attendDonnees>
+    <AppShell attendDonnees>
       {voir ? (
         <>
           <PlanningGrid
@@ -36,7 +37,7 @@ function PagePlanning() {
             onglet={onglet}
             onOnglet={(v) => {
               if (v === "reservations") navigate({ to: "/reservations" });
-              else if (v === "tarifs") navigate({ to: "/tarifs" });
+              else if (v === "tarifs" && !voirFinances) return;
               else setOnglet(v);
             }}
             onReservation={(id) => {

@@ -221,13 +221,20 @@ export function ChampRechercheCalendrier({
   valeur,
   onChange,
   placeholder = "Rechercher un logement, un occupant ou une prestation…",
+  className,
 }: {
   valeur: string;
   onChange: (v: string) => void;
   placeholder?: string;
+  className?: string;
 }) {
   return (
-    <label className="flex h-11 w-full items-center gap-2 rounded-card border border-line bg-white px-3 md:h-9">
+    <label
+      className={cn(
+        "flex h-11 w-full items-center gap-2 rounded-card border border-line bg-white px-3 md:h-9",
+        className,
+      )}
+    >
       <Search className="size-3.5 shrink-0 text-ink-muted" />
       <input
         value={valeur}
@@ -452,6 +459,7 @@ export function EnteteJoursCalendrier({
   aujourdHui,
   isoJour,
   friseMois = false,
+  maquetteSemaine = false,
   nbLieux,
   tri,
   joursEvenement,
@@ -463,68 +471,79 @@ export function EnteteJoursCalendrier({
   isoJour: (d: Date) => string;
   /** Frise du mois (maquette PC) : initiale du jour et numéro sur deux chiffres côte à côte (« S 01 »). */
   friseMois?: boolean;
-  /** Frise du mois : nombre de logements affiché dans l'en-tête « LIEUX · N ». */
+  /** Vue 6 jours maquette PC (« Dimanche 20 », « Lundi 21 » + « LIEUX · N » et « A–Z »). */
+  maquetteSemaine?: boolean;
+  /** Nombre de logements affiché dans l'en-tête « LIEUX · N ». */
   nbLieux?: number | undefined;
-  /** Frise du mois : tri A–Z des logements, placé à droite de « LIEUX · N » comme la maquette PC. */
+  /** Tri A–Z des logements, placé à droite de « LIEUX · N » comme la maquette PC. */
   tri?: { actif: boolean; basculer: () => void } | undefined;
 }) {
+  const afficherLieux = (friseMois || maquetteSemaine) && nbLieux !== undefined;
   return (
     <>
-      <div className="sticky left-0 top-0 z-[15] flex items-center justify-between gap-2 border-b border-r border-line bg-white px-3">
-        {friseMois && nbLieux !== undefined ? (
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
-            Lieux · {nbLieux}
+      <div className="sticky left-0 top-0 z-[15] flex items-center justify-between gap-2 border-b border-r border-[#e3e6ef] bg-white px-3 py-2">
+        {afficherLieux ? (
+          <p className="text-[12px] font-bold uppercase tracking-wide text-[#646a8a]">
+            LIEUX · {nbLieux}
           </p>
         ) : null}
-        {friseMois && tri ? (
+        {(friseMois || maquetteSemaine) && tri ? (
           <button
             type="button"
             aria-pressed={tri.actif}
             onClick={tri.basculer}
             className={cn(
-              "ml-auto rounded-md px-1 text-[12px] font-bold text-[#1d2fa0] hover:bg-surface",
-              tri.actif && "bg-[#eff1f7] underline underline-offset-2",
+              "ml-auto rounded-md px-1 text-[13px] font-bold text-[#002fa7] hover:bg-surface",
+              tri.actif && "bg-[#ecf0fa] underline underline-offset-2",
             )}
           >
-            A–Z
+            {tri.actif ? "Ordre initial" : "A–Z"}
           </button>
         ) : null}
       </div>
       {jours.map((d) => {
         const key = isoJour(d);
         const auj = key === aujourdHui;
+        const nomJourLong = d.toLocaleDateString("fr-FR", { weekday: "long" });
+        const jourCap = nomJourLong.charAt(0).toUpperCase() + nomJourLong.slice(1);
         return (
           <div
             key={key}
             className={cn(
-              "sticky top-0 z-[10] snap-start border-b border-r border-line bg-white py-2 text-center",
-              // Frise du mois : la case est un conteneur, pour masquer l'initiale du jour
-              // quand la colonne devient étroite (jours fluides).
-              friseMois && "@container min-w-0",
-              auj && "bg-[#f8f8f8]",
+              "sticky top-0 z-[10] snap-start border-b border-r border-[#e3e6ef] bg-white py-2.5 text-center",
+              friseMois && "@container min-w-0 py-1.5",
+              auj && (maquetteSemaine ? "bg-[#e8eeff]" : "bg-[#f8f8f8]"),
             )}
           >
             {joursEvenement?.has(key) ? (
               <span
                 aria-hidden
                 data-testid="entete-evenement"
-                className="absolute inset-x-0 bottom-0 h-0.5 bg-[#a63a2f]"
+                className="absolute inset-x-1.5 bottom-0.5 h-[3px] rounded-full bg-[#a0522d]"
               />
             ) : null}
             {friseMois ? (
-              // Maquette PC : initiale et numéro côte à côte sur une seule ligne (« S 01 »).
               <p className="flex items-baseline justify-center gap-0.5 whitespace-nowrap leading-tight @min-[42px]:gap-1">
-                <span className="hidden text-[9px] uppercase text-ink-muted @min-[29px]:inline @min-[42px]:text-[11px]">
+                <span className="hidden text-[10px] uppercase text-[#646a8a] @min-[29px]:inline @min-[42px]:text-[11px]">
                   {INITIALES_JOURS[d.getDay()]}
                 </span>
                 <span
                   className={cn(
-                    "text-[11px] font-semibold text-ink @min-[42px]:text-[13px]",
-                    auj && "rounded-md bg-[#1d2fa0] px-0.5 text-white @min-[42px]:px-1",
+                    "text-[11px] font-semibold text-[#151a33] @min-[42px]:text-[13px]",
+                    auj && "rounded-md bg-[#002fa7] px-1 text-white",
                   )}
                 >
                   {String(d.getDate()).padStart(2, "0")}
                 </span>
+              </p>
+            ) : maquetteSemaine ? (
+              <p
+                className={cn(
+                  "whitespace-nowrap text-[13px] font-semibold leading-tight",
+                  auj ? "font-extrabold text-[#002fa7]" : "text-[#151a33]",
+                )}
+              >
+                {jourCap} {d.getDate()}
               </p>
             ) : (
               <>
