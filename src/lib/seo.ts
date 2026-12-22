@@ -189,7 +189,7 @@ export function donneesStructureesAccueil() {
         name: NOM_DU_SITE,
         legalName: EDITEUR_RAISON_SOCIALE,
         url: urlDuSite("/"),
-        logo: urlDuSite("/hublify-icon.png"),
+        logo: urlDuSite("/hucasa-icon-512.png"),
         email: "contact@hublify.fr",
         identifier: { "@type": "PropertyValue", propertyID: "SIREN", value: "942512773" },
       },
