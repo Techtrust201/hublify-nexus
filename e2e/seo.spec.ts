@@ -64,7 +64,7 @@ test.describe("robots.txt et sitemap.xml", () => {
   });
 
   test("image de partage : 200, PNG", async ({ request }) => {
-    const r = await request.get("/og-hublify.png");
+    const r = await request.get("/og-hucasa.png");
     expect(r.status()).toBe(200);
     expect(r.headers()["content-type"]).toContain("image/png");
   });
@@ -86,7 +86,7 @@ test.describe("balises des pages publiques", () => {
       expect(await meta(page, 'meta[property="og:description"]')).toBe(
         await meta(page, 'meta[name="description"]'),
       );
-      expect(await meta(page, 'meta[property="og:image"]')).toBe(`${SITE}/og-hublify.png`);
+      expect(await meta(page, 'meta[property="og:image"]')).toBe(`${SITE}/og-hucasa.png`);
       expect(await meta(page, 'meta[name="twitter:card"]')).toBe("summary_large_image");
       await expect(page.locator('link[rel="canonical"]')).toHaveCount(1);
       await expect(page.locator('meta[name="robots"]')).toHaveCount(1);
