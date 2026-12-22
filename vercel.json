@@ -3,6 +3,28 @@
   "regions": ["fra1"],
   "redirects": [
     {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "hublify.fr"
+        }
+      ],
+      "destination": "https://hucasa.fr/",
+      "statusCode": 301
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.hublify.fr"
+        }
+      ],
+      "destination": "https://hucasa.fr/",
+      "statusCode": 301
+    },
+    {
       "source": "/:path*",
       "has": [
         {

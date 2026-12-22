@@ -1,9 +1,14 @@
-import { ORIGINES_SITE } from "@/lib/site";
+import { ORIGINES_SITE, URL_SITE } from "@/lib/site";
 
 /** 308 : redirection permanente qui conserve la méthode (un POST ne devient pas un GET). */
 export const STATUT_REDIRECTION_HTTPS = 308;
 
+/** 301 : redirection permanente de l'ancien domaine hublify.fr vers hucasa.fr. */
+export const STATUT_REDIRECTION_ANCIEN_DOMAINE = 301;
+
 const HOTES_PUBLICS = new Set(ORIGINES_SITE.map((origine) => new URL(origine).host));
+const ANCIENS_HOTES = new Set(["hublify.fr", "www.hublify.fr"]);
+const HOTE_CANONIQUE = new URL(URL_SITE).hostname;
 
 function premiereValeur(entete: string | null): string {
   return (entete ?? "").split(",")[0]?.trim() ?? "";
@@ -17,12 +22,10 @@ function hoteDe(request: Request): string {
 }
 
 /**
- * Redirection HTTP → HTTPS uniquement en production Vercel, et seulement pour
- * hucasa.fr / www.hucasa.fr. Le développement local, la Preview et les
- * alias *.vercel.app restent inchangés : pas de boucle, pas de surprise en CI.
- *
- * On ne se fie pas à `request.url` pour le protocole : sur Vercel il peut
- * déjà être normalisé. Le signal fiable est `x-forwarded-proto`.
+ * Redirections d'entrée uniquement en production Vercel :
+ * 1. Ancien domaine hublify.fr / www.hublify.fr → 301 vers https://hucasa.fr (chemin et requête conservés).
+ * 2. HTTP → HTTPS en 308 sur hucasa.fr / www.hucasa.fr.
+ * Le développement local, la Preview (dont test.hublify.fr) et les alias *.vercel.app restent inchangés.
  */
 export function reponseRedirectionHttps(
   request: Request,
@@ -30,10 +33,23 @@ export function reponseRedirectionHttps(
 ): Response | null {
   if (env["VERCEL_ENV"] !== "production") return null;
 
+  const hote = hoteDe(request);
+
+  if (ANCIENS_HOTES.has(hote)) {
+    const arrivee = new URL(request.url);
+    arrivee.protocol = "https:";
+    arrivee.hostname = HOTE_CANONIQUE;
+    arrivee.port = "";
+
+    return new Response(null, {
+      status: STATUT_REDIRECTION_ANCIEN_DOMAINE,
+      headers: { Location: arrivee.toString() },
+    });
+  }
+
   const proto = premiereValeur(request.headers.get("x-forwarded-proto")).toLowerCase();
   if (proto !== "http") return null;
 
-  const hote = hoteDe(request);
   if (!HOTES_PUBLICS.has(hote)) return null;
 
   const arrivee = new URL(request.url);
