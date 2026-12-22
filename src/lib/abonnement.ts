@@ -20,7 +20,7 @@ export type AbonnementCompte = {
 
 export const ABONNEMENT_VIDE: AbonnementCompte = { offre: null, periode: null, devis: false };
 
-/** « 29,90 € / mois », « 23,92 € / mois, facturé 287,04 € par an », « Gratuit », « Sur devis ». */
+/** « 24,90 € / mois », « 19,92 € / mois, facturé 239,04 € par an », « Gratuit », « Sur devis ». */
 export function prixAffiche(id: IdOffre, periode: PeriodeOffre, devis = false): string {
   const offre = offreParId(id);
   if (devis) return "Sur devis";

@@ -16,12 +16,12 @@ import { estAccueilPortailPublic, estCheminAuth, estCheminMarketing } from "@/li
 
 describe("offres V1", () => {
   it("applique la remise annuelle de 20 % sans dérive de centimes", () => {
-    expect(prixMoisRemise(1490, "annuel")).toBe(1192);
-    expect(prixAnnuelCentimes(1490)).toBe(14304);
-    expect(prixAnnuelCentimes(2990)).toBe(28704);
-    expect(prixAnnuelCentimes(9990)).toBe(95904);
+    expect(prixMoisRemise(990, "annuel")).toBe(792);
+    expect(prixAnnuelCentimes(990)).toBe(9504);
+    expect(prixAnnuelCentimes(2490)).toBe(23904);
+    expect(prixAnnuelCentimes(12990)).toBe(124704);
     expect(prixMoisRemise(null, "annuel")).toBeNull();
-    expect(prixMoisRemise(2990, "mensuel")).toBe(2990);
+    expect(prixMoisRemise(2490, "mensuel")).toBe(2490);
   });
 
   it("Standard = 3 annonces partout, dérivé d'une seule valeur", () => {
@@ -43,7 +43,7 @@ describe("offres V1", () => {
   });
 
   it("formate les euros comme la maquette, avec une virgule française", () => {
-    expect(formaterEuros(1490)).toBe("14,90 €");
+    expect(formaterEuros(990)).toBe("9,90 €");
     expect(formaterEuros(0)).toBe("0,00 €");
   });
 

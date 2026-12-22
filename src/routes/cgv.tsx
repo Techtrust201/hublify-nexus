@@ -27,9 +27,12 @@ function Page() {
         </p>
         <h2 className="text-base font-semibold text-v1-ink">Offres et prix</h2>
         <p>
-          Les prix affichés sur la page d'accueil sont : Solo 14,90 €, Standard 29,90 €,
-          Professionnel et conciergerie 99,90 € par mois. L'option annuelle applique une remise de
-          20 %. Au-delà de 10 annonces, le tarif est établi sur devis.
+          Les prix TTC affichés sur la page d'accueil sont, pour les particuliers (avec 3 mois
+          d'essai gratuit et 20 % de remise en paiement annuel) : Solo 9,90 € (1 logement), Multi
+          24,90 € (jusqu'à 3 logements) et Premium 49,90 € (jusqu'à 8 logements) par mois ; et pour
+          les professionnels (avec 20 % de remise pour un engagement de 3 ans) : Starter Pro 129,90
+          € (jusqu'à 10 logements), Business 349,90 € (jusqu'à 25 logements) et Enterprise 599,90 €
+          (jusqu'à 50 logements) par mois. Au-delà, le tarif est établi sur devis.
         </p>
         <p>
           Dans l'espace gestionnaire, les paliers Essentiel, Confort et Agence décrivent le

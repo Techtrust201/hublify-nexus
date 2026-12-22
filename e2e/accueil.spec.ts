@@ -8,37 +8,30 @@ test("sans session, l'accueil est la landing", async ({ page }) => {
   await expect(page.getByRole("link", { name: "Essayer gratuitement" }).first()).toBeVisible();
 });
 
-test("vitrine : tarifs du zip, bascule Particuliers / Professionnels", async ({ page }) => {
+test("vitrine : tarifs maquette Hücasa, bascule Particuliers / Professionnels", async ({
+  page,
+}) => {
   await page.goto("/");
   const tarifs = page.locator("#tarifs");
-  await expect(tarifs.getByRole("button", { name: /Solo/ })).toContainText("14,90 €");
-  await expect(tarifs.getByRole("button", { name: /Multi/ })).toContainText("24,90 €");
-  await expect(tarifs.getByRole("button", { name: /Premium/ })).toContainText("39,90 €");
-  await expect(tarifs.getByRole("button", { name: /Solo/ })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
-  await expect(tarifs.locator(".tlg")).toContainText("Inclus avec limite");
-  await expect(tarifs.locator(".tlg")).toContainText("En option, payant");
-  await expect(tarifs.locator(".tp:not([hidden]) .tc-c")).toHaveCount(6);
+  await expect(tarifs.locator(".tz-c")).toHaveCount(3);
+  await expect(tarifs).toContainText("9,90");
+  await expect(tarifs).toContainText("24,90");
+  await expect(tarifs).toContainText("49,90");
+  await expect(tarifs).toContainText("Le plus populaire");
+  await expect(tarifs).toContainText("3 mois d’essai gratuit");
   await expect(tarifs).toContainText("Commencer l’aventure");
-  await expect(tarifs).toContainText("découverte de la plateforme en version limitée");
-  const pro = tarifs.getByRole("button", { name: /Professionnels/ });
+  const pro = tarifs.getByRole("button", { name: "Professionnels" });
   // Le clic n'agit qu'une fois la page hydratée : on le rejoue jusqu'à la bascule.
   await expect(async () => {
     await pro.click();
     await expect(pro).toHaveAttribute("aria-pressed", "true", { timeout: 1_000 });
   }).toPass({ timeout: 15_000 });
-  const starter = tarifs.getByRole("button", { name: /Starter Pro/ });
-  await expect(starter).toContainText("69,90 €");
-  await expect(starter).toHaveAttribute("aria-pressed", "true");
-  await expect(tarifs.getByRole("button", { name: /Business/ })).toContainText("129 €");
-  await expect(tarifs.getByRole("button", { name: /Enterprise/ })).toContainText("249 €");
-  await expect(tarifs.locator(".tp:not([hidden])")).toHaveAttribute("data-p", "3");
-  await tarifs.getByRole("button", { name: /Enterprise/ }).click();
-  await expect(tarifs.locator(".tp:not([hidden])")).toHaveAttribute("data-p", "5");
-  await tarifs.getByRole("button", { name: /Particuliers/ }).click();
-  await expect(tarifs.locator(".tp:not([hidden])")).toHaveAttribute("data-p", "0");
+  await expect(tarifs).toContainText("Starter Pro");
+  await expect(tarifs).toContainText("129,90");
+  await expect(tarifs).toContainText("349,90");
+  await expect(tarifs).toContainText("599,90");
+  await tarifs.getByRole("button", { name: "Particuliers" }).click();
+  await expect(tarifs).toContainText("Solo");
 });
 
 test("vitrine : textes du zip sur les 14 sections, sans tréma", async ({ page }) => {

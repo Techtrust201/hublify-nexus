@@ -110,7 +110,7 @@ test.describe("maquette auth et fond", () => {
     expect(await fond(page)).toBe("rgb(255, 255, 255)");
     const colonne = await page.getByRole("button", { name: "Continuer" }).boundingBox();
     expect(colonne!.width).toBeGreaterThanOrEqual(800);
-    await page.getByRole("button", { name: "14.90€/mois" }).click();
+    await page.getByRole("button", { name: "9.90€/mois" }).click();
     await expect(page).toHaveURL(/\/choix-du-profil/);
     await page.getByRole("button", { name: "Continuer" }).click();
     await expect(page).toHaveURL(/\/inscription\?/);
