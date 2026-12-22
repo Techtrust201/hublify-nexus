@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-const SITE = "https://hublify.fr";
+const SITE = "https://hucasa.fr";
 const MOT_DE_PASSE = process.env["DEMO_AUTH_PASSWORD"] ?? "";
 
 const PAGES_PUBLIQUES = [
@@ -31,14 +31,14 @@ async function meta(page: Page, selecteur: string) {
 }
 
 test.describe("robots.txt et sitemap.xml", () => {
-  test("robots.txt : 200, texte, sitemap hublify.fr, application interdite", async ({
+  test("robots.txt : 200, texte, sitemap hucasa.fr, application interdite", async ({
     request,
   }) => {
     const r = await request.get("/robots.txt", { maxRedirects: 0 });
     expect(r.status()).toBe(200);
     expect(r.headers()["content-type"]).toContain("text/plain");
     const texte = await r.text();
-    expect(texte).toContain("Sitemap: https://hublify.fr/sitemap.xml");
+    expect(texte).toContain("Sitemap: https://hucasa.fr/sitemap.xml");
     expect(texte).toContain("User-agent: *");
     expect(texte).toContain("Disallow: /api/");
     expect(texte).toContain("Disallow: /reservations");
@@ -47,7 +47,7 @@ test.describe("robots.txt et sitemap.xml", () => {
     expect(texte).not.toContain("vercel.app");
   });
 
-  test("sitemap.xml : 200 sans redirection, onze pages publiques en hublify.fr", async ({
+  test("sitemap.xml : 200 sans redirection, onze pages publiques en hucasa.fr", async ({
     request,
   }) => {
     const r = await request.get("/sitemap.xml", { maxRedirects: 0 });
@@ -128,10 +128,10 @@ test.describe("authentification depuis le domaine public", () => {
     data: { email: "inconnu@exemple.invalid", password: "mot-de-passe-faux-1234", callbackURL },
   });
 
-  test("hublify.fr et www.hublify.fr sont des origines fiables (refus pour identifiants, pas pour l'origine)", async ({
+  test("hucasa.fr et www.hucasa.fr sont des origines fiables (refus pour identifiants, pas pour l'origine)", async ({
     request,
   }) => {
-    for (const origine of [SITE, "https://www.hublify.fr"]) {
+    for (const origine of [SITE, "https://www.hucasa.fr"]) {
       const r = await request.post("/api/auth/sign-in/email", {
         headers: { origin: origine },
         ...corps(`${origine}/`),
@@ -143,8 +143,8 @@ test.describe("authentification depuis le domaine public", () => {
 
   test("un domaine inconnu reste refusé", async ({ request }) => {
     const r = await request.post("/api/auth/sign-in/email", {
-      headers: { origin: "https://hublify.fr.attaquant.exemple" },
-      ...corps("https://hublify.fr.attaquant.exemple/"),
+      headers: { origin: "https://hucasa.fr.attaquant.exemple" },
+      ...corps("https://hucasa.fr.attaquant.exemple/"),
     });
     expect(r.status()).toBe(403);
   });

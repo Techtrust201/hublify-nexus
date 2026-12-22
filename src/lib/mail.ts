@@ -20,8 +20,8 @@ async function capturer(sql: Sql, mail: Mail) {
   `;
 }
 
-export const EXPEDITEUR_PAR_DEFAUT = "Hublify <noreply@tech-trust.fr>";
-export const REPONSE_PAR_DEFAUT = "contact@tech-trust.fr";
+export const EXPEDITEUR_PAR_DEFAUT = "Hücasa <noreply@hucasa.fr>";
+export const REPONSE_PAR_DEFAUT = "contact@hucasa.fr";
 
 type Env = Record<string, string | undefined>;
 

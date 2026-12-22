@@ -24,7 +24,7 @@ describe("parrainage", () => {
 
   it("extrait le code d'un code nu ou d'un lien, refuse le reste", () => {
     expect(extraireCode("  TechTrust-4821 ")).toBe("techtrust-4821");
-    expect(extraireCode("https://hublify.fr/inscription?parrainage=1&code=abcd-1234")).toBe(
+    expect(extraireCode("https://hucasa.fr/inscription?parrainage=1&code=abcd-1234")).toBe(
       "abcd-1234",
     );
     expect(extraireCode("https://hublify.com/parrainage/redris-ya4821")).toBe("redris-ya4821");
@@ -34,11 +34,11 @@ describe("parrainage", () => {
   });
 
   it("lien personnel : avec code s'il existe, générique sinon", () => {
-    expect(lienPersonnel("https://hublify.fr", "abcd-1234")).toBe(
-      "https://hublify.fr/inscription?parrainage=1&code=abcd-1234",
+    expect(lienPersonnel("https://hucasa.fr", "abcd-1234")).toBe(
+      "https://hucasa.fr/inscription?parrainage=1&code=abcd-1234",
     );
-    expect(lienPersonnel("https://hublify.fr", null)).toBe(
-      "https://hublify.fr/inscription?parrainage=1",
+    expect(lienPersonnel("https://hucasa.fr", null)).toBe(
+      "https://hucasa.fr/inscription?parrainage=1",
     );
   });
 

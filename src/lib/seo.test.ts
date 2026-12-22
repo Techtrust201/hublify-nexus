@@ -29,12 +29,12 @@ function fichiersSource(dossier: string): string[] {
 
 describe("adresse du site", () => {
   it("est une seule constante, sans vercel.app", () => {
-    expect(URL_SITE).toBe("https://hublify.fr");
-    expect(URL_SITE_WWW).toBe("https://www.hublify.fr");
+    expect(URL_SITE).toBe("https://hucasa.fr");
+    expect(URL_SITE_WWW).toBe("https://www.hucasa.fr");
     expect(ORIGINES_SITE).toEqual([URL_SITE, URL_SITE_WWW]);
-    expect(urlDuSite("/faq")).toBe("https://hublify.fr/faq");
-    expect(urlDuSite("/")).toBe("https://hublify.fr/");
-    expect(urlDuSite("faq")).toBe("https://hublify.fr/faq");
+    expect(urlDuSite("/faq")).toBe("https://hucasa.fr/faq");
+    expect(urlDuSite("/")).toBe("https://hucasa.fr/");
+    expect(urlDuSite("faq")).toBe("https://hucasa.fr/faq");
   });
 
   it("n'est écrite en dur nulle part ailleurs que dans site.ts", () => {
@@ -61,9 +61,9 @@ describe("sitemap.xml", () => {
   const xml = genererSitemap();
   const urls = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
 
-  it("liste exactement les pages marketing publiques, en https://hublify.fr", () => {
+  it("liste exactement les pages marketing publiques, en https://hucasa.fr", () => {
     expect(urls).toEqual(CHEMINS_MARKETING.map((c) => urlDuSite(c)));
-    expect(urls).toContain("https://hublify.fr/");
+    expect(urls).toContain("https://hucasa.fr/");
     expect(new Set(urls).size).toBe(urls.length);
     expect(xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>')).toBe(true);
     expect(xml).toContain('xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"');
@@ -81,8 +81,8 @@ describe("robots.txt", () => {
   const texte = genererRobots();
   const lignes = texte.split("\n");
 
-  it("déclare le sitemap en https://hublify.fr", () => {
-    expect(lignes).toContain("Sitemap: https://hublify.fr/sitemap.xml");
+  it("déclare le sitemap en https://hucasa.fr", () => {
+    expect(lignes).toContain("Sitemap: https://hucasa.fr/sitemap.xml");
   });
 
   it("n'a qu'un seul groupe d'agents, qui n'interdit pas tout le site", () => {
@@ -163,8 +163,8 @@ describe("balises d'une page publique", () => {
     );
 
   it("pose canonical, og:url, og:title propre à la page et robots ouvert", () => {
-    expect(tete.links).toEqual([{ rel: "canonical", href: "https://hublify.fr/faq" }]);
-    expect(meta("og:url")).toMatchObject({ content: "https://hublify.fr/faq" });
+    expect(tete.links).toEqual([{ rel: "canonical", href: "https://hucasa.fr/faq" }]);
+    expect(meta("og:url")).toMatchObject({ content: "https://hucasa.fr/faq" });
     expect(meta("og:title")).toMatchObject({ content: "FAQ — Hublify" });
     expect(meta("og:description")).toMatchObject({ content: "Questions fréquentes." });
     expect(meta("description")).toMatchObject({ content: "Questions fréquentes." });
@@ -172,9 +172,9 @@ describe("balises d'une page publique", () => {
     expect(ROBOTS_INDEXABLE).not.toMatch(/noindex/);
   });
 
-  it("canonical de l'accueil : https://hublify.fr/", () => {
+  it("canonical de l'accueil : https://hucasa.fr/", () => {
     const accueil = teteIndexable({ chemin: "/", titre: "A", description: "B" });
-    expect(accueil.links[0]?.href).toBe("https://hublify.fr/");
+    expect(accueil.links[0]?.href).toBe("https://hucasa.fr/");
   });
 });
 
@@ -188,9 +188,9 @@ describe("balises communes", () => {
     expect(ROBOTS_PAR_DEFAUT).toMatch(/noindex/);
   });
 
-  it("donnent une image de partage absolue en https://hublify.fr", () => {
+  it("donnent une image de partage absolue en https://hucasa.fr", () => {
     const image = communes.find((m) => "property" in m && m.property === "og:image");
-    expect(image?.content).toBe(`https://hublify.fr${CHEMIN_IMAGE_PARTAGE}`);
+    expect(image?.content).toBe(`https://hucasa.fr${CHEMIN_IMAGE_PARTAGE}`);
     const fichier = join(RACINE, "public", CHEMIN_IMAGE_PARTAGE);
     expect(existsSync(fichier)).toBe(true);
     const octets = readFileSync(fichier);
@@ -204,27 +204,27 @@ describe("balises communes", () => {
 });
 
 describe("origines de confiance de l'authentification", () => {
-  it("ajoutent hublify.fr et www sans retirer l'alias vercel.app", () => {
+  it("ajoutent hucasa.fr et www sans retirer l'alias vercel.app", () => {
     const liste = originesDeConfiance({});
-    expect(liste).toContain("https://hublify.fr");
-    expect(liste).toContain("https://www.hublify.fr");
+    expect(liste).toContain("https://hucasa.fr");
+    expect(liste).toContain("https://www.hucasa.fr");
     expect(liste).toContain("https://hublify-nexus.vercel.app");
     expect(liste).toContain("http://localhost:8080");
   });
 
   it("gardent les origines configurées, sans doublon", () => {
     const liste = originesDeConfiance({
-      BETTER_AUTH_URL: "https://hublify.fr",
+      BETTER_AUTH_URL: "https://hucasa.fr",
       VERCEL_URL: "hublify-nexus-abc-techtrust.vercel.app",
-      VERCEL_PROJECT_PRODUCTION_URL: "hublify.fr",
+      VERCEL_PROJECT_PRODUCTION_URL: "hucasa.fr",
     });
     expect(liste).toContain("https://hublify-nexus-abc-techtrust.vercel.app");
-    expect(liste.filter((o) => o === "https://hublify.fr")).toHaveLength(1);
+    expect(liste.filter((o) => o === "https://hucasa.fr")).toHaveLength(1);
   });
 
   it("n'acceptent pas un hôte inconnu", () => {
     expect(originesDeConfiance({})).not.toContain("https://attaquant.exemple");
-    expect(originesDeConfiance({})).not.toContain("https://hublify.fr.attaquant.exemple");
+    expect(originesDeConfiance({})).not.toContain("https://hucasa.fr.attaquant.exemple");
   });
 });
 
@@ -234,11 +234,9 @@ describe("origine des liens d'invitation avec le domaine public", () => {
     VERCEL_PROJECT_PRODUCTION_URL: "hublify-nexus.vercel.app",
   };
 
-  it("reprend hublify.fr et www quand l'administrateur y travaille", () => {
-    expect(origineInvitation("https://hublify.fr", avant)).toBe("https://hublify.fr");
-    expect(origineInvitation("https://www.hublify.fr/equipe", avant)).toBe(
-      "https://www.hublify.fr",
-    );
+  it("reprend hucasa.fr et www quand l'administrateur y travaille", () => {
+    expect(origineInvitation("https://hucasa.fr", avant)).toBe("https://hucasa.fr");
+    expect(origineInvitation("https://www.hucasa.fr/equipe", avant)).toBe("https://www.hucasa.fr");
   });
 
   it("garde hublify-nexus.vercel.app tant qu'il est l'origine configurée", () => {
@@ -248,19 +246,19 @@ describe("origine des liens d'invitation avec le domaine public", () => {
     expect(origineInvitation(undefined, avant)).toBe("https://hublify-nexus.vercel.app");
   });
 
-  it("après la bascule, l'origine configurée devient hublify.fr et l'ancien alias reste accepté", () => {
-    const apres = { ...avant, BETTER_AUTH_URL: "https://hublify.fr" };
-    expect(origineInvitation(undefined, apres)).toBe("https://hublify.fr");
+  it("après la bascule, l'origine configurée devient hucasa.fr et l'ancien alias reste accepté", () => {
+    const apres = { ...avant, BETTER_AUTH_URL: "https://hucasa.fr" };
+    expect(origineInvitation(undefined, apres)).toBe("https://hucasa.fr");
     expect(origineInvitation("https://hublify-nexus.vercel.app", apres)).toBe(
       "https://hublify-nexus.vercel.app",
     );
   });
 
   it("refuse un hôte qui ressemble au domaine public", () => {
-    expect(origineInvitation("https://hublify.fr.attaquant.exemple", avant)).toBe(
+    expect(origineInvitation("https://hucasa.fr.attaquant.exemple", avant)).toBe(
       "https://hublify-nexus.vercel.app",
     );
-    expect(origineInvitation("http://hublify.fr", avant)).toBe("https://hublify-nexus.vercel.app");
+    expect(origineInvitation("http://hucasa.fr", avant)).toBe("https://hublify-nexus.vercel.app");
   });
 
   it("ne choisit jamais le domaine public par défaut en local", () => {

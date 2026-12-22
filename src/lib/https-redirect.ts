@@ -18,7 +18,7 @@ function hoteDe(request: Request): string {
 
 /**
  * Redirection HTTP → HTTPS uniquement en production Vercel, et seulement pour
- * hublify.fr / www.hublify.fr. Le développement local, la Preview et les
+ * hucasa.fr / www.hucasa.fr. Le développement local, la Preview et les
  * alias *.vercel.app restent inchangés : pas de boucle, pas de surprise en CI.
  *
  * On ne se fie pas à `request.url` pour le protocole : sur Vercel il peut

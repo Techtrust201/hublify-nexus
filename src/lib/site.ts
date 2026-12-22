@@ -3,10 +3,10 @@
  * Canonical, Open Graph, robots.txt, sitemap.xml et origines de confiance en dérivent.
  * Aucune adresse de plateforme d'hébergement dans les balises destinées aux moteurs de recherche.
  */
-export const URL_SITE = "https://hublify.fr";
+export const URL_SITE = "https://hucasa.fr";
 
 /** Redirigé en 301 vers `URL_SITE` côté Vercel, mais reconnu comme origine fiable. */
-export const URL_SITE_WWW = "https://www.hublify.fr";
+export const URL_SITE_WWW = "https://www.hucasa.fr";
 
 export const ORIGINES_SITE: readonly string[] = [URL_SITE, URL_SITE_WWW];
 
@@ -16,7 +16,7 @@ export const LARGEUR_IMAGE_PARTAGE = 1200;
 export const HAUTEUR_IMAGE_PARTAGE = 630;
 export const NOM_DU_SITE = "Hücasa";
 
-/** URL absolue d'un chemin du site (`/` donne `https://hublify.fr/`). */
+/** URL absolue d'un chemin du site (`/` donne `https://hucasa.fr/`). */
 export function urlDuSite(chemin: string): string {
   const propre = chemin.startsWith("/") ? chemin : `/${chemin}`;
   return `${URL_SITE}${propre}`;

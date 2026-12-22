@@ -36,7 +36,7 @@ export function genererLlmsTxt(): string {
     `- [Confidentialité](${urlDuSite("/confidentialite")})`,
     "",
     "## Contact",
-    "- contact@hublify.fr",
+    "- contact@hucasa.fr",
     "",
   ].join("\n");
 }
