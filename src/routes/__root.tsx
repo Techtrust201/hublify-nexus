@@ -197,7 +197,9 @@ export const Route = createRootRouteWithContext<{
         crossOrigin: "anonymous",
       },
       // Icônes officielles Hücasa (dossier Favicon du kit de marque, 14/12/2026).
-      { rel: "icon", href: "/hucasa-favicon.ico", sizes: "any" },
+      { rel: "icon", href: "/favicon.ico", sizes: "any" },
+      { rel: "icon", type: "image/png", sizes: "96x96", href: "/hucasa-favicon-96x96.png" },
+      { rel: "icon", type: "image/png", sizes: "48x48", href: "/hucasa-favicon-48x48.png" },
       { rel: "icon", href: "/hucasa-icon.svg", type: "image/svg+xml" },
       { rel: "apple-touch-icon", href: "/hucasa-apple-touch-icon.png" },
     ],

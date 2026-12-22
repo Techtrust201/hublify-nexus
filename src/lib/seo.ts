@@ -79,7 +79,7 @@ export function metaCommunes() {
     { property: "og:image:type", content: "image/png" },
     { property: "og:image:width", content: String(LARGEUR_IMAGE_PARTAGE) },
     { property: "og:image:height", content: String(HAUTEUR_IMAGE_PARTAGE) },
-    { property: "og:image:alt", content: "Hublify — Tous vos biens. Un seul tableau de bord." },
+    { property: "og:image:alt", content: "Hücasa — Tous vos biens. Un seul tableau de bord." },
     { name: "twitter:card", content: "summary_large_image" },
     { name: "twitter:image", content: urlDuSite(CHEMIN_IMAGE_PARTAGE) },
   ];
@@ -189,7 +189,7 @@ export function donneesStructureesAccueil() {
         name: NOM_DU_SITE,
         legalName: EDITEUR_RAISON_SOCIALE,
         url: urlDuSite("/"),
-        logo: urlDuSite("/hublify-icon.png"),
+        logo: urlDuSite("/hucasa-icon-512.png"),
         email: "contact@hublify.fr",
         identifier: { "@type": "PropertyValue", propertyID: "SIREN", value: "942512773" },
       },
