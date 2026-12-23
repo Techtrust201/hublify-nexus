@@ -400,6 +400,9 @@ export type DpeInfoMaquette = {
   annee?: string;
   adr?: string;
   cp?: string;
+  ville?: string;
+  emis?: number;
+  doc?: string;
   src: "ademe" | "simule";
   at: { d: string; t: string };
   match: { cp: boolean; num: boolean; rue: boolean; ok: boolean };

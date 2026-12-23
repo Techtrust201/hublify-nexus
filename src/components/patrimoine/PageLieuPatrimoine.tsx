@@ -298,6 +298,10 @@ export function PageLieuPatrimoine({ lieuId }: { lieuId?: string }) {
             annee: String(x["annee_construction"] ?? ""),
             adr: adrR,
             cp: cpR,
+            ville: String(x["nom_commune_ban"] ?? x["nom_commune_brut"] ?? ""),
+            ...(Math.round(Number(x["emission_ges_5_usages_par_m2"] ?? 0))
+              ? { emis: Math.round(Number(x["emission_ges_5_usages_par_m2"] ?? 0)) }
+              : {}),
             at,
             match: dpeMatch(draft, { adr: adrR, cp: cpR }),
           };
@@ -325,6 +329,7 @@ export function PageLieuPatrimoine({ lieuId }: { lieuId?: string }) {
         annee: draft.annee,
         adr: draft.adr,
         cp: draft.cp,
+        ville: draft.ville,
         at,
         match: { cp: true, num: true, rue: true, ok: true },
       };
@@ -2766,6 +2771,10 @@ export function PageLieuPatrimoine({ lieuId }: { lieuId?: string }) {
         ouvert={dpeRecapOuvert}
         draft={draft}
         dpeInfo={draft.dpeInfo}
+        lieuId={lieuId}
+        onAjoutDoc={(date) =>
+          patch({ dpeInfo: draft.dpeInfo ? { ...draft.dpeInfo, doc: date } : null })
+        }
         onFermer={() => setDpeRecapOuvert(false)}
       />
     </div>
