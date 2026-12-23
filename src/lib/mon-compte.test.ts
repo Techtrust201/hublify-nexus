@@ -75,9 +75,11 @@ describe("TVA, IBAN, onglets", () => {
     expect(masquerIban("")).toBe("");
     expect(masquerIban("FR76")).toBe("••••");
   });
-  it("onglet inconnu → Informations", () => {
+  it("onglets valides et onglet inconnu → Informations", () => {
     expect(ongletDepuisRecherche("secu")).toBe("secu");
-    expect(ongletDepuisRecherche("fidelite")).toBe("infos");
+    expect(ongletDepuisRecherche("fidelite")).toBe("fidelite");
+    expect(ongletDepuisRecherche("ia")).toBe("ia");
+    expect(ongletDepuisRecherche("simu")).toBe("infos");
     expect(ongletDepuisRecherche(undefined)).toBe("infos");
   });
   it("réponse société initiale déduite des données si jamais donnée", () => {

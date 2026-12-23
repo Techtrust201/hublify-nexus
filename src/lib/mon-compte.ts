@@ -5,15 +5,17 @@
  */
 import { siretValide } from "@/data/compte-gestionnaire";
 
-export type OngletCompte = "infos" | "paie" | "notif" | "abo" | "secu";
+export type OngletCompte = "infos" | "paie" | "fidelite" | "notif" | "abo" | "secu" | "ia";
 
-/** Onglets repris de la maquette. « Fidélité » et « Simulation » sont omis (écarts). */
+/** Onglets repris de la maquette PC Vision (« Simulation » omis : outil propre au prototype). */
 export const ONGLETS_COMPTE: readonly { id: OngletCompte; libelle: string }[] = [
   { id: "infos", libelle: "Informations" },
   { id: "paie", libelle: "Informations de paiement" },
+  { id: "fidelite", libelle: "Fidélité & récompenses" },
   { id: "notif", libelle: "Notifications" },
   { id: "abo", libelle: "Abonnement" },
   { id: "secu", libelle: "Sécurité" },
+  { id: "ia", libelle: "IA" },
 ];
 
 export function ongletDepuisRecherche(valeur: unknown): OngletCompte {
