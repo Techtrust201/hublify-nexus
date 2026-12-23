@@ -592,16 +592,6 @@ export const REGLES_MO1: RegleTarif[] = [
   },
 ];
 
-export const TYPES_REGLE: { id: TypeRegle; emoji: string; label: string }[] = [
-  { id: "weekend", emoji: "🎉", label: "Week-end" },
-  { id: "haute", emoji: "☀️", label: "Haute saison" },
-  { id: "basse", emoji: "❄️", label: "Basse saison" },
-  { id: "evenement", emoji: "📍", label: "Événement" },
-  { id: "derniere", emoji: "⚡", label: "Dernière minute" },
-  { id: "long", emoji: "🏠", label: "Long séjour" },
-  { id: "perso", emoji: "✏️", label: "Personnalisé" },
-];
-
 export function isoJour(d: Date) {
   const c = new Date(d);
   c.setHours(12, 0, 0, 0);
@@ -743,10 +733,6 @@ export function stylePastille(m: MissionMo1) {
     return { fond: "var(--gest-jaune)", barre: false, badge };
   }
   return { fond: "var(--gest-vert)", barre: false, badge };
-}
-
-export function emojiType(type: TypeRegle) {
-  return TYPES_REGLE.find((t) => t.id === type)?.emoji ?? "🎉";
 }
 
 export function prixDuJour(

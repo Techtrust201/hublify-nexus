@@ -725,7 +725,7 @@ export function EvenementsSection({
                   </span>
                 </div>
                 <p className="mt-2 pl-8 text-xs text-ink-muted">
-                  📅 {datesEvenementPourAffichage(e.id, e.dates, maintenant)}
+                  {datesEvenementPourAffichage(e.id, e.dates, maintenant)}
                 </p>
                 <p className="mt-1 pl-8 text-xs text-ink-subtle">{e.description}</p>
               </li>

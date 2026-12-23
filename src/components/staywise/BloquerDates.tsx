@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { ChevronDown } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import {
@@ -193,232 +194,266 @@ export function BloquerDates({
           Le logement ne pourra pas être réservé sur ces dates, ni sur les plateformes ni en direct.
         </DialogDescription>
 
-        {/* Logements : un ou plusieurs (compteur « N/total » de la maquette). */}
-        <div className="mt-2.5" ref={zoneLogements}>
-          <p className={LABEL}>Logements</p>
-          <div className="relative mt-1.5">
-            <button
-              type="button"
-              aria-haspopup="listbox"
-              aria-expanded={listeLogements}
-              aria-label="Logements"
-              onClick={() => setListeLogements((v) => !v)}
-              className={`${CHAMP} flex items-center justify-between gap-2 text-left`}
-            >
-              <span className="flex max-w-[75%] flex-wrap gap-1">
-                {choisis.length === 0 ? (
-                  <span className="text-[13px] text-[#8a8fa8]">—</span>
-                ) : (
-                  choisis.map((b) => (
-                    <span
-                      key={b.id}
-                      className="inline-flex max-w-full truncate rounded-[6px] bg-[#e3e7f6] px-2.5 py-1 text-[13px] font-semibold text-[#2c3aa8]"
-                    >
-                      {b.nom}
-                    </span>
-                  ))
-                )}
-              </span>
-              <span className="flex items-center gap-2 text-[13px] font-semibold text-[#3f9b57]">
-                {choisis.length}/{biens.length}
-                <ChevronDown className="size-4 text-[#151a33]" strokeWidth={2.5} aria-hidden />
-              </span>
-            </button>
-            {listeLogements ? (
-              <ul
-                role="listbox"
-                aria-multiselectable="true"
-                aria-label="Choisir les logements"
-                className="absolute left-0 right-0 top-[calc(100%+4px)] z-20 max-h-56 overflow-y-auto rounded-[10px] border border-[#e3e4ea] bg-white py-1 shadow-[0_10px_30px_rgba(0,0,0,0.15)]"
+        {biens.length === 0 ? (
+          <div className="mt-4 rounded-[12px] border border-[#e3e6ef] bg-[#f7f8fc] p-5 text-center">
+            <p className="text-[15px] font-bold text-[#151a33]">Ajoutez d'abord un logement</p>
+            <p className="mt-1 text-[13.5px] text-[#646a8a]">
+              Vous devez enregistrer au moins un bien dans votre patrimoine avant d'effectuer cette
+              action.
+            </p>
+            <div className="mt-4 flex justify-center gap-2">
+              <button
+                type="button"
+                onClick={() => onFermer()}
+                className="inline-flex h-10 items-center rounded-[10px] border border-[#e3e6ef] bg-white px-4 text-[13.5px] font-semibold text-[#151a33] hover:bg-[#f6f7fb]"
               >
-                {biens.map((b) => (
-                  <li key={b.id} role="option" aria-selected={bienIds.includes(b.id)}>
-                    <label
-                      className={`flex w-full items-center gap-2 px-3 py-2 text-left text-[14px] hover:bg-[#f2f3f8] ${
-                        bienIds.includes(b.id) ? "font-semibold text-[#2c3aa8]" : "text-[#151a33]"
-                      }`}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={bienIds.includes(b.id)}
-                        onChange={() => {
-                          setBienIds((l) =>
-                            l.includes(b.id) ? l.filter((x) => x !== b.id) : [...l, b.id],
-                          );
-                          setErreur(null);
-                        }}
-                      />
-                      {b.nom}
-                    </label>
-                  </li>
-                ))}
-              </ul>
-            ) : null}
+                Fermer
+              </button>
+              <Link
+                to="/patrimoines"
+                onClick={() => onFermer()}
+                className="inline-flex h-10 items-center rounded-[10px] bg-[#002fa7] px-4 text-[13.5px] font-semibold text-white transition-colors hover:bg-[#00268a]"
+              >
+                Aller dans Patrimoine
+              </Link>
+            </div>
           </div>
-        </div>
+        ) : (
+          <>
+            {/* Logements : un ou plusieurs (compteur « N/total » de la maquette). */}
+            <div className="mt-2.5" ref={zoneLogements}>
+              <p className={LABEL}>Logements</p>
+              <div className="relative mt-1.5">
+                <button
+                  type="button"
+                  aria-haspopup="listbox"
+                  aria-expanded={listeLogements}
+                  aria-label="Logements"
+                  onClick={() => setListeLogements((v) => !v)}
+                  className={`${CHAMP} flex items-center justify-between gap-2 text-left`}
+                >
+                  <span className="flex max-w-[75%] flex-wrap gap-1">
+                    {choisis.length === 0 ? (
+                      <span className="text-[13px] text-[#8a8fa8]">—</span>
+                    ) : (
+                      choisis.map((b) => (
+                        <span
+                          key={b.id}
+                          className="inline-flex max-w-full truncate rounded-[6px] bg-[#e3e7f6] px-2.5 py-1 text-[13px] font-semibold text-[#2c3aa8]"
+                        >
+                          {b.nom}
+                        </span>
+                      ))
+                    )}
+                  </span>
+                  <span className="flex items-center gap-2 text-[13px] font-semibold text-[#3f9b57]">
+                    {choisis.length}/{biens.length}
+                    <ChevronDown className="size-4 text-[#151a33]" strokeWidth={2.5} aria-hidden />
+                  </span>
+                </button>
+                {listeLogements ? (
+                  <ul
+                    role="listbox"
+                    aria-multiselectable="true"
+                    aria-label="Choisir les logements"
+                    className="absolute left-0 right-0 top-[calc(100%+4px)] z-20 max-h-56 overflow-y-auto rounded-[10px] border border-[#e3e4ea] bg-white py-1 shadow-[0_10px_30px_rgba(0,0,0,0.15)]"
+                  >
+                    {biens.map((b) => (
+                      <li key={b.id} role="option" aria-selected={bienIds.includes(b.id)}>
+                        <label
+                          className={`flex w-full items-center gap-2 px-3 py-2 text-left text-[14px] hover:bg-[#f2f3f8] ${
+                            bienIds.includes(b.id)
+                              ? "font-semibold text-[#2c3aa8]"
+                              : "text-[#151a33]"
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={bienIds.includes(b.id)}
+                            onChange={() => {
+                              setBienIds((l) =>
+                                l.includes(b.id) ? l.filter((x) => x !== b.id) : [...l, b.id],
+                              );
+                              setErreur(null);
+                            }}
+                          />
+                          {b.nom}
+                        </label>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+              </div>
+            </div>
 
-        <div className="mt-3 grid grid-cols-2 gap-3">
-          <label className={LABEL}>
-            Du (première nuit bloquée)
-            <input
-              type="date"
-              value={debut}
-              onChange={(e) => {
-                const v = e.target.value;
-                setDebut(v);
-                if (v && fin && fin < v) setFin(v);
-                setErreur(null);
-              }}
-              className={`${CHAMP} mt-1.5`}
-            />
-          </label>
-          <label className={LABEL}>
-            Au (dernière nuit bloquée)
-            <input
-              type="date"
-              value={fin}
-              min={debut || undefined}
-              onChange={(e) => {
-                setFin(e.target.value);
-                setErreur(null);
-              }}
-              className={`${CHAMP} mt-1.5`}
-            />
-          </label>
-        </div>
+            <div className="mt-3 grid grid-cols-2 gap-3">
+              <label className={LABEL}>
+                Du (première nuit bloquée)
+                <input
+                  type="date"
+                  value={debut}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    setDebut(v);
+                    if (v && fin && fin < v) setFin(v);
+                    setErreur(null);
+                  }}
+                  className={`${CHAMP} mt-1.5`}
+                />
+              </label>
+              <label className={LABEL}>
+                Au (dernière nuit bloquée)
+                <input
+                  type="date"
+                  value={fin}
+                  min={debut || undefined}
+                  onChange={(e) => {
+                    setFin(e.target.value);
+                    setErreur(null);
+                  }}
+                  className={`${CHAMP} mt-1.5`}
+                />
+              </label>
+            </div>
 
-        {/* Motif : champ avec liste déroulante + 4 pastilles, toujours synchronisés. */}
-        <div className="mt-3" ref={zoneMotif}>
-          <label htmlFor={idMotif} className={LABEL}>
-            Motif affiché dans le planning
-          </label>
-          <div className="relative mt-1.5">
-            <input
-              id={idMotif}
-              type="text"
-              role="combobox"
-              autoComplete="off"
-              maxLength={MOTIF_BLOCAGE_MAX}
-              aria-expanded={listeMotifs}
-              aria-controls={`${idMotif}-liste`}
-              aria-autocomplete="list"
-              value={motifTexte}
-              onChange={(e) => {
-                setMotifTexte(e.target.value);
-                setListeMotifs(true);
-                setErreur(null);
-              }}
-              onKeyDown={(e) => {
-                if (e.key === "ArrowDown") {
-                  e.preventDefault();
-                  setListeMotifs(true);
-                } else if (e.key === "Escape" && listeMotifs) {
-                  e.stopPropagation();
-                  setListeMotifs(false);
-                } else if (e.key === "Enter") {
-                  e.preventDefault();
-                  // Entrée ne remplace jamais un motif libre (« peinture ») : on ferme juste la liste.
-                  setListeMotifs(false);
-                }
-              }}
-              className={`${CHAMP} pr-11 ${listeMotifs ? "border-[#2c45d1] ring-2 ring-[#2c45d1]/25" : ""}`}
-            />
-            <button
-              type="button"
-              aria-label="Afficher la liste des motifs"
-              tabIndex={-1}
-              onClick={() => setListeMotifs((v) => !v)}
-              className="absolute right-1 top-1/2 grid size-9 -translate-y-1/2 place-items-center text-[#151a33]"
-            >
-              <ChevronDown className="size-5 fill-current" strokeWidth={2} aria-hidden />
-            </button>
-            {listeMotifs ? (
-              <ul
-                id={`${idMotif}-liste`}
-                role="listbox"
-                aria-label="Motifs"
-                className="absolute left-0 right-0 top-[calc(100%+4px)] z-20 rounded-[10px] border border-[#e3e4ea] bg-white py-1 shadow-[0_10px_30px_rgba(0,0,0,0.15)]"
+            {/* Motif : champ avec liste déroulante + 4 pastilles, toujours synchronisés. */}
+            <div className="mt-3" ref={zoneMotif}>
+              <label htmlFor={idMotif} className={LABEL}>
+                Motif affiché dans le planning
+              </label>
+              <div className="relative mt-1.5">
+                <input
+                  id={idMotif}
+                  type="text"
+                  role="combobox"
+                  autoComplete="off"
+                  maxLength={MOTIF_BLOCAGE_MAX}
+                  aria-expanded={listeMotifs}
+                  aria-controls={`${idMotif}-liste`}
+                  aria-autocomplete="list"
+                  value={motifTexte}
+                  onChange={(e) => {
+                    setMotifTexte(e.target.value);
+                    setListeMotifs(true);
+                    setErreur(null);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "ArrowDown") {
+                      e.preventDefault();
+                      setListeMotifs(true);
+                    } else if (e.key === "Escape" && listeMotifs) {
+                      e.stopPropagation();
+                      setListeMotifs(false);
+                    } else if (e.key === "Enter") {
+                      e.preventDefault();
+                      // Entrée ne remplace jamais un motif libre (« peinture ») : on ferme juste la liste.
+                      setListeMotifs(false);
+                    }
+                  }}
+                  className={`${CHAMP} pr-11 ${listeMotifs ? "border-[#2c45d1] ring-2 ring-[#2c45d1]/25" : ""}`}
+                />
+                <button
+                  type="button"
+                  aria-label="Afficher la liste des motifs"
+                  tabIndex={-1}
+                  onClick={() => setListeMotifs((v) => !v)}
+                  className="absolute right-1 top-1/2 grid size-9 -translate-y-1/2 place-items-center text-[#151a33]"
+                >
+                  <ChevronDown className="size-5 fill-current" strokeWidth={2} aria-hidden />
+                </button>
+                {listeMotifs ? (
+                  <ul
+                    id={`${idMotif}-liste`}
+                    role="listbox"
+                    aria-label="Motifs"
+                    className="absolute left-0 right-0 top-[calc(100%+4px)] z-20 rounded-[10px] border border-[#e3e4ea] bg-white py-1 shadow-[0_10px_30px_rgba(0,0,0,0.15)]"
+                  >
+                    {suggestions.map((m) => (
+                      <li key={m} role="option" aria-selected={m.toLowerCase() === motifNormalise}>
+                        <button
+                          type="button"
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() => choisirMotif(m)}
+                          className={`block w-full px-3 py-2 text-left text-[14px] hover:bg-[#f2f3f8] ${
+                            m.toLowerCase() === motifNormalise
+                              ? "font-semibold text-[#2c3aa8]"
+                              : "text-[#151a33]"
+                          }`}
+                        >
+                          {m}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+              </div>
+              <div
+                className="mt-2.5 flex flex-wrap gap-1.5"
+                role="group"
+                aria-label="Motifs proposés"
               >
-                {suggestions.map((m) => (
-                  <li key={m} role="option" aria-selected={m.toLowerCase() === motifNormalise}>
+                {MOTIFS_BLOCAGE.map((m) => {
+                  const actif = m.toLowerCase() === motifNormalise;
+                  return (
                     <button
+                      key={m}
                       type="button"
-                      onMouseDown={(e) => e.preventDefault()}
+                      aria-pressed={actif}
                       onClick={() => choisirMotif(m)}
-                      className={`block w-full px-3 py-2 text-left text-[14px] hover:bg-[#f2f3f8] ${
-                        m.toLowerCase() === motifNormalise
-                          ? "font-semibold text-[#2c3aa8]"
-                          : "text-[#151a33]"
-                      }`}
+                      className={
+                        actif
+                          ? "rounded-full border-[1.5px] border-[#4a55c8] bg-[#e3e7f6] px-3.5 py-[5px] text-[13px] font-semibold text-[#2c3aa8]"
+                          : "rounded-full border border-[#e3e4ea] bg-white px-3.5 py-[5px] text-[13px] font-medium text-[#4b4f6b] hover:border-[#b9bedb]"
+                      }
                     >
                       {m}
                     </button>
-                  </li>
-                ))}
-              </ul>
+                  );
+                })}
+              </div>
+            </div>
+
+            <label className={`${LABEL} mt-3`}>
+              Note (facultatif)
+              <input
+                type="text"
+                value={note}
+                maxLength={NOTE_BLOCAGE_MAX}
+                placeholder="ex. Séjour de la famille du propriétaire"
+                onChange={(e) => setNote(e.target.value)}
+                className={`${CHAMP} mt-1.5 placeholder:text-[#8a8ea6]`}
+              />
+            </label>
+
+            {erreur ? (
+              <p
+                role="alert"
+                data-testid="bloquer-dates-erreur"
+                className="mt-3 rounded-[10px] border border-[#f3c2c2] bg-[#fdf1f1] px-3 py-2 text-[13px] text-[#a3221f]"
+              >
+                {erreur}
+              </p>
             ) : null}
-          </div>
-          <div className="mt-2.5 flex flex-wrap gap-1.5" role="group" aria-label="Motifs proposés">
-            {MOTIFS_BLOCAGE.map((m) => {
-              const actif = m.toLowerCase() === motifNormalise;
-              return (
-                <button
-                  key={m}
-                  type="button"
-                  aria-pressed={actif}
-                  onClick={() => choisirMotif(m)}
-                  className={
-                    actif
-                      ? "rounded-full border-[1.5px] border-[#4a55c8] bg-[#e3e7f6] px-3.5 py-[5px] text-[13px] font-semibold text-[#2c3aa8]"
-                      : "rounded-full border border-[#e3e4ea] bg-white px-3.5 py-[5px] text-[13px] font-medium text-[#4b4f6b] hover:border-[#b9bedb]"
-                  }
-                >
-                  {m}
-                </button>
-              );
-            })}
-          </div>
-        </div>
 
-        <label className={`${LABEL} mt-3`}>
-          Note (facultatif)
-          <input
-            type="text"
-            value={note}
-            maxLength={NOTE_BLOCAGE_MAX}
-            placeholder="ex. Séjour de la famille du propriétaire"
-            onChange={(e) => setNote(e.target.value)}
-            className={`${CHAMP} mt-1.5 placeholder:text-[#8a8ea6]`}
-          />
-        </label>
-
-        {erreur ? (
-          <p
-            role="alert"
-            data-testid="bloquer-dates-erreur"
-            className="mt-3 rounded-[10px] border border-[#f3c2c2] bg-[#fdf1f1] px-3 py-2 text-[13px] text-[#a3221f]"
-          >
-            {erreur}
-          </p>
-        ) : null}
-
-        <div className="mt-9 grid grid-cols-[auto_1fr] gap-2.5">
-          <button
-            type="button"
-            onClick={onFermer}
-            className="h-11 rounded-[10px] border border-[#e3e4ea] bg-white px-5 text-[15px] font-semibold text-[#151a33] hover:bg-[#f6f7fb]"
-          >
-            Annuler
-          </button>
-          <button
-            type="button"
-            onClick={() => void enregistrer()}
-            disabled={envoi}
-            className="h-11 rounded-[10px] bg-[#1f279b] text-[15px] font-bold text-white hover:bg-[#2a33b8] disabled:opacity-60"
-          >
-            {envoi ? "Enregistrement…" : "Bloquer"}
-          </button>
-        </div>
+            <div className="mt-9 grid grid-cols-[auto_1fr] gap-2.5">
+              <button
+                type="button"
+                onClick={onFermer}
+                className="h-11 rounded-[10px] border border-[#e3e4ea] bg-white px-5 text-[15px] font-semibold text-[#151a33] hover:bg-[#f6f7fb]"
+              >
+                Annuler
+              </button>
+              <button
+                type="button"
+                onClick={() => void enregistrer()}
+                disabled={envoi}
+                className="h-11 rounded-[10px] bg-[#1f279b] text-[15px] font-bold text-white hover:bg-[#2a33b8] disabled:opacity-60"
+              >
+                {envoi ? "Enregistrement…" : "Bloquer"}
+              </button>
+            </div>
+          </>
+        )}
       </DialogContent>
     </Dialog>
   );

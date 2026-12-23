@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { Check, ChevronDown } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
@@ -673,170 +674,201 @@ export function AssistantPeriode({
           l'année.
         </DialogDescription>
 
-        <ol className="mt-3 space-y-2">
-          {etapes.map((e) => {
-            const active = etape === e;
-            const fait = valides.has(e) && !active;
-            return (
-              <li
-                key={e}
-                data-testid={`assistant-etape-${e}`}
-                data-etat={active ? "active" : fait ? "validee" : "a-venir"}
-                className={`rounded-[12px] border ${
-                  active ? "border-[#b9c0ea] shadow-[0_0_0_1px_#e3e7f6]" : "border-[#e9ebf2]"
-                }`}
+        {biens.length === 0 ? (
+          <div className="mt-4 rounded-[12px] border border-[#e3e6ef] bg-[#f7f8fc] p-5 text-center">
+            <p className="text-[15px] font-bold text-[#151a33]">Ajoutez d'abord un logement</p>
+            <p className="mt-1 text-[13.5px] text-[#646a8a]">
+              Vous devez enregistrer au moins un bien dans votre patrimoine avant d'effectuer cette
+              action.
+            </p>
+            <div className="mt-4 flex justify-center gap-2">
+              <button
+                type="button"
+                onClick={() => onFermer()}
+                className="inline-flex h-10 items-center rounded-[10px] border border-[#e3e6ef] bg-white px-4 text-[13.5px] font-semibold text-[#151a33] hover:bg-[#f6f7fb]"
               >
-                <div className="flex items-center gap-2.5 px-3 py-2.5">
-                  {fait ? (
-                    <span className="grid size-[20px] place-items-center rounded-full bg-[#2e9a4b] text-white">
-                      <Check className="size-3" strokeWidth={3} aria-hidden />
-                    </span>
-                  ) : (
-                    <span
-                      className={`grid size-[20px] place-items-center rounded-full text-[11px] font-bold ${
-                        active ? "bg-[#1d2a8f] text-white" : "bg-[#f0f1f6] text-[#9a9db3]"
-                      }`}
-                    >
-                      {etapes.indexOf(e) + 1}
-                    </span>
-                  )}
-                  <h3
-                    className={`flex-1 text-[13.5px] ${
-                      active || fait ? "font-bold text-[#151a33]" : "font-medium text-[#6b6f8a]"
+                Fermer
+              </button>
+              <Link
+                to="/patrimoines"
+                onClick={() => onFermer()}
+                className="inline-flex h-10 items-center rounded-[10px] bg-[#002fa7] px-4 text-[13.5px] font-semibold text-white transition-colors hover:bg-[#00268a]"
+              >
+                Aller dans Patrimoine
+              </Link>
+            </div>
+          </div>
+        ) : (
+          <>
+            <ol className="mt-3 space-y-2">
+              {etapes.map((e) => {
+                const active = etape === e;
+                const fait = valides.has(e) && !active;
+                return (
+                  <li
+                    key={e}
+                    data-testid={`assistant-etape-${e}`}
+                    data-etat={active ? "active" : fait ? "validee" : "a-venir"}
+                    className={`rounded-[12px] border ${
+                      active ? "border-[#b9c0ea] shadow-[0_0_0_1px_#e3e7f6]" : "border-[#e9ebf2]"
                     }`}
                   >
-                    {TITRES[e]}
-                  </h3>
-                  {active ? (
-                    <span className="text-[11.5px] text-[#9a9db3]">
-                      Étape {etapes.indexOf(e) + 1} sur {etapes.length}
-                    </span>
-                  ) : fait ? (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setErreur(null);
-                        setEtape(e);
-                      }}
-                      className="text-[11.5px] text-[#6b6f8a] hover:text-[#2c45d1] hover:underline"
-                    >
-                      Validé · modifier
-                    </button>
-                  ) : null}
-                </div>
-                {active ? (
-                  <div className="px-3 pb-3">
-                    {contenu[e]}
-                    {erreur ? (
-                      <p role="alert" className="mt-3 text-[12.5px] font-semibold text-[#c62828]">
-                        {erreur}
-                      </p>
-                    ) : null}
-                    <div className="mt-3 flex items-center justify-between gap-2">
-                      {e > 1 ? (
+                    <div className="flex items-center gap-2.5 px-3 py-2.5">
+                      {fait ? (
+                        <span className="grid size-[20px] place-items-center rounded-full bg-[#2e9a4b] text-white">
+                          <Check className="size-3" strokeWidth={3} aria-hidden />
+                        </span>
+                      ) : (
+                        <span
+                          className={`grid size-[20px] place-items-center rounded-full text-[11px] font-bold ${
+                            active ? "bg-[#1d2a8f] text-white" : "bg-[#f0f1f6] text-[#9a9db3]"
+                          }`}
+                        >
+                          {etapes.indexOf(e) + 1}
+                        </span>
+                      )}
+                      <h3
+                        className={`flex-1 text-[13.5px] ${
+                          active || fait ? "font-bold text-[#151a33]" : "font-medium text-[#6b6f8a]"
+                        }`}
+                      >
+                        {TITRES[e]}
+                      </h3>
+                      {active ? (
+                        <span className="text-[11.5px] text-[#9a9db3]">
+                          Étape {etapes.indexOf(e) + 1} sur {etapes.length}
+                        </span>
+                      ) : fait ? (
                         <button
                           type="button"
                           onClick={() => {
                             setErreur(null);
-                            setEtape(precedente(e) ?? 1);
+                            setEtape(e);
                           }}
-                          className={BOUTON_SECONDAIRE}
+                          className="text-[11.5px] text-[#6b6f8a] hover:text-[#2c45d1] hover:underline"
                         >
-                          ← Précédent
-                        </button>
-                      ) : (
-                        <span />
-                      )}
-                      {e !== 4 ? (
-                        <button
-                          type="button"
-                          onClick={() => validerEtape(e)}
-                          className={BOUTON_PRIMAIRE}
-                        >
-                          Valider et continuer →
+                          Validé · modifier
                         </button>
                       ) : null}
                     </div>
-                  </div>
-                ) : null}
-              </li>
-            );
-          })}
-        </ol>
-
-        {etape === 4 ? (
-          <div className="mt-4 flex gap-2.5">
-            <button type="button" onClick={onFermer} className={BOUTON_SECONDAIRE}>
-              Fermer
-            </button>
-            <button
-              type="button"
-              disabled={envoi}
-              onClick={() => void appliquer()}
-              className={`${BOUTON_PRIMAIRE} flex-1 justify-center`}
-            >
-              {envoi ? "Application…" : "Appliquer"}
-            </button>
-          </div>
-        ) : null}
-
-        <section className="mt-5" aria-label="Périodes des logements sélectionnés">
-          <h4 className="text-[13.5px] font-bold text-[#151a33]">
-            Périodes des logements sélectionnés
-          </h4>
-          {selectionPeriodes.length === 0 ? (
-            <p className="mt-2 rounded-[10px] border border-[#e9ebf2] px-3 py-2.5 text-[12.5px] text-[#6b6f8a]">
-              {nbTotal > 0
-                ? `Aucune période : ${selection.length > 1 ? "logements bloqués" : "logement bloqué"}.`
-                : `Aucune période définie pour ${selection.length > 1 ? "ces logements" : "ce logement"}.`}
-            </p>
-          ) : (
-            <ul className="mt-2 space-y-1.5" data-testid="assistant-periodes-selection">
-              {selectionPeriodes.map(({ id, p }) => (
-                <li
-                  key={`${id}-${p.debut}`}
-                  className="flex items-center gap-2 rounded-[10px] border border-[#e9ebf2] px-3 py-2"
-                >
-                  <div className="min-w-0 flex-1">
-                    <p className="flex items-center gap-2 text-[13px] font-semibold text-[#151a33]">
-                      <Pastille type={p.type} />
-                      {nomDe(id)} · {libelleType(p.type)}
-                    </p>
-                    <p className="mt-0.5 text-[12px] text-[#6b6f8a]">{resumePeriode(p)}</p>
-                  </div>
-                  <button
-                    type="button"
-                    disabled={retrait !== null}
-                    onClick={() => void retirer(id, p)}
-                    aria-label={`Retirer la période ${libelleType(p.type).toLowerCase()} de ${nomDe(id)} du ${jourLong(p.debut)}`}
-                    className="h-[32px] shrink-0 rounded-[8px] border border-[#e3e4ea] bg-white px-3 text-[12.5px] font-semibold text-[#151a33] hover:bg-[#f6f7fb] disabled:opacity-50"
-                  >
-                    {retrait === `${id}-${p.debut}` ? "Retrait…" : "Retirer"}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-          <details className="mt-2 rounded-[10px] border border-[#e9ebf2] px-3 py-2">
-            <summary className="cursor-pointer text-[12.5px] font-semibold text-[#151a33]">
-              Liste totale des périodes · {nbTotal} période{nbTotal > 1 ? "s" : ""} sur{" "}
-              {biens.length} logement{biens.length > 1 ? "s" : ""}
-            </summary>
-            <ul className="mt-2 space-y-1">
-              {totalPeriodes.flatMap(([id, ps]) =>
-                ps.map((p) => (
-                  <li key={`${id}-${p.debut}`} className="flex items-center gap-2 text-[12px]">
-                    <Pastille type={p.type} />
-                    <span className="font-semibold text-[#151a33]">
-                      {nomDe(id)} · {libelleType(p.type)}
-                    </span>
-                    <span className="text-[#6b6f8a]">{resumePeriode(p)}</span>
+                    {active ? (
+                      <div className="px-3 pb-3">
+                        {contenu[e]}
+                        {erreur ? (
+                          <p
+                            role="alert"
+                            className="mt-3 text-[12.5px] font-semibold text-[#c62828]"
+                          >
+                            {erreur}
+                          </p>
+                        ) : null}
+                        <div className="mt-3 flex items-center justify-between gap-2">
+                          {e > 1 ? (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setErreur(null);
+                                setEtape(precedente(e) ?? 1);
+                              }}
+                              className={BOUTON_SECONDAIRE}
+                            >
+                              ← Précédent
+                            </button>
+                          ) : (
+                            <span />
+                          )}
+                          {e !== 4 ? (
+                            <button
+                              type="button"
+                              onClick={() => validerEtape(e)}
+                              className={BOUTON_PRIMAIRE}
+                            >
+                              Valider et continuer →
+                            </button>
+                          ) : null}
+                        </div>
+                      </div>
+                    ) : null}
                   </li>
-                )),
+                );
+              })}
+            </ol>
+
+            {etape === 4 ? (
+              <div className="mt-4 flex gap-2.5">
+                <button type="button" onClick={onFermer} className={BOUTON_SECONDAIRE}>
+                  Fermer
+                </button>
+                <button
+                  type="button"
+                  disabled={envoi}
+                  onClick={() => void appliquer()}
+                  className={`${BOUTON_PRIMAIRE} flex-1 justify-center`}
+                >
+                  {envoi ? "Application…" : "Appliquer"}
+                </button>
+              </div>
+            ) : null}
+
+            <section className="mt-5" aria-label="Périodes des logements sélectionnés">
+              <h4 className="text-[13.5px] font-bold text-[#151a33]">
+                Périodes des logements sélectionnés
+              </h4>
+              {selectionPeriodes.length === 0 ? (
+                <p className="mt-2 rounded-[10px] border border-[#e9ebf2] px-3 py-2.5 text-[12.5px] text-[#6b6f8a]">
+                  {nbTotal > 0
+                    ? `Aucune période : ${selection.length > 1 ? "logements bloqués" : "logement bloqué"}.`
+                    : `Aucune période définie pour ${selection.length > 1 ? "ces logements" : "ce logement"}.`}
+                </p>
+              ) : (
+                <ul className="mt-2 space-y-1.5" data-testid="assistant-periodes-selection">
+                  {selectionPeriodes.map(({ id, p }) => (
+                    <li
+                      key={`${id}-${p.debut}`}
+                      className="flex items-center gap-2 rounded-[10px] border border-[#e9ebf2] px-3 py-2"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <p className="flex items-center gap-2 text-[13px] font-semibold text-[#151a33]">
+                          <Pastille type={p.type} />
+                          {nomDe(id)} · {libelleType(p.type)}
+                        </p>
+                        <p className="mt-0.5 text-[12px] text-[#6b6f8a]">{resumePeriode(p)}</p>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={retrait !== null}
+                        onClick={() => void retirer(id, p)}
+                        aria-label={`Retirer la période ${libelleType(p.type).toLowerCase()} de ${nomDe(id)} du ${jourLong(p.debut)}`}
+                        className="h-[32px] shrink-0 rounded-[8px] border border-[#e3e4ea] bg-white px-3 text-[12.5px] font-semibold text-[#151a33] hover:bg-[#f6f7fb] disabled:opacity-50"
+                      >
+                        {retrait === `${id}-${p.debut}` ? "Retrait…" : "Retirer"}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
               )}
-            </ul>
-          </details>
-        </section>
+              <details className="mt-2 rounded-[10px] border border-[#e9ebf2] px-3 py-2">
+                <summary className="cursor-pointer text-[12.5px] font-semibold text-[#151a33]">
+                  Liste totale des périodes · {nbTotal} période{nbTotal > 1 ? "s" : ""} sur{" "}
+                  {biens.length} logement{biens.length > 1 ? "s" : ""}
+                </summary>
+                <ul className="mt-2 space-y-1">
+                  {totalPeriodes.flatMap(([id, ps]) =>
+                    ps.map((p) => (
+                      <li key={`${id}-${p.debut}`} className="flex items-center gap-2 text-[12px]">
+                        <Pastille type={p.type} />
+                        <span className="font-semibold text-[#151a33]">
+                          {nomDe(id)} · {libelleType(p.type)}
+                        </span>
+                        <span className="text-[#6b6f8a]">{resumePeriode(p)}</span>
+                      </li>
+                    )),
+                  )}
+                </ul>
+              </details>
+            </section>
+          </>
+        )}
       </DialogContent>
     </Dialog>
   );

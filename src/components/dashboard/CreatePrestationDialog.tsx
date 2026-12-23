@@ -36,8 +36,8 @@ import {
 import { tarifAffiche } from "@/lib/mission-facturation-serveur";
 
 const champ =
-  "mt-1 h-11 w-full min-w-0 rounded-card border border-line bg-white px-3 text-sm text-ink outline-none md:h-9";
-const etiquette = "block min-w-0 text-xs text-ink-muted";
+  "mt-1 h-11 w-full min-w-0 rounded-[10px] border border-[#e3e6ef] bg-white px-3 text-sm text-[#151a33] outline-none focus:border-[#002fa7] md:h-9";
+const etiquette = "block min-w-0 text-xs font-medium text-[#646a8a]";
 // Champs date et heure : moins de marge interne pour tenir à 320 px.
 const champSerre = champ.replace("px-3", "px-2");
 
@@ -578,14 +578,14 @@ export function CreatePrestationDialog({
           <button
             type="button"
             onClick={onFermer}
-            className="h-11 rounded-card border border-line px-3 text-xs text-ink-body md:h-9"
+            className="h-11 rounded-[10px] border border-[#e3e6ef] bg-white px-4 text-xs font-semibold text-[#151a33] hover:bg-[#f6f7fb] md:h-9"
           >
             Annuler
           </button>
           <button
             type="button"
             onClick={enregistrer}
-            className="h-11 rounded-card bg-ink px-4 text-xs font-medium text-white md:h-9"
+            className="h-11 rounded-[10px] bg-[#002fa7] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#00268a] md:h-9"
           >
             Enregistrer
           </button>

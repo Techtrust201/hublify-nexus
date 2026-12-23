@@ -32,6 +32,7 @@ import { cn } from "@/lib/utils";
 
 /** Préremplissage du panneau (sélection T3, événement spécial, bouton de la barre d'outils). */
 export type InitialRegle = {
+  regleId?: string;
   bienIds?: string[];
   debut?: string;
   /** Départ non inclus. */
@@ -106,11 +107,20 @@ export function PanneauRegleTarifaire({
 
   useEffect(() => {
     if (!ouvert) return;
-    setSaisie(saisieInitiale(initial, biens[0]?.id));
-    setRegleSource("");
+    const existanteInitiale = initial?.regleId
+      ? session.regles.find((x) => x.id === initial.regleId)
+      : undefined;
+    if (existanteInitiale) {
+      setSaisie(saisieDepuisRegle(existanteInitiale, tousLesBiens));
+      setRegleSource(`regle:${existanteInitiale.id}`);
+      setSauvegarder(true);
+    } else {
+      setSaisie(saisieInitiale(initial, biens[0]?.id));
+      setRegleSource("");
+      setSauvegarder(false);
+    }
     setEcartAnnees(1);
     setModeReport("semaine");
-    setSauvegarder(false);
     setListeBiens(false);
     setErreur(null);
     // L'ouverture seule réinitialise : une modification de la session ne doit pas effacer la saisie.
@@ -312,14 +322,16 @@ export function PanneauRegleTarifaire({
                   ))}
                 </optgroup>
               ) : null}
-              <optgroup label="Règles en place">
-                {session.regles.map((r) => (
-                  <option key={r.id} value={`regle:${r.id}`}>
-                    {r.nom}
-                    {r.biens === "tous" ? " · tous les logements" : ""}
-                  </option>
-                ))}
-              </optgroup>
+              {session.regles.length > 0 ? (
+                <optgroup label="Règles en place">
+                  {session.regles.map((r) => (
+                    <option key={r.id} value={`regle:${r.id}`}>
+                      {r.nom}
+                      {r.biens === "tous" ? " · tous les logements" : ""}
+                    </option>
+                  ))}
+                </optgroup>
+              ) : null}
             </select>
           </label>
 

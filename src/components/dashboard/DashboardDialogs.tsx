@@ -5,33 +5,33 @@ import {
   ClipboardList,
   MapPin,
   Maximize2,
+  Pencil,
   Plus,
-  SlidersHorizontal,
-  Tag,
-  Trash2,
-  TrendingDown,
-  TrendingUp,
   X,
 } from "lucide-react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   AUJOURD_HUI_MO1,
-  ENSEMBLES_MO1,
-  TYPES_REGLE,
-  emojiType,
   libelleStatut,
-  type EnsembleRegles,
+  type BienMo1,
   type EvenementMo1,
   type ImpactEvenement,
   type LoyerMo1,
   type MissionMo1,
   type RegleTarif,
   type StatutPastille,
-  type TypeModifTarif,
-  type TypeRegle,
 } from "@/data/planning-mo1";
+import { resumeModele, type ModeleRegle } from "@/lib/modeles-regles";
+import { COULEUR_REGLE_DEFAUT } from "@/lib/regle-periode";
 
 function jourLocalIso() {
   return AUJOURD_HUI_MO1;
@@ -427,7 +427,7 @@ export function QuittanceDialog({
   if (!loyer) return null;
   return (
     <Dialog open={ouvert} onOpenChange={(o) => !o && onFermer()}>
-      <DialogContent className="max-w-xl gap-0 rounded-card border border-line bg-white p-0 shadow-lg">
+      <DialogContent className="max-w-xl gap-0 rounded-2xl border border-[#e3e6ef] bg-white p-0 shadow-[0_20px_60px_rgba(0,0,0,0.22)]">
         <div className="flex items-start justify-between gap-3 px-6 pt-6">
           <DialogTitle className="text-base font-medium text-ink">
             Générer un reçu ou une quittance
@@ -526,14 +526,14 @@ export function QuittanceDialog({
                 toastOk("Aperçu PDF téléchargé. La quittance n'est pas encore enregistrée."),
               );
             }}
-            className="inline-flex h-11 items-center gap-2 rounded-full border border-line px-4 text-sm"
+            className="inline-flex h-11 items-center gap-2 rounded-[10px] border border-[#e3e6ef] bg-white px-4 text-sm font-medium text-[#151a33] hover:bg-[#f6f7fb]"
           >
             Aperçu PDF
           </button>
           <button
             type="button"
             onClick={() => onConfirmer(Number(montant.replace(",", ".")) || loyer.montant)}
-            className="inline-flex h-11 items-center rounded-full bg-ink px-5 text-sm font-medium text-white"
+            className="inline-flex h-11 items-center rounded-[10px] bg-[#002fa7] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#00268a]"
           >
             Enregistrer
           </button>
@@ -597,8 +597,10 @@ export function CreateEventDialog({
         }
       }}
     >
-      <DialogContent className="max-h-[90vh] max-w-[720px] overflow-y-auto rounded-card border border-line bg-white p-6">
-        <DialogTitle className="text-sm font-medium text-ink">Créer un événement</DialogTitle>
+      <DialogContent className="max-h-[90vh] max-w-[720px] overflow-y-auto rounded-2xl border border-[#e3e6ef] bg-white p-6 shadow-[0_20px_60px_rgba(0,0,0,0.22)]">
+        <DialogTitle className="text-[20px] font-bold text-[#151a33]">
+          Créer un événement
+        </DialogTitle>
         <div className="space-y-4">
           <label className="block">
             <span className="text-sm text-ink">Nom de l'événement *</span>
@@ -703,13 +705,13 @@ export function CreateEventDialog({
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
           <p className="min-w-0 max-w-[309px] text-xs text-ink-muted">
-            💡 Les événements vous aident à anticiper les variations de demande.
+            Les événements vous aident à anticiper les variations de demande.
           </p>
           <div className="flex w-full flex-wrap gap-2 sm:w-auto">
             <button
               type="button"
               onClick={onFermer}
-              className="h-9 rounded-card border border-line-strong px-4 text-sm text-ink-body"
+              className="h-10 rounded-[10px] border border-[#e3e6ef] bg-white px-4 text-sm font-medium text-[#151a33] hover:bg-[#f6f7fb]"
             >
               Annuler
             </button>
@@ -736,7 +738,7 @@ export function CreateEventDialog({
                 reset();
                 onFermer();
               }}
-              className="inline-flex h-9 items-center gap-2 rounded-card bg-ink px-4 text-sm font-medium text-white disabled:opacity-50"
+              className="inline-flex h-10 items-center gap-2 rounded-[10px] bg-[#002fa7] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#00268a] disabled:opacity-50"
             >
               <Plus className="size-4" />
               Créer l'événement
@@ -748,159 +750,297 @@ export function CreateEventDialog({
   );
 }
 
+function formaterDateCourteRegle(iso: string) {
+  return new Date(`${iso}T12:00:00`).toLocaleDateString("fr-FR", {
+    day: "numeric",
+    month: "short",
+  });
+}
+
+function formaterAjustementRegle(r: RegleTarif) {
+  if (r.modif === "fixe" && typeof r.prixFixe === "number") {
+    return `${r.prixFixe.toLocaleString("fr-FR")} € / nuit`;
+  }
+  if (r.modif === "montant" && typeof r.montant === "number") {
+    const signe = r.montant > 0 ? "+" : "−";
+    return `${signe}${Math.abs(r.montant).toLocaleString("fr-FR")} € / nuit`;
+  }
+  const signe = r.variation > 0 ? "+" : r.variation < 0 ? "−" : "";
+  return `${signe}${Math.abs(r.variation)} %`;
+}
+
+function formaterLogementsRegle(r: RegleTarif, biens: BienMo1[]) {
+  if (r.biens === "tous") {
+    return biens.length > 0
+      ? `${biens.length} logement${biens.length > 1 ? "s" : ""}`
+      : "Tous les logements";
+  }
+  const ids = r.biens
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (ids.length > 2) return `${ids.length} logements`;
+  return ids.map((id) => biens.find((b) => b.id === id)?.nom ?? id).join(", ");
+}
+
+function ChampNomInline({
+  valeur,
+  ariaLabel,
+  onValider,
+}: {
+  valeur: string;
+  ariaLabel: string;
+  onValider: (nouveauNom: string) => void;
+}) {
+  const [texte, setTexte] = useState(valeur);
+  useEffect(() => {
+    setTexte(valeur);
+  }, [valeur]);
+
+  return (
+    <input
+      type="text"
+      value={texte}
+      aria-label={ariaLabel}
+      onChange={(e) => setTexte(e.target.value)}
+      onBlur={() => {
+        const nettoye = texte.trim();
+        if (!nettoye) {
+          setTexte(valeur);
+          return;
+        }
+        if (nettoye !== valeur) onValider(nettoye);
+      }}
+      className="h-8 w-full min-w-[120px] rounded-[8px] border border-transparent bg-transparent px-2 text-[13.5px] font-medium text-[#151a33] outline-none transition-colors hover:border-[#e3e6ef] focus:border-[#002fa7] focus:bg-white"
+    />
+  );
+}
+
+/**
+ * Modale PC Vision « Gérer les règles tarifaires » (référence maquette app.js rmHTML()).
+ * Affiche les règles appliquées au calendrier et les modèles enregistrés depuis la BDD.
+ */
 export function GererReglesPanel({
   ouvert,
   onFermer,
-  ensembles,
   regles,
-  onToggleEnsemble,
-  onSupprimerEnsemble,
+  biens,
+  onRenommerRegle,
+  onModifierRegle,
   onSupprimerRegle,
-  onAjouterRegle,
 }: {
   ouvert: boolean;
   onFermer: () => void;
-  ensembles: EnsembleRegles[];
   regles: RegleTarif[];
-  onToggleEnsemble: (id: string) => void;
-  onSupprimerEnsemble: (id: string) => void;
+  biens: BienMo1[];
+  onRenommerRegle: (id: string, nom: string) => void;
+  onModifierRegle: (id: string) => void;
   onSupprimerRegle: (id: string) => void;
-  onAjouterRegle: (ensembleId: string) => void;
 }) {
-  const parEnsemble = useMemo(
-    () =>
-      ensembles.map((e) => ({
-        ...e,
-        items: regles.filter((r) => r.ensembleId === e.id),
-      })),
-    [ensembles, regles],
+  const client = useQueryClient();
+  const [erreurModele, setErreurModele] = useState<string | null>(null);
+
+  const { data: lectureModeles } = useQuery({
+    queryKey: ["modeles-regles"],
+    queryFn: async () => (await import("@/data/session-remote")).lireModelesReglesDistant(),
+    enabled: ouvert,
+    staleTime: 60_000,
+  });
+
+  const modeles: ModeleRegle[] = lectureModeles?.ok ? lectureModeles.modeles : [];
+  const reglesTriees = useMemo(
+    () => [...regles].sort((a, b) => (a.debut < b.debut ? -1 : a.debut > b.debut ? 1 : 0)),
+    [regles],
   );
+
+  const renommerModele = async (m: ModeleRegle, nom: string) => {
+    setErreurModele(null);
+    const r = await (
+      await import("@/data/session-remote")
+    ).enregistrerModeleRegleDistant({ data: { ...m, nom } });
+    if (!r.ok) {
+      setErreurModele(r.message);
+      return;
+    }
+    await client.invalidateQueries({ queryKey: ["modeles-regles"] });
+    toastOk(`Modèle renommé en « ${nom} ».`);
+  };
+
+  const supprimerModele = async (m: ModeleRegle) => {
+    setErreurModele(null);
+    const r = await (
+      await import("@/data/session-remote")
+    ).supprimerModeleRegleDistant({ data: { id: m.id } });
+    if (!r.ok) {
+      setErreurModele(r.message);
+      return;
+    }
+    await client.invalidateQueries({ queryKey: ["modeles-regles"] });
+    toastOk(`Modèle « ${m.nom} » supprimé.`);
+  };
 
   return (
     <Dialog open={ouvert} onOpenChange={(o) => !o && onFermer()}>
-      <DialogContent className="max-h-[90vh] max-w-[400px] overflow-y-auto rounded-card border border-line bg-white p-0">
-        <div className="flex items-center gap-2 border-b border-surface-soft px-5 py-5">
-          <SlidersHorizontal className="size-[15px] text-ink-body" />
-          <DialogTitle className="text-sm font-medium text-ink">Ensembles de règles</DialogTitle>
-        </div>
-        <div className="flex flex-wrap gap-x-3 gap-y-2 px-5 py-3 text-[10px] text-ink-subtle">
-          {TYPES_REGLE.map((t) => (
-            <span key={t.id}>
-              {t.emoji} {t.label}
-            </span>
-          ))}
-        </div>
-        <div className="space-y-3 px-4 pb-6">
-          {parEnsemble.map((e) => (
-            <div key={e.id} className="overflow-hidden rounded-card border border-line">
-              <div className="flex items-start gap-2 px-3 py-3">
-                <button
-                  type="button"
-                  onClick={() => onToggleEnsemble(e.id)}
-                  className="flex h-6 w-9 shrink-0 items-center"
-                  aria-label={e.actif ? "Désactiver" : "Activer"}
-                >
-                  <span
-                    className={cn(
-                      "flex h-5 w-9 items-center rounded-full border",
-                      e.actif ? "border-ink bg-ink" : "border-line-strong bg-line",
-                    )}
-                  >
-                    <span
-                      className={cn(
-                        "block size-4 rounded-full bg-white transition-transform",
-                        e.actif ? "translate-x-4" : "translate-x-0.5",
-                      )}
-                    />
-                  </span>
-                </button>
-                <div className="min-w-0 flex-1">
-                  <p className="flex items-center gap-2 text-xs text-ink">
-                    {e.nom}
-                    {!e.actif && (
-                      <span className="rounded border border-line px-1.5 text-[10px] text-ink-muted">
-                        Inactif
-                      </span>
-                    )}
-                  </p>
-                  <p className="text-[10px] text-ink-muted">{e.description}</p>
-                </div>
-                <span className="text-[10px] text-ink-muted">
-                  {e.items.length} règle{e.items.length > 1 ? "s" : ""}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => onSupprimerEnsemble(e.id)}
-                  aria-label={`Supprimer ${e.nom}`}
-                  className="flex size-6 shrink-0 items-center justify-center text-ink-muted"
-                >
-                  <Trash2 className="size-[13px]" />
-                </button>
-              </div>
-              {
-                <div className="border-t border-surface-soft">
-                  {e.items.map((r) => (
-                    <div
-                      key={r.id}
-                      className="flex items-start gap-2 border-b border-surface-soft px-3 py-2.5 last:border-b-0"
-                    >
-                      <span className="mt-1 size-2.5 rounded-full bg-line" />
-                      <div className="min-w-0 flex-1">
-                        <p className="text-xs text-ink">
-                          {r.nom} {emojiType(r.type)}
-                        </p>
-                        <p className="text-[10px] text-ink-muted">
-                          {new Date(r.debut + "T12:00:00").toLocaleDateString("fr-FR", {
-                            day: "numeric",
-                            month: "short",
-                          })}{" "}
-                          →{" "}
-                          {new Date(r.fin + "T12:00:00").toLocaleDateString("fr-FR", {
-                            day: "numeric",
-                            month: "short",
-                          })}{" "}
-                          · {r.nuits} nuit{r.nuits > 1 ? "s" : ""} · Tous les biens
-                        </p>
-                        {r.note && <p className="text-[10px] text-ink-muted">{r.note}</p>}
-                      </div>
-                      <span
-                        className={cn(
-                          "inline-flex items-center gap-0.5 rounded border px-1.5 py-0.5 text-[10px]",
-                          r.variation < 0
-                            ? "border-line text-ink-subtle"
-                            : "border-line text-ink-body",
-                        )}
-                      >
-                        {r.variation < 0 ? (
-                          <TrendingDown className="size-[9px]" />
-                        ) : (
-                          <TrendingUp className="size-[9px]" />
-                        )}
-                        {r.variation > 0 ? "+" : ""}
-                        {r.variation}%
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => onSupprimerRegle(r.id)}
-                        aria-label={`Supprimer ${r.nom}`}
-                        className="flex size-6 shrink-0 items-center justify-center text-ink-muted"
-                      >
-                        <Trash2 className="size-3" />
-                      </button>
-                    </div>
+      <DialogContent
+        masquerFermeture
+        data-testid="gerer-regles-modal"
+        className="max-h-[90vh] max-w-[740px] gap-0 overflow-y-auto rounded-[18px] border-0 bg-white p-[22px] shadow-[0_20px_60px_rgba(0,0,0,0.3)]"
+      >
+        <DialogClose
+          aria-label="Fermer"
+          className="absolute right-3 top-3 grid size-10 place-items-center rounded-[10px] bg-[#eff1f7] text-[20px] leading-none text-[#151a33] transition-colors hover:bg-[#e3e6ef]"
+        >
+          ×
+        </DialogClose>
+
+        <DialogTitle className="pr-12 text-[22px] font-bold leading-[28px] text-[#151a33]">
+          Gérer les règles tarifaires
+        </DialogTitle>
+        <DialogDescription className="mt-1 pr-10 text-[13.5px] leading-[1.45] text-[#646a8a]">
+          Renommez, modifiez ou supprimez les règles appliquées au calendrier et les règles
+          enregistrées.
+        </DialogDescription>
+
+        {/* Section 1 : Règles appliquées */}
+        <div className="mt-5">
+          <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#646a8a]">
+            Règles appliquées · {reglesTriees.length}
+          </p>
+          {reglesTriees.length === 0 ? (
+            <p className="mt-2 text-[13.5px] text-[#646a8a]">Aucune règle appliquée.</p>
+          ) : (
+            <div className="mt-2 overflow-x-auto rounded-[12px] border border-[#e3e6ef]">
+              <table className="w-full border-collapse text-left text-[13px] text-[#151a33]">
+                <thead>
+                  <tr className="border-b border-[#e3e6ef] bg-[#f7f8fc] text-[11px] font-semibold uppercase tracking-[0.04em] text-[#646a8a]">
+                    <th className="w-8 px-2.5 py-2" aria-label="Couleur" />
+                    <th className="px-2 py-2">Nom</th>
+                    <th className="whitespace-nowrap px-2.5 py-2">Ajustement</th>
+                    <th className="whitespace-nowrap px-2.5 py-2">Période</th>
+                    <th className="px-2.5 py-2">Logements</th>
+                    <th className="px-2.5 py-2 text-right" aria-label="Actions" />
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#eef0f6]">
+                  {reglesTriees.map((r) => (
+                    <tr key={r.id} className="hover:bg-[#fafbfe]">
+                      <td className="px-2.5 py-2">
+                        <span
+                          aria-hidden="true"
+                          className="inline-block size-2.5 rounded-full"
+                          style={{ backgroundColor: r.couleur || COULEUR_REGLE_DEFAUT }}
+                        />
+                      </td>
+                      <td className="px-1 py-1.5">
+                        <ChampNomInline
+                          valeur={r.nom}
+                          ariaLabel="Nom de la règle"
+                          onValider={(nouveauNom) => onRenommerRegle(r.id, nouveauNom)}
+                        />
+                      </td>
+                      <td className="whitespace-nowrap px-2.5 py-2 font-medium text-[#151a33]">
+                        {formaterAjustementRegle(r)}
+                      </td>
+                      <td className="whitespace-nowrap px-2.5 py-2 text-[#646a8a]">
+                        {formaterDateCourteRegle(r.debut)} → {formaterDateCourteRegle(r.fin)}
+                      </td>
+                      <td className="px-2.5 py-2 text-[12px] text-[#646a8a]">
+                        {formaterLogementsRegle(r, biens)}
+                      </td>
+                      <td className="whitespace-nowrap px-2.5 py-2 text-right">
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => onModifierRegle(r.id)}
+                            className="inline-flex h-8 items-center gap-1 rounded-[8px] border border-[#e3e6ef] bg-white px-2.5 text-[12px] font-semibold text-[#151a33] transition-colors hover:bg-[#f6f7fb]"
+                          >
+                            <Pencil className="size-3" />
+                            Modifier
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onSupprimerRegle(r.id)}
+                            className="inline-flex h-8 items-center rounded-[8px] border border-[#e3e6ef] bg-white px-2.5 text-[12px] font-semibold text-[#c22c12] transition-colors hover:border-[#f3c6be] hover:bg-[#fef4f2]"
+                          >
+                            Supprimer
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
                   ))}
-                  <button
-                    type="button"
-                    onClick={() => onAjouterRegle(e.id)}
-                    className="flex h-8 w-full items-center justify-center gap-1 text-xs text-ink-body"
-                  >
-                    <Plus className="size-[11px]" />
-                    Ajouter une règle
-                  </button>
-                </div>
-              }
+                </tbody>
+              </table>
             </div>
-          ))}
+          )}
+        </div>
+
+        {/* Section 2 : Règles enregistrées (modèles) */}
+        <div className="mt-5">
+          <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#646a8a]">
+            Règles enregistrées (modèles) · {modeles.length}
+          </p>
+          {erreurModele ? (
+            <p role="alert" className="mt-1.5 text-xs font-medium text-[#c22c12]">
+              {erreurModele}
+            </p>
+          ) : null}
+          {modeles.length === 0 ? (
+            <p className="mt-2 text-[13.5px] text-[#646a8a]">Aucun modèle enregistré.</p>
+          ) : (
+            <div className="mt-2 overflow-x-auto rounded-[12px] border border-[#e3e6ef]">
+              <table className="w-full border-collapse text-left text-[13px] text-[#151a33]">
+                <tbody className="divide-y divide-[#eef0f6]">
+                  {modeles.map((m) => (
+                    <tr key={m.id} className="hover:bg-[#fafbfe]">
+                      <td className="w-8 px-2.5 py-2">
+                        <span
+                          aria-hidden="true"
+                          className="inline-block size-2.5 rounded-full"
+                          style={{ backgroundColor: m.contenu.couleur || COULEUR_REGLE_DEFAUT }}
+                        />
+                      </td>
+                      <td className="px-1 py-1.5">
+                        <ChampNomInline
+                          valeur={m.nom}
+                          ariaLabel="Nom du modèle"
+                          onValider={(nouveauNom) => void renommerModele(m, nouveauNom)}
+                        />
+                      </td>
+                      <td className="whitespace-nowrap px-2.5 py-2 text-[#646a8a]">
+                        {resumeModele(m.contenu)}
+                        {m.contenu.sejourMinimum
+                          ? ` · ${m.contenu.sejourMinimum} nuit${m.contenu.sejourMinimum > 1 ? "s" : ""} min.`
+                          : ""}
+                      </td>
+                      <td className="whitespace-nowrap px-2.5 py-2 text-right">
+                        <button
+                          type="button"
+                          onClick={() => void supprimerModele(m)}
+                          className="inline-flex h-8 items-center rounded-[8px] border border-[#e3e6ef] bg-white px-2.5 text-[12px] font-semibold text-[#c22c12] transition-colors hover:border-[#f3c6be] hover:bg-[#fef4f2]"
+                        >
+                          Supprimer
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+
+        <p className="mt-4 text-[12px] text-[#646a8a]">
+          Le nom est enregistré dès que vous quittez le champ.
+        </p>
+
+        <div className="mt-3 flex">
+          <button
+            type="button"
+            onClick={onFermer}
+            className="h-11 w-full rounded-[10px] bg-[#002fa7] px-4 text-[14px] font-semibold text-white transition-colors hover:bg-[#00268a]"
+          >
+            Terminé
+          </button>
         </div>
       </DialogContent>
     </Dialog>

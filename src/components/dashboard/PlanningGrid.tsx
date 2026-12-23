@@ -51,7 +51,6 @@ import {
   AUJOURD_HUI_MO1,
   ajouterJours,
   dateCourtIso,
-  emojiType,
   isoJour,
   reservationCouvre,
   couloirsSejours,
@@ -636,17 +635,6 @@ export function PlanningGrid({
                       Règle tarifaire
                     </button>
                   ) : null}
-                  {onglet === "tarifs" && peutFinances ? (
-                    <button
-                      type="button"
-                      onClick={() => setGererRegles(true)}
-                      aria-label="Gérer les ensembles de règles"
-                      className="inline-flex size-11 shrink-0 items-center justify-center gap-1.5 rounded border border-line bg-white text-xs font-medium text-ink-body md:h-[30px] md:w-auto md:px-3"
-                    >
-                      <SlidersHorizontal className="size-3" />
-                      <span className="hidden md:inline">Gérer les ensembles de règles</span>
-                    </button>
-                  ) : null}
                   {peutReserver ? (
                     <Link
                       to="/reservations/nouveau"
@@ -1213,11 +1201,6 @@ export function PlanningGrid({
                   <CircleDollarSign className="size-3" />
                   Tarifs Price Lab
                 </button>
-                <p className="flex items-center gap-2 text-xs text-ink-muted">
-                  <Tag className="size-3" />
-                  {reglesActives.length} règles actives sur {ensemblesActifs} ensemble
-                  {ensemblesActifs > 1 ? "s" : ""}
-                </p>
                 <button
                   type="button"
                   aria-pressed={vacancesScolaires}
@@ -1589,22 +1572,16 @@ export function PlanningGrid({
         <GererReglesPanel
           ouvert={gererRegles}
           onFermer={() => setGererRegles(false)}
-          ensembles={ensembles}
           regles={regles}
-          onToggleEnsemble={(id) =>
-            setEnsembles((list) => list.map((e) => (e.id === id ? { ...e, actif: !e.actif } : e)))
+          biens={biens}
+          onRenommerRegle={(id, nom) =>
+            setRegles((list) => list.map((r) => (r.id === id ? { ...r, nom } : r)))
           }
-          onSupprimerEnsemble={(id) => {
-            setEnsembles((list) => list.filter((e) => e.id !== id));
-            setRegles((list) => list.filter((r) => r.ensembleId !== id));
+          onModifierRegle={(id) => {
+            setGererRegles(false);
+            setRegleTarifaire({ regleId: id });
           }}
           onSupprimerRegle={(id) => setRegles((list) => list.filter((r) => r.id !== id))}
-          onAjouterRegle={(id) => {
-            // Écarts lot 2 : la fenêtre T4 « Règle tarifaire » remplace l'ancien formulaire.
-            setEnsembleCible(id);
-            setGererRegles(false);
-            setRegleTarifaire({});
-          }}
         />
       </div>
     </LoyersEnChargementContexte.Provider>
@@ -1621,7 +1598,6 @@ function BarreEvenement({ evenement }: { evenement: EvenementPlanning }) {
         vert ? "bg-gest-barre-verte" : "bg-gest-barre-jaune",
       )}
     >
-      <span aria-hidden>🔑</span>
       <span className="truncate">
         {evenement.titre}
         {evenement.estimee ? <span className="italic opacity-70"> · estimée</span> : null}
@@ -2896,7 +2872,6 @@ function ContenuPrixNuit({
             : {})}
         >
           <span>
-            {emojiType(nuit.regle.type)}{" "}
             {compact ? "" : nuit.regle.nom.includes("Week") ? "Week-end" : nuit.regle.nom}
           </span>
           <span>
@@ -2983,9 +2958,7 @@ function CartesEnsembles({
                   key={r.id}
                   className="flex items-center justify-between rounded bg-surface px-2 py-1 text-[10px]"
                 >
-                  <span>
-                    {emojiType(r.type)} {r.nom}
-                  </span>
+                  <span>{r.nom}</span>
                   <span className="text-ink-body">
                     {r.variation > 0 ? "+" : ""}
                     {r.variation}%

@@ -207,7 +207,7 @@ export function TiroirMaintenance({ ouvert, onFermer }: { ouvert: boolean; onFer
             {liste.length === 0 ? (
               <p className="py-6 text-center text-[14px] text-[#646a8a]">
                 {onglet === "open"
-                  ? "Aucun problème à traiter. 🎉"
+                  ? "Aucun problème à traiter."
                   : "Aucun problème résolu pour le moment."}
               </p>
             ) : (
