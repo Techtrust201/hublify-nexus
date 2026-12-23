@@ -19,7 +19,6 @@ import {
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
-  ALERTES_DOCS,
   PRESTATIONS_PHOTOS,
   type DocMo1,
   type OngletResident,
@@ -33,6 +32,8 @@ import {
   telechargerPdf,
   toastOk,
 } from "@/lib/feedback";
+import { useSession } from "@/data/session";
+import { documentsObligatoiresManquants } from "@/lib/documents-obligatoires";
 import { ScrollHint } from "@/components/layout/ScrollHint";
 import { cn } from "@/lib/utils";
 import { ajouterDocument, retirerDocuments, useDocuments } from "@/data/documents-store";
@@ -685,7 +686,11 @@ function Hub({
   docs: DocMo1[];
   onOuvrirDoc: (d: DocMo1) => void;
 }) {
-  const a = ALERTES_DOCS[alerte] ?? ALERTES_DOCS[0]!;
+  const session = useSession();
+  const manques = useMemo(
+    () => documentsObligatoiresManquants(session.biens, session.documents),
+    [session.biens, session.documents],
+  );
   const q = recherche.trim().toLowerCase();
   const hits = q
     ? docs.filter(
@@ -724,33 +729,44 @@ function Hub({
 
   return (
     <div className="space-y-4">
-      <button
-        type="button"
-        onClick={() => onAcceder("logements")}
-        className="flex w-full items-center gap-4 rounded-2xl border border-[#e3e6ef]-strong bg-white px-5 py-4 text-left"
-      >
-        <span className="flex size-10 items-center justify-center rounded-[14px] bg-[#f6f7fb]">
-          <AlertTriangle className="size-[18px] text-gest-alerte" />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-sm font-medium text-[#151a33]">{a.titre}</span>
-          <span className="block text-xs font-medium text-[#646a8a]">{a.detail}</span>
-        </span>
-        <span className="flex items-center gap-2">
-          {ALERTES_DOCS.map((_, i) => (
-            <span
-              key={i}
-              role="presentation"
-              onClick={(e) => {
-                e.stopPropagation();
-                onAlerte(i);
-              }}
-              className={cn("size-2 rounded-full", i === alerte ? "bg-ink" : "bg-line-strong")}
-            />
-          ))}
+      {session.biens.length === 0 ? (
+        <section
+          aria-label="Documents obligatoires"
+          className="rounded-2xl border border-[#bfe3c8] bg-white px-5 py-4 text-sm text-[#646a8a]"
+        >
+          Aucun logement pour l’instant. Les documents obligatoires s’afficheront ici dès qu’un bien
+          sera enregistré.
+        </section>
+      ) : manques.length === 0 ? (
+        <section
+          aria-label="Documents obligatoires"
+          className="rounded-2xl border border-[#bfe3c8] bg-white px-5 py-4 text-sm text-[#151a33]"
+        >
+          Tous les documents obligatoires de vos logements sont à jour.
+        </section>
+      ) : (
+        <button
+          type="button"
+          onClick={() => onAcceder("logements")}
+          className="flex w-full items-center gap-4 rounded-2xl border border-[#f3bdb3] bg-white px-5 py-4 text-left"
+        >
+          <span className="flex size-10 items-center justify-center rounded-[14px] bg-[#f6f7fb]">
+            <AlertTriangle className="size-[18px] text-[#d9442f]" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-medium text-[#151a33]">
+              {manques.length} document{manques.length > 1 ? "s" : ""} obligatoire
+              {manques.length > 1 ? "s" : ""} manquant{manques.length > 1 ? "s" : ""} ou expiré
+              {manques.length > 1 ? "s" : ""}
+            </span>
+            <span className="block text-xs font-medium text-[#646a8a]">
+              Cliquez pour voir et compléter par logement — DPE, CREP, électricité, gaz, risques,
+              bruit
+            </span>
+          </span>
           <ChevronRight className="size-3.5 text-[#646a8a]" />
-        </span>
-      </button>
+        </button>
+      )}
 
       <label className="flex h-[50px] items-center gap-3 rounded-2xl border border-[#e3e6ef] bg-white px-5">
         <Search className="size-4 text-[#646a8a]" />

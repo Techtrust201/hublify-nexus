@@ -104,7 +104,7 @@ export function EspaceRedaction({
                       "mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border",
                       p.fait
                         ? "border-transparent bg-gest-vert text-[#151a33]"
-                        : "border-[#e3e6ef]-strong",
+                        : "border-[#d5d9e6]",
                     )}
                     aria-hidden
                   >

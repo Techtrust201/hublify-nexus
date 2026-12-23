@@ -17,7 +17,7 @@ export function Chip({
       onClick={onClick}
       className={cn(
         "inline-flex h-11 min-h-11 items-center rounded border px-3 text-sm font-medium md:h-[30px] md:min-h-[30px] md:text-xs",
-        actif ? "border-ink bg-ink text-white" : "border-[#e3e6ef]-strong bg-white text-[#151a33]",
+        actif ? "border-ink bg-ink text-white" : "border-[#d5d9e6] bg-white text-[#151a33]",
       )}
     >
       {children}
