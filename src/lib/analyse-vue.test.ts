@@ -3,6 +3,8 @@ import { etatCanon } from "@/data/etat-canon";
 import { netProprietaire } from "@/lib/analyse-finance";
 import {
   construireAnalyse,
+  exerciceParDefaut,
+  fenetreCinqMois,
   exporterEncaissementsCsv,
   piedsFacture,
   sommaireEncaissements,
@@ -557,5 +559,17 @@ describe("construireAnalyse", () => {
         expect(k.fraisGestionHt).toBe(2_000);
       });
     });
+  });
+});
+
+describe("exerciceParDefaut et fenetreCinqMois", () => {
+  it("cale la période par défaut sur le mois en cours (1er du mois → 1er du mois suivant)", () => {
+    expect(exerciceParDefaut("2026-12-23")).toEqual({ debut: "2026-12-01", fin: "2027-01-01" });
+    expect(exerciceParDefaut("2026-04-15")).toEqual({ debut: "2026-04-01", fin: "2026-05-01" });
+  });
+
+  it("construit une fenêtre glissante de 5 mois, y compris à cheval sur deux années", () => {
+    expect(fenetreCinqMois("2026-12-01")).toEqual({ debut: "2026-08-01", fin: "2026-12-31" });
+    expect(fenetreCinqMois("2026-02-01")).toEqual({ debut: "2025-10-01", fin: "2026-02-28" });
   });
 });

@@ -176,3 +176,22 @@ export function alertesStock(
       .map((l) => ({ ...l, inventaire: inv.label })),
   );
 }
+
+/**
+ * Sous-onglets d'inventaire affichés sur /outils :
+ * - Sur un compte neuf (sans articles dans les autres listes), seul « Inventaire consommables » apparaît (maquette).
+ * - Dès qu'une autre liste contient des articles (ex. après ajout), son onglet apparaît aussi.
+ */
+export function inventairesVisibles(
+  items: readonly ItemInventaire[],
+): ReadonlyArray<{ id: IdInventaire; slug: string; label: string }> {
+  const actifs = new Set<IdInventaire>(["1"]);
+  for (const item of items) {
+    if (estMeta(item)) continue;
+    if (estIdInventaire(item.onglet)) actifs.add(item.onglet);
+  }
+  const seulementPrincipal = actifs.size === 1;
+  return INVENTAIRES.filter((inv) => actifs.has(inv.id)).map((inv) =>
+    seulementPrincipal && inv.id === "1" ? { ...inv, label: "Inventaire consommables" } : inv,
+  );
+}

@@ -48,7 +48,6 @@ import { jourParisIso } from "@/lib/jour-local";
 import { loyerDuSejour } from "@/lib/relance-loyer";
 import { formatTaux, totauxFacture } from "@/lib/analyse-finance";
 import {
-  anneeDePlage,
   anneesProposees,
   enteteAnalyse,
   plageAnnee,
@@ -59,6 +58,7 @@ import {
   exerciceParDefaut,
   exporterEncaissementsCsv,
   exporterFactureVoyageurCsv,
+  fenetreCinqMois,
 } from "@/lib/analyse-vue";
 
 export type VueAnalyse =
@@ -73,12 +73,6 @@ export type RechercheAnalyse = {
   debut?: string | undefined;
   fin?: string | undefined;
 };
-
-/** Écrans hors maquette (Figma « Analyse 2 » et « Analyse 3 »), gardés en accès secondaire. */
-const AUTRES_ECRANS: Array<{ id: VueAnalyse; label: string }> = [
-  { id: "analyse-2", label: "Revenus détaillés" },
-  { id: "analyse-3", label: "Historique des transactions" },
-];
 
 const ONGLETS: Array<{ id: OngletSynthese; label: string }> = [
   { id: "occupation", label: "Occupation" },
@@ -151,6 +145,25 @@ export function AnalyseApp({
       ),
     [session, debut, fin, logement, aujourdhui, facturation],
   );
+  const anneeGraphique = Number(debut.slice(0, 4)) || Number(aujourdhui.slice(0, 4)) || 2026;
+  const moisAnnee = useMemo(() => {
+    if (analyse.mois.length === 12) return analyse.mois;
+    const plage = plageAnnee(anneeGraphique);
+    return construireAnalyse(
+      session,
+      { debut: plage.debut, fin: plage.fin, bienId: logement, aujourdhui },
+      facturation,
+    ).mois;
+  }, [analyse.mois, anneeGraphique, session, logement, aujourdhui, facturation]);
+  const moisProgression = useMemo(() => {
+    if (analyse.mois.length >= 5) return analyse.mois;
+    const fp = fenetreCinqMois(debut);
+    return construireAnalyse(
+      session,
+      { debut: fp.debut, fin: fp.fin, bienId: logement, aujourdhui },
+      facturation,
+    ).mois;
+  }, [analyse.mois, debut, session, logement, aujourdhui, facturation]);
   const [notes, setNotes] = useState(false);
   const [voyageur, setVoyageur] = useState<string | null>(null);
   const [resa, setResa] = useState<string | null>(null);
@@ -291,7 +304,7 @@ export function AnalyseApp({
             ← Retour au tableau de bord
           </button>
         ) : (
-          <div className="flex flex-col gap-2 border-b border-[#e3e6ef] sm:flex-row sm:items-end sm:justify-between">
+          <div className="border-b border-[#e3e6ef]">
             <BarreOnglets
               label="Vues du tableau de bord"
               valeur={vue === "synthese" ? onglet : vue === "facture" ? "gestionnaires" : "revenus"}
@@ -301,24 +314,6 @@ export function AnalyseApp({
               }
               sansBordure
             />
-            <div
-              role="group"
-              aria-label="Autres écrans d'analyse"
-              className="flex shrink-0 flex-wrap gap-1 pb-1.5"
-            >
-              {AUTRES_ECRANS.map((e) => (
-                <button
-                  key={e.id}
-                  type="button"
-                  onClick={() =>
-                    onRecherche({ vue: e.id, onglet: e.id === "analyse-2" ? "revenus" : undefined })
-                  }
-                  className="inline-flex h-8 items-center rounded-[10px] border border-[#e3e6ef] bg-white px-3 text-xs font-semibold text-[#151a33] hover:bg-[#f0f3fc]"
-                >
-                  {e.label}
-                </button>
-              ))}
-            </div>
           </div>
         )}
 
@@ -351,7 +346,9 @@ export function AnalyseApp({
           </button>
         )}
 
-        {vue === "synthese" && onglet === "occupation" && <EcranOccupation vue={analyse} />}
+        {vue === "synthese" && onglet === "occupation" && (
+          <EcranOccupation vue={analyse} moisAnnee={moisAnnee} moisProgression={moisProgression} />
+        )}
         {vue === "synthese" && onglet === "revenus" && (
           <EcranRevenus
             vue={analyse}
@@ -538,8 +535,7 @@ function Filtres({
   onFin: (v: string) => void;
   onLogement: (v: string) => void;
 }) {
-  const annee = anneeDePlage(debut, fin);
-  const anneeReference = annee ?? (Number(debut.slice(0, 4)) || Number(jourParisIso().slice(0, 4)));
+  const anneeReference = Number(debut.slice(0, 4)) || Number(jourParisIso().slice(0, 4));
   const annees = anneesProposees(jourParisIso(), debut, fin);
   const champ = "h-9 rounded-[10px] border border-[#e3e6ef] bg-white px-2.5 text-sm text-[#151a33]";
   const fleche =
@@ -559,14 +555,13 @@ function Filtres({
           </button>
           <select
             aria-label="Année"
-            value={annee === null ? "" : String(annee)}
+            value={String(anneeReference)}
             onChange={(e) => {
               const choix = Number(e.target.value);
               if (choix) onPeriode(plageAnnee(choix));
             }}
             className={champ}
           >
-            {annee === null && <option value="">Période libre</option>}
             {annees.map((a) => (
               <option key={a} value={a}>
                 {a}

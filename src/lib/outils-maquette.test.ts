@@ -6,6 +6,7 @@ import {
   alertesStock,
   estIdInventaire,
   inventaireDepuisSlug,
+  inventairesVisibles,
   slugInventaire,
   libelleConsommation,
   lieuxRelies,
@@ -182,5 +183,23 @@ describe("lignesInventaire", () => {
   it("lit les logements reliés", () => {
     expect(lieuxRelies(items)).toEqual(["Studio Opéra"]);
     expect(lieuxRelies([])).toEqual([]);
+  });
+});
+
+describe("inventairesVisibles", () => {
+  it("n'affiche que l'onglet « Inventaire consommables » sur un compte neuf", () => {
+    expect(inventairesVisibles([])).toEqual([
+      { id: "1", slug: "consommables-1", label: "Inventaire consommables" },
+    ]);
+    expect(
+      inventairesVisibles([
+        item({ id: ID_LIEUX_INVENTAIRE, etat: "meta", serie: serieDepuisLieux(["Studio"]) }),
+      ]),
+    ).toEqual([{ id: "1", slug: "consommables-1", label: "Inventaire consommables" }]);
+  });
+
+  it("affiche les autres onglets dès qu'ils contiennent des articles", () => {
+    const visibles = inventairesVisibles([item({ id: "x", onglet: "conso" })]);
+    expect(visibles.map((i) => i.id)).toEqual(["1", "conso"]);
   });
 });
