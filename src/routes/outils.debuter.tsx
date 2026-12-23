@@ -17,7 +17,9 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/auth/auth-context";
+import { AlertTriangle } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
+import { OngletsOutilsNav } from "@/components/outils/OngletsOutilsNav";
 import { reafficherCarteBienvenue } from "@/components/staywise/CarteBienvenue";
 import {
   Accordion,
@@ -235,7 +237,7 @@ function PageDebuter() {
       date: arrivee,
       titre: missionTitre.trim() || "Ménage de bienvenue",
       type: "Menage",
-      emoji: "🧹",
+      emoji: "",
       heure: missionHeure,
       assigne: prestataire.nom,
       statut: "a_faire",
@@ -271,6 +273,9 @@ function PageDebuter() {
 
   return (
     <AppShell attendDonnees>
+      <section className="mb-4 rounded-2xl border border-[#e3e6ef] bg-white px-4 py-3 sm:px-5">
+        <OngletsOutilsNav actif="" />
+      </section>
       <div className="mx-auto max-w-5xl space-y-4">
         <Link
           to="/vue-generale"
@@ -283,88 +288,88 @@ function PageDebuter() {
           <h1 className="text-[clamp(26px,3vw,34px)] font-extrabold leading-tight text-[#151a33]">
             Je débute sur Hücasa
           </h1>
-          <p className="mt-1 max-w-2xl text-sm text-ink-subtle">
+          <p className="mt-1 max-w-2xl text-sm text-[#646a8a]">
             Remplissez les informations de base pour accéder au compte, puis enchaînez les étapes
             explicatives.
           </p>
         </header>
 
         <div className="grid gap-3 lg:grid-cols-3">
-          <section className="rounded-card border border-line bg-white p-4">
+          <section className="rounded-[10px] border border-[#e3e6ef] bg-white p-4">
             <div className="flex items-start gap-3">
-              <span className="flex size-10 items-center justify-center rounded-full bg-surface-soft text-ink-muted">
+              <span className="flex size-10 items-center justify-center rounded-full bg-[#f7f8fc] text-[#646a8a]">
                 <Users className="size-5" />
               </span>
               <div className="min-w-0">
-                <p className="text-sm font-medium text-ink">
+                <p className="text-sm font-medium text-[#151a33]">
                   {auth ? `${auth.prenom} ${auth.nom}` : "Votre fiche"}
                 </p>
-                <p className="mt-1 flex items-center gap-1 text-xs text-ink-muted">
+                <p className="mt-1 flex items-center gap-1 text-xs text-[#646a8a]">
                   <Phone className="size-3" /> {telephoneFiche || "Téléphone à renseigner"}
                 </p>
-                <p className="flex items-center gap-1 text-xs text-ink-muted">
+                <p className="flex items-center gap-1 text-xs text-[#646a8a]">
                   <Mail className="size-3" /> {auth?.email ?? "—"}
                 </p>
               </div>
             </div>
             <Link
               to="/profil"
-              className="mt-4 inline-flex h-11 w-full items-center justify-center rounded-card bg-ink text-sm font-medium text-white md:h-10"
+              className="mt-4 inline-flex h-11 w-full items-center justify-center rounded-[10px] bg-[#002fa7] text-sm font-medium text-white md:h-10"
             >
               Je remplis ma fiche
             </Link>
           </section>
 
-          <section className="rounded-card border border-line bg-white p-4">
-            <h3 className="text-sm font-medium text-ink">Mes documents reçus</h3>
+          <section className="rounded-[10px] border border-[#e3e6ef] bg-white p-4">
+            <h3 className="text-sm font-medium text-[#151a33]">Mes documents reçus</h3>
             <ul className="mt-3 space-y-2">
               {DOCS_RECUS.map((doc) => (
                 <li key={doc}>
                   <Link
                     to={doc === "Inventaire du logement" ? "/inventaire" : "/documents"}
-                    className="flex items-center gap-2 text-sm text-ink-body hover:text-ink"
+                    className="flex items-center gap-2 text-sm text-[#151a33] hover:text-[#151a33]"
                   >
-                    <FileText className="size-3.5 text-ink-muted" /> {doc}
+                    <FileText className="size-3.5 text-[#646a8a]" /> {doc}
                   </Link>
                 </li>
               ))}
             </ul>
           </section>
 
-          <section className="rounded-card border border-line bg-white p-4">
-            <h3 className="text-sm font-medium text-ink">Actions rapides</h3>
+          <section className="rounded-[10px] border border-[#e3e6ef] bg-white p-4">
+            <h3 className="text-sm font-medium text-[#151a33]">Actions rapides</h3>
             <div className="mt-3 space-y-2">
               <button
                 type="button"
                 onClick={() => setPaiement(true)}
-                className="flex w-full items-start gap-2 rounded-card border border-line px-3 py-2 text-left hover:bg-surface"
+                className="flex w-full items-start gap-2 rounded-[10px] border border-[#e3e6ef] px-3 py-2 text-left hover:bg-[#f0f3fc]"
               >
-                <CreditCard className="mt-0.5 size-4 text-ink-muted" />
+                <CreditCard className="mt-0.5 size-4 text-[#646a8a]" />
                 <span>
-                  <span className="block text-sm text-ink">Je procède à un paiement</span>
-                  <span className="block text-[11px] text-ink-muted">Loyer, arrhes ou caution</span>
+                  <span className="block text-sm text-[#151a33]">Je procède à un paiement</span>
+                  <span className="block text-[11px] text-[#646a8a]">Loyer, arrhes ou caution</span>
                 </span>
               </button>
               <Link
                 to="/patrimoines"
-                className="flex items-start gap-2 rounded-card border border-line px-3 py-2 hover:bg-surface"
+                className="flex items-start gap-2 rounded-[10px] border border-[#e3e6ef] px-3 py-2 hover:bg-[#f0f3fc]"
               >
-                <Search className="mt-0.5 size-4 text-ink-muted" />
+                <Search className="mt-0.5 size-4 text-[#646a8a]" />
                 <span>
-                  <span className="block text-sm text-ink">Je recherche un logement</span>
-                  <span className="block text-[11px] text-ink-muted">
+                  <span className="block text-sm text-[#151a33]">Je recherche un logement</span>
+                  <span className="block text-[11px] text-[#646a8a]">
                     Parmi les logements du parc, ou avec un ID
                   </span>
                 </span>
               </Link>
               <Link
                 to="/prestataires"
-                className="flex items-start gap-2 rounded-card border border-line px-3 py-2 hover:bg-surface"
+                className="flex items-start gap-2 rounded-[10px] border border-[#e3e6ef] px-3 py-2 hover:bg-[#f0f3fc]"
               >
-                <Wrench className="mt-0.5 size-4 text-ink-muted" />
+                <Wrench className="mt-0.5 size-4 text-[#646a8a]" />
                 <span>
-                  <span className="block text-sm text-ink">Je recherche une prestation</span>
-                  <span className="block text-[11px] text-ink-muted">
+                  <span className="block text-sm text-[#151a33]">Je recherche une prestation</span>
+                  <span className="block text-[11px] text-[#646a8a]">
                     Ménage, check-in ou travaux
                   </span>
                 </span>
@@ -374,9 +379,9 @@ function PageDebuter() {
         </div>
 
         {paiement && (
-          <section className="rounded-card border border-line bg-white p-4">
-            <h3 className="text-sm font-medium text-ink">Prise de paiement</h3>
-            <p className="mt-1 text-xs text-ink-muted">
+          <section className="rounded-[10px] border border-[#e3e6ef] bg-white p-4">
+            <h3 className="text-sm font-medium text-[#151a33]">Prise de paiement</h3>
+            <p className="mt-1 text-xs text-[#646a8a]">
               La caution se finalise dans le bail. Ici, vous préparez le montant à encaisser.
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
@@ -386,34 +391,36 @@ function PageDebuter() {
                   type="button"
                   onClick={() => setMotifPaiement(m)}
                   className={cn(
-                    "h-11 rounded-card border px-3 text-xs md:h-9",
-                    motifPaiement === m ? "border-ink bg-ink text-white" : "border-line text-ink",
+                    "h-11 rounded-[10px] border px-3 text-xs md:h-9",
+                    motifPaiement === m
+                      ? "border-ink bg-[#002fa7] text-white"
+                      : "border-[#e3e6ef] text-[#151a33]",
                   )}
                 >
                   {m}
                 </button>
               ))}
             </div>
-            <label className="mt-3 block text-xs text-ink-muted">
+            <label className="mt-3 block text-xs text-[#646a8a]">
               Montant (€)
               <input
                 value={montantPaiement}
                 onChange={(e) => setMontantPaiement(e.target.value)}
-                className="mt-1 h-11 w-full max-w-xs rounded-card border border-line px-3 text-sm text-ink outline-none md:h-9"
+                className="mt-1 h-11 w-full max-w-xs rounded-[10px] border border-[#e3e6ef] px-3 text-sm text-[#151a33] outline-none md:h-9"
               />
             </label>
             <div className="mt-3 flex gap-2">
               <button
                 type="button"
                 onClick={preparerPaiement}
-                className="h-11 rounded-card bg-ink px-4 text-sm font-medium text-white md:h-9"
+                className="h-11 rounded-[10px] bg-[#002fa7] px-4 text-sm font-medium text-white md:h-9"
               >
                 Préparer
               </button>
               <button
                 type="button"
                 onClick={() => setPaiement(false)}
-                className="h-11 rounded-card border border-line px-4 text-sm md:h-9"
+                className="h-11 rounded-[10px] border border-[#e3e6ef] px-4 text-sm md:h-9"
               >
                 Fermer
               </button>
@@ -421,37 +428,37 @@ function PageDebuter() {
           </section>
         )}
 
-        <section className="rounded-card border border-line bg-white p-4">
-          <h3 className="mb-3 flex items-center gap-2 text-sm font-medium text-ink">
+        <section className="rounded-[10px] border border-[#e3e6ef] bg-white p-4">
+          <h3 className="mb-3 flex items-center gap-2 text-sm font-medium text-[#151a33]">
             <Bell className="size-4" /> Messagerie
           </h3>
           <ul className="space-y-2 text-sm">
-            <li className="rounded-card border border-line px-3 py-2">
-              <p className="text-xs font-medium text-ink">Rappel</p>
-              <p className="text-xs text-ink-muted">Date · Heure · Motif à confirmer</p>
+            <li className="rounded-[10px] border border-[#e3e6ef] px-3 py-2">
+              <p className="text-xs font-medium text-[#151a33]">Rappel</p>
+              <p className="text-xs text-[#646a8a]">Date · Heure · Motif à confirmer</p>
             </li>
-            <li className="rounded-card border border-sky-100 bg-sky-50 px-3 py-2">
-              <p className="text-xs font-medium text-ink">Rendez-vous</p>
-              <p className="text-xs text-ink-muted">
+            <li className="rounded-[10px] border border-sky-100 bg-sky-50 px-3 py-2">
+              <p className="text-xs font-medium text-[#151a33]">Rendez-vous</p>
+              <p className="text-xs text-[#646a8a]">
                 Logement · Adresse · Heure · check-in / check-out
               </p>
             </li>
-            <li className="rounded-card border border-line px-3 py-2 text-xs text-ink-body">
+            <li className="rounded-[10px] border border-[#e3e6ef] px-3 py-2 text-xs text-[#151a33]">
               Le gestionnaire du logement vous envoie une proposition de bail
             </li>
             <li>
               <Link
                 to="/messagerie"
-                className="block rounded-card border border-line px-3 py-2 text-xs font-medium text-ink"
+                className="block rounded-[10px] border border-[#e3e6ef] px-3 py-2 text-xs font-medium text-[#151a33]"
               >
                 Message avec le gestionnaire
               </Link>
             </li>
-            <li className="flex items-start gap-2 rounded-card border border-line px-3 py-2 text-xs text-ink-body">
-              <span aria-hidden>⚠</span>
+            <li className="flex items-start gap-2 rounded-[10px] border border-[#e3e6ef] px-3 py-2 text-xs text-[#151a33]">
+              <AlertTriangle className="mt-0.5 size-4 shrink-0 text-[#b45309]" aria-hidden />
               <span>
                 Vous êtes arrivé au terme de votre bail, vous pouvez consulter{" "}
-                <Link to="/documents" className="font-medium text-ink underline">
+                <Link to="/documents" className="font-medium text-[#151a33] underline">
                   l&apos;attestation
                 </Link>
                 .
@@ -460,9 +467,9 @@ function PageDebuter() {
           </ul>
         </section>
 
-        <section className="rounded-card border border-line bg-white p-4">
-          <h3 className="text-sm font-medium text-ink">Étapes pour ouvrir le compte</h3>
-          <p className="mt-1 text-xs text-ink-muted">
+        <section className="rounded-[10px] border border-[#e3e6ef] bg-white p-4">
+          <h3 className="text-sm font-medium text-[#151a33]">Étapes pour ouvrir le compte</h3>
+          <p className="mt-1 text-xs text-[#646a8a]">
             Après la fiche, cliquez chaque étape : logement, réservation, première mission.
           </p>
           <ol className="mb-6 mt-4 flex flex-wrap gap-2">
@@ -480,13 +487,16 @@ function PageDebuter() {
                   <span
                     className={cn(
                       "flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-medium",
-                      etape >= e.n ? "bg-ink text-white" : "bg-surface-soft text-ink-muted",
+                      etape >= e.n ? "bg-[#002fa7] text-white" : "bg-[#f7f8fc] text-[#646a8a]",
                     )}
                   >
                     {etape > e.n ? <Check className="size-3.5" /> : e.n}
                   </span>
                   <span
-                    className={cn("min-w-0 text-xs", etape >= e.n ? "text-ink" : "text-ink-muted")}
+                    className={cn(
+                      "min-w-0 text-xs",
+                      etape >= e.n ? "text-[#151a33]" : "text-[#646a8a]",
+                    )}
                   >
                     {e.titre}
                   </span>
@@ -498,11 +508,11 @@ function PageDebuter() {
             ))}
           </ol>
 
-          <div className="rounded-card border border-line bg-white p-6">
+          <div className="rounded-[10px] border border-[#e3e6ef] bg-white p-6">
             {etape === 1 && (
               <>
-                <h2 className="text-base font-medium text-ink">Choisissez le logement</h2>
-                <p className="mt-1 text-xs text-ink-subtle">
+                <h2 className="text-base font-medium text-[#151a33]">Choisissez le logement</h2>
+                <p className="mt-1 text-xs text-[#646a8a]">
                   Sélectionnez un logement existant, ou créez-en un si le parc est vide.
                 </p>
                 {session.biens.length === 0 && (
@@ -513,7 +523,7 @@ function PageDebuter() {
                       placeholder="Nom du logement"
                       // `min-w-0` : sans lui, le champ refuse de descendre sous la
                       // largeur de son texte et pousse le bouton hors de l'écran.
-                      className="h-[34px] min-w-0 flex-1 rounded-[8px] border border-line px-3 text-sm outline-none"
+                      className="h-[34px] min-w-0 flex-1 rounded-[8px] border border-[#e3e6ef] px-3 text-sm outline-none"
                     />
                     <button
                       type="button"
@@ -529,7 +539,7 @@ function PageDebuter() {
                         setNouveauBien("");
                         toastOk(`${nom} ajouté.`);
                       }}
-                      className="inline-flex h-[34px] items-center gap-1 rounded-card bg-ink px-3 text-xs font-medium text-white"
+                      className="inline-flex h-[34px] items-center gap-1 rounded-[10px] bg-[#002fa7] px-3 text-xs font-medium text-white"
                     >
                       <Plus className="size-3" /> Créer
                     </button>
@@ -543,12 +553,14 @@ function PageDebuter() {
                       aria-pressed={bienId === b.id}
                       onClick={() => setBienId(b.id)}
                       className={cn(
-                        "rounded-card border px-4 py-3 text-left",
-                        bienId === b.id ? "border-ink bg-surface" : "border-line hover:bg-surface",
+                        "rounded-[10px] border px-4 py-3 text-left",
+                        bienId === b.id
+                          ? "border-ink bg-[#f7f8fc]"
+                          : "border-[#e3e6ef] hover:bg-[#f0f3fc]",
                       )}
                     >
-                      <p className="text-sm text-ink">{b.nom}</p>
-                      <p className="mt-0.5 text-xs text-ink-muted">{b.adresse}</p>
+                      <p className="text-sm text-[#151a33]">{b.nom}</p>
+                      <p className="mt-0.5 text-xs text-[#646a8a]">{b.adresse}</p>
                     </button>
                   ))}
                 </div>
@@ -557,55 +569,55 @@ function PageDebuter() {
 
             {etape === 2 && (
               <>
-                <h2 className="text-base font-medium text-ink">Créer la réservation</h2>
-                <p className="mt-1 text-xs text-ink-subtle">
+                <h2 className="text-base font-medium text-[#151a33]">Créer la réservation</h2>
+                <p className="mt-1 text-xs text-[#646a8a]">
                   Séjour direct sur {bien?.nom ?? "votre bien"}. Les dates s’affichent ensuite dans
                   le planning.
                 </p>
-                <label className="mt-4 block text-xs text-ink-subtle">
+                <label className="mt-4 block text-xs text-[#646a8a]">
                   Voyageur
                   <input
                     value={voyageur}
                     onChange={(e) => setVoyageur(e.target.value)}
-                    className="mt-1 h-[34px] w-full rounded-[8px] border border-line px-3 text-sm outline-none"
+                    className="mt-1 h-[34px] w-full rounded-[8px] border border-[#e3e6ef] px-3 text-sm outline-none"
                   />
                 </label>
                 <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                  <label className="block text-xs text-ink-subtle">
+                  <label className="block text-xs text-[#646a8a]">
                     E-mail
                     <input
                       type="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      className="mt-1 h-[34px] w-full rounded-[8px] border border-line px-3 text-sm outline-none"
+                      className="mt-1 h-[34px] w-full rounded-[8px] border border-[#e3e6ef] px-3 text-sm outline-none"
                     />
                   </label>
-                  <label className="block text-xs text-ink-subtle">
+                  <label className="block text-xs text-[#646a8a]">
                     Téléphone
                     <input
                       value={telephone}
                       onChange={(e) => setTelephone(e.target.value)}
-                      className="mt-1 h-[34px] w-full rounded-[8px] border border-line px-3 text-sm outline-none"
+                      className="mt-1 h-[34px] w-full rounded-[8px] border border-[#e3e6ef] px-3 text-sm outline-none"
                     />
                   </label>
                 </div>
                 <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                  <label className="block text-xs text-ink-subtle">
+                  <label className="block text-xs text-[#646a8a]">
                     Arrivée
                     <input
                       type="date"
                       value={arrivee}
                       onChange={(e) => setArrivee(e.target.value)}
-                      className="mt-1 h-[34px] w-full rounded-[8px] border border-line px-3 text-sm outline-none"
+                      className="mt-1 h-[34px] w-full rounded-[8px] border border-[#e3e6ef] px-3 text-sm outline-none"
                     />
                   </label>
-                  <label className="block text-xs text-ink-subtle">
+                  <label className="block text-xs text-[#646a8a]">
                     Départ
                     <input
                       type="date"
                       value={depart}
                       onChange={(e) => setDepart(e.target.value)}
-                      className="mt-1 h-[34px] w-full rounded-[8px] border border-line px-3 text-sm outline-none"
+                      className="mt-1 h-[34px] w-full rounded-[8px] border border-[#e3e6ef] px-3 text-sm outline-none"
                     />
                   </label>
                 </div>
@@ -614,28 +626,30 @@ function PageDebuter() {
 
             {etape === 3 && (
               <>
-                <h2 className="text-base font-medium text-ink">Planifier la première mission</h2>
-                <p className="mt-1 text-xs text-ink-subtle">
+                <h2 className="text-base font-medium text-[#151a33]">
+                  Planifier la première mission
+                </h2>
+                <p className="mt-1 text-xs text-[#646a8a]">
                   Un ménage le jour de l'arrivée, assigné à la personne que vous choisissez.
                 </p>
-                <label className="mt-4 block text-xs text-ink-subtle">
+                <label className="mt-4 block text-xs text-[#646a8a]">
                   Intitulé
                   <input
                     value={missionTitre}
                     onChange={(e) => setMissionTitre(e.target.value)}
-                    className="mt-1 h-[34px] w-full rounded-[8px] border border-line px-3 text-sm outline-none"
+                    className="mt-1 h-[34px] w-full rounded-[8px] border border-[#e3e6ef] px-3 text-sm outline-none"
                   />
                 </label>
-                <label className="mt-3 block text-xs text-ink-subtle">
+                <label className="mt-3 block text-xs text-[#646a8a]">
                   Heure
                   <input
                     type="time"
                     value={missionHeure}
                     onChange={(e) => setMissionHeure(e.target.value)}
-                    className="mt-1 h-[34px] w-full rounded-[8px] border border-line px-3 text-sm outline-none"
+                    className="mt-1 h-[34px] w-full rounded-[8px] border border-[#e3e6ef] px-3 text-sm outline-none"
                   />
                 </label>
-                <p className="mt-4 text-xs text-ink-subtle">Prestataire</p>
+                <p className="mt-4 text-xs text-[#646a8a]">Prestataire</p>
                 <div className="mt-2 grid gap-2 sm:grid-cols-2">
                   {session.prestataires.map((p) => (
                     <button
@@ -644,18 +658,18 @@ function PageDebuter() {
                       aria-pressed={prestataireId === p.id}
                       onClick={() => setPrestataireId(p.id)}
                       className={cn(
-                        "rounded-card border px-4 py-3 text-left",
+                        "rounded-[10px] border px-4 py-3 text-left",
                         prestataireId === p.id
-                          ? "border-ink bg-surface"
-                          : "border-line hover:bg-surface",
+                          ? "border-ink bg-[#f7f8fc]"
+                          : "border-[#e3e6ef] hover:bg-[#f0f3fc]",
                       )}
                     >
-                      <p className="text-sm text-ink">{p.nom}</p>
-                      <p className="mt-0.5 text-xs text-ink-muted">{p.categorie}</p>
+                      <p className="text-sm text-[#151a33]">{p.nom}</p>
+                      <p className="mt-0.5 text-xs text-[#646a8a]">{p.categorie}</p>
                     </button>
                   ))}
                 </div>
-                <ul className="mt-4 space-y-1 rounded-card bg-surface p-3 text-xs text-ink-body">
+                <ul className="mt-4 space-y-1 rounded-[10px] bg-[#f7f8fc] p-3 text-xs text-[#151a33]">
                   <li>Logement : {bien?.nom ?? "—"}</li>
                   <li>
                     Séjour : {voyageur} · {arrivee} → {depart}
@@ -671,7 +685,7 @@ function PageDebuter() {
               {etape === 1 ? (
                 <Link
                   to="/outils"
-                  className="inline-flex min-h-11 items-center text-xs text-ink-subtle hover:underline md:min-h-0"
+                  className="inline-flex min-h-11 items-center text-xs text-[#646a8a] hover:underline md:min-h-0"
                 >
                   Retour aux outils
                 </Link>
@@ -679,7 +693,7 @@ function PageDebuter() {
                 <button
                   type="button"
                   onClick={() => setEtape((n) => n - 1)}
-                  className="inline-flex min-h-11 items-center text-xs text-ink-subtle hover:underline md:min-h-0"
+                  className="inline-flex min-h-11 items-center text-xs text-[#646a8a] hover:underline md:min-h-0"
                 >
                   Étape précédente
                 </button>
@@ -706,7 +720,7 @@ function PageDebuter() {
                     }
                     setEtape((n) => n + 1);
                   }}
-                  className="inline-flex h-11 items-center rounded-card bg-ink px-4 text-xs font-medium text-white disabled:opacity-40 md:h-9"
+                  className="inline-flex h-11 items-center rounded-[10px] bg-[#002fa7] px-4 text-xs font-medium text-white disabled:opacity-40 md:h-9"
                 >
                   Continuer
                 </button>
@@ -714,7 +728,7 @@ function PageDebuter() {
                 <button
                   type="button"
                   onClick={creer}
-                  className="inline-flex h-11 items-center gap-1 rounded-card bg-ink px-4 text-xs font-medium text-white md:h-9"
+                  className="inline-flex h-11 items-center gap-1 rounded-[10px] bg-[#002fa7] px-4 text-xs font-medium text-white md:h-9"
                 >
                   <Check className="size-3.5" />
                   Terminer
@@ -724,21 +738,23 @@ function PageDebuter() {
           </div>
         </section>
 
-        <section className="rounded-card border border-line bg-white p-4">
-          <h3 className="text-sm font-medium text-ink">FAQ — problème dans votre logement ?</h3>
-          <p className="mt-1 text-xs text-ink-muted">
+        <section className="rounded-[10px] border border-[#e3e6ef] bg-white p-4">
+          <h3 className="text-sm font-medium text-[#151a33]">
+            FAQ — problème dans votre logement ?
+          </h3>
+          <p className="mt-1 text-xs text-[#646a8a]">
             Consultez nos réponses aux questions fréquentes pour trouver une solution rapide.
           </p>
           <Accordion type="single" collapsible className="mt-2">
             {FAQ.map((item) => (
               <AccordionItem key={item.question} value={item.question}>
-                <AccordionTrigger className="text-left text-sm font-normal text-ink hover:no-underline">
+                <AccordionTrigger className="text-left text-sm font-normal text-[#151a33] hover:no-underline">
                   <span className="flex items-start gap-2">
-                    <HelpCircle className="mt-0.5 size-4 shrink-0 text-ink-muted" />
+                    <HelpCircle className="mt-0.5 size-4 shrink-0 text-[#646a8a]" />
                     {item.question}
                   </span>
                 </AccordionTrigger>
-                <AccordionContent className="text-sm text-ink-subtle">
+                <AccordionContent className="text-sm text-[#646a8a]">
                   {item.reponse}
                 </AccordionContent>
               </AccordionItem>
@@ -746,7 +762,7 @@ function PageDebuter() {
           </Accordion>
           <Link
             to="/prestataires"
-            className="mt-4 inline-flex h-11 w-full items-center justify-center rounded-card bg-ink text-sm font-medium text-white"
+            className="mt-4 inline-flex h-11 w-full items-center justify-center rounded-[10px] bg-[#002fa7] text-sm font-medium text-white"
           >
             Je recherche une prestation
           </Link>

@@ -5,6 +5,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { EspaceRedaction, type PageRedaction } from "@/components/documents/EspaceRedaction";
 import { AppShell } from "@/components/layout/AppShell";
+import { OngletsOutilsNav } from "@/components/outils/OngletsOutilsNav";
 import { ajouterDocument } from "@/data/documents-store";
 import {
   AIDE_TYPES_RESERVATION,
@@ -24,7 +25,7 @@ import {
 import { telechargerPdf, toastErreur, toastOk } from "@/lib/feedback";
 
 const champ =
-  "mt-1 h-11 w-full rounded-card border border-line px-3 text-sm text-ink outline-none md:h-9";
+  "mt-1 h-11 w-full rounded-[10px] border border-[#e3e6ef] px-3 text-sm text-[#151a33] outline-none md:h-9";
 
 const TYPES_BAIL = TYPES_RESERVATION.flatMap((g) => g.options).filter((t) => t.startsWith("Bail"));
 
@@ -242,10 +243,10 @@ export function CreerBail() {
   };
 
   const apercu = (
-    <div className="space-y-3 text-sm text-ink">
+    <div className="space-y-3 text-sm text-[#151a33]">
       {page === "type" && (
         <>
-          <label className="block text-xs text-ink-muted">
+          <label className="block text-xs text-[#646a8a]">
             Logement
             <select value={bienId} onChange={(e) => setBienId(e.target.value)} className={champ}>
               {session.biens.map((b) => (
@@ -255,7 +256,7 @@ export function CreerBail() {
               ))}
             </select>
           </label>
-          <label className="block text-xs text-ink-muted">
+          <label className="block text-xs text-[#646a8a]">
             Type de bail
             <select
               value={type}
@@ -270,7 +271,7 @@ export function CreerBail() {
             </select>
           </label>
           {aideType && (
-            <p className="text-xs text-ink-body">
+            <p className="text-xs text-[#151a33]">
               {aideType.duree} · dépôt {aideType.depot} · préavis {aideType.preavis}
             </p>
           )}
@@ -278,7 +279,7 @@ export function CreerBail() {
       )}
       {page === "designations" && (
         <>
-          <label className="block text-xs text-ink-muted">
+          <label className="block text-xs text-[#646a8a]">
             Bailleur
             <input
               value={parties.bailleur}
@@ -287,7 +288,7 @@ export function CreerBail() {
               className={champ}
             />
           </label>
-          <label className="block text-xs text-ink-muted">
+          <label className="block text-xs text-[#646a8a]">
             Locataire
             <input
               value={parties.locataire}
@@ -295,7 +296,7 @@ export function CreerBail() {
               className={champ}
             />
           </label>
-          <label className="block text-xs text-ink-muted">
+          <label className="block text-xs text-[#646a8a]">
             E-mail
             <input
               type="email"
@@ -304,7 +305,7 @@ export function CreerBail() {
               className={champ}
             />
           </label>
-          <label className="block text-xs text-ink-muted">
+          <label className="block text-xs text-[#646a8a]">
             Téléphone
             <input
               value={parties.telephone}
@@ -316,7 +317,7 @@ export function CreerBail() {
       )}
       {page === "periode" && (
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="block text-xs text-ink-muted">
+          <label className="block text-xs text-[#646a8a]">
             Début
             <input
               type="date"
@@ -325,7 +326,7 @@ export function CreerBail() {
               className={champ}
             />
           </label>
-          <label className="block text-xs text-ink-muted">
+          <label className="block text-xs text-[#646a8a]">
             Fin
             <input
               type="date"
@@ -335,7 +336,7 @@ export function CreerBail() {
             />
           </label>
           {dates.debut && dates.fin ? (
-            <p className="text-xs text-ink-muted sm:col-span-2">
+            <p className="text-xs text-[#646a8a] sm:col-span-2">
               {nuitsEntre(dates.debut, dates.fin)} nuits
             </p>
           ) : null}
@@ -343,11 +344,11 @@ export function CreerBail() {
       )}
       {page === "loyer" && (
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="block text-xs text-ink-muted">
+          <label className="block text-xs text-[#646a8a]">
             Loyer hors charges
             <input value={loyer} onChange={(e) => setLoyer(e.target.value)} className={champ} />
           </label>
-          <label className="block text-xs text-ink-muted">
+          <label className="block text-xs text-[#646a8a]">
             Charges
             <input value={charges} onChange={(e) => setCharges(e.target.value)} className={champ} />
           </label>
@@ -355,11 +356,11 @@ export function CreerBail() {
       )}
       {page === "caution" && (
         <div className="space-y-3">
-          <p className="text-xs text-ink-muted">
+          <p className="text-xs text-[#646a8a]">
             Prise de caution suggérée : {suggestion} € (deux mois, charges comprises). Le dépôt
             reste restituable en fin de bail.
           </p>
-          <label className="block text-xs text-ink-muted">
+          <label className="block text-xs text-[#646a8a]">
             Montant
             <input value={caution} onChange={(e) => setCaution(e.target.value)} className={champ} />
           </label>
@@ -367,12 +368,12 @@ export function CreerBail() {
             <button
               type="button"
               onClick={() => setCaution(String(suggestion))}
-              className="inline-flex h-11 items-center rounded-card border border-line px-3 text-xs md:h-9"
+              className="inline-flex h-11 items-center rounded-[10px] border border-[#e3e6ef] px-3 text-xs md:h-9"
             >
               Appliquer {suggestion} €
             </button>
           </div>
-          <label className="block text-xs text-ink-muted">
+          <label className="block text-xs text-[#646a8a]">
             Mode d'encaissement
             <select
               value={modeCaution}
@@ -384,7 +385,7 @@ export function CreerBail() {
               <option>Espèces</option>
             </select>
           </label>
-          <p className="text-[11px] text-ink-muted">
+          <p className="text-[11px] text-[#646a8a]">
             Stripe n'est proposé qu'une fois le compte de paiement connecté.
           </p>
           <p className="text-sm">
@@ -394,25 +395,25 @@ export function CreerBail() {
             <button
               type="button"
               onClick={encaisser}
-              className="inline-flex h-11 items-center rounded-card bg-ink px-3 text-xs font-medium text-white md:h-9"
+              className="inline-flex h-11 items-center rounded-[10px] bg-[#002fa7] px-3 text-xs font-medium text-white md:h-9"
             >
               Encaisser la caution
             </button>
             <button
               type="button"
               onClick={() => setStatutCaution("restituee")}
-              className="inline-flex h-11 items-center rounded-card border border-line px-3 text-xs md:h-9"
+              className="inline-flex h-11 items-center rounded-[10px] border border-[#e3e6ef] px-3 text-xs md:h-9"
             >
               Marquer restituée
             </button>
           </div>
-          <fieldset className="rounded-card border border-line p-3">
-            <legend className="px-1 text-xs font-medium text-ink">Garant</legend>
-            <p className="text-[11px] text-ink-muted">
+          <fieldset className="rounded-[10px] border border-[#e3e6ef] p-3">
+            <legend className="px-1 text-xs font-medium text-[#151a33]">Garant</legend>
+            <p className="text-[11px] text-[#646a8a]">
               S'il y a un garant, ses pièces suivent le même tableau que le dossier locataire :
               contrat de travail ou avis de situation, pièce d'identité recto puis verso.
             </p>
-            <label className="mt-2 block text-xs text-ink-muted">
+            <label className="mt-2 block text-xs text-[#646a8a]">
               Nom du garant
               <input
                 value={garant.nom}
@@ -420,7 +421,7 @@ export function CreerBail() {
                 className={champ}
               />
             </label>
-            <label className="mt-2 flex items-center gap-2 text-xs text-ink-body">
+            <label className="mt-2 flex items-center gap-2 text-xs text-[#151a33]">
               <input
                 type="checkbox"
                 checked={garant.contrat}
@@ -428,7 +429,7 @@ export function CreerBail() {
               />
               Contrat de travail ou avis de situation
             </label>
-            <label className="mt-2 flex items-center gap-2 text-xs text-ink-body">
+            <label className="mt-2 flex items-center gap-2 text-xs text-[#151a33]">
               <input
                 type="checkbox"
                 checked={garant.identite}
@@ -440,7 +441,7 @@ export function CreerBail() {
               <Link
                 to="/documents"
                 search={{ vue: "residents" }}
-                className="mt-2 inline-flex text-xs font-medium text-ink underline"
+                className="mt-2 inline-flex text-xs font-medium text-[#151a33] underline"
               >
                 Ouvrir les documents du garant
               </Link>
@@ -449,19 +450,19 @@ export function CreerBail() {
         </div>
       )}
       {page === "conditions" && (
-        <label className="block text-xs text-ink-muted">
+        <label className="block text-xs text-[#646a8a]">
           Conditions
           <textarea
             value={conditions}
             onChange={(e) => setConditions(e.target.value)}
             rows={6}
-            className="mt-1 w-full rounded-card border border-line px-3 py-2 text-sm text-ink outline-none"
+            className="mt-1 w-full rounded-[10px] border border-[#e3e6ef] px-3 py-2 text-sm text-[#151a33] outline-none"
           />
         </label>
       )}
       {page === "surloyer" && (
         <>
-          <label className="block text-xs text-ink-muted">
+          <label className="block text-xs text-[#646a8a]">
             Surloyer éventuel
             <input
               value={surloyer}
@@ -470,7 +471,7 @@ export function CreerBail() {
               className={champ}
             />
           </label>
-          <label className="flex items-center gap-2 text-xs text-ink-body">
+          <label className="flex items-center gap-2 text-xs text-[#151a33]">
             <input
               type="checkbox"
               checked={calendrier}
@@ -481,7 +482,7 @@ export function CreerBail() {
           <button
             type="button"
             onClick={() => void generer()}
-            className="inline-flex h-11 items-center rounded-card bg-ink px-4 text-sm font-medium text-white md:h-9"
+            className="inline-flex h-11 items-center rounded-[10px] bg-[#002fa7] px-4 text-sm font-medium text-white md:h-9"
           >
             Générer et enregistrer le bail
           </button>
@@ -494,22 +495,25 @@ export function CreerBail() {
 
   return (
     <AppShell titre="Baux" sousTitre="Espace de rédaction, page par page">
-      <p className="mb-3 text-xs text-ink-muted">
-        <Link to="/outils" className="hover:text-ink">
+      <section className="mb-4 rounded-2xl border border-[#e3e6ef] bg-white px-4 py-3 sm:px-5">
+        <OngletsOutilsNav actif="" />
+      </section>
+      <p className="mb-3 text-xs text-[#646a8a]">
+        <Link to="/outils" className="hover:text-[#151a33]">
           Outils
         </Link>
         <span> · Baux</span>
       </p>
       <section
         aria-label="Baux enregistrés"
-        className="mb-4 rounded-card border border-line bg-white p-4"
+        className="mb-4 rounded-[10px] border border-[#e3e6ef] bg-white p-4"
       >
         <div role="group" aria-label="Type de bail" className="flex flex-wrap gap-2">
           <button
             type="button"
             aria-pressed={filtreType === "tous"}
             onClick={() => setFiltreType("tous")}
-            className={`inline-flex h-11 items-center rounded-full border px-3 text-xs md:h-8 ${filtreType === "tous" ? "border-ink bg-ink text-white" : "border-line text-ink"}`}
+            className={`inline-flex h-11 items-center rounded-full border px-3 text-xs md:h-8 ${filtreType === "tous" ? "border-ink bg-[#002fa7] text-white" : "border-[#e3e6ef] text-[#151a33]"}`}
           >
             Tous les types
           </button>
@@ -519,17 +523,17 @@ export function CreerBail() {
               type="button"
               aria-pressed={filtreType === t}
               onClick={() => setFiltreType(t)}
-              className={`inline-flex h-11 items-center rounded-full border px-3 text-xs md:h-8 ${filtreType === t ? "border-ink bg-ink text-white" : "border-line text-ink"}`}
+              className={`inline-flex h-11 items-center rounded-full border px-3 text-xs md:h-8 ${filtreType === t ? "border-ink bg-[#002fa7] text-white" : "border-[#e3e6ef] text-[#151a33]"}`}
             >
               {t}
             </button>
           ))}
         </div>
-        <p role="status" className="mt-3 text-sm text-ink">
+        <p role="status" className="mt-3 text-sm text-[#151a33]">
           {bauxFiltres.length} bail{bauxFiltres.length > 1 ? "x" : ""}
           {filtreType === "tous" ? "" : ` · ${filtreType}`}
         </p>
-        <ul className="mt-2 space-y-1 text-sm text-ink-body">
+        <ul className="mt-2 space-y-1 text-sm text-[#151a33]">
           {bauxFiltres.length === 0 ? (
             <li>Aucun bail pour ce type.</li>
           ) : (
@@ -550,10 +554,10 @@ export function CreerBail() {
         }
         meta={
           <>
-            <span className="rounded-card bg-surface-soft px-2 py-1 text-[11px] text-ink-muted">
+            <span className="rounded-[10px] bg-[#f7f8fc] px-2 py-1 text-[11px] text-[#646a8a]">
               {horodatage?.date ?? "\u00a0"}
             </span>
-            <span className="rounded-card bg-surface-soft px-2 py-1 text-[11px] text-ink-muted">
+            <span className="rounded-[10px] bg-[#f7f8fc] px-2 py-1 text-[11px] text-[#646a8a]">
               {horodatage?.heure ?? "\u00a0"}
             </span>
           </>

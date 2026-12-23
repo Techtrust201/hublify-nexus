@@ -3,6 +3,7 @@ import { Camera, ChevronLeft, Columns2, Copy, Plus, Trash2 } from "lucide-react"
 import { useMemo, useState } from "react";
 import { EspaceRedaction } from "@/components/documents/EspaceRedaction";
 import { AppShell } from "@/components/layout/AppShell";
+import { OngletsOutilsNav } from "@/components/outils/OngletsOutilsNav";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { ajouterDocument } from "@/data/documents-store";
 
@@ -220,7 +221,10 @@ function PageEdl() {
       titre="États des lieux"
       sousTitre="Entrée, sortie, salon, cuisine, chambre"
     >
-      <div className="mb-4 flex gap-1 overflow-x-auto border-b border-line">
+      <section className="mb-4 rounded-2xl border border-[#e3e6ef] bg-white px-4 py-3 sm:px-5">
+        <OngletsOutilsNav actif="" />
+      </section>
+      <div className="mb-4 flex gap-1 overflow-x-auto border-b border-[#e3e6ef]">
         {(["Tous", "Entrée", "Sortie", "Comparer"] as const).map((f) => (
           <button
             key={f}
@@ -234,8 +238,8 @@ function PageEdl() {
             className={cn(
               "h-11 shrink-0 border-b-2 px-4 text-sm font-medium md:h-[46px]",
               filtre === f
-                ? "border-ink bg-tab-active text-ink-deep"
-                : "border-transparent text-ink-subtle",
+                ? "border-ink bg-tab-active text-[#151a33]"
+                : "border-transparent text-[#646a8a]",
             )}
           >
             {f}
@@ -252,8 +256,8 @@ function PageEdl() {
       )}
 
       {filtre === "Comparer" && !paire && (
-        <div className="rounded-card border border-line bg-white p-5">
-          <p className="text-sm text-ink-body">
+        <div className="rounded-[10px] border border-[#e3e6ef] bg-white p-5">
+          <p className="text-sm text-[#151a33]">
             Aucune paire entrée / sortie à comparer. Créez les deux dossiers pour un même logement.
           </p>
           <button
@@ -262,7 +266,7 @@ function PageEdl() {
               setFiltre("Tous");
               setCreer(true);
             }}
-            className="mt-3 inline-flex h-11 items-center rounded-card bg-accent-teal px-3 text-xs font-medium text-white md:h-9"
+            className="mt-3 inline-flex h-11 items-center rounded-[10px] bg-[#002fa7] px-3 text-xs font-medium text-white md:h-9"
           >
             Créer un état des lieux
           </button>
@@ -270,11 +274,11 @@ function PageEdl() {
       )}
 
       {filtre !== "Comparer" && !dossier && (
-        <section className="overflow-hidden rounded-card border border-line bg-white">
-          <header className="flex flex-wrap items-center justify-between gap-3 border-b border-surface-soft px-5 py-4">
+        <section className="overflow-hidden rounded-[10px] border border-[#e3e6ef] bg-white">
+          <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e3e6ef] px-5 py-4">
             <div>
-              <h2 className="text-sm font-medium text-ink">Dossiers</h2>
-              <p className="text-xs text-ink-muted">
+              <h2 className="text-sm font-medium text-[#151a33]">Dossiers</h2>
+              <p className="text-xs text-[#646a8a]">
                 Créer, comparer et archiver les états des lieux
               </p>
             </div>
@@ -282,14 +286,14 @@ function PageEdl() {
               <button
                 type="button"
                 onClick={() => setCreer(true)}
-                className="inline-flex h-11 items-center gap-1 rounded-card bg-accent-teal px-3 text-xs font-medium text-white md:h-9"
+                className="inline-flex h-11 items-center gap-1 rounded-[10px] bg-[#002fa7] px-3 text-xs font-medium text-white md:h-9"
               >
                 <Plus className="size-3" /> Créer
               </button>
               <Link
                 to="/documents"
                 search={{ vue: "etats" }}
-                className="inline-flex h-11 items-center text-xs font-medium text-accent-teal md:h-9"
+                className="inline-flex h-11 items-center text-xs font-medium text-[#002fa7] md:h-9"
               >
                 Documents archivés
               </Link>
@@ -298,29 +302,29 @@ function PageEdl() {
           <ul>
             {dossiers.map((d) => (
               <li key={d.id}>
-                <div className="flex items-stretch border-b border-surface-soft last:border-b-0">
+                <div className="flex items-stretch border-b border-[#e3e6ef] last:border-b-0">
                   <button
                     type="button"
                     onClick={() => {
                       setDossierId(d.id);
                       setPieceId("bail-type");
                     }}
-                    className="flex min-w-0 flex-1 items-center justify-between gap-3 px-5 py-4 text-left hover:bg-surface"
+                    className="flex min-w-0 flex-1 items-center justify-between gap-3 px-5 py-4 text-left hover:bg-[#f0f3fc]"
                   >
                     <span>
-                      <span className="block text-sm text-ink">{d.logement}</span>
-                      <span className="text-xs text-ink-muted">
+                      <span className="block text-sm text-[#151a33]">{d.logement}</span>
+                      <span className="text-xs text-[#646a8a]">
                         {d.type} · {d.occupant} · {dateEdlAffichee(d.id, d.date)}
                       </span>
                     </span>
-                    <span className="rounded border border-line px-2 py-0.5 text-xs text-ink-subtle">
+                    <span className="rounded border border-[#e3e6ef] px-2 py-0.5 text-xs text-[#646a8a]">
                       {d.pieces.length} pièces
                     </span>
                   </button>
                   <button
                     type="button"
                     onClick={() => archiver(d.id)}
-                    className="flex min-h-11 min-w-11 shrink-0 items-center justify-center px-4 text-xs font-medium text-ink-muted hover:bg-surface hover:text-ink"
+                    className="flex min-h-11 min-w-11 shrink-0 items-center justify-center px-4 text-xs font-medium text-[#646a8a] hover:bg-[#f0f3fc] hover:text-[#151a33]"
                     aria-label={`Archiver ${d.logement} ${d.type}`}
                   >
                     <Trash2 className="size-3.5" />
@@ -340,7 +344,7 @@ function PageEdl() {
               setDossierId(null);
               setPieceId(null);
             }}
-            className="inline-flex min-h-11 items-center gap-1 text-sm text-ink-body md:min-h-0"
+            className="inline-flex min-h-11 items-center gap-1 text-sm text-[#151a33] md:min-h-0"
           >
             <ChevronLeft className="size-4" /> Retour aux dossiers
           </button>
@@ -349,7 +353,7 @@ function PageEdl() {
             badge="Brouillon"
             sousTitre={dossier.logement}
             meta={
-              <span className="text-xs text-ink-muted">
+              <span className="text-xs text-[#646a8a]">
                 Date de rédaction {dateEdlAffichee(dossier.id, dossier.date)}
               </span>
             }
@@ -376,38 +380,38 @@ function PageEdl() {
             onAjouter={ajouterPiece}
             libelleAjouter="Ajouter une pièce"
             pied={
-              <div className="mt-3 space-y-2 border-t border-surface-soft px-2 pt-3">
-                <label className="block text-[11px] text-ink-muted">
+              <div className="mt-3 space-y-2 border-t border-[#e3e6ef] px-2 pt-3">
+                <label className="block text-[11px] text-[#646a8a]">
                   Nom de la pièce
                   <input
                     value={nomPiece}
                     onChange={(e) => setNomPiece(e.target.value)}
                     placeholder="Buanderie"
-                    className="mt-1 h-11 w-full rounded-card border border-line px-2 text-sm text-ink outline-none md:h-9"
+                    className="mt-1 h-11 w-full rounded-[10px] border border-[#e3e6ef] px-2 text-sm text-[#151a33] outline-none md:h-9"
                   />
                 </label>
-                <p className="text-[11px] text-ink-muted">
+                <p className="text-[11px] text-[#646a8a]">
                   Le nombre de pièces suit la configuration du logement. Saisissez le nom puis «
                   Ajouter une pièce ».
                 </p>
                 <button
                   type="button"
                   onClick={copierModifier}
-                  className="inline-flex min-h-11 items-center gap-1 text-xs font-medium text-ink"
+                  className="inline-flex min-h-11 items-center gap-1 text-xs font-medium text-[#151a33]"
                 >
                   <Copy className="size-3" /> Copier et modifier
                 </button>
                 {tousDossiers.some(
                   (d) => d.logement === dossier.logement && d.id !== dossier.id,
                 ) ? (
-                  <label className="block text-[11px] text-ink-muted">
+                  <label className="block text-[11px] text-[#646a8a]">
                     Reprendre un état antérieur
                     <select
                       defaultValue=""
                       onChange={(e) => {
                         if (e.target.value) reprendreAnterieur(e.target.value);
                       }}
-                      className="mt-1 h-11 w-full rounded-card border border-line bg-white px-2 text-sm text-ink md:h-9"
+                      className="mt-1 h-11 w-full rounded-[10px] border border-[#e3e6ef] bg-white px-2 text-sm text-[#151a33] md:h-9"
                     >
                       <option value="">Choisir…</option>
                       {tousDossiers
@@ -423,7 +427,7 @@ function PageEdl() {
                 <button
                   type="button"
                   onClick={() => archiver(dossier.id)}
-                  className="inline-flex min-h-11 items-center text-xs text-ink-muted hover:text-ink"
+                  className="inline-flex min-h-11 items-center text-xs text-[#646a8a] hover:text-[#151a33]"
                 >
                   Archiver ce dossier
                 </button>
@@ -431,9 +435,9 @@ function PageEdl() {
             }
             apercu={
               pieceId === "bail-type" || pieceId === "bail-sous" || pieceId === "bail-loyer" ? (
-                <div className="space-y-3 text-sm text-ink">
+                <div className="space-y-3 text-sm text-[#151a33]">
                   {pieceId === "bail-type" && (
-                    <label className="block text-xs text-ink-muted">
+                    <label className="block text-xs text-[#646a8a]">
                       Type de bail
                       <select
                         aria-label="Type de bail"
@@ -447,7 +451,7 @@ function PageEdl() {
                             ),
                           )
                         }
-                        className="mt-1 h-11 w-full rounded-card border border-line bg-white px-3 text-sm text-ink"
+                        className="mt-1 h-11 w-full rounded-[10px] border border-[#e3e6ef] bg-white px-3 text-sm text-[#151a33]"
                       >
                         <option>Entrée</option>
                         <option>Sortie</option>
@@ -455,7 +459,7 @@ function PageEdl() {
                     </label>
                   )}
                   {pieceId === "bail-sous" && (
-                    <label className="block text-xs text-ink-muted">
+                    <label className="block text-xs text-[#646a8a]">
                       Soussignés
                       <input
                         aria-label="Soussignés"
@@ -467,12 +471,12 @@ function PageEdl() {
                             ),
                           )
                         }
-                        className="mt-1 h-11 w-full rounded-card border border-line px-3 text-sm text-ink outline-none"
+                        className="mt-1 h-11 w-full rounded-[10px] border border-[#e3e6ef] px-3 text-sm text-[#151a33] outline-none"
                       />
                     </label>
                   )}
                   {pieceId === "bail-loyer" && (
-                    <label className="block text-xs text-ink-muted">
+                    <label className="block text-xs text-[#646a8a]">
                       Loyer et charges
                       <textarea
                         aria-label="Loyer et charges"
@@ -511,11 +515,11 @@ function PageEdl() {
                             }),
                           );
                         }}
-                        className="mt-1 h-24 w-full rounded-card border border-line px-3 py-2 text-sm text-ink outline-none"
+                        className="mt-1 h-24 w-full rounded-[10px] border border-[#e3e6ef] px-3 py-2 text-sm text-[#151a33] outline-none"
                       />
                     </label>
                   )}
-                  <label className="block text-xs text-ink-muted">
+                  <label className="block text-xs text-[#646a8a]">
                     Date de rédaction
                     <input
                       type="date"
@@ -528,7 +532,7 @@ function PageEdl() {
                           ),
                         )
                       }
-                      className="mt-1 h-11 w-full rounded-card border border-line px-3 text-sm text-ink outline-none"
+                      className="mt-1 h-11 w-full rounded-[10px] border border-[#e3e6ef] px-3 text-sm text-[#151a33] outline-none"
                     />
                   </label>
                 </div>
@@ -573,7 +577,7 @@ function PageEdl() {
                   }}
                 />
               ) : (
-                <p className="text-sm text-ink-muted">
+                <p className="text-sm text-[#646a8a]">
                   Ajoutez une pièce pour commencer la rédaction.
                 </p>
               )
@@ -593,61 +597,61 @@ function PageEdl() {
           <DialogDescription>
             Créez un dossier d'entrée ou de sortie, puis renseignez chaque pièce.
           </DialogDescription>
-          <label className="mt-3 block text-xs text-ink-muted">
+          <label className="mt-3 block text-xs text-[#646a8a]">
             Logement
             <select
               value={form.logement}
               onChange={(e) => setForm((f) => ({ ...f, logement: e.target.value }))}
-              className="mt-1 h-11 w-full rounded-card border border-line bg-white px-3 text-sm text-ink md:h-9"
+              className="mt-1 h-11 w-full rounded-[10px] border border-[#e3e6ef] bg-white px-3 text-sm text-[#151a33] md:h-9"
             >
               {logements.map((nom) => (
                 <option key={nom}>{nom}</option>
               ))}
             </select>
           </label>
-          <label className="mt-3 block text-xs text-ink-muted">
+          <label className="mt-3 block text-xs text-[#646a8a]">
             Type
             <select
               value={form.type}
               onChange={(e) =>
                 setForm((f) => ({ ...f, type: e.target.value as DossierEdl["type"] }))
               }
-              className="mt-1 h-11 w-full rounded-card border border-line bg-white px-3 text-sm text-ink md:h-9"
+              className="mt-1 h-11 w-full rounded-[10px] border border-[#e3e6ef] bg-white px-3 text-sm text-[#151a33] md:h-9"
             >
               <option>Entrée</option>
               <option>Sortie</option>
             </select>
           </label>
-          <label className="mt-3 block text-xs text-ink-muted">
+          <label className="mt-3 block text-xs text-[#646a8a]">
             Occupant
             <input
               value={form.occupant}
               onChange={(e) => setForm((f) => ({ ...f, occupant: e.target.value }))}
-              className="mt-1 h-11 w-full rounded-card border border-line px-3 text-sm text-ink outline-none md:h-9"
+              className="mt-1 h-11 w-full rounded-[10px] border border-[#e3e6ef] px-3 text-sm text-[#151a33] outline-none md:h-9"
               placeholder="Nom du locataire ou voyageur"
             />
           </label>
-          <label className="mt-3 block text-xs text-ink-muted">
+          <label className="mt-3 block text-xs text-[#646a8a]">
             Date
             <input
               type="date"
               value={form.date}
               onChange={(e) => setForm((f) => ({ ...f, date: e.target.value }))}
-              className="mt-1 h-11 w-full rounded-card border border-line px-3 text-sm text-ink outline-none md:h-9"
+              className="mt-1 h-11 w-full rounded-[10px] border border-[#e3e6ef] px-3 text-sm text-[#151a33] outline-none md:h-9"
             />
           </label>
           <div className="mt-4 flex justify-end gap-2">
             <button
               type="button"
               onClick={() => setCreer(false)}
-              className="h-11 rounded-card border border-line px-4 text-sm md:h-9"
+              className="h-11 rounded-[10px] border border-[#e3e6ef] px-4 text-sm md:h-9"
             >
               Annuler
             </button>
             <button
               type="button"
               onClick={creerDossier}
-              className="h-11 rounded-card bg-accent-teal px-4 text-sm font-medium text-white md:h-9"
+              className="h-11 rounded-[10px] bg-[#002fa7] px-4 text-sm font-medium text-white md:h-9"
             >
               Créer le dossier
             </button>
@@ -670,20 +674,20 @@ function Comparaison({
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
-        <Columns2 className="size-4 text-ink-muted" />
-        <label className="text-xs text-ink-muted">
+        <Columns2 className="size-4 text-[#646a8a]" />
+        <label className="text-xs text-[#646a8a]">
           Logement
           <select
             value={paire.logement}
             onChange={(e) => onLogement(e.target.value)}
-            className="ml-2 h-9 rounded-card border border-line bg-white px-2 text-sm text-ink"
+            className="ml-2 h-9 rounded-[10px] border border-[#e3e6ef] bg-white px-2 text-sm text-[#151a33]"
           >
             {logements.map((l) => (
               <option key={l}>{l}</option>
             ))}
           </select>
         </label>
-        <p className="text-xs text-ink-muted">
+        <p className="text-xs text-[#646a8a]">
           Entrée {dateEdlAffichee(paire.entree.id, paire.entree.date)} · Sortie{" "}
           {dateEdlAffichee(paire.sortie.id, paire.sortie.date)}
         </p>
@@ -692,8 +696,8 @@ function Comparaison({
         const sortie = paire.sortie.pieces.find((p) => p.nom === entree.nom);
         if (!sortie) return null;
         return (
-          <section key={entree.id} className="rounded-card border border-line bg-white p-4">
-            <h2 className="text-sm font-medium text-ink">{entree.nom}</h2>
+          <section key={entree.id} className="rounded-[10px] border border-[#e3e6ef] bg-white p-4">
+            <h2 className="text-sm font-medium text-[#151a33]">{entree.nom}</h2>
             <div className="mt-3 grid gap-4 md:grid-cols-2">
               <ColonneCompare titre="Entrée" piece={entree} />
               <ColonneCompare titre="Sortie" piece={sortie} />
@@ -708,13 +712,13 @@ function Comparaison({
 function ColonneCompare({ titre, piece }: { titre: string; piece: PieceEdl }) {
   return (
     <div>
-      <p className="text-xs font-medium uppercase tracking-wide text-ink-subtle">{titre}</p>
+      <p className="text-xs font-medium uppercase tracking-wide text-[#646a8a]">{titre}</p>
       <p className={cn("mt-1 text-sm", classeEtat(piece.etat))}>{libelleEtat(piece.etat)}</p>
-      <p className="mt-1 text-xs text-ink-body">{piece.commentaire}</p>
+      <p className="mt-1 text-xs text-[#151a33]">{piece.commentaire}</p>
       <ul className="mt-2 space-y-1">
         {piece.points.map((pt) => (
           <li key={pt.id} className="flex justify-between text-xs">
-            <span className="text-ink-body">{pt.libelle}</span>
+            <span className="text-[#151a33]">{pt.libelle}</span>
             <span className={classeEtat(pt.etat)}>{libelleEtat(pt.etat)}</span>
           </li>
         ))}
@@ -750,28 +754,28 @@ function FichePiece({
         <button
           type="button"
           onClick={onRetour}
-          className="mb-3 inline-flex min-h-11 items-center gap-1 text-sm text-ink-body md:min-h-0"
+          className="mb-3 inline-flex min-h-11 items-center gap-1 text-sm text-[#151a33] md:min-h-0"
         >
           <ChevronLeft className="size-4" /> Retour aux pièces
         </button>
       )}
-      <article className={integre ? "" : "rounded-card border border-line bg-white p-5"}>
-        <p className="text-xs text-ink-muted">{logement}</p>
-        <h2 className="mt-1 text-lg text-ink">{piece.nom}</h2>
+      <article className={integre ? "" : "rounded-[10px] border border-[#e3e6ef] bg-white p-5"}>
+        <p className="text-xs text-[#646a8a]">{logement}</p>
+        <h2 className="mt-1 text-lg text-[#151a33]">{piece.nom}</h2>
         <p className={cn("mt-2 text-sm", classeEtat(piece.etat))}>{libelleEtat(piece.etat)}</p>
-        <p className="mt-3 text-sm text-ink-body">{piece.commentaire}</p>
+        <p className="mt-3 text-sm text-[#151a33]">{piece.commentaire}</p>
         <ul className="mt-4 space-y-2">
           {piece.points.map((pt) => (
             <li
               key={pt.id}
-              className="flex items-center justify-between rounded-card border border-surface-soft px-3 py-2 text-sm"
+              className="flex items-center justify-between rounded-[10px] border border-[#e3e6ef] px-3 py-2 text-sm"
             >
-              <span className="text-ink">{pt.libelle}</span>
+              <span className="text-[#151a33]">{pt.libelle}</span>
               <button
                 type="button"
                 onClick={() => onPoint(pt.id)}
                 className={cn(
-                  "min-h-11 rounded-card px-2 text-xs font-medium md:min-h-0",
+                  "min-h-11 rounded-[10px] px-2 text-xs font-medium md:min-h-0",
                   classeEtat(pt.etat),
                 )}
               >
@@ -780,7 +784,7 @@ function FichePiece({
             </li>
           ))}
         </ul>
-        <p className="mt-2 text-[11px] text-ink-muted">
+        <p className="mt-2 text-[11px] text-[#646a8a]">
           Touchez un état pour le faire passer de bon à usure, puis à réparer.
         </p>
         <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -812,7 +816,7 @@ function FichePiece({
                   },
                 )
               }
-              className="flex aspect-square flex-col items-center justify-center gap-1 overflow-hidden rounded-card border border-dashed border-line bg-surface text-xs text-ink-muted"
+              className="flex aspect-square flex-col items-center justify-center gap-1 overflow-hidden rounded-[10px] border border-dashed border-[#e3e6ef] bg-[#f7f8fc] text-xs text-[#646a8a]"
             >
               {ph.base64 && (ph.mime?.startsWith("image/") ?? false) ? (
                 <img
@@ -833,14 +837,14 @@ function FichePiece({
           <button
             type="button"
             onClick={onPhoto}
-            className="h-11 rounded-card border border-line px-4 text-sm text-ink-body md:h-9"
+            className="h-11 rounded-[10px] border border-[#e3e6ef] px-4 text-sm text-[#151a33] md:h-9"
           >
             Ajouter une photo
           </button>
           <button
             type="button"
             onClick={onValider}
-            className="h-11 rounded-card bg-accent-teal px-4 text-sm font-medium text-white md:h-9"
+            className="h-11 rounded-[10px] bg-[#002fa7] px-4 text-sm font-medium text-white md:h-9"
           >
             Valider la pièce
           </button>
@@ -863,7 +867,7 @@ function libelleEtat(etat: EtatPiece) {
 }
 
 function classeEtat(etat: EtatPiece) {
-  if (etat === "ok") return "text-ink-body";
-  if (etat === "usure") return "text-ink-subtle";
+  if (etat === "ok") return "text-[#151a33]";
+  if (etat === "usure") return "text-[#646a8a]";
   return "text-danger-loyer";
 }

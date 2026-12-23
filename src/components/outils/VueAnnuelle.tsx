@@ -119,14 +119,14 @@ export function VueAnnuelle() {
     <div>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-xs text-ink-muted">Outils</p>
-          <h2 className="text-lg text-ink">Vue annuelle</h2>
+          <p className="text-xs text-[#646a8a]">Outils</p>
+          <h2 className="text-lg text-[#151a33]">Vue annuelle</h2>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <select
             value={annee}
             onChange={(e) => setAnnee(Number(e.target.value))}
-            className="h-11 rounded-card border border-line bg-white px-3 text-sm text-ink outline-none md:h-[34px]"
+            className="h-11 rounded-[10px] border border-[#e3e6ef] bg-white px-3 text-sm text-[#151a33] outline-none md:h-[34px]"
             aria-label="Année"
           >
             {[2025, 2026, 2027].map((y) => (
@@ -139,13 +139,13 @@ export function VueAnnuelle() {
             <select
               value={logement}
               onChange={(e) => setLogement(e.target.value)}
-              className="h-11 appearance-none rounded-card border border-line bg-white py-0 pl-3 pr-8 text-xs text-ink-body outline-none md:h-[34px]"
+              className="h-11 appearance-none rounded-[10px] border border-[#e3e6ef] bg-white py-0 pl-3 pr-8 text-xs text-[#151a33] outline-none md:h-[34px]"
             >
               {logements.map((l) => (
                 <option key={l}>{l}</option>
               ))}
             </select>
-            <ChevronDown className="pointer-events-none absolute right-2 top-1/2 size-3.5 -translate-y-1/2 text-ink-muted" />
+            <ChevronDown className="pointer-events-none absolute right-2 top-1/2 size-3.5 -translate-y-1/2 text-[#646a8a]" />
           </div>
           <BtnNavy onClick={() => setModeBlocage((v) => !v)}>
             <Lock className="size-3" />{" "}
@@ -154,32 +154,32 @@ export function VueAnnuelle() {
         </div>
       </div>
 
-      <div className="mb-2 flex flex-wrap items-center gap-6 rounded-card border border-line bg-white px-4 py-2.5 text-xs text-ink-subtle">
+      <div className="mb-2 flex flex-wrap items-center gap-6 rounded-[10px] border border-[#e3e6ef] bg-white px-4 py-2.5 text-xs text-[#646a8a]">
         <p>
           <CalendarDays className="mr-1 inline size-3" />
           Réservations :{" "}
-          <span className="text-ink">
+          <span className="text-[#151a33]">
             {stats.sejours} séjours · {stats.nuitsReservees} nuits
           </span>
         </p>
         <p>
           Blocages :{" "}
-          <span className="text-ink">
+          <span className="text-[#151a33]">
             {stats.periodes} périodes · {stats.nuits} nuits
           </span>
         </p>
         <p className="inline-flex items-center gap-2">
           <BarChart2 className="size-3" />
-          Taux d'occupation : <span className="text-ink">{stats.occupation}%</span>
-          <span className="h-1.5 w-24 overflow-hidden rounded-full bg-surface-soft">
-            <span className="block h-full bg-ink" style={{ width: `${stats.occupation}%` }} />
+          Taux d'occupation : <span className="text-[#151a33]">{stats.occupation}%</span>
+          <span className="h-1.5 w-24 overflow-hidden rounded-full bg-[#f7f8fc]">
+            <span className="block h-full bg-[#002fa7]" style={{ width: `${stats.occupation}%` }} />
           </span>
         </p>
         <p className="ml-auto">
-          Revenus totaux : <span className="text-ink">{stats.revenus}</span>
+          Revenus totaux : <span className="text-[#151a33]">{stats.revenus}</span>
         </p>
       </div>
-      <p className="mb-4 flex items-center gap-2 text-[11px] text-ink-muted">
+      <p className="mb-4 flex items-center gap-2 text-[11px] text-[#646a8a]">
         <Info className="size-2.5" />
         {modeBlocage
           ? "Mode blocage actif : cliquez un jour libre pour bloquer ou débloquer."
@@ -240,12 +240,12 @@ function PanneauJour({
   return (
     <section
       aria-label="Détail du jour"
-      className="mt-4 rounded-card border border-line bg-white p-4 text-sm"
+      className="mt-4 rounded-[10px] border border-[#e3e6ef] bg-white p-4 text-sm"
     >
-      <p className="font-medium text-ink">Détail du {date}</p>
-      <p className="mt-1 text-xs text-ink-subtle">{detail}</p>
+      <p className="font-medium text-[#151a33]">Détail du {date}</p>
+      <p className="mt-1 text-xs text-[#646a8a]">{detail}</p>
       {missions.length > 0 ? (
-        <ul className="mt-2 space-y-1 text-xs text-ink-body">
+        <ul className="mt-2 space-y-1 text-xs text-[#151a33]">
           {missions.map((m) => (
             <li key={m.id}>
               {m.titre} · {m.heure} · {m.assigne}
@@ -253,23 +253,23 @@ function PanneauJour({
           ))}
         </ul>
       ) : (
-        <p className="mt-2 text-xs text-ink-muted">Aucune mission ce jour.</p>
+        <p className="mt-2 text-xs text-[#646a8a]">Aucune mission ce jour.</p>
       )}
       <div className="mt-2 flex flex-wrap gap-3">
         {dossier ? (
           <Link
             to="/reservations"
             search={{ vue: "liste", resa: dossier.id }}
-            className="text-xs font-medium text-accent-teal"
+            className="text-xs font-medium text-[#002fa7]"
           >
             Ouvrir la réservation
           </Link>
         ) : (
-          <Link to="/reservations" className="text-xs font-medium text-accent-teal">
+          <Link to="/reservations" className="text-xs font-medium text-[#002fa7]">
             Voir le planning
           </Link>
         )}
-        <button type="button" onClick={onFermer} className="text-xs text-ink-body underline">
+        <button type="button" onClick={onFermer} className="text-xs text-[#151a33] underline">
           Fermer
         </button>
       </div>
@@ -301,9 +301,9 @@ function MoisCalendrier({
   ];
 
   return (
-    <div className="overflow-hidden rounded-card border border-line bg-white">
-      <p className="border-b border-surface-soft px-3 py-3 text-xs text-ink">{nom}</p>
-      <div className="grid grid-cols-7 px-1 pt-1 text-center text-[10px] text-ink-muted">
+    <div className="overflow-hidden rounded-[10px] border border-[#e3e6ef] bg-white">
+      <p className="border-b border-[#e3e6ef] px-3 py-3 text-xs text-[#151a33]">{nom}</p>
+      <div className="grid grid-cols-7 px-1 pt-1 text-center text-[10px] text-[#646a8a]">
         {["L", "M", "M", "J", "V", "S", "D"].map((j, i) => (
           <span key={`${j}-${i}`} className="py-1">
             {j}
@@ -324,9 +324,9 @@ function MoisCalendrier({
               onClick={() => onJour(date)}
               className={cn(
                 "mx-auto flex h-11 w-full items-center justify-center rounded text-xs md:size-7 md:text-[10px]",
-                bloquee && "bg-ink text-white",
-                reserve && !bloquee && "bg-line text-ink",
-                !bloquee && !reserve && "text-ink-body hover:bg-surface-soft",
+                bloquee && "bg-[#002fa7] text-white",
+                reserve && !bloquee && "bg-line text-[#151a33]",
+                !bloquee && !reserve && "text-[#151a33] hover:bg-[#f7f8fc]",
               )}
             >
               {j}

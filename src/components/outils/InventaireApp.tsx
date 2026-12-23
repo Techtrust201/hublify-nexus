@@ -1,4 +1,4 @@
-import { Download, Eye, Pencil, Plus, Search, Trash2, X } from "lucide-react";
+import { Package, Download, Eye, Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { BtnNavy, BtnOutline, Chip } from "@/components/documents/ui";
@@ -188,7 +188,7 @@ export function InventaireApp({
           designation,
           etat: form.etat,
           qte,
-          emoji: "📦",
+          emoji: "",
           emplacement: form.emplacement.trim() || "—",
           serie: serieAEnregistrer(champs, ""),
           onglet,
@@ -242,36 +242,36 @@ export function InventaireApp({
   return (
     <div>
       <div className="mb-4">
-        <h2 className="text-2xl text-ink">Inventaire</h2>
-        <p className="max-w-xl text-sm text-ink-subtle">
+        <h2 className="text-2xl text-[#151a33]">Inventaire</h2>
+        <p className="max-w-xl text-sm text-[#646a8a]">
           Tous les inventaires des consommables sont réunis ici
         </p>
       </div>
 
-      <section className="mb-4 flex flex-wrap items-center gap-3 rounded-card bg-[#f3f1ea] px-4 py-3">
+      <section className="mb-4 flex flex-wrap items-center gap-3 rounded-[10px] bg-[#f3f1ea] px-4 py-3">
         {vitrine.map((i) => {
           const champs = champsDe(i.serie);
           return (
             <article
               key={i.id}
-              className="flex w-[210px] items-center gap-2 rounded-card border border-line bg-white p-2"
+              className="flex w-[210px] items-center gap-2 rounded-[10px] border border-[#e3e6ef] bg-white p-2"
             >
-              <span className="flex size-14 shrink-0 items-center justify-center rounded-[8px] bg-surface-soft text-2xl">
-                {i.emoji || "📦"}
+              <span className="flex size-14 shrink-0 items-center justify-center rounded-[8px] bg-[#f7f8fc] text-2xl">
+                {i.emoji ? i.emoji : <Package className="size-6 text-[#646a8a]" aria-hidden />}
               </span>
               <span className="min-w-0">
-                <span className="block truncate text-xs text-ink">{i.designation}</span>
-                <span className="block truncate text-[10px] text-ink-muted">
+                <span className="block truncate text-xs text-[#151a33]">{i.designation}</span>
+                <span className="block truncate text-[10px] text-[#646a8a]">
                   {champs.marque || i.code} · {i.qte} pièces
                 </span>
-                <span className="block text-[10px] text-ink">
+                <span className="block text-[10px] text-[#151a33]">
                   {champs.prixCentimes > 0 ? euroCentimes(champs.prixCentimes) : "—"}
                 </span>
               </span>
             </article>
           );
         })}
-        <p className="text-sm text-ink">Proposition commerciale — À VOIR PLUS TARD</p>
+        <p className="text-sm text-[#151a33]">Proposition commerciale — À VOIR PLUS TARD</p>
       </section>
 
       <div className="mb-4 flex flex-wrap gap-2">
@@ -282,8 +282,8 @@ export function InventaireApp({
         ))}
       </div>
 
-      <section className="mb-4 rounded-card border border-line bg-white px-4 py-3">
-        <p className="text-sm text-ink">
+      <section className="mb-4 rounded-[10px] border border-[#e3e6ef] bg-white px-4 py-3">
+        <p className="text-sm text-[#151a33]">
           Assigner un ou plusieurs lieu d'utilisation de cet inventaire :
         </p>
         <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -292,7 +292,7 @@ export function InventaireApp({
               key={nom}
               type="button"
               onClick={() => poserLieux(lieuxAssignes.filter((n) => n !== nom))}
-              className="inline-flex h-8 items-center gap-1 rounded-full border border-line px-2 text-xs text-ink"
+              className="inline-flex h-8 items-center gap-1 rounded-full border border-[#e3e6ef] px-2 text-xs text-[#151a33]"
             >
               {nom}
               <X className="size-3" />
@@ -302,32 +302,32 @@ export function InventaireApp({
           <button
             type="button"
             onClick={() => setAjouterLieu(true)}
-            className="inline-flex size-8 items-center justify-center rounded-full border border-line text-sm text-ink"
+            className="inline-flex size-8 items-center justify-center rounded-full border border-[#e3e6ef] text-sm text-[#151a33]"
             aria-label="Assigner un lieu"
           >
             <Plus className="size-3.5" />
           </button>
         </div>
-        <p className="mt-2 text-xs text-ink-muted">
+        <p className="mt-2 text-xs text-[#646a8a]">
           Vous pouvez paramétrer une alerte de fin de stock en fonction des réservations et du
           nombre de voyageurs.
         </p>
       </section>
 
-      <section className="@container overflow-hidden rounded-card border border-line bg-white">
-        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-surface-soft px-6 py-4">
+      <section className="@container overflow-hidden rounded-[10px] border border-[#e3e6ef] bg-white">
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e3e6ef] px-6 py-4">
           <div className="flex items-center gap-3">
-            <h3 className="text-lg text-ink">{titre}</h3>
-            <span className="text-sm text-ink-muted">{filtrés.length} éléments</span>
+            <h3 className="text-lg text-[#151a33]">{titre}</h3>
+            <span className="text-sm text-[#646a8a]">{filtrés.length} éléments</span>
           </div>
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <label className="relative flex h-11 w-full items-center sm:w-[320px] md:h-[39px]">
-              <Search className="absolute left-3 size-3.5 text-ink-muted" />
+              <Search className="absolute left-3 size-3.5 text-[#646a8a]" />
               <input
                 value={recherche}
                 onChange={(e) => setRecherche(e.target.value)}
                 placeholder="Rechercher par code ou désignation..."
-                className="h-full w-full rounded-card border border-line bg-white pl-9 pr-3 text-sm outline-none placeholder:text-ink-muted"
+                className="h-full w-full rounded-[10px] border border-[#e3e6ef] bg-white pl-9 pr-3 text-sm outline-none placeholder:text-[#646a8a]"
               />
             </label>
             <BtnOutline
@@ -382,8 +382,10 @@ export function InventaireApp({
                     aria-label={`Sélectionner ${i.designation}`}
                   />
                   <span>
-                    <span className="block text-sm font-medium text-ink">{i.designation}</span>
-                    <span className="block text-xs text-ink-muted">
+                    <span className="block text-sm font-medium text-[#151a33]">
+                      {i.designation}
+                    </span>
+                    <span className="block text-xs text-[#646a8a]">
                       {i.code} · {i.emplacement} · Qté {i.qte}
                     </span>
                   </span>
@@ -394,21 +396,21 @@ export function InventaireApp({
                 <button
                   type="button"
                   onClick={() => setFiche(i)}
-                  className="inline-flex h-11 items-center justify-center rounded-card border border-line text-xs font-medium text-ink-body"
+                  className="inline-flex h-11 items-center justify-center rounded-[10px] border border-[#e3e6ef] text-xs font-medium text-[#151a33]"
                 >
                   Voir
                 </button>
                 <button
                   type="button"
                   onClick={() => ouvrirEdition(i)}
-                  className="inline-flex h-11 items-center justify-center rounded-card border border-line text-xs font-medium text-ink-body"
+                  className="inline-flex h-11 items-center justify-center rounded-[10px] border border-[#e3e6ef] text-xs font-medium text-[#151a33]"
                 >
                   Modifier
                 </button>
                 <button
                   type="button"
                   onClick={() => supprimer([i.id])}
-                  className="inline-flex h-11 items-center justify-center rounded-card border border-line text-xs font-medium text-ink-body"
+                  className="inline-flex h-11 items-center justify-center rounded-[10px] border border-[#e3e6ef] text-xs font-medium text-[#151a33]"
                 >
                   Supprimer
                 </button>
@@ -416,7 +418,7 @@ export function InventaireApp({
             </article>
           ))}
           {filtrés.length === 0 && (
-            <p className="px-4 py-10 text-center text-sm text-ink-muted">
+            <p className="px-4 py-10 text-center text-sm text-[#646a8a]">
               {recherche.trim()
                 ? "Aucun élément pour cette recherche."
                 : "Cet inventaire est vide. Utilisez « Ajouter item »."}
@@ -425,7 +427,7 @@ export function InventaireApp({
         </div>
         <ScrollHint className="hidden @min-[920px]:block">
           <table className="w-full min-w-[900px] text-left text-sm">
-            <thead className="border-b border-surface-soft text-xs text-ink-subtle">
+            <thead className="border-b border-[#e3e6ef] text-xs text-[#646a8a]">
               <tr>
                 <th className="w-14 px-6 py-4" />
                 <th className="px-3 py-4 text-[11px] font-medium tracking-wide">MARQUE</th>
@@ -442,7 +444,7 @@ export function InventaireApp({
               {filtrés.map((i) => {
                 const champs = champsDe(i.serie);
                 return (
-                  <tr key={i.id} className="border-b border-surface-soft last:border-b-0">
+                  <tr key={i.id} className="border-b border-[#e3e6ef] last:border-b-0">
                     <td className="px-6 py-4">
                       <label className="flex min-h-11 items-center md:min-h-0">
                         <input
@@ -457,21 +459,21 @@ export function InventaireApp({
                         />
                       </label>
                     </td>
-                    <td className="px-3 py-4 text-ink">{champs.marque || "—"}</td>
-                    <td className="px-3 py-4 text-ink">{i.designation}</td>
-                    <td className="px-3 py-4 text-ink-body">{champs.typeArticle || i.etat}</td>
-                    <td className="px-3 py-4 text-ink">{i.qte}</td>
-                    <td className="px-3 py-4 text-ink-body">{i.emplacement}</td>
-                    <td className="px-3 py-4 text-ink-body">
+                    <td className="px-3 py-4 text-[#151a33]">{champs.marque || "—"}</td>
+                    <td className="px-3 py-4 text-[#151a33]">{i.designation}</td>
+                    <td className="px-3 py-4 text-[#151a33]">{champs.typeArticle || i.etat}</td>
+                    <td className="px-3 py-4 text-[#151a33]">{i.qte}</td>
+                    <td className="px-3 py-4 text-[#151a33]">{i.emplacement}</td>
+                    <td className="px-3 py-4 text-[#151a33]">
                       {champs.prixCentimes > 0 ? euroCentimes(champs.prixCentimes) : "—"}
                     </td>
-                    <td className="px-3 py-4 text-ink-body">{champs.lieuStockage || "—"}</td>
+                    <td className="px-3 py-4 text-[#151a33]">{champs.lieuStockage || "—"}</td>
                     <td className="px-3 py-4">
                       <div className="flex gap-1">
                         <button
                           type="button"
                           aria-label={`Voir ${i.designation}`}
-                          className="flex size-8 items-center justify-center rounded-card text-ink-body hover:bg-surface-soft"
+                          className="flex size-8 items-center justify-center rounded-[10px] text-[#151a33] hover:bg-[#f7f8fc]"
                           onClick={() => setFiche(i)}
                         >
                           <Eye className="size-4" />
@@ -479,7 +481,7 @@ export function InventaireApp({
                         <button
                           type="button"
                           aria-label={`Modifier ${i.designation}`}
-                          className="flex size-8 items-center justify-center rounded-card text-ink-body hover:bg-surface-soft"
+                          className="flex size-8 items-center justify-center rounded-[10px] text-[#151a33] hover:bg-[#f7f8fc]"
                           onClick={() => ouvrirEdition(i)}
                         >
                           <Pencil className="size-4" />
@@ -487,7 +489,7 @@ export function InventaireApp({
                         <button
                           type="button"
                           aria-label={`Supprimer ${i.designation}`}
-                          className="flex size-8 items-center justify-center rounded-card text-ink-body hover:bg-surface-soft"
+                          className="flex size-8 items-center justify-center rounded-[10px] text-[#151a33] hover:bg-[#f7f8fc]"
                           onClick={() => supprimer([i.id])}
                         >
                           <Trash2 className="size-4" />
@@ -499,7 +501,7 @@ export function InventaireApp({
               })}
               {filtrés.length === 0 && (
                 <tr>
-                  <td colSpan={9} className="px-6 py-10 text-center text-sm text-ink-muted">
+                  <td colSpan={9} className="px-6 py-10 text-center text-sm text-[#646a8a]">
                     {recherche.trim()
                       ? "Aucun élément pour cette recherche."
                       : "Cet inventaire est vide. Utilisez « Ajouter item »."}
@@ -527,15 +529,15 @@ export function InventaireApp({
         </div>
       </section>
 
-      <section className="mt-4 rounded-card bg-[#d9d9d9] px-5 py-4 text-sm text-ink">
+      <section className="mt-4 rounded-[10px] bg-[#d9d9d9] px-5 py-4 text-sm text-[#151a33]">
         <h3 className="font-medium">État et prévision du stock</h3>
-        <p className="mt-1 text-xs text-ink-body">
+        <p className="mt-1 text-xs text-[#151a33]">
           {lieuxAssignes[0] ?? "Aucun lieu assigné"} · {reservationsActives} réservation
           {reservationsActives > 1 ? "s" : ""} · {occupants} occupant{occupants > 1 ? "s" : ""}{" "}
           total
         </p>
         {suivi.length === 0 ? (
-          <p className="mt-3 text-xs text-ink-body">
+          <p className="mt-3 text-xs text-[#151a33]">
             Aucun seuil. Ouvrez un élément et indiquez une quantité par occupant, ou un seuil, pour
             suivre le stock.
           </p>
@@ -546,7 +548,7 @@ export function InventaireApp({
                 <span>
                   {item.designation}
                   {champs.marque ? ` · ${champs.marque}` : ""}
-                  <span className="ml-2 text-xs text-ink-body">
+                  <span className="ml-2 text-xs text-[#151a33]">
                     {champs.qteParOccupant > 0
                       ? `${champs.qteParOccupant} par occupant`
                       : `seuil ${champs.seuil}`}
@@ -562,8 +564,8 @@ export function InventaireApp({
         )}
       </section>
 
-      <p className="mt-4 text-xs text-ink-muted">
-        <Link to="/outils/etats-des-lieux" className="font-medium text-ink underline">
+      <p className="mt-4 text-xs text-[#646a8a]">
+        <Link to="/outils/etats-des-lieux" className="font-medium text-[#151a33] underline">
           Ouvrir l'inventaire logement et mobilier
         </Link>
       </p>
@@ -580,100 +582,100 @@ export function InventaireApp({
         <DialogContent className="max-w-md">
           <DialogTitle>{edition ? "Modifier l'élément" : "Nouvel élément"}</DialogTitle>
           <DialogDescription>L'élément apparaît dans l'onglet {titre}.</DialogDescription>
-          <label className="mt-3 block text-xs text-ink-muted">
+          <label className="mt-3 block text-xs text-[#646a8a]">
             Désignation
             <input
               value={form.designation}
               onChange={(e) => setForm((f) => ({ ...f, designation: e.target.value }))}
-              className="mt-1 h-9 w-full rounded-card border border-line px-3 text-sm text-ink outline-none"
+              className="mt-1 h-9 w-full rounded-[10px] border border-[#e3e6ef] px-3 text-sm text-[#151a33] outline-none"
             />
           </label>
           <div className="mt-3 grid grid-cols-2 gap-3">
-            <label className="block text-xs text-ink-muted">
+            <label className="block text-xs text-[#646a8a]">
               Marque
               <input
                 value={form.marque}
                 onChange={(e) => setForm((f) => ({ ...f, marque: e.target.value }))}
-                className="mt-1 h-9 w-full rounded-card border border-line px-3 text-sm text-ink outline-none"
+                className="mt-1 h-9 w-full rounded-[10px] border border-[#e3e6ef] px-3 text-sm text-[#151a33] outline-none"
               />
             </label>
-            <label className="block text-xs text-ink-muted">
+            <label className="block text-xs text-[#646a8a]">
               Type
               <input
                 value={form.typeArticle}
                 onChange={(e) => setForm((f) => ({ ...f, typeArticle: e.target.value }))}
-                className="mt-1 h-9 w-full rounded-card border border-line px-3 text-sm text-ink outline-none"
+                className="mt-1 h-9 w-full rounded-[10px] border border-[#e3e6ef] px-3 text-sm text-[#151a33] outline-none"
               />
             </label>
           </div>
-          <label className="mt-3 block text-xs text-ink-muted">
+          <label className="mt-3 block text-xs text-[#646a8a]">
             Fournisseur (facultatif)
             <input
               value={form.fournisseur}
               maxLength={FOURNISSEUR_MAX}
               placeholder="Ex. Amazon, Metro, Hücasa.com"
               onChange={(e) => setForm((f) => ({ ...f, fournisseur: e.target.value }))}
-              className="mt-1 h-9 w-full rounded-card border border-line px-3 text-sm text-ink outline-none"
+              className="mt-1 h-9 w-full rounded-[10px] border border-[#e3e6ef] px-3 text-sm text-[#151a33] outline-none"
             />
           </label>
-          <label className="mt-3 block text-xs text-ink-muted">
+          <label className="mt-3 block text-xs text-[#646a8a]">
             Emplacement
             <input
               value={form.emplacement}
               onChange={(e) => setForm((f) => ({ ...f, emplacement: e.target.value }))}
-              className="mt-1 h-9 w-full rounded-card border border-line px-3 text-sm text-ink outline-none"
+              className="mt-1 h-9 w-full rounded-[10px] border border-[#e3e6ef] px-3 text-sm text-[#151a33] outline-none"
             />
           </label>
           <div className="mt-3 grid grid-cols-2 gap-3">
-            <label className="block text-xs text-ink-muted">
+            <label className="block text-xs text-[#646a8a]">
               Prix unitaire (€)
               <input
                 value={form.prix}
                 onChange={(e) => setForm((f) => ({ ...f, prix: e.target.value }))}
                 placeholder="8,20"
-                className="mt-1 h-9 w-full rounded-card border border-line px-3 text-sm text-ink outline-none"
+                className="mt-1 h-9 w-full rounded-[10px] border border-[#e3e6ef] px-3 text-sm text-[#151a33] outline-none"
               />
             </label>
-            <label className="block text-xs text-ink-muted">
+            <label className="block text-xs text-[#646a8a]">
               Lieu de stockage
               <input
                 value={form.lieuStockage}
                 onChange={(e) => setForm((f) => ({ ...f, lieuStockage: e.target.value }))}
-                className="mt-1 h-9 w-full rounded-card border border-line px-3 text-sm text-ink outline-none"
+                className="mt-1 h-9 w-full rounded-[10px] border border-[#e3e6ef] px-3 text-sm text-[#151a33] outline-none"
               />
             </label>
-            <label className="block text-xs text-ink-muted">
+            <label className="block text-xs text-[#646a8a]">
               Seuil
               <input
                 value={form.seuil}
                 onChange={(e) => setForm((f) => ({ ...f, seuil: e.target.value }))}
-                className="mt-1 h-9 w-full rounded-card border border-line px-3 text-sm text-ink outline-none"
+                className="mt-1 h-9 w-full rounded-[10px] border border-[#e3e6ef] px-3 text-sm text-[#151a33] outline-none"
               />
             </label>
-            <label className="block text-xs text-ink-muted">
+            <label className="block text-xs text-[#646a8a]">
               Quantité par occupant
               <input
                 value={form.qteParOccupant}
                 onChange={(e) => setForm((f) => ({ ...f, qteParOccupant: e.target.value }))}
-                className="mt-1 h-9 w-full rounded-card border border-line px-3 text-sm text-ink outline-none"
+                className="mt-1 h-9 w-full rounded-[10px] border border-[#e3e6ef] px-3 text-sm text-[#151a33] outline-none"
               />
             </label>
           </div>
           <div className="mt-3 grid grid-cols-2 gap-3">
-            <label className="block text-xs text-ink-muted">
+            <label className="block text-xs text-[#646a8a]">
               Quantité
               <input
                 value={form.qte}
                 onChange={(e) => setForm((f) => ({ ...f, qte: e.target.value }))}
-                className="mt-1 h-9 w-full rounded-card border border-line px-3 text-sm text-ink outline-none"
+                className="mt-1 h-9 w-full rounded-[10px] border border-[#e3e6ef] px-3 text-sm text-[#151a33] outline-none"
               />
             </label>
-            <label className="block text-xs text-ink-muted">
+            <label className="block text-xs text-[#646a8a]">
               État
               <select
                 value={form.etat}
                 onChange={(e) => setForm((f) => ({ ...f, etat: e.target.value }))}
-                className="mt-1 h-9 w-full rounded-card border border-line bg-white px-2 text-sm text-ink"
+                className="mt-1 h-9 w-full rounded-[10px] border border-[#e3e6ef] bg-white px-2 text-sm text-[#151a33]"
               >
                 <option>Très bon</option>
                 <option>Bon</option>
@@ -695,7 +697,7 @@ export function InventaireApp({
             {fiche?.code} · {fiche?.emplacement}
           </DialogDescription>
           {fiche && (
-            <div className="mt-3 space-y-1 text-sm text-ink-body">
+            <div className="mt-3 space-y-1 text-sm text-[#151a33]">
               <p>État : {fiche.etat}</p>
               <p>Quantité : {fiche.qte}</p>
               <p>Marque : {champsDe(fiche.serie).marque || "—"}</p>
@@ -733,7 +735,7 @@ export function InventaireApp({
             Le lieu reste associé à cet inventaire après rechargement.
           </DialogDescription>
           {biensDispos.length === 0 ? (
-            <p className="mt-3 text-sm text-ink-muted">Tous les logements sont déjà assignés.</p>
+            <p className="mt-3 text-sm text-[#646a8a]">Tous les logements sont déjà assignés.</p>
           ) : (
             <ul className="mt-3 max-h-64 space-y-1 overflow-y-auto">
               {biensDispos.map((nom) => (
@@ -745,7 +747,7 @@ export function InventaireApp({
                       setAjouterLieu(false);
                       toastOk(`${nom} utilise cet inventaire.`);
                     }}
-                    className="flex min-h-11 w-full items-center rounded-card px-2 text-left text-sm text-ink hover:bg-surface"
+                    className="flex min-h-11 w-full items-center rounded-[10px] px-2 text-left text-sm text-[#151a33] hover:bg-[#f0f3fc]"
                   >
                     {nom}
                   </button>

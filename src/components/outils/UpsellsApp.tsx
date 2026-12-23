@@ -1,6 +1,7 @@
 import { Download, Eye, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@/auth/auth-context";
+import { OngletsOutilsNav } from "@/components/outils/OngletsOutilsNav";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import {
   ficheEffective,
@@ -155,43 +156,58 @@ export function UpsellsApp({
 
   return (
     <div className="space-y-4">
-      <header className="flex flex-wrap items-start justify-between gap-3">
+      <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-2xl text-ink">Upsells</h2>
-          <p className="mt-1 max-w-xl text-sm text-ink-subtle">
-            Tous les Upsells et les ventes additionnelles à proposer aux voyageurs sont réunis ici
+          <h1 className="text-[clamp(26px,3vw,34px)] font-extrabold leading-tight text-[#151a33]">
+            Outils - Upsells
+          </h1>
+          <p className="mt-1 max-w-xl text-sm text-[#646a8a]">
+            Tous les Upsells et les ventes additionnelles à proposer aux voyageurs sont réunis ici.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={telecharger}
-          className="inline-flex h-10 items-center gap-1.5 rounded-card border border-line bg-white px-3 text-sm text-ink-body"
-        >
-          <Download className="size-3.5" /> Télécharger le tableau
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={telecharger}
+            className="inline-flex h-10 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-[10px] border border-[#e3e6ef] bg-white px-3.5 text-sm font-semibold text-[#151a33] hover:bg-[#f0f3fc]"
+          >
+            <Download className="size-3.5" /> Télécharger le tableau
+          </button>
+          <button
+            type="button"
+            disabled={!peutEcrire}
+            onClick={() => ouvrirEdition()}
+            className="inline-flex h-10 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-[10px] bg-[#002fa7] px-4 text-sm font-semibold text-white hover:bg-[#002382] disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <Plus className="size-4" /> Ajouter un upsell
+          </button>
+        </div>
       </header>
-      <section className="rounded-card border border-line bg-white p-4 sm:p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      <section className="rounded-2xl border border-[#e3e6ef] bg-white p-4 sm:p-5">
+        <OngletsOutilsNav actif="upsells" />
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-sm font-medium text-ink">Liste des Upsells et Ventes additionnels</p>
-            <p className="mt-1 text-xs text-ink-muted">{visibles.length} éléments</p>
+            <p className="text-sm font-medium text-[#151a33]">
+              Liste des Upsells et Ventes additionnels
+            </p>
+            <p className="mt-1 text-xs text-[#646a8a]">{visibles.length} éléments</p>
           </div>
           <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <label className="flex h-10 w-full items-center gap-2 rounded-card border border-line px-3 text-sm sm:w-56">
-              <Search className="size-4 text-ink-muted" aria-hidden />
+            <label className="flex h-10 w-full items-center gap-2 rounded-[10px] border border-[#e3e6ef] px-3 text-sm sm:w-56">
+              <Search className="size-4 text-[#646a8a]" aria-hidden />
               <span className="sr-only">Rechercher</span>
               <input
                 value={recherche}
                 onChange={(e) => setRecherche(e.target.value)}
                 placeholder="Rechercher"
-                className="w-full bg-transparent text-ink outline-none"
+                className="w-full bg-transparent text-[#151a33] outline-none"
               />
             </label>
             <button
               type="button"
               disabled={!peutEcrire}
               onClick={() => ouvrirEdition()}
-              className="inline-flex h-10 items-center gap-1 rounded-card border border-line px-3 text-sm text-ink-body"
+              className="inline-flex h-10 items-center gap-1 rounded-[10px] border border-[#e3e6ef] px-3 text-sm text-[#151a33]"
             >
               <Plus className="size-3.5" /> Ajouter
             </button>
@@ -202,7 +218,7 @@ export function UpsellsApp({
                 const premier = visibles[0];
                 if (premier) ouvrirEdition(premier);
               }}
-              className="inline-flex h-10 items-center gap-1 rounded-card border border-line px-3 text-sm text-ink-body"
+              className="inline-flex h-10 items-center gap-1 rounded-[10px] border border-[#e3e6ef] px-3 text-sm text-[#151a33]"
             >
               <Pencil className="size-3.5" /> Modifier
             </button>
@@ -211,7 +227,7 @@ export function UpsellsApp({
         <div className="mt-4 overflow-x-auto">
           <table className="w-full min-w-[760px] text-left text-sm">
             <thead>
-              <tr className="border-b border-line text-xs text-ink-muted">
+              <tr className="border-b border-[#e3e6ef] text-xs text-[#646a8a]">
                 {[
                   "CODE",
                   "DÉSIGNATION",
@@ -232,21 +248,23 @@ export function UpsellsApp({
               {visibles.map((u) => {
                 const fiche = ficheEffective(u.id, fiches[u.id]);
                 return (
-                  <tr key={u.id} className="border-b border-surface-soft">
-                    <td className="px-2 py-3 font-medium text-ink">{fiche.code}</td>
-                    <td className="px-2 py-3 text-ink">{u.nom}</td>
-                    <td className="px-2 py-3 text-ink-body">{fiche.type}</td>
-                    <td className="px-2 py-3 text-ink-body">{fiche.prestataire || "—"}</td>
-                    <td className="px-2 py-3 text-ink-body">{fiche.pieceJointe || "—"}</td>
-                    <td className="px-2 py-3 text-ink-body">{fiche.ville || "—"}</td>
-                    <td className="px-2 py-3 text-ink">{u.prix.toFixed(2).replace(".", ",")} €</td>
+                  <tr key={u.id} className="border-b border-[#e3e6ef]">
+                    <td className="px-2 py-3 font-medium text-[#151a33]">{fiche.code}</td>
+                    <td className="px-2 py-3 text-[#151a33]">{u.nom}</td>
+                    <td className="px-2 py-3 text-[#151a33]">{fiche.type}</td>
+                    <td className="px-2 py-3 text-[#151a33]">{fiche.prestataire || "—"}</td>
+                    <td className="px-2 py-3 text-[#151a33]">{fiche.pieceJointe || "—"}</td>
+                    <td className="px-2 py-3 text-[#151a33]">{fiche.ville || "—"}</td>
+                    <td className="px-2 py-3 text-[#151a33]">
+                      {u.prix.toFixed(2).replace(".", ",")} €
+                    </td>
                     <td className="px-2 py-3">
                       <div className="flex items-center gap-1">
                         <button
                           type="button"
                           aria-label={`Voir ${u.nom}`}
                           onClick={() => setApercu(u.id)}
-                          className="flex size-11 items-center justify-center rounded-card text-ink-muted hover:bg-surface md:size-8"
+                          className="flex size-11 items-center justify-center rounded-[10px] text-[#646a8a] hover:bg-[#f0f3fc] md:size-8"
                         >
                           <Eye className="size-3.5" />
                         </button>
@@ -255,7 +273,7 @@ export function UpsellsApp({
                           aria-label={`Modifier ${u.nom}`}
                           disabled={!peutEcrire}
                           onClick={() => ouvrirEdition(u)}
-                          className="flex size-11 items-center justify-center rounded-card text-ink-muted hover:bg-surface md:size-8"
+                          className="flex size-11 items-center justify-center rounded-[10px] text-[#646a8a] hover:bg-[#f0f3fc] md:size-8"
                         >
                           <Pencil className="size-3.5" />
                         </button>
@@ -295,7 +313,7 @@ export function UpsellsApp({
                               toastOk("Upsell retiré.");
                             })();
                           }}
-                          className="flex size-11 items-center justify-center rounded-card text-ink-muted hover:bg-surface md:size-8"
+                          className="flex size-11 items-center justify-center rounded-[10px] text-[#646a8a] hover:bg-[#f0f3fc] md:size-8"
                         >
                           <Trash2 className="size-3.5" />
                         </button>
@@ -306,8 +324,10 @@ export function UpsellsApp({
               })}
               {visibles.length === 0 && (
                 <tr>
-                  <td colSpan={8} className="px-2 py-8 text-center text-sm text-ink-muted">
-                    Aucun upsell ne correspond à cette recherche.
+                  <td colSpan={8} className="px-2 py-8 text-center text-sm text-[#646a8a]">
+                    {recherche.trim()
+                      ? "Aucun upsell ne correspond à cette recherche."
+                      : "Aucun upsell enregistré pour le moment."}
                   </td>
                 </tr>
               )}
@@ -365,7 +385,7 @@ export function UpsellsApp({
             type="button"
             disabled={enCours || !peutEcrire}
             onClick={enregistrer}
-            className="mt-4 h-11 rounded-card bg-accent-teal px-4 text-sm font-medium text-white md:h-9"
+            className="mt-4 h-10 cursor-pointer rounded-[10px] bg-[#002fa7] px-4 text-sm font-semibold text-white hover:bg-[#002382] disabled:cursor-not-allowed disabled:opacity-50"
           >
             Enregistrer
           </button>
@@ -377,7 +397,7 @@ export function UpsellsApp({
           <DialogTitle>{ouverte?.nom}</DialogTitle>
           <DialogDescription>Aperçu de la vente additionnelle.</DialogDescription>
           {ouverte ? (
-            <dl className="mt-3 space-y-2 text-sm text-ink-body">
+            <dl className="mt-3 space-y-2 text-sm text-[#151a33]">
               {Object.entries({
                 Code: ficheEffective(ouverte.id, fiches[ouverte.id]).code,
                 Type: ficheEffective(ouverte.id, fiches[ouverte.id]).type,
@@ -388,8 +408,8 @@ export function UpsellsApp({
                 Statut: ouverte.actif ? "Actif" : "Inactif",
               }).map(([k, v]) => (
                 <div key={k} className="flex justify-between gap-4">
-                  <dt className="text-ink-muted">{k}</dt>
-                  <dd className="text-right text-ink">{v}</dd>
+                  <dt className="text-[#646a8a]">{k}</dt>
+                  <dd className="text-right text-[#151a33]">{v}</dd>
                 </div>
               ))}
             </dl>
@@ -410,12 +430,12 @@ function Champ({
   onChange: (v: string) => void;
 }) {
   return (
-    <label className="block text-xs text-ink-muted">
+    <label className="block text-xs text-[#646a8a]">
       {label}
       <input
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="mt-1 h-11 w-full rounded-card border border-line px-3 text-sm text-ink outline-none md:h-9"
+        className="mt-1 h-11 w-full rounded-[10px] border border-[#e3e6ef] px-3 text-sm text-[#151a33] outline-none md:h-9"
       />
     </label>
   );
