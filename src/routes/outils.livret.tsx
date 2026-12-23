@@ -14,10 +14,7 @@ export const Route = createFileRoute("/outils/livret")({
 function PageLivret() {
   const charge = Route.useLoaderData();
   return (
-    <AppShell
-      titre="Fiche d'accès et livret d'accueil"
-      sousTitre="Modèles à personnaliser, dupliquer et remettre au voyageur"
-    >
+    <AppShell attendDonnees>
       <LivretApp charge={charge} />
     </AppShell>
   );

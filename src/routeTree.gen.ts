@@ -55,6 +55,7 @@ import { Route as MissionsIndexRouteImport } from './routes/missions.index'
 import { Route as MissionsMissionIdRouteImport } from './routes/missions.$missionId'
 import { Route as OccupantsIndexRouteImport } from './routes/occupants.index'
 import { Route as OutilsIndexRouteImport } from './routes/outils.index'
+import { Route as OutilsAutomatisationRouteImport } from './routes/outils.automatisation'
 import { Route as OutilsBauxRouteImport } from './routes/outils.baux'
 import { Route as OutilsDebuterRouteImport } from './routes/outils.debuter'
 import { Route as OutilsEtatsDesLieuxRouteImport } from './routes/outils.etats-des-lieux'
@@ -309,6 +310,11 @@ const OutilsIndexRoute = OutilsIndexRouteImport.update({
   path: '/outils/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OutilsAutomatisationRoute = OutilsAutomatisationRouteImport.update({
+  id: '/outils/automatisation',
+  path: '/outils/automatisation',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const OutilsBauxRoute = OutilsBauxRouteImport.update({
   id: '/outils/baux',
   path: '/outils/baux',
@@ -465,6 +471,7 @@ export interface FileRoutesByFullPath {
   '/formations/se-former': typeof FormationsSeFormerRoute
   '/formations/utiliser': typeof FormationsUtiliserRoute
   '/missions/$missionId': typeof MissionsMissionIdRoute
+  '/outils/automatisation': typeof OutilsAutomatisationRoute
   '/outils/baux': typeof OutilsBauxRoute
   '/outils/debuter': typeof OutilsDebuterRoute
   '/outils/etats-des-lieux': typeof OutilsEtatsDesLieuxRoute
@@ -536,6 +543,7 @@ export interface FileRoutesByTo {
   '/formations/se-former': typeof FormationsSeFormerRoute
   '/formations/utiliser': typeof FormationsUtiliserRoute
   '/missions/$missionId': typeof MissionsMissionIdRoute
+  '/outils/automatisation': typeof OutilsAutomatisationRoute
   '/outils/baux': typeof OutilsBauxRoute
   '/outils/debuter': typeof OutilsDebuterRoute
   '/outils/etats-des-lieux': typeof OutilsEtatsDesLieuxRoute
@@ -608,6 +616,7 @@ export interface FileRoutesById {
   '/formations/se-former': typeof FormationsSeFormerRoute
   '/formations/utiliser': typeof FormationsUtiliserRoute
   '/missions/$missionId': typeof MissionsMissionIdRoute
+  '/outils/automatisation': typeof OutilsAutomatisationRoute
   '/outils/baux': typeof OutilsBauxRoute
   '/outils/debuter': typeof OutilsDebuterRoute
   '/outils/etats-des-lieux': typeof OutilsEtatsDesLieuxRoute
@@ -681,6 +690,7 @@ export interface FileRouteTypes {
     | '/formations/se-former'
     | '/formations/utiliser'
     | '/missions/$missionId'
+    | '/outils/automatisation'
     | '/outils/baux'
     | '/outils/debuter'
     | '/outils/etats-des-lieux'
@@ -752,6 +762,7 @@ export interface FileRouteTypes {
     | '/formations/se-former'
     | '/formations/utiliser'
     | '/missions/$missionId'
+    | '/outils/automatisation'
     | '/outils/baux'
     | '/outils/debuter'
     | '/outils/etats-des-lieux'
@@ -823,6 +834,7 @@ export interface FileRouteTypes {
     | '/formations/se-former'
     | '/formations/utiliser'
     | '/missions/$missionId'
+    | '/outils/automatisation'
     | '/outils/baux'
     | '/outils/debuter'
     | '/outils/etats-des-lieux'
@@ -895,6 +907,7 @@ export interface RootRouteChildren {
   FormationsSeFormerRoute: typeof FormationsSeFormerRoute
   FormationsUtiliserRoute: typeof FormationsUtiliserRoute
   MissionsMissionIdRoute: typeof MissionsMissionIdRoute
+  OutilsAutomatisationRoute: typeof OutilsAutomatisationRoute
   OutilsBauxRoute: typeof OutilsBauxRoute
   OutilsDebuterRoute: typeof OutilsDebuterRoute
   OutilsEtatsDesLieuxRoute: typeof OutilsEtatsDesLieuxRoute
@@ -1252,6 +1265,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OutilsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/outils/automatisation': {
+      id: '/outils/automatisation'
+      path: '/outils/automatisation'
+      fullPath: '/outils/automatisation'
+      preLoaderRoute: typeof OutilsAutomatisationRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/outils/baux': {
       id: '/outils/baux'
       path: '/outils/baux'
@@ -1455,6 +1475,7 @@ const rootRouteChildren: RootRouteChildren = {
   FormationsSeFormerRoute: FormationsSeFormerRoute,
   FormationsUtiliserRoute: FormationsUtiliserRoute,
   MissionsMissionIdRoute: MissionsMissionIdRoute,
+  OutilsAutomatisationRoute: OutilsAutomatisationRoute,
   OutilsBauxRoute: OutilsBauxRoute,
   OutilsDebuterRoute: OutilsDebuterRoute,
   OutilsEtatsDesLieuxRoute: OutilsEtatsDesLieuxRoute,

@@ -24,6 +24,7 @@ export function OngletsOutilsNav({ actif }: { actif: string }) {
           <Link
             key={o.id}
             to={o.vers}
+            activeOptions={{ exact: true }}
             {...(o.hash ? { hash: o.hash } : {})}
             {...(o.search ? { search: o.search } : {})}
             aria-current={courant ? "page" : undefined}

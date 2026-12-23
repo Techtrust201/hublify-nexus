@@ -55,8 +55,7 @@ const ONGLETS: ReadonlyArray<OngletOutil & { droit: keyof DroitsOutils | "tous" 
   {
     id: "automatisation",
     titre: "Automatisation des messages",
-    vers: "/messagerie",
-    search: { vue: "automatiques" },
+    vers: "/outils/automatisation",
     droit: "messagerie",
   },
   { id: "modeles", titre: "Modèle de documents", vers: "/outils/modeles", droit: "voirDocs" },

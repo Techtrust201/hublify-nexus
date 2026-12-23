@@ -1,4 +1,13 @@
-import { ChevronDown, ChevronRight, Home, Plane, Trash2, Users, Wrench } from "lucide-react";
+import {
+  CheckSquare,
+  ChevronDown,
+  ChevronRight,
+  Home,
+  Plane,
+  Trash2,
+  Users,
+  Wrench,
+} from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import type { Conversation, SectionConversation, TypeInterlocuteur } from "@/data/messagerie-mo1";
@@ -183,9 +192,10 @@ export function ListeConversations({
             <button
               type="button"
               onClick={() => setModeSelection(true)}
-              className="cursor-pointer rounded-[8px] border border-[#e3e7f0] bg-white px-2.5 py-1 text-[12px] font-semibold text-[#0f172a] hover:bg-[#f6f8fd]"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-[8px] border border-[#e3e7f0] bg-white px-2.5 py-1 text-[12px] font-semibold text-[#0f172a] hover:bg-[#f6f8fd]"
             >
-              ☑ Sélectionner pour supprimer
+              <CheckSquare className="size-3.5 text-[#646a8a]" aria-hidden />
+              Sélectionner pour supprimer
             </button>
           )}
         </div>

@@ -121,19 +121,19 @@ export function EditeurLivret({
           <button
             type="button"
             onClick={onRetour}
-            className="inline-flex items-center gap-1 text-xs text-ink-muted"
+            className="inline-flex items-center gap-1 text-xs text-[#646a8a]"
           >
             <ChevronLeft className="size-3.5" /> Outils / Livret d'accueil
           </button>
           <div className="mt-2 flex flex-wrap items-center gap-2">
-            <h2 className="text-2xl font-medium text-ink">
+            <h2 className="text-2xl font-medium text-[#151a33]">
               {livret.famille === "fiche" ? "Fiche d'accès" : "Livret d'accueil"}
             </h2>
-            <span className="rounded-full bg-gest-jaune px-2 py-0.5 text-[11px] font-medium text-ink">
+            <span className="rounded-full bg-gest-jaune px-2 py-0.5 text-[11px] font-medium text-[#151a33]">
               Brouillon
             </span>
           </div>
-          <p className="mt-1 text-sm text-ink-muted">
+          <p className="mt-1 text-sm text-[#646a8a]">
             Construisez des modèles de livret d'accueil pour chacun de vos biens.
           </p>
         </div>
@@ -141,7 +141,7 @@ export function EditeurLivret({
           <button
             type="button"
             onClick={() => setMobile(false)}
-            className="inline-flex h-10 items-center gap-1.5 rounded-bouton border border-line bg-white px-3 text-sm text-ink"
+            className="inline-flex h-10 items-center gap-1.5 rounded-bouton border border-[#e3e6ef] bg-white px-3 text-sm text-[#151a33]"
           >
             <Eye className="size-3.5" /> Aperçu du document
           </button>
@@ -149,26 +149,26 @@ export function EditeurLivret({
             type="button"
             onClick={onEnregistrer}
             disabled={verrouille}
-            className="inline-flex h-10 items-center gap-1.5 rounded-bouton bg-ink px-4 text-sm font-medium text-white disabled:opacity-40"
+            className="inline-flex h-10 items-center gap-1.5 rounded-bouton bg-[#002fa7] px-4 text-sm font-medium text-white disabled:opacity-40"
           >
             Enregistrer
           </button>
         </div>
       </div>
 
-      <label className="block text-xs text-ink-muted">
+      <label className="block text-xs text-[#646a8a]">
         Renommez ce livret
         <input
           value={livret.nom}
           disabled={verrouille}
           onChange={(e) => majLivret({ nom: e.target.value })}
-          className="mt-1 h-10 w-full max-w-md rounded-card border border-line bg-white px-3 text-sm text-ink outline-none"
+          className="mt-1 h-10 w-full max-w-md rounded-[10px] border border-[#e3e6ef] bg-white px-3 text-sm text-[#151a33] outline-none"
         />
       </label>
 
       <div className="grid items-start gap-3 xl:grid-cols-[200px_minmax(0,1fr)_622px]">
-        <aside className="space-y-3 rounded-card border border-line bg-white p-3 shadow-[var(--shadow-carte)]">
-          <p className="text-sm font-medium text-ink">Contenu du livret</p>
+        <aside className="space-y-3 rounded-[10px] border border-[#e3e6ef] bg-white p-3 shadow-[var(--shadow-carte)]">
+          <p className="text-sm font-medium text-[#151a33]">Contenu du livret</p>
           <ul className="space-y-1">
             {livret.pages.map((p) => (
               <li key={p.id}>
@@ -177,22 +177,22 @@ export function EditeurLivret({
                   onClick={() => onPage(p.id)}
                   aria-current={p.id === pageActive.id ? "page" : undefined}
                   className={cn(
-                    "flex w-full items-start justify-between gap-2 rounded-card px-2 py-2 text-left",
+                    "flex w-full items-start justify-between gap-2 rounded-[10px] px-2 py-2 text-left",
                     p.id === pageActive.id
-                      ? "bg-surface text-ink"
-                      : "text-ink-body hover:bg-surface",
+                      ? "bg-[#f7f8fc] text-[#151a33]"
+                      : "text-[#151a33] hover:bg-[#f0f3fc]",
                   )}
                 >
                   <span>
                     <span className="block text-sm">{p.nom}</span>
-                    <span className="block text-[11px] text-ink-muted">
+                    <span className="block text-[11px] text-[#646a8a]">
                       {detailPage(rolePage(p.nom))}
                     </span>
                   </span>
                   <span
                     className={cn(
                       "mt-1 size-4 shrink-0 rounded-full border",
-                      pageRenseignee(p) ? "border-transparent bg-gest-vert" : "border-line",
+                      pageRenseignee(p) ? "border-transparent bg-gest-vert" : "border-[#e3e6ef]",
                     )}
                     aria-hidden
                   />
@@ -200,24 +200,24 @@ export function EditeurLivret({
               </li>
             ))}
           </ul>
-          <p className="px-1 text-[11px] leading-relaxed text-ink-muted">
+          <p className="px-1 text-[11px] leading-relaxed text-[#646a8a]">
             Vous pouvez personnaliser la page d'accueil du livret. Téléchargez une photo, un logo ou
             un document si votre livret est déjà créé.
           </p>
           <div>
-            <p className="mb-1 text-sm font-medium text-ink">Assignation lieu</p>
+            <p className="mb-1 text-sm font-medium text-[#151a33]">Assignation lieu</p>
             <ul className="space-y-1">
               {lieux.map((nom) => (
                 <li
                   key={nom}
-                  className="flex items-center justify-between gap-2 rounded-card border border-line px-2 py-1.5"
+                  className="flex items-center justify-between gap-2 rounded-[10px] border border-[#e3e6ef] px-2 py-1.5"
                 >
                   <button
                     type="button"
                     onClick={() => majLivret({ logement: nom })}
                     className={cn(
                       "min-w-0 flex-1 truncate text-left text-xs",
-                      livret.logement === nom ? "font-medium text-ink" : "text-ink-body",
+                      livret.logement === nom ? "font-medium text-[#151a33]" : "text-[#151a33]",
                     )}
                   >
                     {nom}
@@ -228,7 +228,7 @@ export function EditeurLivret({
                       aria-label={`Retirer ${nom} du livret`}
                       disabled={verrouille}
                       onClick={() => majLivret({ logement: "" })}
-                      className="text-ink-muted"
+                      className="text-[#646a8a]"
                     >
                       <Trash2 className="size-3.5" />
                     </button>
@@ -236,9 +236,9 @@ export function EditeurLivret({
                 </li>
               ))}
             </ul>
-            <label className="mt-2 block text-[11px] text-ink-muted">
+            <label className="mt-2 block text-[11px] text-[#646a8a]">
               <span className="sr-only">Logement assigné</span>
-              <span className="flex h-9 items-center gap-1 rounded-card border border-line px-2">
+              <span className="flex h-9 items-center gap-1 rounded-[10px] border border-[#e3e6ef] px-2">
                 <Plus className="size-3" />
                 <input
                   aria-label="Logement assigné"
@@ -246,18 +246,18 @@ export function EditeurLivret({
                   disabled={verrouille}
                   onChange={(e) => majLivret({ logement: e.target.value })}
                   placeholder="Ajouter"
-                  className="w-full bg-transparent text-sm text-ink outline-none"
+                  className="w-full bg-transparent text-sm text-[#151a33] outline-none"
                 />
               </span>
             </label>
           </div>
         </aside>
 
-        <section className="rounded-card border border-line bg-white p-4 shadow-[var(--shadow-carte)]">
-          <h3 className="text-center text-sm font-medium text-ink">
+        <section className="rounded-[10px] border border-[#e3e6ef] bg-white p-4 shadow-[var(--shadow-carte)]">
+          <h3 className="text-center text-sm font-medium text-[#151a33]">
             {titreFormulaire(role, pageActive.nom)}
           </h3>
-          <p className="mt-1 text-center text-[11px] text-ink-muted">{detailPage(role)}</p>
+          <p className="mt-1 text-center text-[11px] text-[#646a8a]">{detailPage(role)}</p>
           {role === "accueil" && (
             <div className="mt-4 space-y-3">
               <ZoneImage
@@ -285,7 +285,7 @@ export function EditeurLivret({
                 onChange={(logo) => majLivret({ logo })}
               />
               <div>
-                <p className="text-xs text-ink-muted">Couleur de fond générale</p>
+                <p className="text-xs text-[#646a8a]">Couleur de fond générale</p>
                 <div className="mt-1 flex flex-wrap gap-1.5">
                   {COULEURS.map((couleur) => (
                     <button
@@ -327,7 +327,7 @@ export function EditeurLivret({
               value={pageActive.texte}
               disabled={verrouille}
               onChange={(e) => majPage({ texte: e.target.value })}
-              className="mt-1 h-40 w-full rounded-card border border-line px-3 py-2 text-sm text-ink outline-none"
+              className="mt-1 h-40 w-full rounded-[10px] border border-[#e3e6ef] px-3 py-2 text-sm text-[#151a33] outline-none"
             />
           </div>
           {role === "bienvenue" && (
@@ -340,7 +340,7 @@ export function EditeurLivret({
           )}
         </section>
 
-        <section className="rounded-card border border-line bg-white p-3 shadow-[var(--shadow-carte)]">
+        <section className="rounded-[10px] border border-[#e3e6ef] bg-white p-3 shadow-[var(--shadow-carte)]">
           <div className="mb-3 flex items-center justify-between gap-2">
             <div className="flex gap-1">
               <button
@@ -349,7 +349,7 @@ export function EditeurLivret({
                 onClick={() => setMobile(false)}
                 className={cn(
                   "inline-flex h-8 items-center gap-1 rounded-full px-3 text-xs",
-                  mobile ? "text-ink-body" : "bg-surface text-ink",
+                  mobile ? "text-[#151a33]" : "bg-[#f7f8fc] text-[#151a33]",
                 )}
               >
                 <Monitor className="size-3.5" /> Aperçu
@@ -360,7 +360,7 @@ export function EditeurLivret({
                 onClick={() => setMobile(true)}
                 className={cn(
                   "inline-flex h-8 items-center gap-1 rounded-full px-3 text-xs",
-                  mobile ? "bg-ink text-white" : "text-ink-body",
+                  mobile ? "bg-[#002fa7] text-white" : "text-[#151a33]",
                 )}
               >
                 <Smartphone className="size-3.5" /> Mobile
@@ -370,7 +370,7 @@ export function EditeurLivret({
               type="button"
               aria-label="Télécharger l'aperçu"
               onClick={telecharger}
-              className="text-ink"
+              className="text-[#151a33]"
             >
               <Download className="size-4" />
             </button>
@@ -413,13 +413,13 @@ function Champ({
   onChange: (valeur: string) => void;
 }) {
   return (
-    <label className="mt-3 block text-xs text-ink-muted">
+    <label className="mt-3 block text-xs text-[#646a8a]">
       {label}
       <input
         value={value}
         disabled={disabled}
         onChange={(e) => onChange(e.target.value)}
-        className="mt-1 h-10 w-full rounded-card border border-line px-3 text-sm text-ink outline-none"
+        className="mt-1 h-10 w-full rounded-[10px] border border-[#e3e6ef] px-3 text-sm text-[#151a33] outline-none"
       />
     </label>
   );
@@ -438,12 +438,12 @@ function ZoneImage({
 }) {
   return (
     <div>
-      <p className="text-xs text-ink-muted">{libelle}</p>
+      <p className="text-xs text-[#646a8a]">{libelle}</p>
       <button
         type="button"
         disabled={disabled}
         onClick={() => choisirFichierComplet((fichier) => onChoisir(fichier.nom))}
-        className="mt-1 flex h-24 w-full items-center justify-center gap-2 rounded-card bg-surface text-sm text-ink-body"
+        className="mt-1 flex h-24 w-full items-center justify-center gap-2 rounded-[10px] bg-[#f7f8fc] text-sm text-[#151a33]"
       >
         <Camera className="size-5" />
         {nom || "Choisir une image"}
@@ -463,7 +463,7 @@ function BarreStyle({
     if (!disabled) onAppliquer(avant, apres);
   };
   return (
-    <div className="flex gap-2 text-sm text-ink">
+    <div className="flex gap-2 text-sm text-[#151a33]">
       <BoutonStyle label="Gras" disabled={disabled} onClick={() => appliquer("**", "**")}>
         <Bold className="size-3.5" />
       </BoutonStyle>

@@ -49,10 +49,7 @@ describe("ongletsOutils", () => {
     const par = Object.fromEntries(ongletsOutils(TOUS).map((o) => [o.id, o]));
     expect(par["inventaire"]?.vers).toBe("/outils");
     expect(par["evenements"]?.vers).toBe("/outils/evenements");
-    expect(par["automatisation"]).toMatchObject({
-      vers: "/messagerie",
-      search: { vue: "automatiques" },
-    });
+    expect(par["automatisation"]?.vers).toBe("/outils/automatisation");
     expect(par["livrets"]?.vers).toBe("/outils/livret");
   });
 
