@@ -1,17 +1,14 @@
 import { useState, type ReactNode } from "react";
 import {
-  DROITS_CATALOGUE,
   DROITS_PAR_ROLE,
   ROLES_EQUIPE,
   roleParLabel,
+  type DroitId,
   type RoleId,
   type RoleLabel,
 } from "@/auth/permissions";
-import {
-  CATEGORIES_DROITS,
-  droitAutoriseParProfil,
-  droitsPersonnalises,
-} from "@/lib/gestionnaire-planning";
+import { droitsPersonnalises } from "@/lib/gestionnaire-planning";
+import { MODULES_DROITS_EQUIPE, type ModuleDroitEquipe } from "@/lib/equipe-maquette";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
@@ -21,6 +18,18 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
+
+export function basculerModuleDroits(
+  selection: string[],
+  roleId: RoleId,
+  mod: ModuleDroitEquipe,
+): string[] {
+  const plafond = DROITS_PAR_ROLE[roleId];
+  const droitsModule = mod.droits.filter((d) => plafond.includes(d));
+  const actif = droitsModule.some((d) => selection.includes(d));
+  const sansModule = selection.filter((id) => !droitsModule.includes(id as DroitId));
+  return actif ? sansModule : [...sansModule, ...droitsModule];
+}
 
 export function DialogInviter({
   ouvert,
@@ -56,8 +65,7 @@ export function DialogInviter({
     setModeDroits("profil");
   };
 
-  const toggle = (id: string) =>
-    setDroits((liste) => (liste.includes(id) ? liste.filter((d) => d !== id) : [...liste, id]));
+  const roleId = roleParLabel(role);
 
   return (
     <Dialog
@@ -69,13 +77,14 @@ export function DialogInviter({
         }
       }}
     >
-      <DialogContent className="max-h-[90vh] max-w-[600px] gap-0 overflow-y-auto rounded-card border-line p-0 sm:rounded-card">
-        <DialogHeader className="border-b border-surface-soft px-6 py-4">
-          <DialogTitle className="text-base font-normal text-ink">Inviter un membre</DialogTitle>
-          <DialogDescription className="text-xs text-ink-subtle">
-            Un lien personnel part par e-mail. La personne choisit son mot de passe : aucun mot de
-            passe n'est écrit dans le message. L'accès reste fermé tant qu'un administrateur ne l'a
-            pas validé.
+      <DialogContent className="max-h-[90vh] max-w-[580px] gap-0 overflow-y-auto rounded-2xl border-[#e3e6ef] bg-white p-0 sm:rounded-2xl">
+        <DialogHeader className="border-b border-[#e3e6ef] px-6 py-5">
+          <DialogTitle className="text-lg font-bold tracking-tight text-[#151a33]">
+            Inviter un membre
+          </DialogTitle>
+          <DialogDescription className="mt-1 text-xs leading-relaxed text-[#646a8a]">
+            Un lien personnel est envoyé par e-mail pour choisir son mot de passe. L'accès reste en
+            attente tant qu'un administrateur ne l'a pas validé.
           </DialogDescription>
         </DialogHeader>
 
@@ -98,12 +107,12 @@ export function DialogInviter({
               />
             </Champ>
           </div>
-          <Champ label="Email *">
+          <Champ label="E-mail *">
             <input
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="email@exemple.com"
+              placeholder="prenom.nom@exemple.fr"
               className={champClasse}
             />
           </Champ>
@@ -117,7 +126,7 @@ export function DialogInviter({
                   setModeDroits("profil");
                   setDroits([...DROITS_PAR_ROLE[roleParLabel(prochain)]]);
                 }}
-                className={cn(champClasse, "h-9")}
+                className={champClasse}
               >
                 {ROLES_EQUIPE.map((r) => (
                   <option key={r.id}>{r.label}</option>
@@ -128,23 +137,22 @@ export function DialogInviter({
               <input
                 value={affectation}
                 onChange={(e) => setAffectation(e.target.value)}
-                placeholder="Ex: Louisette"
+                placeholder="Ex. Tous les logements"
                 className={champClasse}
               />
             </Champ>
           </div>
 
-          <div>
-            <p className="mb-1 text-xs text-ink">Droits d'accès</p>
-            <p className="mb-3 text-[11px] text-ink-muted">
-              Le profil valide le plafond. En personnalisé, tout est restreint tant qu'une case
-              n'est pas cochée.
+          <div className="rounded-2xl border border-[#e3e6ef] bg-[#f8f9fc] p-4">
+            <p className="mb-1 text-sm font-semibold text-[#151a33]">Modules accessibles</p>
+            <p className="mb-3 text-xs text-[#646a8a]">
+              Le rôle propose des droits par défaut, modifiables par module.
             </p>
             <ModeDroits
               mode={modeDroits}
               onProfil={() => {
                 setModeDroits("profil");
-                setDroits([...DROITS_PAR_ROLE[roleParLabel(role)]]);
+                setDroits([...DROITS_PAR_ROLE[roleId]]);
               }}
               onPersonnalise={() => {
                 setModeDroits("personnalise");
@@ -153,43 +161,45 @@ export function DialogInviter({
             />
             <ListeDroits
               selection={droits}
-              onToggle={toggle}
+              onToggleModule={(mod) =>
+                setDroits((liste) => basculerModuleDroits(liste, roleId, mod))
+              }
               mode={modeDroits}
-              roleId={roleParLabel(role)}
+              roleId={roleId}
             />
           </div>
         </div>
 
-        <div className="flex gap-3 border-t border-surface-soft px-6 py-4">
+        <div className="flex gap-3 border-t border-[#e3e6ef] px-6 py-4">
           <button
             type="button"
             onClick={() => {
               reset();
               onFermer();
             }}
-            className="h-11 flex-1 rounded-card border border-line text-xs font-medium text-ink-body md:h-[38px]"
+            className="h-10 flex-1 rounded-[10px] border border-[#e3e6ef] bg-white text-sm font-medium text-[#383e5c] hover:bg-[#f6f7fb]"
           >
             Annuler
           </button>
           <button
             type="button"
-            disabled={!prenom.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())}
+            disabled={!prenom.trim() || !email.trim()}
             onClick={() => {
               onInviter({
                 prenom: prenom.trim(),
                 nom: nom.trim(),
                 email: email.trim(),
                 role,
-                affectation: affectation.trim() || "Non précisée",
+                affectation: affectation.trim() || "—",
                 droits:
                   modeDroits === "personnalise"
-                    ? droitsPersonnalises(roleParLabel(role), droits)
-                    : [...DROITS_PAR_ROLE[roleParLabel(role)]],
+                    ? droitsPersonnalises(roleId, droits)
+                    : [...DROITS_PAR_ROLE[roleId]],
               });
               reset();
               onFermer();
             }}
-            className="h-11 flex-1 rounded-card bg-ink text-xs font-medium text-white disabled:opacity-40 md:h-[38px]"
+            className="h-10 flex-1 rounded-[10px] bg-[#002fa7] text-sm font-semibold text-white hover:bg-[#002382] disabled:opacity-40"
           >
             Envoyer l'invitation
           </button>
@@ -203,7 +213,7 @@ export function ModeDroits({
   mode,
   onProfil,
   onPersonnalise,
-  libelleProfil = "Profil",
+  libelleProfil = "Par défaut",
 }: {
   mode: "profil" | "personnalise";
   onProfil: () => void;
@@ -211,7 +221,7 @@ export function ModeDroits({
   libelleProfil?: string;
 }) {
   return (
-    <div className="mb-3 inline-flex rounded-card border border-line p-0.5">
+    <div className="mb-3 inline-flex rounded-[10px] border border-[#e3e6ef] bg-white p-0.5">
       {(
         [
           ["profil", libelleProfil, onProfil],
@@ -224,8 +234,8 @@ export function ModeDroits({
           aria-pressed={mode === id}
           onClick={onClick}
           className={cn(
-            "h-8 rounded-[10px] px-3 text-xs font-medium",
-            mode === id ? "bg-ink text-white" : "text-ink-muted",
+            "h-8 rounded-[8px] px-3 text-xs font-semibold transition-colors",
+            mode === id ? "bg-[#002fa7] text-white" : "text-[#646a8a] hover:text-[#151a33]",
           )}
         >
           {label}
@@ -237,68 +247,69 @@ export function ModeDroits({
 
 export function ListeDroits({
   selection,
-  onToggle,
+  onToggleModule,
   mode = "personnalise",
   roleId = "gestionnaire",
 }: {
   selection: string[];
-  onToggle: (id: string) => void;
+  onToggleModule: (mod: ModuleDroitEquipe) => void;
   mode?: "profil" | "personnalise";
   roleId?: RoleId;
 }) {
+  const plafond = DROITS_PAR_ROLE[roleId];
+
   return (
-    <div className="space-y-3">
+    <div className="space-y-2.5">
       {mode === "profil" && (
-        <p className="text-[11px] text-ink-muted">
-          Ces droits sont ceux du profil. Ils sont validés par le rôle, sans case supplémentaire.
+        <p className="text-xs text-[#646a8a]">
+          Accès par défaut du rôle. Passez en « Personnalisé » pour ajuster module par module.
         </p>
       )}
-      {CATEGORIES_DROITS.map((categorie) => (
-        <fieldset key={categorie.id} className="rounded-card border border-line p-3">
-          <legend className="px-1 text-xs font-medium text-ink">{categorie.titre}</legend>
-          <ul className="mt-2 space-y-2">
-            {categorie.droits.map((id) => {
-              const fiche = DROITS_CATALOGUE.find((d) => d.id === id);
-              const autorise = droitAutoriseParProfil(roleId, id);
-              const coche = selection.includes(id);
-              return (
-                <li key={id}>
-                  <label className={cn("flex items-start gap-3", !autorise && "opacity-50")}>
-                    <Checkbox
-                      checked={mode === "profil" ? autorise : coche}
-                      disabled={mode === "profil" || !autorise}
-                      onCheckedChange={() => {
-                        if (mode === "personnalise" && autorise) onToggle(id);
-                      }}
-                      className="mt-0.5 border-line-strong data-[state=checked]:border-ink data-[state=checked]:bg-ink"
-                    />
-                    <span>
-                      <span className="block text-xs text-ink">{fiche?.titre ?? id}</span>
-                      <span className="block text-[10px] text-ink-muted">
-                        {autorise
-                          ? fiche?.description
-                          : "Hors profil : le rôle ne valide pas ce droit."}
-                      </span>
-                    </span>
-                  </label>
-                </li>
-              );
-            })}
-          </ul>
-        </fieldset>
-      ))}
+      <div className="grid gap-2 sm:grid-cols-2">
+        {MODULES_DROITS_EQUIPE.map((mod) => {
+          const droitsAutorises = mod.droits.filter((d) => plafond.includes(d));
+          const autorise = droitsAutorises.length > 0;
+          const coche =
+            mode === "profil" ? autorise : droitsAutorises.some((d) => selection.includes(d));
+          const lectureSeule = mode === "profil" || !autorise;
+
+          return (
+            <label
+              key={mod.id}
+              className={cn(
+                "flex items-center gap-2.5 rounded-[10px] border px-3 py-2.5 text-sm transition-colors",
+                coche
+                  ? "border-[#c7d4f7] bg-white text-[#151a33]"
+                  : "border-[#e3e6ef] bg-white/70 text-[#646a8a]",
+                lectureSeule
+                  ? "cursor-default opacity-80"
+                  : "cursor-pointer hover:border-[#002fa7]/40",
+              )}
+            >
+              <Checkbox
+                checked={coche}
+                disabled={lectureSeule}
+                onCheckedChange={() => {
+                  if (!lectureSeule) onToggleModule(mod);
+                }}
+              />
+              <span className="font-medium leading-tight">{mod.label}</span>
+            </label>
+          );
+        })}
+      </div>
     </div>
   );
 }
 
+const champClasse =
+  "mt-1 h-10 w-full rounded-[10px] border border-[#e3e6ef] bg-[#f8f9fc] px-3 text-sm text-[#151a33] outline-none transition-colors placeholder:text-[#8b91ad] focus:border-[#002fa7] focus:bg-white";
+
 function Champ({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <label className="block">
-      <span className="mb-1.5 block text-xs text-ink-body">{label}</span>
+    <label className="block text-xs font-medium text-[#646a8a]">
+      {label}
       {children}
     </label>
   );
 }
-
-const champClasse =
-  "h-[34px] w-full rounded-card border border-line bg-white px-3 text-xs text-ink outline-none placeholder:text-ink-muted";

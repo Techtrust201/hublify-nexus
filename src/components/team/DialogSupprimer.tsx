@@ -18,10 +18,12 @@ export function DialogSupprimer({
 }) {
   return (
     <Dialog open={Boolean(membre)} onOpenChange={(o) => !o && onFermer()}>
-      <DialogContent className="max-w-[400px] gap-0 rounded-card border-line p-6 sm:rounded-card">
+      <DialogContent className="max-w-[420px] gap-0 rounded-2xl border-[#e3e6ef] bg-white p-6 sm:rounded-2xl">
         <DialogHeader>
-          <DialogTitle className="text-sm font-normal text-ink">Supprimer ce membre ?</DialogTitle>
-          <DialogDescription className="text-xs leading-4 text-ink-subtle">
+          <DialogTitle className="text-lg font-bold text-[#151a33]">
+            Supprimer ce membre ?
+          </DialogTitle>
+          <DialogDescription className="mt-1.5 text-sm leading-relaxed text-[#646a8a]">
             {membre
               ? `${nomComplet(membre)} sera retiré de l'équipe et perdra l'accès à Hücasa.`
               : ""}
@@ -31,7 +33,7 @@ export function DialogSupprimer({
           <button
             type="button"
             onClick={onFermer}
-            className="h-[38px] flex-1 rounded-card border border-line text-xs font-medium text-ink-body"
+            className="h-10 flex-1 rounded-[10px] border border-[#e3e6ef] bg-white text-sm font-medium text-[#383e5c] hover:bg-[#f6f7fb]"
           >
             Annuler
           </button>
@@ -41,7 +43,7 @@ export function DialogSupprimer({
               if (membre) onConfirmer(membre.id);
               onFermer();
             }}
-            className="h-[38px] flex-1 rounded-card bg-ink text-xs font-medium text-white"
+            className="h-10 flex-1 rounded-[10px] bg-[#b42318] text-sm font-semibold text-white hover:bg-[#912018]"
           >
             Supprimer
           </button>

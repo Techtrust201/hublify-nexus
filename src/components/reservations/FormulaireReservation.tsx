@@ -63,7 +63,7 @@ import {
 } from "@/data/v1-metier";
 
 const champ =
-  "h-11 w-full rounded-[8px] border border-line bg-white px-3 text-base text-ink outline-none placeholder:text-ink-muted md:h-[34px] md:text-sm";
+  "h-11 w-full rounded-[8px] border border-[#e3e6ef] bg-white px-3 text-base text-[#151a33] outline-none placeholder:text-[#646a8a] md:h-[34px] md:text-sm";
 
 export function FormulaireReservation({
   reservationId,
@@ -556,39 +556,39 @@ export function FormulaireReservation({
       <div className="flex items-center gap-2">
         <Link
           to="/reservations"
-          className="flex size-11 shrink-0 items-center justify-center rounded-card border border-line text-ink-body md:size-8"
+          className="flex size-11 shrink-0 items-center justify-center rounded-[10px] border border-[#e3e6ef] text-[#383e5c] md:size-8"
           aria-label="Retour aux réservations"
         >
           <ChevronLeft className="size-4" />
         </Link>
         <Link
           to="/reservations"
-          className="inline-flex min-h-11 items-center text-xs text-ink-muted hover:text-ink-body md:min-h-0"
+          className="inline-flex min-h-11 items-center text-xs text-[#646a8a] hover:text-[#383e5c] md:min-h-0"
         >
           Réservations
         </Link>
       </div>
 
       <div className="mx-auto mt-6 max-w-[900px] space-y-4 pb-16">
-        <section className="rounded-card border border-line bg-white p-5">
-          <h2 className="text-sm font-medium text-ink">Type de réservation</h2>
-          <label className="mt-4 block text-xs text-ink-subtle">Type*</label>
+        <section className="rounded-2xl border border-[#e3e6ef] bg-white p-5">
+          <h2 className="text-sm font-medium text-[#151a33]">Type de réservation</h2>
+          <label className="mt-4 block text-xs text-[#646a8a]">Type*</label>
           <div className="relative mt-1">
             <button
               type="button"
               onClick={() => setTypeOuvert((v) => !v)}
               className={cn(champ, "flex items-center justify-between text-left")}
             >
-              <span className={type ? "text-ink" : "text-ink-muted"}>
+              <span className={type ? "text-[#151a33]" : "text-[#646a8a]"}>
                 {type || "Sélectionner le type"}
               </span>
-              <ChevronDown className="size-3.5 text-ink-muted" />
+              <ChevronDown className="size-3.5 text-[#646a8a]" />
             </button>
             {typeOuvert && (
-              <div className="absolute z-20 mt-1 w-full overflow-hidden rounded-card border border-line bg-white py-1 shadow-md">
+              <div className="absolute z-20 mt-1 w-full overflow-hidden rounded-[10px] border border-[#e3e6ef] bg-white py-1 shadow-md">
                 {TYPES_RESERVATION.map((g) => (
                   <div key={g.groupe}>
-                    <p className="px-3 py-1.5 text-[11px] text-ink-muted">{g.groupe}</p>
+                    <p className="px-3 py-1.5 text-[11px] text-[#646a8a]">{g.groupe}</p>
                     {g.options.map((opt) => (
                       <button
                         key={opt}
@@ -597,7 +597,7 @@ export function FormulaireReservation({
                           setType(opt);
                           setTypeOuvert(false);
                         }}
-                        className="flex w-full px-4 py-2 text-left text-sm text-ink hover:bg-surface"
+                        className="flex w-full px-4 py-2 text-left text-sm text-[#151a33] hover:bg-surface"
                       >
                         {opt}
                       </button>
@@ -608,8 +608,8 @@ export function FormulaireReservation({
             )}
           </div>
           {type && (
-            <p className="mt-3 flex items-center gap-2 text-xs text-ink-body">
-              <span className="size-3 rounded-full bg-ink" />
+            <p className="mt-3 flex items-center gap-2 text-xs text-[#383e5c]">
+              <span className="size-3 rounded-full bg-[#002fa7]" />
               {type}
             </p>
           )}
@@ -618,9 +618,9 @@ export function FormulaireReservation({
 
         {type && (
           <>
-            <section className="rounded-card border border-line bg-white p-5">
+            <section className="rounded-2xl border border-[#e3e6ef] bg-white p-5">
               <div className="flex items-center justify-between">
-                <h2 className="text-sm font-medium text-ink">
+                <h2 className="text-sm font-medium text-[#151a33]">
                   {edition ? "Modification de la réservation" : "Création d'une réservation"}
                 </h2>
                 <button
@@ -629,13 +629,13 @@ export function FormulaireReservation({
                     setNouveauOccupant({ nom: "", email: "", telephone: "" });
                     setCreerOccupant(true);
                   }}
-                  className="inline-flex h-11 items-center gap-1 rounded-card border border-line px-3 text-xs font-medium text-ink-body md:h-8"
+                  className="inline-flex h-11 items-center gap-1 rounded-[10px] border border-[#e3e6ef] px-3 text-xs font-medium text-[#383e5c] md:h-8"
                 >
                   <User className="size-3" />
                   Créer un occupant
                 </button>
               </div>
-              <label className="mt-4 block text-xs text-ink-subtle">Logement*</label>
+              <label className="mt-4 block text-xs text-[#646a8a]">Logement*</label>
               <select
                 value={logement}
                 onChange={(e) => setLogement(e.target.value)}
@@ -648,7 +648,7 @@ export function FormulaireReservation({
                   </option>
                 ))}
               </select>
-              <label className="mt-4 block text-xs text-ink-subtle">Occupant principal</label>
+              <label className="mt-4 block text-xs text-[#646a8a]">Occupant principal</label>
               <div className="mt-1 grid gap-2 sm:grid-cols-2">
                 <input
                   list="occupants-connus"
@@ -671,7 +671,7 @@ export function FormulaireReservation({
                 </datalist>
               </div>
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                <label className="block text-xs text-ink-subtle">
+                <label className="block text-xs text-[#646a8a]">
                   E-mail *
                   <input
                     type="email"
@@ -682,7 +682,7 @@ export function FormulaireReservation({
                     autoComplete="email"
                   />
                 </label>
-                <label className="block text-xs text-ink-subtle">
+                <label className="block text-xs text-[#646a8a]">
                   Téléphone *
                   <input
                     value={telephone}
@@ -700,8 +700,8 @@ export function FormulaireReservation({
               </div>
             </section>
 
-            <section className="rounded-card border border-line bg-white p-5">
-              <h2 className="text-sm font-medium text-ink">Dates</h2>
+            <section className="rounded-2xl border border-[#e3e6ef] bg-white p-5">
+              <h2 className="text-sm font-medium text-[#151a33]">Dates</h2>
               <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <ChampDate label="Check-in *" value={checkIn} onChange={setCheckIn} type="date" />
                 <ChampDate
@@ -725,9 +725,9 @@ export function FormulaireReservation({
               </div>
             </section>
 
-            <section className="rounded-card border border-line bg-white p-5">
-              <h2 className="text-sm font-medium text-ink">Couleur</h2>
-              <p className="mt-2 text-xs text-ink-muted">
+            <section className="rounded-2xl border border-[#e3e6ef] bg-white p-5">
+              <h2 className="text-sm font-medium text-[#151a33]">Couleur</h2>
+              <p className="mt-2 text-xs text-[#646a8a]">
                 Choisissez une couleur pour distinguer cette réservation dans les vues calendrier.
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
@@ -749,29 +749,30 @@ export function FormulaireReservation({
                   </button>
                 ))}
               </div>
-              <p className="mt-2 text-[10px] text-ink-muted">
-                Couleur sélectionnée — <span className="text-ink-body">{couleurChoisie.label}</span>
+              <p className="mt-2 text-[10px] text-[#646a8a]">
+                Couleur sélectionnée —{" "}
+                <span className="text-[#383e5c]">{couleurChoisie.label}</span>
                 {" · Cette couleur apparaîtra dans les vues calendrier."}
               </p>
             </section>
 
-            <section className="rounded-card border border-line bg-white p-5">
-              <h2 className="text-sm font-medium text-ink">Tarification</h2>
+            <section className="rounded-2xl border border-[#e3e6ef] bg-white p-5">
+              <h2 className="text-sm font-medium text-[#151a33]">Tarification</h2>
               {devis && sejourMinimumConcerne(type || undefined) ? (
                 <div
                   data-testid="devis-reservation"
-                  className="mt-3 rounded-[8px] border border-line bg-surface px-3 py-2 text-xs text-ink-body"
+                  className="mt-3 rounded-[8px] border border-[#e3e6ef] bg-surface px-3 py-2 text-xs text-[#383e5c]"
                 >
                   {devis.total !== null ? (
                     <p>
                       Tarif Hücasa :{" "}
-                      <span className="font-medium text-ink">
+                      <span className="font-medium text-[#151a33]">
                         {formatMontant(devis.total)} pour {devis.nuits} nuit
                         {devis.nuits > 1 ? "s" : ""}
                       </span>
                       {devis.totalSansPromotion !== null &&
                       devis.totalSansPromotion !== devis.total ? (
-                        <span className="ml-1 text-ink-muted line-through">
+                        <span className="ml-1 text-[#646a8a] line-through">
                           {formatMontant(devis.totalSansPromotion)}
                         </span>
                       ) : null}
@@ -813,7 +814,7 @@ export function FormulaireReservation({
                 </div>
               ) : null}
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                <label className="block text-xs text-ink-subtle">
+                <label className="block text-xs text-[#646a8a]">
                   Prix / nuit
                   <span className="relative mt-1 block">
                     <input
@@ -826,12 +827,12 @@ export function FormulaireReservation({
                       inputMode="decimal"
                       className={champ}
                     />
-                    <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-ink-muted">
+                    <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[#646a8a]">
                       €
                     </span>
                   </span>
                 </label>
-                <label className="block text-xs text-ink-subtle">
+                <label className="block text-xs text-[#646a8a]">
                   Durée
                   <span className="relative mt-1 block">
                     <input
@@ -840,12 +841,12 @@ export function FormulaireReservation({
                       inputMode="numeric"
                       className={champ}
                     />
-                    <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-ink-muted">
+                    <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[#646a8a]">
                       nuits
                     </span>
                   </span>
                 </label>
-                <div className="text-xs text-ink-subtle">
+                <div className="text-xs text-[#646a8a]">
                   <label htmlFor="reduction-pct">Réduction %</label>
                   <div className="mt-1 grid grid-cols-[minmax(0,5rem)_minmax(0,1fr)] gap-2">
                     <span className="relative block">
@@ -856,23 +857,23 @@ export function FormulaireReservation({
                         inputMode="decimal"
                         className={champ}
                       />
-                      <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-ink-muted">
+                      <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[#646a8a]">
                         %
                       </span>
                     </span>
                     <output
                       className={cn(
                         champ,
-                        "flex items-center justify-between bg-surface text-ink-body",
+                        "flex items-center justify-between bg-surface text-[#383e5c]",
                       )}
                       aria-label="Montant de la réduction"
                     >
-                      <span className="truncate text-ink-muted">Montant de la réduction</span>
+                      <span className="truncate text-[#646a8a]">Montant de la réduction</span>
                       <span>{formatMontant(reductionForm)}</span>
                     </output>
                   </div>
                 </div>
-                <label className="block text-xs text-ink-subtle">
+                <label className="block text-xs text-[#646a8a]">
                   Frais de ménage
                   <span className="relative mt-1 block">
                     <input
@@ -881,12 +882,12 @@ export function FormulaireReservation({
                       inputMode="decimal"
                       className={champ}
                     />
-                    <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-ink-muted">
+                    <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[#646a8a]">
                       €
                     </span>
                   </span>
                 </label>
-                <label className="block text-xs text-ink-subtle">
+                <label className="block text-xs text-[#646a8a]">
                   Frais et commissions plateforme
                   <span className="relative mt-1 block">
                     <input
@@ -895,12 +896,12 @@ export function FormulaireReservation({
                       inputMode="decimal"
                       className={champ}
                     />
-                    <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-ink-muted">
+                    <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[#646a8a]">
                       €
                     </span>
                   </span>
                 </label>
-                <label className="block text-xs text-ink-subtle">
+                <label className="block text-xs text-[#646a8a]">
                   Taxe de séjour
                   <span className="relative mt-1 block">
                     <input
@@ -909,12 +910,12 @@ export function FormulaireReservation({
                       inputMode="decimal"
                       className={champ}
                     />
-                    <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-ink-muted">
+                    <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[#646a8a]">
                       €
                     </span>
                   </span>
                 </label>
-                <label className="block text-xs text-ink-subtle">
+                <label className="block text-xs text-[#646a8a]">
                   Plateforme
                   <select
                     value={plateforme}
@@ -927,7 +928,7 @@ export function FormulaireReservation({
                     <option>Autre</option>
                   </select>
                 </label>
-                <label className="block text-xs text-ink-subtle">
+                <label className="block text-xs text-[#646a8a]">
                   Montant payé par le voyageur
                   <span className="relative mt-1 block">
                     <input
@@ -937,12 +938,12 @@ export function FormulaireReservation({
                       inputMode="decimal"
                       className={champ}
                     />
-                    <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-ink-muted">
+                    <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[#646a8a]">
                       €
                     </span>
                   </span>
                 </label>
-                <div className="text-xs text-ink-subtle">
+                <div className="text-xs text-[#646a8a]">
                   <label htmlFor="commission-gestion">Commission gestionnaire / conciergerie</label>
                   <div className="mt-1 grid grid-cols-2 gap-2">
                     <span className="relative block">
@@ -953,7 +954,7 @@ export function FormulaireReservation({
                         inputMode="decimal"
                         className={champ}
                       />
-                      <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-ink-muted">
+                      <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[#646a8a]">
                         €
                       </span>
                     </span>
@@ -965,24 +966,24 @@ export function FormulaireReservation({
                       className={champ}
                     />
                   </div>
-                  <p className="mt-1 text-[11px] font-medium uppercase tracking-wide text-accent-teal">
+                  <p className="mt-1 text-[11px] font-medium uppercase tracking-wide text-[#002fa7]">
                     Vérifier attribution
                   </p>
                 </div>
-                <div className="text-xs text-ink-subtle">
+                <div className="text-xs text-[#646a8a]">
                   Montant net perçu
                   <output
                     className={cn(
                       champ,
-                      "mt-1 flex items-center justify-between bg-surface text-ink",
+                      "mt-1 flex items-center justify-between bg-surface text-[#151a33]",
                     )}
                     aria-label="Montant net perçu"
                   >
                     <span>{formatMontant(netForm)}</span>
-                    <span className="text-xs text-ink-muted">euros</span>
+                    <span className="text-xs text-[#646a8a]">euros</span>
                   </output>
                 </div>
-                <label className="block text-xs text-ink-subtle">
+                <label className="block text-xs text-[#646a8a]">
                   Commission gestionnaire (%)
                   <input
                     value={commissionPct}
@@ -997,10 +998,10 @@ export function FormulaireReservation({
                     className={cn(champ, "mt-1")}
                   />
                 </label>
-                <label className="block text-xs text-ink-subtle">
+                <label className="block text-xs text-[#646a8a]">
                   Caution
                   {type === "Bail mobilité" ? (
-                    <span className="ml-1 text-[10px] text-ink-muted">— aucun dépôt autorisé</span>
+                    <span className="ml-1 text-[10px] text-[#646a8a]">— aucun dépôt autorisé</span>
                   ) : null}
                   <span className="relative mt-1 block">
                     <input
@@ -1008,14 +1009,14 @@ export function FormulaireReservation({
                       onChange={(e) => setCaution(e.target.value)}
                       inputMode="decimal"
                       disabled={type === "Bail mobilité"}
-                      className={cn(champ, type === "Bail mobilité" && "bg-surface text-ink-muted")}
+                      className={cn(champ, type === "Bail mobilité" && "bg-surface text-[#646a8a]")}
                     />
-                    <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-ink-muted">
+                    <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[#646a8a]">
                       €
                     </span>
                   </span>
                 </label>
-                <label className="block text-xs text-ink-subtle">
+                <label className="block text-xs text-[#646a8a]">
                   Déjà encaissé
                   <span className="relative mt-1 block">
                     <input
@@ -1024,12 +1025,12 @@ export function FormulaireReservation({
                       inputMode="decimal"
                       className={champ}
                     />
-                    <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-ink-muted">
+                    <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[#646a8a]">
                       €
                     </span>
                   </span>
                 </label>
-                <label className="block text-xs text-ink-subtle">
+                <label className="block text-xs text-[#646a8a]">
                   Méthode de l'encaissement
                   <select
                     value={methodeEncaisse}
@@ -1044,12 +1045,12 @@ export function FormulaireReservation({
                   </select>
                 </label>
               </div>
-              <p className="mt-3 text-xs text-ink-subtle">Services inclus</p>
+              <p className="mt-3 text-xs text-[#646a8a]">Services inclus</p>
               <div className="mt-2 flex flex-wrap items-center gap-2">
                 {services.map((s) => (
                   <span
                     key={s}
-                    className="inline-flex h-11 items-center gap-1 rounded border border-line px-2 text-xs text-ink-body md:h-6"
+                    className="inline-flex h-11 items-center gap-1 rounded border border-[#e3e6ef] px-2 text-xs text-[#383e5c] md:h-6"
                   >
                     {s}
                     <button
@@ -1070,7 +1071,7 @@ export function FormulaireReservation({
                     setServices((liste) => (liste.includes(nom) ? liste : [...liste, nom]));
                     e.target.value = "";
                   }}
-                  className="h-11 rounded border border-line bg-white px-2 text-xs text-ink-body outline-none md:h-[30px]"
+                  className="h-11 rounded border border-[#e3e6ef] bg-white px-2 text-xs text-[#383e5c] outline-none md:h-[30px]"
                 >
                   <option value="">Ajouter un service…</option>
                   {session.parametrage.upsells
@@ -1084,10 +1085,10 @@ export function FormulaireReservation({
               </div>
               {session.parametrage.upsells.filter((u) => u.actif && !services.includes(u.nom))
                 .length === 0 && (
-                <p className="mt-2 text-[11px] text-ink-muted">
+                <p className="mt-2 text-[11px] text-[#646a8a]">
                   Tous les services actifs sont déjà ajoutés.{" "}
                   {peutParametrer ? (
-                    <Link to="/parametrage" className="font-medium text-accent-teal">
+                    <Link to="/parametrage" className="font-medium text-[#002fa7]">
                       Gérer le catalogue
                     </Link>
                   ) : (
@@ -1097,10 +1098,10 @@ export function FormulaireReservation({
               )}
               {gestionDisponible && (
                 <fieldset className="mt-4">
-                  <legend className="text-xs text-ink-subtle">Gestion</legend>
+                  <legend className="text-xs text-[#646a8a]">Gestion</legend>
                   <div className="mt-1 grid grid-cols-3 gap-2">
                     {CHAMPS_GESTION.map(({ cle, libelle }) => (
-                      <label key={cle} className="block text-xs text-ink-subtle">
+                      <label key={cle} className="block text-xs text-[#646a8a]">
                         {libelle}
                         <select
                           value={gestion[cle]}
@@ -1122,7 +1123,7 @@ export function FormulaireReservation({
                 <button
                   type="button"
                   onClick={() => setRembourse(true)}
-                  className="mt-4 inline-flex h-11 items-center rounded-card border border-line px-3 text-xs font-medium text-ink-body md:h-9"
+                  className="mt-4 inline-flex h-11 items-center rounded-[10px] border border-[#e3e6ef] px-3 text-xs font-medium text-[#383e5c] md:h-9"
                 >
                   Remboursement
                 </button>
@@ -1137,7 +1138,7 @@ export function FormulaireReservation({
                   enregistrement.current = true;
                   if (!creer()) enregistrement.current = false;
                 }}
-                className="inline-flex h-11 items-center gap-2 rounded-card bg-ink px-8 text-sm font-medium text-white"
+                className="inline-flex h-11 items-center gap-2 rounded-[10px] bg-[#002fa7] px-8 text-sm font-medium text-white"
               >
                 <Check className="size-3.5" />
                 {edition ? "Enregistrer les modifications" : "Créer une réservation"}
@@ -1148,15 +1149,17 @@ export function FormulaireReservation({
       </div>
 
       <Dialog open={creerOccupant} onOpenChange={setCreerOccupant}>
-        <DialogContent className="max-w-[420px] rounded-card border border-line bg-white p-0">
-          <div className="border-b border-surface-soft px-5 py-4">
-            <DialogTitle className="text-sm font-medium text-ink">Nouvel occupant</DialogTitle>
-            <DialogDescription className="mt-1 text-xs text-ink-muted">
+        <DialogContent className="max-w-[420px] rounded-[10px] border border-[#e3e6ef] bg-white p-0">
+          <div className="border-b border-[#eef0f6] px-5 py-4">
+            <DialogTitle className="text-sm font-medium text-[#151a33]">
+              Nouvel occupant
+            </DialogTitle>
+            <DialogDescription className="mt-1 text-xs text-[#646a8a]">
               Il est ajouté à la liste des occupants et proposé dans ce formulaire.
             </DialogDescription>
           </div>
           <div className="space-y-3 px-5 py-4">
-            <label className="block text-xs text-ink-subtle">
+            <label className="block text-xs text-[#646a8a]">
               Nom *
               <input
                 value={nouveauOccupant.nom}
@@ -1165,7 +1168,7 @@ export function FormulaireReservation({
                 autoComplete="name"
               />
             </label>
-            <label className="block text-xs text-ink-subtle">
+            <label className="block text-xs text-[#646a8a]">
               E-mail
               <input
                 type="email"
@@ -1174,7 +1177,7 @@ export function FormulaireReservation({
                 className={cn(champ, "mt-1")}
               />
             </label>
-            <label className="block text-xs text-ink-subtle">
+            <label className="block text-xs text-[#646a8a]">
               Téléphone
               <input
                 value={nouveauOccupant.telephone}
@@ -1183,11 +1186,11 @@ export function FormulaireReservation({
               />
             </label>
           </div>
-          <div className="flex justify-end gap-2 border-t border-surface-soft px-5 py-3">
+          <div className="flex justify-end gap-2 border-t border-[#eef0f6] px-5 py-3">
             <button
               type="button"
               onClick={() => setCreerOccupant(false)}
-              className="inline-flex h-11 items-center rounded-card border border-line px-3 text-xs font-medium text-ink-body md:h-[30px]"
+              className="inline-flex h-11 items-center rounded-[10px] border border-[#e3e6ef] px-3 text-xs font-medium text-[#383e5c] md:h-[30px]"
             >
               Annuler
             </button>
@@ -1227,7 +1230,7 @@ export function FormulaireReservation({
                 setCreerOccupant(false);
                 toastOk("Occupant ajouté.");
               }}
-              className="inline-flex h-11 items-center rounded-card bg-ink px-3 text-xs font-medium text-white md:h-[30px]"
+              className="inline-flex h-11 items-center rounded-[10px] bg-[#002fa7] px-3 text-xs font-medium text-white md:h-[30px]"
             >
               Ajouter
             </button>
@@ -1242,7 +1245,7 @@ export function FormulaireReservation({
             Le montant est déduit de l'encaissé. Un motif est obligatoire.
           </DialogDescription>
           <div className="mt-3 space-y-2">
-            <label className="block text-xs text-ink-muted">
+            <label className="block text-xs text-[#646a8a]">
               Motif *
               <input
                 value={rembMotif}
@@ -1250,7 +1253,7 @@ export function FormulaireReservation({
                 className={cn(champ, "mt-1")}
               />
             </label>
-            <label className="block text-xs text-ink-muted">
+            <label className="block text-xs text-[#646a8a]">
               Montant *
               <input
                 value={rembMontant}
@@ -1259,13 +1262,13 @@ export function FormulaireReservation({
                 className={cn(champ, "mt-1")}
               />
             </label>
-            <label className="block text-xs text-ink-muted">
+            <label className="block text-xs text-[#646a8a]">
               Note
               <textarea
                 value={rembNote}
                 onChange={(e) => setRembNote(e.target.value)}
                 rows={2}
-                className="mt-1 w-full rounded-card border border-line px-3 py-2 text-sm outline-none"
+                className="mt-1 w-full rounded-[10px] border border-[#e3e6ef] px-3 py-2 text-sm outline-none"
               />
             </label>
           </div>
@@ -1273,7 +1276,7 @@ export function FormulaireReservation({
             <button
               type="button"
               onClick={() => setRembourse(false)}
-              className="h-9 rounded-card border border-line px-3 text-xs"
+              className="h-9 rounded-[10px] border border-[#e3e6ef] px-3 text-xs"
             >
               Annuler
             </button>
@@ -1308,7 +1311,7 @@ export function FormulaireReservation({
                 setRembNote("");
                 toastOk(`Avoir ${donnees.numero} généré — retrouvez-le dans Documents.`);
               }}
-              className="h-9 rounded-card bg-ink px-3 text-xs font-medium text-white"
+              className="h-9 rounded-[10px] bg-[#002fa7] px-3 text-xs font-medium text-white"
             >
               Confirmer
             </button>
@@ -1332,19 +1335,19 @@ function Compteur({
 }) {
   return (
     <div>
-      <p className="text-xs text-ink-subtle">{label}</p>
+      <p className="text-xs text-[#646a8a]">{label}</p>
       <div className="mt-2 flex items-center gap-1">
         <button
           type="button"
-          className="flex size-11 items-center justify-center rounded border border-line text-ink-body md:size-7"
+          className="flex size-11 items-center justify-center rounded border border-[#e3e6ef] text-[#383e5c] md:size-7"
           onClick={() => onChange(Math.max(min, valeur - 1))}
         >
           <Minus className="size-2.5" />
         </button>
-        <span className="w-7 text-center text-sm text-ink">{valeur}</span>
+        <span className="w-7 text-center text-sm text-[#151a33]">{valeur}</span>
         <button
           type="button"
-          className="flex size-11 items-center justify-center rounded border border-line text-ink-body md:size-7"
+          className="flex size-11 items-center justify-center rounded border border-[#e3e6ef] text-[#383e5c] md:size-7"
           onClick={() => onChange(valeur + 1)}
         >
           <Plus className="size-2.5" />
@@ -1357,38 +1360,38 @@ function Compteur({
 function AideTypesReservation() {
   const [ouvert, setOuvert] = useState(false);
   return (
-    <div className="mt-4 border-t border-surface-soft pt-3">
+    <div className="mt-4 border-t border-[#eef0f6] pt-3">
       <button
         type="button"
         onClick={() => setOuvert((v) => !v)}
-        className="inline-flex min-h-11 items-center gap-1 text-xs font-medium text-ink-body md:min-h-0"
+        className="inline-flex min-h-11 items-center gap-1 text-xs font-medium text-[#383e5c] md:min-h-0"
       >
         Comment choisir ?
         <ChevronDown className={cn("size-3.5 transition", ouvert && "rotate-180")} />
       </button>
       {ouvert && (
         <div className="@container mt-3">
-          <dl className="divide-y divide-surface-soft @min-[660px]:hidden">
+          <dl className="divide-y divide-[#eef0f6] @min-[660px]:hidden">
             {AIDE_TYPES_RESERVATION.map((l) => (
               <div key={l.type} className="py-2 text-[11px]">
-                <dt className="text-xs font-medium text-ink">{l.type}</dt>
-                <dd className="mt-1 text-ink-body">
-                  <span className="text-ink-muted">Durée :</span> {l.duree}
+                <dt className="text-xs font-medium text-[#151a33]">{l.type}</dt>
+                <dd className="mt-1 text-[#383e5c]">
+                  <span className="text-[#646a8a]">Durée :</span> {l.duree}
                 </dd>
-                <dd className="text-ink-body">
-                  <span className="text-ink-muted">Dépôt :</span> {l.depot}
+                <dd className="text-[#383e5c]">
+                  <span className="text-[#646a8a]">Dépôt :</span> {l.depot}
                 </dd>
-                <dd className="text-ink-body">
-                  <span className="text-ink-muted">Préavis :</span> {l.preavis}
+                <dd className="text-[#383e5c]">
+                  <span className="text-[#646a8a]">Préavis :</span> {l.preavis}
                 </dd>
-                <dd className="text-ink-body">
-                  <span className="text-ink-muted">Pour qui :</span> {l.pour}
+                <dd className="text-[#383e5c]">
+                  <span className="text-[#646a8a]">Pour qui :</span> {l.pour}
                 </dd>
               </div>
             ))}
           </dl>
           <table className="hidden w-full text-left text-[11px] @min-[660px]:table">
-            <thead className="text-ink-muted">
+            <thead className="text-[#646a8a]">
               <tr>
                 <th className="pb-2 pr-2 font-medium">Type</th>
                 <th className="pb-2 pr-2 font-medium">Durée</th>
@@ -1399,12 +1402,12 @@ function AideTypesReservation() {
             </thead>
             <tbody>
               {AIDE_TYPES_RESERVATION.map((l) => (
-                <tr key={l.type} className="border-t border-surface-soft align-top">
-                  <td className="py-2 pr-2 font-medium text-ink">{l.type}</td>
-                  <td className="py-2 pr-2 text-ink-body">{l.duree}</td>
-                  <td className="py-2 pr-2 text-ink-body">{l.depot}</td>
-                  <td className="py-2 pr-2 text-ink-body">{l.preavis}</td>
-                  <td className="py-2 text-ink-body">{l.pour}</td>
+                <tr key={l.type} className="border-t border-[#eef0f6] align-top">
+                  <td className="py-2 pr-2 font-medium text-[#151a33]">{l.type}</td>
+                  <td className="py-2 pr-2 text-[#383e5c]">{l.duree}</td>
+                  <td className="py-2 pr-2 text-[#383e5c]">{l.depot}</td>
+                  <td className="py-2 pr-2 text-[#383e5c]">{l.preavis}</td>
+                  <td className="py-2 text-[#383e5c]">{l.pour}</td>
                 </tr>
               ))}
             </tbody>
@@ -1427,7 +1430,7 @@ function ChampDate({
   type: "date" | "time";
 }) {
   return (
-    <label className="block text-xs text-ink-subtle">
+    <label className="block text-xs text-[#646a8a]">
       {label}
       <input
         type={type}

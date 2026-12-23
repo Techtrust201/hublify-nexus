@@ -2,6 +2,7 @@ import { useDroit } from "@/auth/auth-context";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Search } from "lucide-react";
 import { useState } from "react";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { CreateEventDialog, QuittanceDialog } from "@/components/dashboard/DashboardDialogs";
 import { AppShell } from "@/components/layout/AppShell";
 import {
@@ -63,6 +64,8 @@ function PageReservations() {
   const [creerEvent, setCreerEvent] = useState(false);
   const [resaId, setResaId] = useState<string | null>(resa ?? null);
   const [recherche, setRecherche] = useState("");
+  const [gardeFouLogement, setGardeFouLogement] = useState(false);
+  const aDesLogements = session.biens.length > 0;
 
   if (vue === "liste") {
     return (
@@ -87,14 +90,23 @@ function PageReservations() {
                 className="h-full w-full bg-transparent text-[14px] text-[#0f172a] outline-none placeholder:text-[#667085]"
               />
             </label>
-            {peutReserver && (
-              <Link
-                to="/reservations/nouveau"
-                className="inline-flex h-10 items-center whitespace-nowrap rounded-[10px] bg-[#002fa7] px-4 text-[14px] font-semibold text-white hover:bg-[#002382]"
-              >
-                + Ajouter une réservation
-              </Link>
-            )}
+            {peutReserver &&
+              (aDesLogements ? (
+                <Link
+                  to="/reservations/nouveau"
+                  className="inline-flex h-10 items-center whitespace-nowrap rounded-[10px] bg-[#002fa7] px-4 text-[14px] font-semibold text-white hover:bg-[#002382]"
+                >
+                  + Ajouter une réservation
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setGardeFouLogement(true)}
+                  className="inline-flex h-10 items-center whitespace-nowrap rounded-[10px] bg-[#002fa7] px-4 text-[14px] font-semibold text-white hover:bg-[#002382]"
+                >
+                  + Ajouter une réservation
+                </button>
+              ))}
           </div>
         </div>
         <div className="overflow-hidden rounded-2xl border border-[#e3e6ef] bg-white">
@@ -108,6 +120,34 @@ function PageReservations() {
         {resaId ? (
           <PanneauEnDetails reservationId={resaId} onFermer={() => setResaId(null)} />
         ) : null}
+
+        <Dialog open={gardeFouLogement} onOpenChange={setGardeFouLogement}>
+          <DialogContent className="max-w-md rounded-2xl border-[#e3e6ef] bg-white p-6 sm:rounded-2xl">
+            <DialogTitle className="text-lg font-bold text-[#151a33]">
+              Ajoutez d'abord un logement
+            </DialogTitle>
+            <DialogDescription className="mt-2 text-sm leading-relaxed text-[#646a8a]">
+              Ajoutez d'abord un logement dans Patrimoine avant de créer une réservation. Une
+              réservation doit toujours être rattachée à un bien de votre parc.
+            </DialogDescription>
+            <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <button
+                type="button"
+                onClick={() => setGardeFouLogement(false)}
+                className="inline-flex h-10 items-center justify-center rounded-[10px] border border-[#e3e6ef] bg-white px-4 text-sm font-medium text-[#383e5c] hover:bg-[#f6f7fb]"
+              >
+                Plus tard
+              </button>
+              <Link
+                to="/patrimoines"
+                onClick={() => setGardeFouLogement(false)}
+                className="inline-flex h-10 items-center justify-center rounded-[10px] bg-[#002fa7] px-4 text-sm font-semibold text-white hover:bg-[#002382]"
+              >
+                + Ajouter un logement
+              </Link>
+            </div>
+          </DialogContent>
+        </Dialog>
       </AppShell>
     );
   }
@@ -124,7 +164,7 @@ function PageReservations() {
         <button
           type="button"
           onClick={() => setVue("liste")}
-          className="inline-flex h-11 items-center rounded-card border border-line px-4 text-sm font-medium text-ink-body"
+          className="inline-flex h-10 items-center rounded-[10px] border border-[#e3e6ef] bg-white px-4 text-sm font-medium text-[#383e5c] hover:bg-[#f6f7fb]"
         >
           Liste
         </button>

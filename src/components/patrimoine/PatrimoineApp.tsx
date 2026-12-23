@@ -22,7 +22,6 @@ import {
 import { ContratGestionDialog } from "@/components/patrimoine/ContratGestionDialog";
 import { ConfigLieuDialog } from "@/components/patrimoine/ConfigLieuDialog";
 import { FicheLieuDialog } from "@/components/patrimoine/FicheLieuDialog";
-import { BtnNavy, BtnOutline } from "@/components/documents/ui";
 import { ScrollHint } from "@/components/layout/ScrollHint";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { type LogementPatrimoine } from "@/data/documents-mo1";
@@ -764,27 +763,34 @@ export function PatrimoineApp({
       />
 
       <Dialog open={ajouterImm} onOpenChange={(o) => !o && setAjouterImm(false)}>
-        <DialogContent className="max-w-md">
-          <DialogTitle>Ajouter un immeuble</DialogTitle>
-          <DialogDescription>Regroupe plusieurs logements à la même adresse.</DialogDescription>
-          <label className="mt-3 block text-xs text-ink-muted">
+        <DialogContent className="max-w-md rounded-2xl border-[#e3e6ef] bg-white sm:rounded-2xl">
+          <DialogTitle className="text-lg font-bold text-[#151a33]">
+            Ajouter un immeuble
+          </DialogTitle>
+          <DialogDescription className="text-sm text-[#646a8a]">
+            Regroupe plusieurs logements à la même adresse.
+          </DialogDescription>
+          <label className="mt-3 block text-xs font-medium text-[#646a8a]">
             Nom
             <input
               value={nomImm}
               onChange={(e) => setNomImm(e.target.value)}
-              className="mt-1 h-9 w-full rounded-card border border-line px-3 text-sm text-ink outline-none"
+              placeholder="Ex. Résidence Les Mimosas"
+              className="mt-1 h-10 w-full rounded-[10px] border border-[#e3e6ef] bg-[#f8f9fc] px-3 text-sm text-[#151a33] outline-none focus:border-[#002fa7] focus:bg-white"
             />
           </label>
-          <label className="mt-3 block text-xs text-ink-muted">
+          <label className="mt-3 block text-xs font-medium text-[#646a8a]">
             Adresse
             <input
               value={adresseImm}
               onChange={(e) => setAdresseImm(e.target.value)}
-              className="mt-1 h-9 w-full rounded-card border border-line px-3 text-sm text-ink outline-none"
+              placeholder="Saisir l'adresse de l'immeuble"
+              className="mt-1 h-10 w-full rounded-[10px] border border-[#e3e6ef] bg-[#f8f9fc] px-3 text-sm text-[#151a33] outline-none focus:border-[#002fa7] focus:bg-white"
             />
           </label>
-          <BtnNavy
-            className="mt-4 w-full justify-center"
+          <button
+            type="button"
+            className="mt-4 inline-flex h-10 w-full items-center justify-center rounded-[10px] bg-[#002fa7] px-4 text-sm font-semibold text-white hover:bg-[#002382]"
             onClick={() => {
               const nom = nomImm.trim();
               if (!nom) {
@@ -810,7 +816,7 @@ export function PatrimoineApp({
             }}
           >
             Enregistrer
-          </BtnNavy>
+          </button>
         </DialogContent>
       </Dialog>
     </div>

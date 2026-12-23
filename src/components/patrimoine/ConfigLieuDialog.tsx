@@ -73,18 +73,23 @@ export function ConfigLieuDialog({
 
   return (
     <Dialog open={ouvert} onOpenChange={(o) => !o && onFermer()}>
-      <DialogContent className="max-h-[92vh] max-w-3xl gap-0 overflow-y-auto p-0">
-        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line px-5 py-4">
+      <DialogContent className="max-h-[92vh] max-w-3xl gap-0 overflow-y-auto rounded-2xl border-[#e3e6ef] bg-white p-0 sm:rounded-2xl">
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#e3e6ef] px-6 py-5">
           <div>
-            <p className="text-xs text-ink-muted">Bien immo / créer un logement</p>
-            <DialogTitle className="text-lg font-medium text-ink">Lieu ou Logement</DialogTitle>
-            <DialogDescription>Ajouter ou modifier une information</DialogDescription>
+            <DialogTitle className="text-xl font-bold tracking-tight text-[#151a33]">
+              {bien ? "Modifier le logement" : "Nouveau logement"}
+            </DialogTitle>
+            <DialogDescription className="mt-1 text-sm text-[#646a8a]">
+              {bien
+                ? "Mettez à jour les informations principales de ce logement."
+                : "Renseignez les caractéristiques principales de votre logement."}
+            </DialogDescription>
           </div>
           <div className="flex gap-2">
             <button
               type="button"
               onClick={onFermer}
-              className="h-11 rounded-card border border-line px-4 text-sm text-ink-body md:h-9"
+              className="h-10 rounded-[10px] border border-[#e3e6ef] bg-white px-4 text-sm font-medium text-[#383e5c] hover:bg-[#f6f7fb]"
             >
               Annuler
             </button>
@@ -100,14 +105,14 @@ export function ConfigLieuDialog({
                   fiche,
                 })
               }
-              className="h-11 rounded-card bg-ink px-4 text-sm font-medium text-white md:h-9"
+              className="h-10 rounded-[10px] bg-[#002fa7] px-4 text-sm font-semibold text-white hover:bg-[#002382]"
             >
               Enregistrer
             </button>
           </div>
         </div>
 
-        <div className="flex gap-1 border-b border-line px-5">
+        <div className="flex gap-1 border-b border-[#e3e6ef] px-5">
           {(
             [
               ["infos", "Informations"],
@@ -123,8 +128,8 @@ export function ConfigLieuDialog({
               className={cn(
                 "h-11 border-b-2 px-3 text-sm",
                 onglet === id
-                  ? "border-ink font-medium text-ink"
-                  : "border-transparent text-ink-subtle",
+                  ? "border-[#002fa7] font-semibold text-[#002fa7]"
+                  : "border-transparent text-[#646a8a] hover:text-[#151a33]",
               )}
             >
               {label}
@@ -177,8 +182,8 @@ export function ConfigLieuDialog({
                 className={INPUT}
               />
             </Champ>
-            <fieldset className="rounded-card border border-line p-4">
-              <legend className="px-1 text-sm text-ink">Propriétaires</legend>
+            <fieldset className="rounded-2xl border border-[#e3e6ef] bg-white p-4">
+              <legend className="px-1 text-sm text-[#151a33]">Propriétaires</legend>
               <div className="grid gap-3 sm:grid-cols-3">
                 <Champ label="Propriétaire principal">
                   <input
@@ -203,8 +208,8 @@ export function ConfigLieuDialog({
                 </Champ>
               </div>
             </fieldset>
-            <fieldset className="rounded-card border border-line p-4">
-              <legend className="px-1 text-sm text-ink">Données du bien</legend>
+            <fieldset className="rounded-2xl border border-[#e3e6ef] bg-white p-4">
+              <legend className="px-1 text-sm text-[#151a33]">Données du bien</legend>
               <div className="grid gap-3 sm:grid-cols-3">
                 <Champ label="Surface totale (m²)">
                   <input
@@ -234,8 +239,8 @@ export function ConfigLieuDialog({
                 </Champ>
               </div>
             </fieldset>
-            <fieldset className="rounded-card border border-line p-4">
-              <legend className="px-1 text-sm text-ink">Équipements</legend>
+            <fieldset className="rounded-2xl border border-[#e3e6ef] bg-white p-4">
+              <legend className="px-1 text-sm text-[#151a33]">Équipements</legend>
               <div className="grid gap-3 sm:grid-cols-2">
                 <Pas
                   label="Places de parking"
@@ -249,8 +254,8 @@ export function ConfigLieuDialog({
                 />
               </div>
             </fieldset>
-            <fieldset className="rounded-card border border-line p-4">
-              <legend className="px-1 text-sm text-ink">Caractéristiques techniques</legend>
+            <fieldset className="rounded-2xl border border-[#e3e6ef] bg-white p-4">
+              <legend className="px-1 text-sm text-[#151a33]">Caractéristiques techniques</legend>
               <div className="grid gap-3 sm:grid-cols-2">
                 <Champ label="Type de chauffage">
                   <select
@@ -280,9 +285,9 @@ export function ConfigLieuDialog({
                 </Champ>
               </div>
             </fieldset>
-            <fieldset className="rounded-card border border-line bg-surface-soft p-4">
-              <legend className="px-1 text-sm text-ink">Options</legend>
-              <label className="flex items-start gap-2 text-sm text-ink">
+            <fieldset className="rounded-2xl border border-[#e3e6ef] bg-[#f6f7fb] p-4">
+              <legend className="px-1 text-sm text-[#151a33]">Options</legend>
+              <label className="flex items-start gap-2 text-sm text-[#151a33]">
                 <input
                   type="checkbox"
                   checked={fiche.appelLoyerAuto}
@@ -291,7 +296,7 @@ export function ConfigLieuDialog({
                 />
                 Envoyer automatiquement l'appel de loyer
               </label>
-              <label className="mt-3 flex items-start gap-2 text-sm text-ink">
+              <label className="mt-3 flex items-start gap-2 text-sm text-[#151a33]">
                 <input
                   type="checkbox"
                   checked={fiche.revisionAnnuelle}
@@ -323,7 +328,7 @@ export function ConfigLieuDialog({
 
         {onglet === "photos" && (
           <div className="space-y-3 px-5 py-5">
-            <p className="text-sm text-ink-muted">
+            <p className="text-sm text-[#646a8a]">
               Les photos sont enregistrées par leur nom. Le fichier reste dans les documents du
               logement.
             </p>
@@ -337,13 +342,13 @@ export function ConfigLieuDialog({
                   ],
                 })
               }
-              className="h-11 rounded-card border border-line px-4 text-sm text-ink md:h-9"
+              className="h-11 rounded-[10px] border border-[#e3e6ef] px-4 text-sm text-[#151a33] md:h-9"
             >
               Ajouter une photo
             </button>
-            <ul className="divide-y divide-surface-soft rounded-card border border-line">
+            <ul className="divide-y divide-[#eef0f6] rounded-[10px] border border-[#e3e6ef]">
               {fiche.photos.length === 0 && (
-                <li className="px-4 py-6 text-sm text-ink-muted">Aucune photo pour ce lieu.</li>
+                <li className="px-4 py-6 text-sm text-[#646a8a]">Aucune photo pour ce lieu.</li>
               )}
               {fiche.photos.map((p) => (
                 <li key={p.id} className="flex items-center gap-2 px-3 py-2">
@@ -362,7 +367,7 @@ export function ConfigLieuDialog({
                   <button
                     type="button"
                     onClick={() => maj({ photos: fiche.photos.filter((x) => x.id !== p.id) })}
-                    className="h-11 rounded-card border border-line px-3 text-xs md:h-9"
+                    className="h-11 rounded-[10px] border border-[#e3e6ef] px-3 text-xs md:h-9"
                   >
                     Retirer
                   </button>
@@ -411,11 +416,11 @@ export function ConfigLieuDialog({
 }
 
 const INPUT =
-  "mt-1 h-11 w-full rounded-card border border-line bg-white px-3 text-sm text-ink outline-none md:h-9";
+  "mt-1 h-10 w-full rounded-[10px] border border-[#e3e6ef] bg-[#f8f9fc] px-3 text-sm text-[#151a33] outline-none transition-colors focus:border-[#002fa7] focus:bg-white";
 
 function Champ({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <label className="block text-xs text-ink-muted">
+    <label className="block text-xs text-[#646a8a]">
       {label}
       {children}
     </label>
@@ -433,22 +438,22 @@ function Pas({
 }) {
   return (
     <div>
-      <p className="text-xs text-ink-muted">{label}</p>
+      <p className="text-xs text-[#646a8a]">{label}</p>
       <div className="mt-1 flex items-center gap-2">
         <button
           type="button"
           aria-label={`Diminuer ${label}`}
           onClick={() => onChange(Math.max(0, valeur - 1))}
-          className="flex size-9 items-center justify-center rounded-full bg-ink text-white"
+          className="flex size-9 items-center justify-center rounded-full bg-[#002fa7] text-white"
         >
           <Minus className="size-3" />
         </button>
-        <span className="w-8 text-center text-sm text-ink">{valeur}</span>
+        <span className="w-8 text-center text-sm text-[#151a33]">{valeur}</span>
         <button
           type="button"
           aria-label={`Augmenter ${label}`}
           onClick={() => onChange(valeur + 1)}
-          className="flex size-9 items-center justify-center rounded-full bg-ink text-white"
+          className="flex size-9 items-center justify-center rounded-full bg-[#002fa7] text-white"
         >
           <Plus className="size-3" />
         </button>
