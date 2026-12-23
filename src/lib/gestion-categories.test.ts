@@ -96,7 +96,8 @@ describe("rechercheDestination", () => {
 
 describe("libelleNombreDocuments", () => {
   it("affiche le compteur de la maquette", () => {
-    expect(libelleNombreDocuments(0)).toBe("0 document(s)");
-    expect(libelleNombreDocuments(12)).toBe("12 document(s)");
+    expect(libelleNombreDocuments(0)).toBe("0 document");
+    expect(libelleNombreDocuments(1)).toBe("1 document");
+    expect(libelleNombreDocuments(12)).toBe("12 documents");
   });
 });

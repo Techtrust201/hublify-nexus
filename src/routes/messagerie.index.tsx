@@ -14,15 +14,7 @@ function jetonProposition(conversationId: string) {
 function oublierJetonProposition(conversationId: string) {
   sessionStorage.removeItem(`hublify.proposition.${conversationId}`);
 }
-import {
-  AlertTriangle,
-  Archive,
-  Bot,
-  ChevronLeft,
-  MessageSquare,
-  Search,
-  Users,
-} from "lucide-react";
+import { AlertTriangle, Archive, ChevronLeft, MessageSquare, Search, Users } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { creerVerrouEnvoi } from "@/lib/verrou-envoi";
 import { useAuth } from "@/auth/auth-context";
@@ -497,14 +489,6 @@ function PageMessagerie() {
             </span>
           </p>
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => definirVue("automatiques")}
-              aria-pressed={vue === "automatiques"}
-              className={BOUTON_SECONDAIRE}
-            >
-              <Bot aria-hidden className="size-3.5" /> Messages automatiques
-            </button>
             {!sousVue && (
               <button
                 type="button"
@@ -513,7 +497,7 @@ function PageMessagerie() {
                 className={cn(BOUTON_SECONDAIRE, archives && "border-[#1d2fa0] text-[#1d2fa0]")}
               >
                 <Archive aria-hidden className="size-3.5" />
-                {archives ? "Retour aux messages" : `Messages archivés (${nbArchives})`}
+                {archives ? "← Messagerie" : "Messages archivés"}
               </button>
             )}
           </div>

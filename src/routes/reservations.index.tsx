@@ -67,7 +67,7 @@ function PageReservations() {
   if (vue === "liste") {
     return (
       <AppShell attendDonnees>
-        <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+        <div className="mb-4 flex flex-col items-start gap-3">
           <div>
             <h1 className="text-[clamp(26px,3vw,34px)] font-extrabold leading-tight text-[#151a33]">
               Réservations
@@ -76,7 +76,7 @@ function PageReservations() {
               Toutes les réservations de vos logements, classées par catégorie
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex w-full flex-wrap items-center gap-2.5">
             <label className="flex h-10 w-full min-w-0 items-center gap-2 rounded-[10px] border border-[#e3e7f0] bg-white px-3 sm:w-auto sm:min-w-[290px]">
               <Search className="size-4 shrink-0 text-[#667085]" />
               <input

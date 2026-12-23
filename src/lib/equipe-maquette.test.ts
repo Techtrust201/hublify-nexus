@@ -6,6 +6,10 @@ import {
   chiffresEquipe,
   droitModifiable,
   droitsApresBascule,
+  droitsApresBasculeModule,
+  moduleActif,
+  moduleModifiable,
+  MODULES_DROITS_EQUIPE,
   estAssigneeA,
   estNonAssignee,
   logementsDuMembre,
@@ -157,5 +161,32 @@ describe("matrice des droits", () => {
       ACCES_RESTREINT,
       "mod-missions",
     ]);
+  });
+});
+
+describe("modules fonctionnels de la matrice", () => {
+  it("reprend les 7 modules fonctionnels de la maquette", () => {
+    expect(MODULES_DROITS_EQUIPE.map((m) => m.label)).toEqual([
+      "Planning et calendrier",
+      "Réservations et baux",
+      "Missions et prestataires",
+      "Messagerie",
+      "Gestion documentaire",
+      "Paiements et facturation",
+      "Analyse",
+    ]);
+  });
+
+  it("lit et bascule les droits sous-jacents d'un module sans dépasser le rôle", () => {
+    const modMsg = MODULES_DROITS_EQUIPE.find((m) => m.id === "msg")!;
+    const modFin = MODULES_DROITS_EQUIPE.find((m) => m.id === "fin")!;
+    expect(moduleActif(LEA, modMsg)).toBe(true);
+    expect(moduleActif(LEA, modFin)).toBe(false);
+    expect(moduleModifiable(ADMIN, modMsg)).toBe(false);
+    expect(moduleModifiable(KARIM, modFin)).toBe(false);
+    expect(moduleModifiable(LEA, modFin)).toBe(true);
+    expect(droitsApresBasculeModule(LEA, modFin, true)).toContain("voir-finances");
+    expect(droitsApresBasculeModule(LEA, modFin, true)).toContain("mod-finances");
+    expect(droitsApresBasculeModule(LEA, modMsg, false)).not.toContain("messagerie");
   });
 });

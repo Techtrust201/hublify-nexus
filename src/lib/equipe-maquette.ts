@@ -125,3 +125,65 @@ export function droitsApresBascule(membre: MembreEquipe, droit: DroitId, coche: 
   const actuels = membre.droits.filter((id) => id !== droit);
   return droitsPersonnalises(roleParLabel(membre.role), coche ? [...actuels, droit] : actuels);
 }
+
+/** Les 7 modules fonctionnels de la matrice « Droits d'accès » (maquette PC Vision). */
+export const MODULES_DROITS_EQUIPE = [
+  {
+    id: "planning",
+    label: "Planning et calendrier",
+    droits: ["voir-calendrier"] as readonly DroitId[],
+  },
+  {
+    id: "resa",
+    label: "Réservations et baux",
+    droits: ["voir-reservations", "mod-reservations"] as readonly DroitId[],
+  },
+  {
+    id: "missions",
+    label: "Missions et prestataires",
+    droits: ["mod-missions"] as readonly DroitId[],
+  },
+  { id: "msg", label: "Messagerie", droits: ["messagerie"] as readonly DroitId[] },
+  {
+    id: "gestion",
+    label: "Gestion documentaire",
+    droits: ["voir-documents"] as readonly DroitId[],
+  },
+  {
+    id: "fin",
+    label: "Paiements et facturation",
+    droits: ["voir-finances", "mod-finances"] as readonly DroitId[],
+  },
+  {
+    id: "analyse",
+    label: "Analyse",
+    droits: ["voir-finances", "voir-biens"] as readonly DroitId[],
+  },
+] as const;
+
+export type ModuleDroitEquipe = (typeof MODULES_DROITS_EQUIPE)[number];
+
+/** Un module est actif si le membre possède au moins un de ses droits associés. */
+export function moduleActif(membre: MembreEquipe, mod: ModuleDroitEquipe): boolean {
+  return mod.droits.some((d) => membre.droits.includes(d));
+}
+
+/** Un module est modifiable si le membre n'est pas protégé et que son rôle autorise au moins un droit du module. */
+export function moduleModifiable(membre: MembreEquipe, mod: ModuleDroitEquipe): boolean {
+  return mod.droits.some((d) => droitModifiable(membre, d));
+}
+
+/** Liste de droits à enregistrer après bascule d'un module fonctionnel. */
+export function droitsApresBasculeModule(
+  membre: MembreEquipe,
+  mod: ModuleDroitEquipe,
+  coche: boolean,
+): string[] {
+  const plafond = DROITS_PAR_ROLE[roleParLabel(membre.role)];
+  const droitsModule = mod.droits.filter((d) => plafond.includes(d));
+  const sansModule = membre.droits.filter((id) => !droitsModule.includes(id as DroitId));
+  return droitsPersonnalises(
+    roleParLabel(membre.role),
+    coche ? [...sansModule, ...droitsModule] : sansModule,
+  );
+}

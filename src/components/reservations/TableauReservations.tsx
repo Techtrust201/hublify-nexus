@@ -424,24 +424,22 @@ export function TableauReservations({
             </button>
           ) : null}
 
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Statuts affichés">
-            {STATUTS_TABLEAU.map((valeur) => (
-              <button
-                key={valeur}
-                type="button"
-                aria-pressed={statuts.includes(valeur)}
-                onClick={() => basculerStatut(valeur)}
-                className={cn(
-                  "inline-flex min-h-[38px] cursor-pointer items-center whitespace-nowrap rounded-[10px] border px-3 py-1.5 text-[14px] font-semibold transition-colors",
-                  statuts.includes(valeur)
-                    ? "border-[#002fa7] bg-[#002fa7] text-white"
-                    : "border-[#e3e7f0] bg-white text-[#0f172a] hover:bg-[#f6f8fd]",
-                )}
-              >
-                {valeur}
-              </button>
-            ))}
-          </div>
+          {STATUTS_TABLEAU.map((valeur) => (
+            <button
+              key={valeur}
+              type="button"
+              aria-pressed={statuts.includes(valeur)}
+              onClick={() => basculerStatut(valeur)}
+              className={cn(
+                "inline-flex min-h-[38px] cursor-pointer items-center whitespace-nowrap rounded-[10px] border px-3 py-1.5 text-[14px] font-semibold transition-colors",
+                statuts.includes(valeur)
+                  ? "border-[#002fa7] bg-[#002fa7] text-white"
+                  : "border-[#e3e7f0] bg-white text-[#0f172a] hover:bg-[#f6f8fd]",
+              )}
+            >
+              {valeur}
+            </button>
+          ))}
 
           <span className="flex-1" />
           <p className="m-0 text-[12.5px] text-[#667085]">{legende}</p>
@@ -532,115 +530,116 @@ export function TableauReservations({
           })}
         </div>
 
-        <ScrollHint className="hidden @min-[900px]:block">
-          <table className="w-full min-w-[820px] text-left">
-            <thead>
-              <tr className="border-y border-[#eef1f8] text-[12px] text-[#667085]">
-                <th className="w-9 px-2 py-3 font-normal" aria-label="Nature" />
-                <EnteteTri label="Statut" colonne="statut" tri={tri} onTri={basculerTri} />
-                <EnteteTri label="Propriété" colonne="propriete" tri={tri} onTri={basculerTri} />
-                <th className="px-3 py-3 font-normal">Occupant</th>
-                <EnteteTri label="Arrivée" colonne="arrivee" tri={tri} onTri={basculerTri} />
-                <th className="px-3 py-3 font-normal">Type</th>
-                <th className="px-3 py-3 font-normal">Voyageurs</th>
-                <th className="px-3 py-3 text-right font-normal">Montant</th>
-                <EnteteTri label="Paiement" colonne="paiement" tri={tri} onTri={basculerTri} />
-              </tr>
-            </thead>
-            <tbody>
-              {visibles.length === 0 && (
-                <tr>
-                  <td colSpan={9} className="px-4 py-12 text-center text-[14px] text-[#667085]">
-                    {attendHydrate
-                      ? "Chargement des réservations…"
-                      : "Aucune réservation ne correspond à ces filtres."}
-                  </td>
+        {visibles.length === 0 ? (
+          <p className="hidden px-4 py-12 text-center text-[14px] text-[#667085] @min-[900px]:block">
+            {attendHydrate
+              ? "Chargement des réservations…"
+              : "Aucune réservation ne correspond à ces filtres."}
+          </p>
+        ) : (
+          <ScrollHint className="hidden @min-[900px]:block">
+            <table className="w-full min-w-[820px] text-left">
+              <thead>
+                <tr className="border-y border-[#eef1f8] text-[12px] text-[#667085]">
+                  <th className="w-9 px-2 py-3 font-normal" aria-label="Nature" />
+                  <EnteteTri label="Statut" colonne="statut" tri={tri} onTri={basculerTri} />
+                  <EnteteTri label="Propriété" colonne="propriete" tri={tri} onTri={basculerTri} />
+                  <th className="px-3 py-3 font-normal">Occupant</th>
+                  <EnteteTri label="Arrivée" colonne="arrivee" tri={tri} onTri={basculerTri} />
+                  <th className="px-3 py-3 font-normal">Type</th>
+                  <th className="px-3 py-3 font-normal">Voyageurs</th>
+                  <th className="px-3 py-3 text-right font-normal">Montant</th>
+                  <EnteteTri label="Paiement" colonne="paiement" tri={tri} onTri={basculerTri} />
                 </tr>
-              )}
-              {visibles.map((r) => {
-                const bien = bienParId(r.bienId);
-                const pct = pourcentagePaiement(r);
-                return (
-                  <tr
-                    key={r.id}
-                    className={cn(
-                      "cursor-pointer border-b border-[#eef1f8] hover:bg-[#f8faff]",
-                      detail?.id === r.id && "bg-[#f4f7ff]",
-                    )}
-                    onClick={() => ouvrir(r)}
-                  >
-                    <td
-                      className="px-2 py-3 text-[#0f172a]"
-                      title={sejourAvecCle(r.type) ? "Location saisonnière" : "Bail"}
-                    >
-                      {sejourAvecCle(r.type) ? (
-                        <KeyRound className="size-4 shrink-0 text-[#475467]" aria-hidden />
-                      ) : (
-                        <Home className="size-4 shrink-0 text-[#475467]" aria-hidden />
+              </thead>
+              <tbody>
+                {visibles.map((r) => {
+                  const bien = bienParId(r.bienId);
+                  const pct = pourcentagePaiement(r);
+                  return (
+                    <tr
+                      key={r.id}
+                      className={cn(
+                        "cursor-pointer border-b border-[#eef1f8] hover:bg-[#f8faff]",
+                        detail?.id === r.id && "bg-[#f4f7ff]",
                       )}
-                    </td>
-                    <td className="px-3 py-3">
-                      <span
-                        className={cn(
-                          "inline-flex h-[24px] items-center rounded-[6px] px-2.5 text-[11.5px] font-semibold",
-                          r.statut === "Confirmé"
-                            ? "bg-[#151a33] text-white"
-                            : r.statut === "En attente"
-                              ? "bg-[#f4f6fb] text-[#0f172a]"
-                              : "border border-[#e3e7f0] text-[#667085]",
-                        )}
+                      onClick={() => ouvrir(r)}
+                    >
+                      <td
+                        className="px-2 py-3 text-[#0f172a]"
+                        title={sejourAvecCle(r.type) ? "Location saisonnière" : "Bail"}
                       >
-                        {r.statut}
-                      </span>
-                    </td>
-                    <td className="px-3 py-3">
-                      <p className="text-[13.5px] font-semibold text-[#0f172a]">{bien?.nom}</p>
-                      <p className="text-[12px] text-[#667085]">{bien?.adresse}</p>
-                    </td>
-                    <td className="px-3 py-3 text-[13.5px] text-[#0f172a]">{r.occupant}</td>
-                    <td className="whitespace-nowrap px-3 py-3">
-                      <p className="text-[13.5px] text-[#0f172a]">{formatDateLongue(r.arrivee)}</p>
-                      <p className="text-[12px] text-[#667085]">{r.heureArrivee || "00:00"}</p>
-                    </td>
-                    <td className="px-3 py-3">
-                      <span
-                        className={cn(
-                          "inline-flex h-[22px] items-center rounded-[6px] px-2 text-[11px] font-semibold",
-                          r.plateforme === "Airbnb"
-                            ? "bg-[#151a33] text-white"
-                            : "bg-[#f4f6fb] text-[#0f172a]",
+                        {sejourAvecCle(r.type) ? (
+                          <KeyRound className="size-4 shrink-0 text-[#475467]" aria-hidden />
+                        ) : (
+                          <Home className="size-4 shrink-0 text-[#475467]" aria-hidden />
                         )}
-                      >
-                        {CODE_PLATEFORME[r.plateforme] ?? r.plateforme}
-                      </span>
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-3">
-                      <span className="inline-flex items-center gap-1.5 text-[13.5px] text-[#0f172a]">
-                        <Users className="size-3.5 text-[#667085]" />
-                        {r.voyageurs}
-                      </span>
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-3 text-right text-[13.5px] font-semibold text-[#0f172a]">
-                      {formatMontant(r.montant)}
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-3">
-                      <span className="inline-flex items-center gap-1.5 text-[13.5px] text-[#0f172a]">
+                      </td>
+                      <td className="px-3 py-3">
                         <span
-                          className="size-2 rounded-full"
-                          style={{
-                            backgroundColor:
-                              pct >= 100 ? "#1f2433" : pct > 0 ? "#8a90a8" : "#d8dbe6",
-                          }}
-                        />
-                        {pct} %
-                      </span>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </ScrollHint>
+                          className={cn(
+                            "inline-flex h-[24px] items-center rounded-[6px] px-2.5 text-[11.5px] font-semibold",
+                            r.statut === "Confirmé"
+                              ? "bg-[#151a33] text-white"
+                              : r.statut === "En attente"
+                                ? "bg-[#f4f6fb] text-[#0f172a]"
+                                : "border border-[#e3e7f0] text-[#667085]",
+                          )}
+                        >
+                          {r.statut}
+                        </span>
+                      </td>
+                      <td className="px-3 py-3">
+                        <p className="text-[13.5px] font-semibold text-[#0f172a]">{bien?.nom}</p>
+                        <p className="text-[12px] text-[#667085]">{bien?.adresse}</p>
+                      </td>
+                      <td className="px-3 py-3 text-[13.5px] text-[#0f172a]">{r.occupant}</td>
+                      <td className="whitespace-nowrap px-3 py-3">
+                        <p className="text-[13.5px] text-[#0f172a]">
+                          {formatDateLongue(r.arrivee)}
+                        </p>
+                        <p className="text-[12px] text-[#667085]">{r.heureArrivee || "00:00"}</p>
+                      </td>
+                      <td className="px-3 py-3">
+                        <span
+                          className={cn(
+                            "inline-flex h-[22px] items-center rounded-[6px] px-2 text-[11px] font-semibold",
+                            r.plateforme === "Airbnb"
+                              ? "bg-[#151a33] text-white"
+                              : "bg-[#f4f6fb] text-[#0f172a]",
+                          )}
+                        >
+                          {CODE_PLATEFORME[r.plateforme] ?? r.plateforme}
+                        </span>
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-3">
+                        <span className="inline-flex items-center gap-1.5 text-[13.5px] text-[#0f172a]">
+                          <Users className="size-3.5 text-[#667085]" />
+                          {r.voyageurs}
+                        </span>
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-3 text-right text-[13.5px] font-semibold text-[#0f172a]">
+                        {formatMontant(r.montant)}
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-3">
+                        <span className="inline-flex items-center gap-1.5 text-[13.5px] text-[#0f172a]">
+                          <span
+                            className="size-2 rounded-full"
+                            style={{
+                              backgroundColor:
+                                pct >= 100 ? "#1f2433" : pct > 0 ? "#8a90a8" : "#d8dbe6",
+                            }}
+                          />
+                          {pct} %
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </ScrollHint>
+        )}
 
         <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
           {pages > 1 ? (

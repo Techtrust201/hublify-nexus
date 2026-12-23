@@ -78,21 +78,37 @@ export const GUIDES: readonly Guide[] = [
       {
         route: "/vue-generale",
         cible: menu("/patrimoines"),
-        titre: "Le patrimoine",
-        texte: "Vos logements se gèrent dans « Patrimoine ».",
+        titre: "Ouvrez le patrimoine",
+        texte: "Cliquez sur « Patrimoine » dans le menu.",
       },
       {
         route: "/patrimoines",
         cible: { texte: "+ Ajouter un logement" },
         titre: "Ajoutez un logement",
-        texte: "« + Ajouter un logement » ouvre une fiche vierge : adresse, type, capacité.",
+        texte: "Cliquez sur « + Ajouter un logement » pour ouvrir une fiche vierge.",
       },
       {
         route: "/patrimoines",
-        cible: { texte: "Fiche logement" },
-        titre: "La fiche logement",
+        titre: "Les onglets de la fiche",
         texte:
-          "Chaque logement a sa fiche : informations, couchages, équipements, photos et règles. Complétez-la dans l’ordre qui vous convient.",
+          "Informations générales, Bail, Saisonnier, Immeuble et Photos : remplissez-les dans l’ordre qui vous convient.",
+      },
+      {
+        route: "/patrimoines",
+        titre: "Les photos",
+        texte: "Ici, vous classez vos photos par pièce.",
+      },
+      {
+        route: "/patrimoines",
+        titre: "Choisissez la pièce puis les photos",
+        texte:
+          "Indiquez la pièce (Séjour, Chambre, Extérieur…) puis ajoutez une ou plusieurs photos.",
+      },
+      {
+        route: "/patrimoines",
+        titre: "Enregistrez",
+        texte:
+          "Quand la fiche est prête, cliquez sur « Enregistrer ». Le logement apparaît alors au planning.",
       },
     ],
   },
@@ -100,27 +116,37 @@ export const GUIDES: readonly Guide[] = [
     id: "resa",
     icone: "cal",
     titre: "Créer une réservation",
-    resume: "Depuis la vue générale, en quelques clics.",
+    resume: "Depuis le planning, en quelques clics.",
     minutes: 2,
     etapes: [
       {
         route: "/vue-generale",
-        cible: { texte: "+ Nouvelle action" },
-        titre: "Nouvelle action",
-        texte:
-          "Le bouton « + Nouvelle action » crée une réservation, un bail, un blocage de dates ou une mission.",
+        cible: { texte: "Calendrier plein écran" },
+        titre: "Ouvrez le planning",
+        texte: "Depuis la vue générale, cliquez sur « Calendrier plein écran ».",
       },
       {
-        route: "/vue-generale",
-        titre: "Réservation",
+        route: "/planning",
+        titre: "Choisissez les dates",
         texte:
-          "Choisissez le logement et les dates, puis « Réservation ». Les missions de ménage, check-in et check-out sont créées avec la réservation.",
+          "Sur la ligne d’un logement, cliquez sur un jour, ou cliquez-glissez sur plusieurs jours.",
+      },
+      {
+        route: "/planning",
+        titre: "Réservation",
+        texte: "Cliquez sur « Réservation » : les dates sont déjà remplies.",
+      },
+      {
+        route: "/planning",
+        titre: "L’occupant",
+        texte: "Tapez le nom : Hücasa propose les voyageurs et locataires déjà connus.",
       },
       {
         route: "/reservations",
         cible: menu("/reservations"),
-        titre: "Retrouvez-la",
-        texte: "Toutes vos réservations sont listées ici, avec leur statut de paiement.",
+        titre: "Créez la réservation",
+        texte:
+          "Vérifiez les dates et le canal puis cliquez sur « Créer ». Les missions de ménage, check-in et check-out sont créées automatiquement.",
       },
     ],
   },
@@ -133,15 +159,28 @@ export const GUIDES: readonly Guide[] = [
     etapes: [
       {
         route: "/vue-generale",
-        cible: { texte: "+ Nouvelle action" },
-        titre: "Nouvelle action",
-        texte: "Ouvrez « + Nouvelle action ».",
+        cible: { texte: "Calendrier plein écran" },
+        titre: "Ouvrez le planning",
+        texte: "Depuis la vue générale, cliquez sur « Calendrier plein écran ».",
       },
       {
-        route: "/vue-generale",
-        titre: "Bloquer des dates",
+        route: "/planning",
+        titre: "Cliquez une case vide",
         texte:
-          "Choisissez le logement et la période, puis « Bloquer des dates » : usage du propriétaire, travaux… Le logement n’est plus réservable sur ces dates.",
+          "Cliquez une nuit libre d’un logement (ou faites glisser sur plusieurs nuits) : un menu s’ouvre.",
+      },
+      { route: "/planning", titre: "Bloquer", texte: "Choisissez « Bloquer » dans le menu." },
+      {
+        route: "/planning",
+        titre: "Le motif",
+        texte:
+          "Écrivez votre motif ou choisissez une suggestion : il s’affichera sur le planning (ex. « Usage du propriétaire »).",
+      },
+      {
+        route: "/planning",
+        titre: "Validez",
+        texte:
+          "Choisissez les dates puis cliquez sur « Bloquer ». Pour débloquer, cliquez simplement sur la période grisée du planning.",
       },
     ],
   },
@@ -149,20 +188,37 @@ export const GUIDES: readonly Guide[] = [
     id: "tarifs",
     icone: "tag",
     titre: "Régler ses tarifs",
-    resume: "Tarif de chaque nuit et recommandations.",
+    resume: "Tarif standard, règles et promotions automatiques.",
     minutes: 2,
     etapes: [
       {
         route: "/tarifs",
-        cible: { texte: "Tarifs Price Lab" },
-        titre: "Price Lab",
-        texte:
-          "Dans les tarifs, « Tarifs Price Lab » ouvre une fenêtre qui propose un tarif selon l’occupation du mois. Aussi dans Outils › Price Lab.",
+        cible: { texte: "Calendrier plein écran" },
+        titre: "Ouvrez le planning",
+        texte: "Depuis la vue générale, cliquez sur « Calendrier plein écran ».",
       },
       {
         route: "/tarifs",
-        titre: "Les tarifs",
-        texte: "Réglez ici le tarif de vos logements, nuit par nuit ou par période.",
+        titre: "L’onglet Tarifs",
+        texte: "Cliquez sur « Tarifs » pour voir le prix de chaque nuit.",
+      },
+      {
+        route: "/tarifs",
+        titre: "Choisissez un logement",
+        texte:
+          "Cochez un logement : sa barre de paramétrage s’affiche (séjour minimum, tarif standard, jours spéciaux).",
+      },
+      {
+        route: "/tarifs",
+        titre: "Règle tarifaire",
+        texte:
+          "Pour une période (salon, vacances…), créez une règle : prix fixe ou ajustement en + ou −, en € ou en %.",
+      },
+      {
+        route: "/tarifs",
+        titre: "Promotions automatiques",
+        texte:
+          "Ces règles baissent le prix toutes seules : nuits isolées, dernière minute, long séjour…",
       },
     ],
   },
@@ -175,16 +231,25 @@ export const GUIDES: readonly Guide[] = [
     etapes: [
       {
         route: "/vue-generale",
-        cible: { texte: "+ Nouvelle action" },
-        titre: "Nouvelle action",
-        texte:
-          "Ouvrez « + Nouvelle action » et choisissez une mission : ménage, check-in, check-out, état des lieux…",
+        cible: { texte: "Calendrier plein écran" },
+        titre: "Ouvrez le planning",
+        texte: "Depuis la vue générale, cliquez sur « Calendrier plein écran ».",
+      },
+      {
+        route: "/planning",
+        titre: "Choisissez un jour",
+        texte: "Cliquez sur un jour d’un logement.",
       },
       {
         route: "/missions",
-        titre: "Le suivi des missions",
+        titre: "Les missions",
+        texte: "Choisissez le type : ménage, check-in, état des lieux…",
+      },
+      {
+        route: "/missions",
+        titre: "Attribution et période",
         texte:
-          "Toutes les missions sont ici : choisissez qui s’en charge (vous, un team mate ou un prestataire) et suivez leur avancement.",
+          "Choisissez qui s’en charge (vous, le propriétaire, un team mate ou un prestataire) et la période d’intervention, puis enregistrez.",
       },
     ],
   },
@@ -198,15 +263,20 @@ export const GUIDES: readonly Guide[] = [
       {
         route: "/vue-generale",
         cible: menu("/messagerie"),
-        titre: "La messagerie",
-        texte: "Ouvrez « Messagerie ».",
+        titre: "Ouvrez la messagerie",
+        texte: "Cliquez sur « Messagerie ».",
       },
       {
         route: "/messagerie",
         cible: { texte: "+ Nouveau message" },
         titre: "Nouveau message",
+        texte: "Cliquez ici pour écrire à n’importe quel contact.",
+      },
+      {
+        route: "/messagerie",
+        titre: "Choisissez le destinataire",
         texte:
-          "« + Nouveau message » écrit à n’importe quel contact : la conversation apparaît ensuite dans la liste.",
+          "Voyageurs, locataires, propriétaires et prestataires sont dans la liste. Écrivez puis envoyez : la conversation apparaît à gauche.",
       },
     ],
   },
@@ -220,14 +290,19 @@ export const GUIDES: readonly Guide[] = [
       {
         route: "/vue-generale",
         cible: menu("/gestion"),
-        titre: "Gestion",
-        texte: "Les documents sont dans « Gestion ».",
+        titre: "Ouvrez Gestion",
+        texte: "Cliquez sur « Gestion ».",
       },
       {
         route: "/gestion",
         titre: "Les catégories",
         texte:
-          "Chaque carte regroupe un type de documents : occupants, états des lieux, logements, prestataires…",
+          "Chaque carte regroupe un type de documents : occupants (baux, quittances), états des lieux, logements, prestataires…",
+      },
+      {
+        route: "/gestion",
+        titre: "Documents obligatoires",
+        texte: "Hücasa vous signale les diagnostics manquants ou expirés pour chaque logement.",
       },
       {
         route: "/gestion",
@@ -245,15 +320,22 @@ export const GUIDES: readonly Guide[] = [
     minutes: 1,
     etapes: [
       {
+        route: "/vue-generale",
+        cible: menu("/outils"),
+        titre: "Ouvrez les outils",
+        texte: "Cliquez sur « Outils ».",
+      },
+      {
         route: "/outils",
         cible: { texte: "Automatisation des messages" },
         titre: "Automatisation des messages",
-        texte: "Dans Outils, cet onglet regroupe les messages automatiques.",
+        texte: "Cliquez sur cet onglet.",
       },
       {
         route: "/parametrage",
         titre: "Vos relances",
-        texte: "Activez les relances de loyer et de facture et personnalisez leur message.",
+        texte:
+          "Activez chaque relance, réglez le délai et personnalisez le message. Elles partent chaque matin et s’arrêtent dès que le paiement arrive.",
       },
     ],
   },
@@ -309,15 +391,21 @@ export const GUIDES: readonly Guide[] = [
       {
         route: "/vue-generale",
         cible: menu("/profil"),
-        titre: "Mon compte",
-        texte: "Ouvrez « Mon compte ».",
+        titre: "Paramètres",
+        texte: "Cliquez sur « Mon compte ».",
       },
       {
         route: "/profil",
         cible: { css: 'nav[aria-label="Rubriques du compte"]' },
         titre: "Les rubriques",
         texte:
-          "Informations, paiement, notifications, abonnement et sécurité : tout ce qui concerne votre compte.",
+          "Société, notifications, abonnement et sécurité : tout ce qui concerne votre compte.",
+      },
+      {
+        route: "/profil",
+        titre: "Zone sensible",
+        texte:
+          "Résilier ou supprimer vos données : deux actions séparées, toujours confirmées en deux étapes.",
       },
     ],
   },

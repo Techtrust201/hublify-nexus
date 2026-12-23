@@ -1,4 +1,3 @@
-import { Link } from "@tanstack/react-router";
 import {
   BarChart3,
   Bell,
@@ -112,15 +111,9 @@ export function PageGuides() {
         <div>
           <b>Comment ça marche ?</b>
           <p className="mt-1 text-[13px] text-[#646a8a]">
-            Le guide ouvre la bonne page et encadre l’élément à regarder. Utilisez « Suivant » et «
-            Précédent » ; vous pouvez quitter à tout moment avec « × » ou la touche Échap. Les
-            guides terminés sont mémorisés sur cet appareil.
-          </p>
-          <p className="mt-2 text-[13px] text-[#646a8a]">
-            Fiches pratiques détaillées :{" "}
-            <Link to="/outils/debuter" className="font-bold text-[#1d2fa0] underline">
-              Je débute
-            </Link>
+            Le guide encadre l’élément à regarder. Quand il est écrit « Cliquez », cliquez sur la
+            zone encadrée pour continuer ; sinon, utilisez « Suivant ». Vous pouvez quitter à tout
+            moment avec « Quitter » ou la touche Échap.
           </p>
         </div>
       </div>
