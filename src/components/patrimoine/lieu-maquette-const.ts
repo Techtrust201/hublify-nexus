@@ -442,6 +442,9 @@ export type LieuDraft = {
     regul: boolean;
     txt: string;
     txtC: string;
+    chgF?: string[];
+    chgC?: string[];
+    chgX?: string[];
     depot: number;
     baux: string[];
     autoCin: boolean;
@@ -742,4 +745,53 @@ export function draftVersFicheLieu(draft: LieuDraft, baseFiche: FicheLieu): Fich
 
 export function eur(n: number): string {
   return `${Math.round(n).toLocaleString("fr-FR")} €`;
+}
+
+/* ---------- Charges locatives (maquette : CHG / CHGD / chgText / chgHTML) ---------- */
+export const CHG_MAQUETTE: [string, string][] = [
+  ["eauf", "Eau froide"],
+  ["eauc", "Eau chaude"],
+  ["chauf", "Chauffage collectif"],
+  ["elec", "Électricité du logement"],
+  ["elecc", "Électricité des parties communes"],
+  ["asc", "Ascenseur (entretien et fonctionnement)"],
+  ["menc", "Entretien et nettoyage des parties communes"],
+  ["verts", "Entretien des espaces verts"],
+  ["teom", "Taxe d’enlèvement des ordures ménagères"],
+  ["gard", "Gardiennage, concierge"],
+  ["inter", "Interphone, digicode"],
+  ["tv", "Internet, Wi-Fi et TNT"],
+  ["clim", "Équipements électriques fournis (dont climatisation)"],
+  ["buand", "Électroménager commun (buanderie)"],
+  ["chaud", "Entretien annuel de la chaudière, ramonage"],
+  ["assain", "Assainissement"],
+];
+export const CHGD_MAQUETTE: Record<"F" | "C", string[]> = {
+  F: ["eauf", "eauc", "elec", "clim", "tv", "buand", "menc"],
+  C: ["eauf", "eauc", "chauf", "elecc", "asc", "menc", "teom"],
+};
+export const chgMode = (d: Pick<LieuDraft, "tloyer">): "F" | "C" =>
+  d.tloyer === "Classique" ? "C" : "F";
+export const chgSel = (d: Pick<LieuDraft, "tloyer" | "bail">): string[] => {
+  const m = chgMode(d);
+  return (m === "C" ? d.bail.chgC : d.bail.chgF) ?? [...CHGD_MAQUETTE[m]];
+};
+export function chgText(
+  d: Pick<LieuDraft, "tloyer" | "bail">,
+  sel: string[] = chgSel(d),
+  extra: string[] = d.bail.chgX ?? [],
+): string {
+  const L = [...CHG_MAQUETTE.filter((x) => sel.includes(x[0])).map((x) => x[1]), ...extra];
+  const lst = L.map((x) => "- " + x.charAt(0).toLowerCase() + x.slice(1)).join("\n");
+  if (chgMode(d) === "F")
+    return (
+      "Les charges locatives incluses dans le loyer forfaitaire comprennent :\n" +
+      lst +
+      "\n\nLe bailleur se réserve le droit d’appliquer une demande de régularisation de charges en cas de surconsommation manifeste d’eau ou d’électricité, après en avoir averti le locataire par écrit."
+    );
+  return (
+    "Loyer + provisions sur charges (régime classique) :\nLe locataire verse chaque mois, en plus du loyer, une provision sur charges. Elle est régularisée une fois par an au vu des dépenses réellement engagées (décret n° 87-713 du 26 août 1987 fixant la liste des charges récupérables).\n\nCharges récupérables provisionnées :\n" +
+    lst +
+    "\n\nLe décompte annuel des charges est adressé au locataire un mois avant la régularisation ; les justificatifs sont tenus à sa disposition pendant six mois."
+  );
 }

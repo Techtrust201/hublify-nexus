@@ -30,6 +30,10 @@ import {
   type LieuDraft,
   type OngletLieu,
   type PieceMaquette,
+  CHG_MAQUETTE,
+  chgMode,
+  chgSel,
+  chgText,
 } from "@/components/patrimoine/lieu-maquette-const";
 import {
   DpeRecapModal,
@@ -216,6 +220,7 @@ export function PageLieuPatrimoine({ lieuId }: { lieuId?: string }) {
   const tabIndex = LF_TABS.findIndex(([k]) => k === tab);
 
   const patch = (maj: Partial<LieuDraft>) => setDraft((d) => ({ ...d, ...maj }));
+  const [chgAutre, setChgAutre] = useState("");
   const patchBail = (maj: Partial<LieuDraft["bail"]>) =>
     setDraft((d) => ({ ...d, bail: { ...d.bail, ...maj } }));
   const patchSais = (maj: Partial<LieuDraft["sais"]>) =>
@@ -1659,16 +1664,81 @@ export function PageLieuPatrimoine({ lieuId }: { lieuId?: string }) {
                   ? "loyer + charges (provisions régularisées)"
                   : "loyer forfaitaire"}
               </label>
-              <textarea
-                id="lf-ct"
-                rows={10}
-                value={draft.tloyer === "Classique" ? draft.bail.txtC : draft.bail.txt}
-                onChange={(e) =>
-                  draft.tloyer === "Classique"
-                    ? patchBail({ txtC: e.target.value })
-                    : patchBail({ txt: e.target.value })
-                }
-              />
+              <p className="mute" style={{ fontSize: 13, margin: "2px 0 8px" }}>
+                Cochez les charges{" "}
+                {chgMode(draft) === "F"
+                  ? "comprises dans le loyer forfaitaire"
+                  : "récupérables provisionnées"}{" "}
+                : elles sont reprises automatiquement dans le bail.
+              </p>
+              <div className="chgl">
+                {CHG_MAQUETTE.map(([k, n]) => {
+                  const sel = chgSel(draft);
+                  const on = sel.includes(k);
+                  return (
+                    <label key={k} className={"chgi" + (on ? " on" : "")}>
+                      <input
+                        type="checkbox"
+                        checked={on}
+                        onChange={() => {
+                          const next = on ? sel.filter((x) => x !== k) : [...sel, k];
+                          const txt = chgText(draft, next);
+                          patchBail(
+                            chgMode(draft) === "C"
+                              ? { chgC: next, txtC: txt }
+                              : { chgF: next, txt },
+                          );
+                        }}
+                      />{" "}
+                      {n}
+                    </label>
+                  );
+                })}
+                {(draft.bail.chgX ?? []).map((x, i) => (
+                  <span key={x + i} className="chgi on chgx">
+                    ✓ {x}
+                    <button
+                      type="button"
+                      aria-label={"Retirer " + x}
+                      onClick={() => {
+                        const chgX = (draft.bail.chgX ?? []).filter((_, j) => j !== i);
+                        const txt = chgText(draft, chgSel(draft), chgX);
+                        patchBail(chgMode(draft) === "C" ? { chgX, txtC: txt } : { chgX, txt });
+                      }}
+                    >
+                      ×
+                    </button>
+                  </span>
+                ))}
+              </div>
+              <div className="row chga" style={{ margin: "8px 0 10px", gap: 8 }}>
+                <input
+                  className="ctrl"
+                  id="lf-chgx"
+                  value={chgAutre}
+                  onChange={(e) => setChgAutre(e.target.value)}
+                  placeholder="Autre charge (ex. entretien de la piscine, eau de la terrasse…)"
+                  style={{ flex: 1, minWidth: 240 }}
+                />
+                <button
+                  type="button"
+                  className="btn sm ghost"
+                  onClick={() => {
+                    const v = chgAutre.trim();
+                    if (!v) {
+                      document.getElementById("lf-chgx")?.focus();
+                      return;
+                    }
+                    const chgX = [...(draft.bail.chgX ?? []), v];
+                    const txt = chgText(draft, chgSel(draft), chgX);
+                    patchBail(chgMode(draft) === "C" ? { chgX, txtC: txt } : { chgX, txt });
+                    setChgAutre("");
+                    toastOk("Charge ajoutée : " + v);
+                  }}
+                >
+                  + Ajouter la charge
+                </button>
+              </div>
             </div>
 
             <div className="lc">

@@ -221,6 +221,7 @@
 /* Formulaire et cartes */
 .hucasa-lieu .lform {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 }
 .hucasa-lieu .lc {
@@ -976,18 +977,10 @@
 @media (max-width: 1100px) {
   .hucasa-lieu .compo,
   .hucasa-lieu .lgrid2 {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 @media (max-width: 760px) {
-  .hucasa-lieu .lfst {
-    overflow-x: auto;
-    padding-bottom: 4px;
-  }
-  .hucasa-lieu .lfst li {
-    flex: 0 0 auto;
-    min-width: 165px;
-  }
   .hucasa-lieu .pvg {
     grid-template-columns: 1fr;
   }
@@ -999,4 +992,72 @@
   .hucasa-lieu .adrg {
     grid-template-columns: 1fr;
   }
+}
+
+/* Charges locatives (maquette .chgl / .chgi / .chgx) */
+.hucasa-lieu .chgl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.hucasa-lieu .chgi {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  padding: 5px 11px;
+  font-size: 13px;
+  cursor: pointer;
+  background: var(--card);
+}
+.hucasa-lieu .chgi.on {
+  border-color: #b9c8ef;
+  background: #eef2fd;
+  color: var(--bt);
+}
+.hucasa-lieu .chgi input {
+  margin: 0;
+}
+.hucasa-lieu .chgx button {
+  border: 0;
+  background: none;
+  font-size: 16px;
+  line-height: 1;
+  color: var(--mute);
+  cursor: pointer;
+  padding: 0 0 0 2px;
+}
+
+/* Mobile : aucune carte ni champ ne dépasse la largeur d'écran */
+.hucasa-lieu .lc {
+  min-width: 0;
+  max-width: 100%;
+}
+@media (max-width: 600px) {
+  .hucasa-lieu .lc input:not([type="checkbox"]):not([type="radio"]),
+  .hucasa-lieu .lc select,
+  .hucasa-lieu .lc textarea {
+    max-width: 100%;
+    min-width: 0 !important;
+  }
+  .hucasa-lieu .lc .row {
+    flex-wrap: wrap;
+  }
+}
+
+.hucasa-lieu .pc2 {
+  min-width: 0;
+}
+@media (max-width: 600px) {
+  .hucasa-lieu .lmini.lck {
+    white-space: normal;
+    max-width: 100%;
+  }
+  .hucasa-lieu .lmini {
+    max-width: 100%;
+  }
+}
+.hucasa-lieu .pc2 {
+  grid-template-columns: minmax(0, 1fr);
 }
