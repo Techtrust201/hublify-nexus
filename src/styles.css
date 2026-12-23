@@ -242,7 +242,7 @@
   --gest-texte-fort: #1e2939;
   --gest-texte-secondaire: #99a1af;
   --gest-alerte: #c22c12;
-  --gest-primaire: #5591a9;
+  --gest-primaire: #002fa7;
   --gest-fond: #eae7de;
   --gest-carte: #ffffff;
   --gest-carte-bord: #e5e7eb;
@@ -457,7 +457,7 @@
 
   .espace-gestionnaire .bg-accent-teal {
     background-color: var(--gest-primaire);
-    border-radius: 14px;
+    border-radius: 10px;
   }
 
   .espace-gestionnaire [role="alert"] {
@@ -520,7 +520,7 @@
   --portail-fond-bas: #eae7de;
   --portail-encre: #000000;
   --portail-encre-douce: #000000;
-  --portail-sarcelle: #5591a9;
+  --portail-sarcelle: #002fa7;
   --portail-corail: #e11d48;
   --portail-lilas: #7c6bb5;
   --portail-nav: #d7eef2;

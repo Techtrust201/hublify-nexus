@@ -212,7 +212,7 @@ function PanneauReservation({
               aria-label={`Pré-checkin ${precheckinFait ? "fait" : "pas fait"}, voir`}
             >
               {precheckinFait ? (
-                <CheckCircle2 className="size-4 text-accent-teal" />
+                <CheckCircle2 className="size-4 text-[#002fa7]" />
               ) : (
                 <Circle className="size-4 text-ink-muted" />
               )}
@@ -223,7 +223,7 @@ function PanneauReservation({
               <button
                 type="button"
                 onClick={() => setConfirmer(true)}
-                className="ml-auto inline-flex h-11 items-center rounded-card border border-ink bg-accent-teal px-3 text-xs font-medium text-white md:h-[30px]"
+                className="ml-auto inline-flex h-11 items-center rounded-card border border-[#002fa7] bg-[#002fa7] hover:bg-[#00268a] px-3 text-xs font-medium text-white md:h-[30px]"
               >
                 Supprimer
               </button>
@@ -443,7 +443,7 @@ function PanneauReservation({
                           : `Paiement enregistré : ${formatMontant(paye)}.`,
                       );
                     }}
-                    className="inline-flex h-11 items-center rounded-card border border-line px-3 text-xs font-medium text-ink-body md:h-9"
+                    className="inline-flex h-11 items-center rounded-[10px] border border-[#e3e6ef] px-3 text-xs text-[#151a33] hover:bg-[#f6f7fb] font-medium text-ink-body md:h-9"
                   >
                     Enregistrer
                   </button>
@@ -454,7 +454,7 @@ function PanneauReservation({
                         encaisser(reservation.montant);
                         toastOk("Réservation soldée.");
                       }}
-                      className="inline-flex h-11 items-center rounded-card bg-ink px-3 text-xs font-medium text-white md:h-9"
+                      className="inline-flex h-11 items-center rounded-[10px] bg-[#002fa7] px-3 text-xs font-semibold text-white hover:bg-[#00268a] md:h-9"
                     >
                       Marquer soldé
                     </button>
@@ -501,14 +501,14 @@ function PanneauReservation({
             <button
               type="button"
               onClick={() => void telechargerFactureReservation(reservation, bien?.nom)}
-              className="inline-flex h-11 items-center justify-center rounded-card border border-ink bg-accent-teal px-3 text-xs font-medium text-white md:h-[30px]"
+              className="inline-flex h-11 items-center justify-center rounded-card border border-[#002fa7] bg-[#002fa7] hover:bg-[#00268a] px-3 text-xs font-medium text-white md:h-[30px]"
             >
               Télécharger la facture
             </button>
             {session.parametrage.afficherEdl && (
               <Link
                 to="/outils/etats-des-lieux"
-                className="inline-flex h-11 items-center justify-center rounded-card border border-line px-3 text-xs font-medium text-ink-body md:h-[30px]"
+                className="inline-flex h-11 items-center justify-center rounded-[10px] border border-[#e3e6ef] px-3 text-xs text-[#151a33] hover:bg-[#f6f7fb] font-medium text-ink-body md:h-[30px]"
               >
                 État des lieux
               </Link>
@@ -517,7 +517,7 @@ function PanneauReservation({
               <Link
                 to="/documents"
                 search={{ vue: "fiches" }}
-                className="inline-flex h-11 items-center justify-center rounded-card border border-line px-3 text-xs font-medium text-ink-body md:h-[30px]"
+                className="inline-flex h-11 items-center justify-center rounded-[10px] border border-[#e3e6ef] px-3 text-xs text-[#151a33] hover:bg-[#f6f7fb] font-medium text-ink-body md:h-[30px]"
               >
                 Fiche d'accès
               </Link>
@@ -526,7 +526,7 @@ function PanneauReservation({
               <button
                 type="button"
                 onClick={() => setRembourse(true)}
-                className="inline-flex h-11 items-center justify-center rounded-card border border-line px-3 text-xs font-medium text-ink-body md:h-[30px]"
+                className="inline-flex h-11 items-center justify-center rounded-[10px] border border-[#e3e6ef] px-3 text-xs text-[#151a33] hover:bg-[#f6f7fb] font-medium text-ink-body md:h-[30px]"
               >
                 Remboursement
               </button>
@@ -535,7 +535,7 @@ function PanneauReservation({
               <Link
                 to="/reservations/nouveau"
                 search={{ id: reservation.id }}
-                className="inline-flex h-11 items-center justify-center rounded-card border border-ink bg-accent-teal px-3 text-xs font-medium text-white md:h-[30px]"
+                className="inline-flex h-11 items-center justify-center rounded-card border border-[#002fa7] bg-[#002fa7] hover:bg-[#00268a] px-3 text-xs font-medium text-white md:h-[30px]"
               >
                 Modifier la réservation
               </Link>
@@ -545,7 +545,7 @@ function PanneauReservation({
       )}
 
       <Dialog open={confirmer} onOpenChange={(o) => !o && setConfirmer(false)}>
-        <DialogContent className="max-w-sm">
+        <DialogContent className="max-w-sm rounded-2xl border border-[#e3e6ef] bg-white p-6 shadow-[0_20px_60px_rgba(0,0,0,0.22)]">
           <DialogTitle>Supprimer cette réservation ?</DialogTitle>
           <DialogDescription>
             {reservation.occupant} disparaît du planning et de la liste. Vous la retrouverez
@@ -555,7 +555,7 @@ function PanneauReservation({
             <button
               type="button"
               onClick={() => setConfirmer(false)}
-              className="h-9 rounded-card border border-line px-3 text-xs text-ink-body"
+              className="h-9 rounded-[10px] border border-[#e3e6ef] px-3 text-xs text-[#151a33] hover:bg-[#f6f7fb] text-ink-body"
             >
               Garder
             </button>
@@ -567,7 +567,7 @@ function PanneauReservation({
                 onFermer?.();
                 toastOk("Réservation supprimée.");
               }}
-              className="h-9 rounded-card bg-accent-teal px-3 text-xs font-medium text-white"
+              className="h-9 rounded-[10px] bg-[#002fa7] hover:bg-[#00268a] px-3 text-xs font-medium text-white"
             >
               Supprimer
             </button>
@@ -576,7 +576,7 @@ function PanneauReservation({
       </Dialog>
 
       <Dialog open={ajouterUpsell} onOpenChange={(o) => !o && setAjouterUpsell(false)}>
-        <DialogContent className="max-w-sm">
+        <DialogContent className="max-w-sm rounded-2xl border border-[#e3e6ef] bg-white p-6 shadow-[0_20px_60px_rgba(0,0,0,0.22)]">
           <DialogTitle>Ajouter un upsell</DialogTitle>
           <DialogDescription>Services actifs du paramétrage.</DialogDescription>
           <ul className="mt-3 space-y-2">
@@ -609,7 +609,7 @@ function PanneauReservation({
           {peutMod && (
             <Link
               to="/parametrage"
-              className="mt-3 inline-block text-xs font-medium text-accent-teal"
+              className="mt-3 inline-block text-xs font-medium text-[#002fa7]"
               onClick={() => setAjouterUpsell(false)}
             >
               Gérer le catalogue
@@ -619,7 +619,7 @@ function PanneauReservation({
       </Dialog>
 
       <Dialog open={rembourse} onOpenChange={(o) => !o && setRembourse(false)}>
-        <DialogContent className="max-w-sm">
+        <DialogContent className="max-w-sm rounded-2xl border border-[#e3e6ef] bg-white p-6 shadow-[0_20px_60px_rgba(0,0,0,0.22)]">
           <DialogTitle>Remboursement</DialogTitle>
           <DialogDescription>
             Motif, montant et note. Le montant est déduit de l'encaissé.
@@ -656,7 +656,7 @@ function PanneauReservation({
             <button
               type="button"
               onClick={() => setRembourse(false)}
-              className="h-9 rounded-card border border-line px-3 text-xs"
+              className="h-9 rounded-[10px] border border-[#e3e6ef] px-3 text-xs text-[#151a33] hover:bg-[#f6f7fb]"
             >
               Annuler
             </button>
@@ -688,7 +688,7 @@ function PanneauReservation({
                 setRembNote("");
                 toastOk(`Avoir ${donnees.numero} généré.`);
               }}
-              className="h-9 rounded-card bg-ink px-3 text-xs font-medium text-white"
+              className="h-9 rounded-[10px] bg-[#002fa7] px-3 text-xs font-semibold text-white hover:bg-[#00268a]"
             >
               Confirmer
             </button>
@@ -697,7 +697,7 @@ function PanneauReservation({
       </Dialog>
 
       <Dialog open={Boolean(avoir)} onOpenChange={(o) => !o && setAvoir(null)}>
-        <DialogContent className="max-w-lg">
+        <DialogContent className="max-w-lg rounded-2xl border border-[#e3e6ef] bg-white p-6 shadow-[0_20px_60px_rgba(0,0,0,0.22)]">
           <DialogTitle>Avoir</DialogTitle>
           <DialogDescription>Document de remboursement à remettre au client.</DialogDescription>
           {avoir && (
@@ -772,7 +772,7 @@ function PanneauReservation({
             <button
               type="button"
               onClick={() => setAvoir(null)}
-              className="h-9 rounded-card border border-line px-3 text-xs"
+              className="h-9 rounded-[10px] border border-[#e3e6ef] px-3 text-xs text-[#151a33] hover:bg-[#f6f7fb]"
             >
               Fermer
             </button>
@@ -782,7 +782,7 @@ function PanneauReservation({
                 if (!avoir) return;
                 void telechargerAvoir(avoir);
               }}
-              className="h-9 rounded-card bg-ink px-3 text-xs font-medium text-white"
+              className="h-9 rounded-[10px] bg-[#002fa7] px-3 text-xs font-semibold text-white hover:bg-[#00268a]"
             >
               Télécharger
             </button>
@@ -824,7 +824,7 @@ function MiniCarte({
           <a
             href={href}
             className={cn(
-              "text-xs text-accent-teal underline-offset-2 hover:underline",
+              "text-xs text-[#002fa7] underline-offset-2 hover:underline",
               !valeur && "mt-1 block",
             )}
           >
