@@ -64,12 +64,12 @@ export function GenerateQuittanceDialog({
 
   return (
     <Dialog open={ouvert} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[90vh] max-w-[540px] overflow-y-auto rounded-card border-line p-0">
-        <DialogHeader className="border-b border-surface-soft px-6 py-4">
-          <DialogTitle className="text-base font-medium text-ink">
+      <DialogContent className="max-h-[90vh] max-w-[540px] overflow-y-auto rounded-2xl border-[#e3e6ef] p-0">
+        <DialogHeader className="border-b border-[#eef0f5] px-6 py-4">
+          <DialogTitle className="text-base font-medium text-[#151a33]">
             Générer une quittance
           </DialogTitle>
-          <DialogDescription className="text-xs text-ink-muted">
+          <DialogDescription className="text-xs text-[#646a8a]">
             Remplissez puis téléchargez
           </DialogDescription>
         </DialogHeader>
@@ -83,37 +83,39 @@ export function GenerateQuittanceDialog({
           <Champ label="Mois concerné" value={mois} onChange={setMois} />
           <Champ label="Fait à" value={faitA} onChange={setFaitA} />
         </div>
-        <div className="mx-6 mb-4 rounded-card border border-surface-soft bg-surface p-4">
-          <p className="text-xs text-ink-muted">Aperçu</p>
+        <div className="mx-6 mb-4 rounded-2xl border border-[#eef0f5] bg-[#f6f7fb] p-4">
+          <p className="text-xs text-[#646a8a]">Aperçu</p>
           <div className="mt-3 grid grid-cols-2 gap-3 text-xs">
             <div>
-              <p className="text-ink-muted">Bailleur</p>
-              <p className="text-ink">{bailleur}</p>
-              <p className="text-ink-subtle">{bailleurAdr}</p>
+              <p className="text-[#646a8a]">Bailleur</p>
+              <p className="text-[#151a33]">{bailleur}</p>
+              <p className="text-[#646a8a]">{bailleurAdr}</p>
             </div>
             <div>
-              <p className="text-ink-muted">Locataire</p>
-              <p className="text-ink">{locataire}</p>
-              <p className="text-ink-subtle">{locAdr}</p>
+              <p className="text-[#646a8a]">Locataire</p>
+              <p className="text-[#151a33]">{locataire}</p>
+              <p className="text-[#646a8a]">{locAdr}</p>
             </div>
           </div>
-          <p className="mt-3 text-xs font-medium text-ink">Quittance de loyer — {mois}</p>
-          <div className="mt-2 flex justify-between text-xs text-ink-body">
+          <p className="mt-3 text-xs font-medium text-[#151a33]">Quittance de loyer — {mois}</p>
+          <div className="mt-2 flex justify-between text-xs text-[#151a33]">
             <div>
               <p>Loyer nu : {Number(loyer).toFixed(2).replace(".", ",")} €</p>
               <p>Charges : {Number(charges).toFixed(2).replace(".", ",")} €</p>
             </div>
-            <p className="font-medium text-ink">Total : {total.toFixed(2).replace(".", ",")} €</p>
+            <p className="font-medium text-[#151a33]">
+              Total : {total.toFixed(2).replace(".", ",")} €
+            </p>
           </div>
         </div>
         {apercuUrl && (
           <iframe
             title="Aperçu de la quittance"
             src={apercuUrl}
-            className="mx-6 mb-4 h-[360px] w-[calc(100%-3rem)] rounded-card border border-line bg-white"
+            className="mx-6 mb-4 h-[360px] w-[calc(100%-3rem)] rounded-2xl border border-[#e3e6ef] bg-white"
           />
         )}
-        <div className="flex gap-2 border-t border-surface-soft px-6 py-4">
+        <div className="flex gap-2 border-t border-[#eef0f5] px-6 py-4">
           <BtnOutline className="flex-1 justify-center" onClick={onClose}>
             Annuler
           </BtnOutline>
@@ -184,10 +186,12 @@ export function GenerateAvisDialog({
 
   return (
     <Dialog open={ouvert} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[90vh] max-w-[540px] overflow-y-auto rounded-card border-line p-0">
-        <DialogHeader className="border-b border-surface-soft px-6 py-4">
-          <DialogTitle className="text-base font-medium text-ink">Avis d'échéance</DialogTitle>
-          <DialogDescription className="text-xs text-ink-muted">
+      <DialogContent className="max-h-[90vh] max-w-[540px] overflow-y-auto rounded-2xl border-[#e3e6ef] p-0">
+        <DialogHeader className="border-b border-[#eef0f5] px-6 py-4">
+          <DialogTitle className="text-base font-medium text-[#151a33]">
+            Avis d'échéance
+          </DialogTitle>
+          <DialogDescription className="text-xs text-[#646a8a]">
             Remplissez puis téléchargez
           </DialogDescription>
         </DialogHeader>
@@ -201,14 +205,14 @@ export function GenerateAvisDialog({
           <Champ label="Mois concerné" value={mois} onChange={setMois} />
           <Champ label="Date d'échéance" value={echeance} onChange={setEcheance} />
         </div>
-        <div className="mx-6 mb-4 rounded-card border border-surface-soft bg-surface p-4 text-xs">
-          <p className="text-ink-muted">Aperçu</p>
-          <p className="mt-2 font-medium text-ink">Avis d'échéance — {mois}</p>
-          <p className="mt-1 text-ink-body">
+        <div className="mx-6 mb-4 rounded-2xl border border-[#eef0f5] bg-[#f6f7fb] p-4 text-xs">
+          <p className="text-[#646a8a]">Aperçu</p>
+          <p className="mt-2 font-medium text-[#151a33]">Avis d'échéance — {mois}</p>
+          <p className="mt-1 text-[#151a33]">
             {locataire} — échéance le {echeance}
           </p>
         </div>
-        <div className="flex gap-2 border-t border-surface-soft px-6 py-4">
+        <div className="flex gap-2 border-t border-[#eef0f5] px-6 py-4">
           <BtnOutline className="flex-1 justify-center" onClick={onClose}>
             Annuler
           </BtnOutline>
@@ -277,29 +281,29 @@ export function FicheInterventionDialog({
 }) {
   return (
     <Dialog open={ouvert} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-lg rounded-card border-line">
+      <DialogContent className="max-w-lg rounded-2xl border-[#e3e6ef]">
         <DialogHeader>
-          <DialogTitle className="text-base font-medium text-ink">{titre}</DialogTitle>
-          <DialogDescription className="text-xs text-ink-muted">
+          <DialogTitle className="text-base font-medium text-[#151a33]">{titre}</DialogTitle>
+          <DialogDescription className="text-xs text-[#646a8a]">
             {logement} · {date}
           </DialogDescription>
         </DialogHeader>
         <dl className="space-y-2 text-sm">
           <div className="flex justify-between">
-            <dt className="text-ink-muted">Type</dt>
-            <dd className="text-ink">Fiche intervention</dd>
+            <dt className="text-[#646a8a]">Type</dt>
+            <dd className="text-[#151a33]">Fiche intervention</dd>
           </div>
           <div className="flex justify-between">
-            <dt className="text-ink-muted">Logement</dt>
-            <dd className="text-ink">{logement}</dd>
+            <dt className="text-[#646a8a]">Logement</dt>
+            <dd className="text-[#151a33]">{logement}</dd>
           </div>
           <div className="flex justify-between">
-            <dt className="text-ink-muted">Date</dt>
-            <dd className="text-ink">{date}</dd>
+            <dt className="text-[#646a8a]">Date</dt>
+            <dd className="text-[#151a33]">{date}</dd>
           </div>
           <div>
-            <dt className="text-ink-muted">Constat</dt>
-            <dd className="mt-1 text-ink-body">
+            <dt className="text-[#646a8a]">Constat</dt>
+            <dd className="mt-1 text-[#151a33]">
               Intervention réalisée. Photos de preuve disponibles dans le dossier.
             </dd>
           </div>
@@ -344,10 +348,12 @@ export function PhotosPreuvesDialog({
     titre;
   return (
     <Dialog open={ouvert} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-xl rounded-card border-line">
+      <DialogContent className="max-w-xl rounded-2xl border-[#e3e6ef]">
         <DialogHeader>
-          <DialogTitle className="text-base font-medium text-ink">Photos de preuve</DialogTitle>
-          <DialogDescription className="text-xs text-ink-muted">{titre}</DialogDescription>
+          <DialogTitle className="text-base font-medium text-[#151a33]">
+            Photos de preuve
+          </DialogTitle>
+          <DialogDescription className="text-xs text-[#646a8a]">{titre}</DialogDescription>
         </DialogHeader>
         <div className="grid grid-cols-3 gap-2">
           {Array.from({ length: 6 }).map((_, i) => (
@@ -363,13 +369,13 @@ export function PhotosPreuvesDialog({
                   legende: `Photo ${i + 1}`,
                 })
               }
-              className="flex aspect-square items-center justify-center rounded-card border border-line bg-surface-soft text-xs text-ink-muted hover:bg-surface"
+              className="flex aspect-square items-center justify-center rounded-2xl border border-[#e3e6ef] bg-[#f6f7fb] text-xs text-[#646a8a] hover:bg-[#f6f7fb]"
             >
               Photo {i + 1}
             </button>
           ))}
         </div>
-        <p className="mt-3 text-xs text-ink-muted">Cliquez une photo pour télécharger la fiche.</p>
+        <p className="mt-3 text-xs text-[#646a8a]">Cliquez une photo pour télécharger la fiche.</p>
       </DialogContent>
     </Dialog>
   );
@@ -390,10 +396,10 @@ export function FiltreLogementDialog({
 }) {
   return (
     <Dialog open={ouvert} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-sm rounded-card border-line">
+      <DialogContent className="max-w-sm rounded-2xl border-[#e3e6ef]">
         <DialogHeader>
-          <DialogTitle className="text-base font-medium text-ink">Filtres</DialogTitle>
-          <DialogDescription className="text-xs text-ink-muted">
+          <DialogTitle className="text-base font-medium text-[#151a33]">Filtres</DialogTitle>
+          <DialogDescription className="text-xs text-[#646a8a]">
             Filtrer par logement
           </DialogDescription>
         </DialogHeader>
@@ -406,8 +412,8 @@ export function FiltreLogementDialog({
                 onChange(l);
                 onClose();
               }}
-              className={`rounded-card px-3 py-2 text-left text-sm ${
-                valeur === l ? "bg-surface-soft text-ink" : "text-ink-body"
+              className={`rounded-2xl px-3 py-2 text-left text-sm ${
+                valeur === l ? "bg-[#f6f7fb] text-[#151a33]" : "text-[#151a33]"
               }`}
             >
               {l}

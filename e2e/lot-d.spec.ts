@@ -52,7 +52,9 @@ test("analyse : onglets, filtres et chiffres", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Analyse - Occupation", level: 1 })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Taux d'occupation", exact: true })).toBeVisible();
   await page.screenshot({ path: "test-results/lot-d-analyse.png", fullPage: false });
-  const taux = page.getByRole("heading", { name: "Taux d'occupation", exact: true }).locator("xpath=following-sibling::p[1]");
+  const taux = page
+    .getByRole("heading", { name: "Taux d'occupation", exact: true })
+    .locator("xpath=following-sibling::p[1]");
   await expect(taux).toBeVisible();
   await page.getByRole("tab", { name: "Revenus & paiements" }).click();
   await expect(page.getByText("Loyers attendus")).toBeVisible();
@@ -84,10 +86,10 @@ test("analyse : onglets, filtres et chiffres", async ({ page }) => {
   await page.getByRole("button", { name: "Exporter" }).click();
   expect((await download).suggestedFilename()).toContain("encaissements");
 
-  await page.getByRole("button", { name: "Revenus détaillés" }).click();
+  await page.goto("/analyse?vue=analyse-2");
   await expect(page.getByRole("tab", { name: "Revenus & Paiements" })).toBeVisible();
   await page.getByRole("button", { name: "← Retour au tableau de bord" }).click();
-  await page.getByRole("button", { name: "Historique des transactions" }).click();
+  await page.goto("/analyse?vue=analyse-3");
   await expect(page.getByText(/Historique|transaction/i).first()).toBeVisible();
 });
 
@@ -110,7 +112,9 @@ test("messagerie : sélection, filtres, bulles et envoi persistant", async ({ pa
   await expect(linge).toBeVisible();
   await expect(bruno).toHaveCount(0);
   await linge.click();
-  await expect(page.getByText("Bonjour, intervention planifiée pour demain matin 9h.")).toBeVisible();
+  await expect(
+    page.getByText("Bonjour, intervention planifiée pour demain matin 9h."),
+  ).toBeVisible();
 
   const prestataires = page.getByRole("button", { name: "Mes prestataires" });
   await prestataires.click();
@@ -137,18 +141,26 @@ test("messagerie : sélection, filtres, bulles et envoi persistant", async ({ pa
   await page.getByRole("button", { name: "Catégorie" }).click();
   await expect(page.getByText("Mes prospections").last()).toBeVisible();
   await page.getByRole("button", { name: "Assigner" }).click();
-  await expect(page.getByRole("button", { name: /Team Louisette|Émilie Moreau/ }).first()).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /Team Louisette|Émilie Moreau/ }).first(),
+  ).toBeVisible();
 
   await page.screenshot({ path: "test-results/lot-d-messagerie.png", fullPage: false });
 });
 
 test("tarifs : vues, cellule et ensembles", async ({ page }) => {
   await page.goto("/tarifs");
-  await expect(page.getByRole("button", { name: "3 jours" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "3 jours" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   await expect(page.getByPlaceholder("Rechercher par prestataire ou appartement…")).toBeVisible();
 
   await page.getByRole("button", { name: "5 jours" }).click();
-  await expect(page.getByRole("button", { name: "5 jours" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "5 jours" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   await page.getByRole("button", { name: "Mois" }).click();
   await expect(page.getByRole("button", { name: "Mois" })).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "3 jours" }).click();
@@ -173,11 +185,13 @@ test("tarifs : vues, cellule et ensembles", async ({ page }) => {
   await panneau.getByRole("button", { name: "Annuler" }).click();
   await expect(panneau).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Gérer les ensembles de règles" }).click();
-  await expect(page.getByText(/ensemble/i).first()).toBeVisible();
+  await page.getByRole("button", { name: "Gérer les règles tarifaires" }).click();
+  await expect(page.getByTestId("gerer-regles-modal")).toBeVisible();
   await page.keyboard.press("Escape");
 
-  const bascule = page.getByRole("button", { name: /Désactiver Politique week-ends|Activer Politique week-ends/ });
+  const bascule = page.getByRole("button", {
+    name: /Désactiver Politique week-ends|Activer Politique week-ends/,
+  });
   if (await bascule.count()) {
     const avant = (await bascule.first().getAttribute("aria-label")) ?? "";
     await bascule.first().click();

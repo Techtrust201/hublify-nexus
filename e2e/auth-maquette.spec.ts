@@ -174,7 +174,7 @@ test.describe("maquette auth et fond", () => {
       canvas: "rgb(234, 231, 222)",
       line: "rgb(229, 231, 235)",
       texte: "rgb(74, 85, 101)",
-      primaire: "#5591a9",
+      primaire: "#002fa7",
     });
     expect(jetons.carte).toMatch(/^#fff(fff)?$/);
     expect(jetons.rayon).toMatch(/^\.?625rem$/);

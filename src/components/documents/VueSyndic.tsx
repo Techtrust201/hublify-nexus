@@ -11,7 +11,8 @@ import type { ContactCopro } from "@/data/v1-metier";
 import { confirmer, telechargerPdf, toastErreur, toastOk } from "@/lib/feedback";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 
-const champ = "mt-1 h-10 w-full rounded-card border border-line px-3 text-sm text-ink outline-none";
+const champ =
+  "mt-1 h-10 w-full rounded-2xl border border-[#e3e6ef] px-3 text-sm text-[#151a33] outline-none";
 
 export function VueSyndic({
   docs,
@@ -45,14 +46,14 @@ export function VueSyndic({
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <p className="text-sm font-medium text-ink">Syndic / copropriété</p>
-          <p className="text-xs text-ink-muted">Documents et contacts, sans ERP syndic.</p>
+          <p className="text-sm font-medium text-[#151a33]">Syndic / copropriété</p>
+          <p className="text-xs text-[#646a8a]">Documents et contacts, sans ERP syndic.</p>
         </div>
         <div className="flex gap-2">
           <button
             type="button"
             onClick={onImporter}
-            className="h-9 rounded-card border border-line px-3 text-xs text-ink-body"
+            className="h-9 rounded-2xl border border-[#e3e6ef] px-3 text-xs text-[#151a33]"
           >
             Importer un document
           </button>
@@ -68,39 +69,39 @@ export function VueSyndic({
                 relance: "",
               })
             }
-            className="h-9 rounded-card bg-ink px-3 text-xs font-medium text-white"
+            className="h-9 rounded-2xl bg-ink px-3 text-xs font-medium text-white"
           >
             Ajouter un contact
           </button>
-          <button type="button" onClick={onRetour} className="h-9 text-xs text-ink-body">
+          <button type="button" onClick={onRetour} className="h-9 text-xs text-[#151a33]">
             Retour
           </button>
         </div>
       </div>
 
-      <section className="overflow-hidden rounded-card border border-line bg-white">
-        <header className="border-b border-surface-soft px-5 py-3 text-sm text-ink">
+      <section className="overflow-hidden rounded-2xl border border-[#e3e6ef] bg-white">
+        <header className="border-b border-[#eef0f5] px-5 py-3 text-sm text-[#151a33]">
           Documents
         </header>
         {docs.length === 0 ? (
-          <p className="px-5 py-4 text-sm text-ink-muted">Aucun document syndic pour le moment.</p>
+          <p className="px-5 py-4 text-sm text-[#646a8a]">Aucun document syndic pour le moment.</p>
         ) : (
           <ul>
             {docs.map((d) => (
               <li
                 key={d.id}
-                className="flex flex-wrap items-center justify-between gap-2 border-b border-surface-soft px-5 py-3 last:border-b-0"
+                className="flex flex-wrap items-center justify-between gap-2 border-b border-[#eef0f5] px-5 py-3 last:border-b-0"
               >
                 <span>
-                  <span className="block text-sm text-ink">{d.titre}</span>
-                  <span className="text-xs text-ink-muted">
+                  <span className="block text-sm text-[#151a33]">{d.titre}</span>
+                  <span className="text-xs text-[#646a8a]">
                     {d.logement} · {d.date}
                   </span>
                 </span>
                 <div className="flex gap-2">
                   <button
                     type="button"
-                    className="text-xs font-medium text-accent-teal"
+                    className="text-xs font-medium text-[#002fa7]"
                     onClick={() =>
                       void telechargerPdf(d.titre, [d.titre, d.logement, d.date], {
                         extra: [d.titre, d.logement],
@@ -111,7 +112,7 @@ export function VueSyndic({
                   </button>
                   <button
                     type="button"
-                    className="text-xs text-ink-muted"
+                    className="text-xs text-[#646a8a]"
                     onClick={() => {
                       poserCollection("documents", (liste) =>
                         liste.map((x) => (x.id === d.id ? { ...x, filtre: "Archivé" } : x)),
@@ -128,32 +129,32 @@ export function VueSyndic({
         )}
       </section>
 
-      <section className="overflow-hidden rounded-card border border-line bg-white">
-        <header className="border-b border-surface-soft px-5 py-3 text-sm text-ink">
+      <section className="overflow-hidden rounded-2xl border border-[#e3e6ef] bg-white">
+        <header className="border-b border-[#eef0f5] px-5 py-3 text-sm text-[#151a33]">
           Contacts copropriété
         </header>
         {session.contactsCopro.length === 0 ? (
-          <p className="px-5 py-4 text-sm text-ink-muted">Aucun contact. Ajoutez le syndic.</p>
+          <p className="px-5 py-4 text-sm text-[#646a8a]">Aucun contact. Ajoutez le syndic.</p>
         ) : (
           <ul>
             {session.contactsCopro.map((c) => (
               <li
                 key={c.id}
-                className="flex flex-wrap items-start justify-between gap-3 border-b border-surface-soft px-5 py-3 last:border-b-0"
+                className="flex flex-wrap items-start justify-between gap-3 border-b border-[#eef0f5] px-5 py-3 last:border-b-0"
               >
                 <div>
-                  <p className="text-sm text-ink">{c.nom}</p>
-                  <p className="text-xs text-ink-muted">{c.copropriete}</p>
-                  <p className="text-xs text-ink-subtle">
+                  <p className="text-sm text-[#151a33]">{c.nom}</p>
+                  <p className="text-xs text-[#646a8a]">{c.copropriete}</p>
+                  <p className="text-xs text-[#646a8a]">
                     {c.email} · {c.telephone}
                   </p>
-                  {c.relance && <p className="mt-1 text-xs text-ink-body">{c.relance}</p>}
+                  {c.relance && <p className="mt-1 text-xs text-[#151a33]">{c.relance}</p>}
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
                     onClick={() => setForm(c)}
-                    className="h-8 rounded-card border border-line px-2 text-[11px] text-ink-body"
+                    className="h-8 rounded-2xl border border-[#e3e6ef] px-2 text-[11px] text-[#151a33]"
                   >
                     Voir
                   </button>
@@ -163,7 +164,7 @@ export function VueSyndic({
                       setRelanceId(c.id);
                       setNoteRelance("");
                     }}
-                    className="h-8 rounded-card border border-line px-2 text-[11px] text-ink-body"
+                    className="h-8 rounded-2xl border border-[#e3e6ef] px-2 text-[11px] text-[#151a33]"
                   >
                     Relancer
                   </button>
@@ -182,7 +183,7 @@ export function VueSyndic({
                         toastOk("Contact retiré.");
                       })();
                     }}
-                    className="h-8 rounded-card border border-line px-2 text-[11px] text-ink-body"
+                    className="h-8 rounded-2xl border border-[#e3e6ef] px-2 text-[11px] text-[#151a33]"
                   >
                     Archiver
                   </button>
@@ -201,7 +202,7 @@ export function VueSyndic({
           </DialogDescription>
           {form && (
             <div className="mt-3 space-y-2">
-              <label className="block text-xs text-ink-muted">
+              <label className="block text-xs text-[#646a8a]">
                 Nom
                 <input
                   value={form.nom}
@@ -209,7 +210,7 @@ export function VueSyndic({
                   className={champ}
                 />
               </label>
-              <label className="block text-xs text-ink-muted">
+              <label className="block text-xs text-[#646a8a]">
                 Copropriété
                 <input
                   value={form.copropriete}
@@ -217,7 +218,7 @@ export function VueSyndic({
                   className={champ}
                 />
               </label>
-              <label className="block text-xs text-ink-muted">
+              <label className="block text-xs text-[#646a8a]">
                 Email
                 <input
                   type="email"
@@ -226,7 +227,7 @@ export function VueSyndic({
                   className={champ}
                 />
               </label>
-              <label className="block text-xs text-ink-muted">
+              <label className="block text-xs text-[#646a8a]">
                 Téléphone
                 <input
                   value={form.telephone}
@@ -240,14 +241,14 @@ export function VueSyndic({
             <button
               type="button"
               onClick={() => setForm(null)}
-              className="h-9 rounded-card border border-line px-3 text-xs"
+              className="h-9 rounded-2xl border border-[#e3e6ef] px-3 text-xs"
             >
               Fermer
             </button>
             <button
               type="button"
               onClick={enregistrerContact}
-              className="h-9 rounded-card bg-ink px-3 text-xs font-medium text-white"
+              className="h-9 rounded-2xl bg-ink px-3 text-xs font-medium text-white"
             >
               Enregistrer
             </button>
@@ -264,13 +265,13 @@ export function VueSyndic({
             onChange={(e) => setNoteRelance(e.target.value)}
             rows={3}
             placeholder="Objet de la relance"
-            className="mt-3 w-full rounded-card border border-line px-3 py-2 text-sm outline-none"
+            className="mt-3 w-full rounded-2xl border border-[#e3e6ef] px-3 py-2 text-sm outline-none"
           />
           <div className="mt-3 flex justify-end gap-2">
             <button
               type="button"
               onClick={() => setRelanceId(null)}
-              className="h-9 rounded-card border border-line px-3 text-xs"
+              className="h-9 rounded-2xl border border-[#e3e6ef] px-3 text-xs"
             >
               Annuler
             </button>
@@ -290,7 +291,7 @@ export function VueSyndic({
                 toastOk("Relance enregistrée.");
                 setRelanceId(null);
               }}
-              className="h-9 rounded-card bg-ink px-3 text-xs font-medium text-white"
+              className="h-9 rounded-2xl bg-ink px-3 text-xs font-medium text-white"
             >
               Confirmer
             </button>

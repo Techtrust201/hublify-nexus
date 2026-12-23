@@ -89,10 +89,10 @@ test("la page Outils reprend la maquette", async ({ page }) => {
   ]);
   await expect(tableau(page).locator("tbody tr").first()).toBeVisible();
 
-  // Les autres outils restent joignables.
-  const autres = page.getByRole("region", { name: "Autres outils" });
+  // Les autres outils restent joignables via la barre d'onglets Outils.
+  const navOutils = page.getByRole("navigation", { name: "Outils" });
   for (const nom of ["Baux", "Vue annuelle", "États des lieux", "Visuels", "Paramétrage"]) {
-    await expect(autres.getByRole("link", { name: nom })).toBeVisible();
+    await expect(navOutils.getByRole("link", { name: nom })).toBeVisible();
   }
 
   const deborde = await page.evaluate(

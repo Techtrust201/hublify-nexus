@@ -3,7 +3,7 @@ import { Pool } from "pg";
 
 // Écarts lot 2 (maquette Yannick, T2/T3/T4) :
 // - règle de période en euros (+30 € la nuit) depuis le panneau « Règle tarifaire » ;
-// - « Gérer les ensembles de règles » › « Ajouter une règle » ouvre ce même panneau ;
+// - « Gérer les règles tarifaires » ouvre la modale PC Vision de gestion des règles ;
 // - « Bloquer » avec plusieurs logements sélectionnés ;
 // - vue Mois : un mois × tous les logements, ajustement ponctuel sur plusieurs logements.
 // Dates en juin 2027 : aucune règle du jeu de démonstration n'y est active.
@@ -117,16 +117,16 @@ test("règle de période en euros : +30 € la nuit, enregistrée et affichée",
     .toEqual([{ modif: "montant", montant: 30, variation: 0, biens: B }]);
 });
 
-test("« Gérer les ensembles de règles » › « Ajouter une règle » ouvre la fenêtre Règle tarifaire", async ({
+test("« Gérer les règles tarifaires » ouvre la modale PC Vision de gestion des règles", async ({
   page,
 }) => {
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   await connecter(page);
   await ouvrirTarifs(page, "5 jours");
-  await page.getByRole("button", { name: "Gérer les ensembles de règles" }).click();
-  await page.getByRole("button", { name: "Ajouter une règle" }).first().click();
-  await expect(page.getByTestId("panneau-regle-tarifaire")).toBeVisible();
+  await page.getByRole("button", { name: "Gérer les règles tarifaires" }).click();
+  await expect(page.getByTestId("gerer-regles-modal")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Gérer les règles tarifaires" })).toBeVisible();
   await expect(page.getByText("Créer une règle de tarification")).toHaveCount(0);
 });
 

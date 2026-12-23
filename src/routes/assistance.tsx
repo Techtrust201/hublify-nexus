@@ -94,7 +94,7 @@ function PageAssistance() {
   const q = requete.toLowerCase();
   const categoriesFiltrees = filtrerFaqAssistance(requete, categorieActive);
   const mailtoHref =
-    "mailto:support@hucasa.com?subject=" + encodeURIComponent("Demande d’aide – Hücasa");
+    "mailto:support@hucasa.fr?subject=" + encodeURIComponent("Demande d’aide – Hücasa");
 
   return (
     <AppShell
@@ -209,7 +209,7 @@ function PageAssistance() {
             className="inline-flex min-h-[44px] items-center gap-[6px] whitespace-nowrap rounded-[10px] border border-white bg-white px-4 py-[10px] text-[15px] font-bold text-[#002fa7] no-underline transition-opacity hover:opacity-95"
           >
             <IconeAide nom="mail" className="h-4 w-4 shrink-0" />
-            support@hucasa.com
+            support@hucasa.fr
           </a>
           <a
             href="tel:+33493000000"

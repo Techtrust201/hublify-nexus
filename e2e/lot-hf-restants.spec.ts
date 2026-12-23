@@ -76,7 +76,7 @@ test("patrimoine : liste des biens et fiche CONFIG", async ({ page }) => {
 
   await page.getByRole("button", { name: "+ Ajouter un logement" }).click();
   const dialogue = page.getByRole("dialog");
-  await expect(dialogue.getByText("Lieu ou Logement")).toBeVisible();
+  await expect(dialogue.getByRole("heading", { name: "Nouveau logement" })).toBeVisible();
   await expect(dialogue.getByText("Surface totale (m²)")).toBeVisible();
   await expect(dialogue.getByText("Nombre d'étages")).toBeVisible();
   await expect(dialogue.getByText("Places de parking")).toBeVisible();

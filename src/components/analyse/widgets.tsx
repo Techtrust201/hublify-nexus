@@ -18,7 +18,7 @@ export function Carte({
     <article
       id={id}
       className={cn(
-        "rounded-card border border-line bg-white p-4 shadow-[var(--shadow-carte)]",
+        "rounded-2xl border border-[#e3e6ef] bg-white p-4 shadow-[var(--shadow-carte)]",
         teinte === "menthe" && "border-[#d8e1fa] bg-gradient-to-b from-[#edf2ff] to-[#f7f9ff]",
         teinte === "sable" && "border-[#e3e6ef] bg-white",
         className,
@@ -53,19 +53,19 @@ export function Kpi({
   return (
     <Carte teinte={teinte} className="flex min-h-[132px] flex-col">
       <div className="flex items-start justify-between gap-2">
-        <p className="flex items-center gap-2 text-sm text-ink-body">
+        <p className="flex items-center gap-2 text-sm text-[#151a33]">
           {icone}
           {titre}
         </p>
       </div>
       <p className={cn("mt-3 text-2xl tracking-tight sm:text-[28px]", valeurClasse)}>{valeur}</p>
-      {detail && <p className="mt-1 text-xs leading-relaxed text-ink-muted">{detail}</p>}
-      {extra && <p className="mt-1 text-xs text-ink-subtle">{extra}</p>}
+      {detail && <p className="mt-1 text-xs leading-relaxed text-[#646a8a]">{detail}</p>}
+      {extra && <p className="mt-1 text-xs text-[#646a8a]">{extra}</p>}
       {action && (
         <button
           type="button"
           onClick={onAction}
-          className="mt-auto inline-flex min-h-11 items-center pt-2 text-left text-xs font-medium text-accent-teal sm:min-h-0"
+          className="mt-auto inline-flex min-h-11 items-center pt-2 text-left text-xs font-medium text-[#002fa7] sm:min-h-0"
         >
           {action}
         </button>
@@ -135,7 +135,7 @@ export function Pastille({
         ton === "ok" && "bg-[#e7f6ee] text-[#0f7a45]",
         ton === "attente" && "bg-[#fbf6ea] text-[#8a5a00]",
         ton === "stop" && "bg-[#fdecec] text-[#9b2c2c]",
-        ton === "neutre" && "bg-surface-soft text-ink-body",
+        ton === "neutre" && "bg-[#f6f7fb] text-[#151a33]",
       )}
     >
       {children}

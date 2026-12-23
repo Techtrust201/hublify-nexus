@@ -26,7 +26,7 @@ export function MenuCreer({
   const navigate = useNavigate();
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="inline-flex h-11 min-h-11 items-center gap-1.5 rounded-card bg-ink px-3 text-sm font-medium text-white md:h-[34px] md:min-h-[34px] md:text-xs">
+      <DropdownMenuTrigger className="inline-flex h-11 min-h-11 items-center gap-1.5 rounded-2xl bg-ink px-3 text-sm font-medium text-white md:h-[34px] md:min-h-[34px] md:text-xs">
         <Plus className="size-3" /> Créer
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-64">

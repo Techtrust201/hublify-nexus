@@ -357,7 +357,7 @@ export function DocumentsApp({
           montrerOccupant
           onglets={
             <div
-              className="flex flex-wrap gap-2 border-b border-surface-soft px-5 py-3"
+              className="flex flex-wrap gap-2 border-b border-[#eef0f5] px-5 py-3"
               role="tablist"
             >
               {(
@@ -380,7 +380,7 @@ export function DocumentsApp({
                   }}
                   className={cn(
                     "h-9 rounded-full px-3 text-xs font-medium",
-                    onglet === id ? "bg-ink text-white" : "border border-line text-ink-body",
+                    onglet === id ? "bg-ink text-white" : "border border-[#e3e6ef] text-[#151a33]",
                   )}
                 >
                   {label}
@@ -537,13 +537,13 @@ export function DocumentsApp({
       )}
 
       {vue === "factures" && (
-        <section className="overflow-hidden rounded-card border border-line bg-white">
-          <header className="flex items-center justify-between border-b border-surface-soft px-5 py-4">
+        <section className="overflow-hidden rounded-2xl border border-[#e3e6ef] bg-white">
+          <header className="flex items-center justify-between border-b border-[#eef0f5] px-5 py-4">
             <div>
-              <p className="text-sm text-ink">Factures et comptabilité</p>
-              <p className="text-xs text-ink-muted">Téléchargez les lots et exports comptables</p>
+              <p className="text-sm text-[#151a33]">Factures et comptabilité</p>
+              <p className="text-xs text-[#646a8a]">Téléchargez les lots et exports comptables</p>
             </div>
-            <button type="button" onClick={() => aller("hub")} className="text-xs text-ink-body">
+            <button type="button" onClick={() => aller("hub")} className="text-xs text-[#151a33]">
               Retour
             </button>
           </header>
@@ -555,12 +555,12 @@ export function DocumentsApp({
             ].map((f) => (
               <li
                 key={f.id}
-                className="flex items-center justify-between border-b border-surface-soft px-5 py-3 last:border-b-0"
+                className="flex items-center justify-between border-b border-[#eef0f5] px-5 py-3 last:border-b-0"
               >
-                <span className="text-sm text-ink">{f.titre}</span>
+                <span className="text-sm text-[#151a33]">{f.titre}</span>
                 <button
                   type="button"
-                  className="text-xs font-medium text-accent-teal"
+                  className="text-xs font-medium text-[#002fa7]"
                   onClick={() =>
                     void telechargerPdf(f.titre, [f.titre, `Montant : ${f.montant}`], {
                       extra: [f.titre, `Montant : ${f.montant}`],
@@ -640,11 +640,11 @@ function FilAriane({
     syndic: "Syndic / copropriété",
   };
   return (
-    <p className="mb-4 flex items-center gap-2 text-xs text-ink-muted">
+    <p className="mb-4 flex items-center gap-2 text-xs text-[#646a8a]">
       <span>Tableau de bord</span>
       <ChevronRight className="size-3" />
       {vue === "hub" ? (
-        <span className="text-ink-subtle">Documents</span>
+        <span className="text-[#646a8a]">Documents</span>
       ) : (
         <>
           <button
@@ -655,7 +655,7 @@ function FilAriane({
             Documents
           </button>
           <ChevronRight className="size-3" />
-          <span className="text-ink-subtle">{labels[vue]}</span>
+          <span className="text-[#646a8a]">{labels[vue]}</span>
         </>
       )}
     </p>
@@ -727,14 +727,14 @@ function Hub({
       <button
         type="button"
         onClick={() => onAcceder("logements")}
-        className="flex w-full items-center gap-4 rounded-2xl border border-line-strong bg-white px-5 py-4 text-left"
+        className="flex w-full items-center gap-4 rounded-2xl border border-[#e3e6ef]-strong bg-white px-5 py-4 text-left"
       >
-        <span className="flex size-10 items-center justify-center rounded-[14px] bg-surface-soft">
+        <span className="flex size-10 items-center justify-center rounded-[14px] bg-[#f6f7fb]">
           <AlertTriangle className="size-[18px] text-gest-alerte" />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-sm font-medium text-ink">{a.titre}</span>
-          <span className="block text-xs font-medium text-ink-muted">{a.detail}</span>
+          <span className="block text-sm font-medium text-[#151a33]">{a.titre}</span>
+          <span className="block text-xs font-medium text-[#646a8a]">{a.detail}</span>
         </span>
         <span className="flex items-center gap-2">
           {ALERTES_DOCS.map((_, i) => (
@@ -748,27 +748,27 @@ function Hub({
               className={cn("size-2 rounded-full", i === alerte ? "bg-ink" : "bg-line-strong")}
             />
           ))}
-          <ChevronRight className="size-3.5 text-ink-muted" />
+          <ChevronRight className="size-3.5 text-[#646a8a]" />
         </span>
       </button>
 
-      <label className="flex h-[50px] items-center gap-3 rounded-card border border-line bg-white px-5">
-        <Search className="size-4 text-ink-muted" />
+      <label className="flex h-[50px] items-center gap-3 rounded-2xl border border-[#e3e6ef] bg-white px-5">
+        <Search className="size-4 text-[#646a8a]" />
         <input
           value={recherche}
           onChange={(e) => onRecherche(e.target.value)}
           placeholder="Rechercher un document, un logement, un locataire…"
-          className="h-full w-full bg-transparent text-sm text-ink outline-none placeholder:text-line-strong"
+          className="h-full w-full bg-transparent text-sm text-[#151a33] outline-none placeholder:text-line-strong"
         />
       </label>
 
       {q && (
-        <section className="rounded-card border border-line bg-white p-4">
-          <p className="text-xs font-medium text-ink">
+        <section className="rounded-2xl border border-[#e3e6ef] bg-white p-4">
+          <p className="text-xs font-medium text-[#151a33]">
             {hits.length} document{hits.length > 1 ? "s" : ""} trouvé{hits.length > 1 ? "s" : ""}
           </p>
           {hits.length === 0 ? (
-            <p className="mt-2 text-sm text-ink-muted">
+            <p className="mt-2 text-sm text-[#646a8a]">
               Aucun document ne correspond à « {recherche} ».
             </p>
           ) : (
@@ -781,12 +781,12 @@ function Hub({
                     className="flex w-full items-center justify-between gap-3 py-2 text-left"
                   >
                     <span>
-                      <span className="block text-sm text-ink">{d.titre}</span>
-                      <span className="text-xs text-ink-muted">
+                      <span className="block text-sm text-[#151a33]">{d.titre}</span>
+                      <span className="text-xs text-[#646a8a]">
                         {d.logement} · {d.type}
                       </span>
                     </span>
-                    <ChevronRight className="size-3.5 text-ink-muted" />
+                    <ChevronRight className="size-3.5 text-[#646a8a]" />
                   </button>
                 </li>
               ))}
@@ -803,17 +803,17 @@ function Hub({
               <button
                 type="button"
                 onClick={() => onOuvrirCarte(c)}
-                className="w-full overflow-hidden rounded-card border border-line bg-white text-left shadow-[var(--shadow-carte)]"
+                className="w-full overflow-hidden rounded-2xl border border-[#e3e6ef] bg-white text-left shadow-[var(--shadow-carte)]"
               >
-                <span className="block bg-surface px-4 pb-2 pt-3">
-                  <span className="block text-sm font-medium text-ink">{c.titre}</span>
-                  <span className="mt-0.5 block truncate text-[11px] text-ink-muted">{c.desc}</span>
+                <span className="block bg-[#f6f7fb] px-4 pb-2 pt-3">
+                  <span className="block text-sm font-medium text-[#151a33]">{c.titre}</span>
+                  <span className="mt-0.5 block truncate text-[11px] text-[#646a8a]">{c.desc}</span>
                 </span>
-                <span className="flex h-32 items-center justify-center bg-gradient-to-b from-white to-surface-soft text-ink-body">
+                <span className="flex h-32 items-center justify-center bg-gradient-to-b from-white to-surface-soft text-[#151a33]">
                   <Icone className="size-12 stroke-[1.25]" />
                 </span>
                 {c.badge ? (
-                  <span className="block bg-gest-jaune py-2 text-center text-[11px] text-ink">
+                  <span className="block bg-gest-jaune py-2 text-center text-[11px] text-[#151a33]">
                     {c.badge}
                   </span>
                 ) : null}
@@ -822,19 +822,19 @@ function Hub({
           );
         })}
       </div>
-      <p className="text-[11px] text-ink-muted">
+      <p className="text-[11px] text-[#646a8a]">
         Syndic et factures d'entretien sont dans Documents logements. L'inventaire linge et
         consommables est l'outil conciergerie, distinct de l'inventaire mobilier.
       </p>
 
-      <section className="overflow-hidden rounded-card border border-line bg-white">
-        <header className="flex items-center gap-3 border-b border-surface-soft px-5 py-4">
-          <span className="flex size-8 items-center justify-center rounded-card bg-surface-soft">
-            <Clock className="size-3.5 text-ink-body" />
+      <section className="overflow-hidden rounded-2xl border border-[#e3e6ef] bg-white">
+        <header className="flex items-center gap-3 border-b border-[#eef0f5] px-5 py-4">
+          <span className="flex size-8 items-center justify-center rounded-2xl bg-[#f6f7fb]">
+            <Clock className="size-3.5 text-[#151a33]" />
           </span>
           <div>
-            <p className="text-sm text-ink">Activité récente</p>
-            <p className="text-[10px] text-ink-muted">Derniers documents consultés ou modifiés</p>
+            <p className="text-sm text-[#151a33]">Activité récente</p>
+            <p className="text-[10px] text-[#646a8a]">Derniers documents consultés ou modifiés</p>
           </div>
         </header>
         <ul>
@@ -846,26 +846,26 @@ function Hub({
             .map((d) => (
               <li
                 key={d.id}
-                className="flex items-center gap-3 border-b border-surface-soft px-5 py-3.5 last:border-b-0"
+                className="flex items-center gap-3 border-b border-[#eef0f5] px-5 py-3.5 last:border-b-0"
               >
-                <span className="flex size-8 items-center justify-center rounded-card bg-surface-soft">
-                  <FileText className="size-3.5 text-ink-body" />
+                <span className="flex size-8 items-center justify-center rounded-2xl bg-[#f6f7fb]">
+                  <FileText className="size-3.5 text-[#151a33]" />
                 </span>
                 <div className="min-w-0 flex-1">
                   <button
                     type="button"
-                    className="text-left text-sm text-ink hover:underline"
+                    className="text-left text-sm text-[#151a33] hover:underline"
                     onClick={() => onOuvrirDoc(d)}
                   >
                     {d.titre}
                   </button>
-                  <p className="mt-0.5 text-xs text-ink-muted">
+                  <p className="mt-0.5 text-xs text-[#646a8a]">
                     {d.logement} · {d.date}
                   </p>
                 </div>
                 <button
                   type="button"
-                  className="-my-3 flex size-11 shrink-0 items-center justify-center text-ink-muted md:my-0 md:size-3.5"
+                  className="-my-3 flex size-11 shrink-0 items-center justify-center text-[#646a8a] md:my-0 md:size-3.5"
                   aria-label={`Aperçu ${d.titre}`}
                   onClick={() => onOuvrirDoc(d)}
                 >
@@ -875,7 +875,7 @@ function Hub({
             ))}
         </ul>
         {docsRecentsParmi(docs).length === 0 && (
-          <p className="px-5 py-6 text-sm text-ink-muted">
+          <p className="px-5 py-6 text-sm text-[#646a8a]">
             Aucun document consulté récemment. Ouvrez un document pour l’aperçu.
           </p>
         )}
@@ -943,40 +943,40 @@ function ListeDocs({
           <button
             type="button"
             onClick={onRetour}
-            className="mt-1 flex size-11 items-center justify-center rounded-card border border-line text-ink-body md:size-8"
+            className="mt-1 flex size-11 items-center justify-center rounded-2xl border border-[#e3e6ef] text-[#151a33] md:size-8"
             aria-label="Retour"
           >
             <ChevronLeft className="size-3.5" />
           </button>
           <div>
-            <h2 className="text-lg text-ink">{titre}</h2>
-            <p className="text-xs text-ink-muted">{sousTitre}</p>
+            <h2 className="text-lg text-[#151a33]">{titre}</h2>
+            <p className="text-xs text-[#646a8a]">{sousTitre}</p>
           </div>
         </div>
         <div className="flex flex-wrap gap-2">{actionsEntete}</div>
       </div>
 
-      <div className="@container overflow-hidden rounded-card border border-line bg-white">
+      <div className="@container overflow-hidden rounded-2xl border border-[#e3e6ef] bg-white">
         {onglets}
         {bandeau && (
-          <p className="border-b border-surface-soft bg-surface/60 px-5 py-2.5 text-xs text-ink-muted">
+          <p className="border-b border-[#eef0f5] bg-[#f6f7fb]/60 px-5 py-2.5 text-xs text-[#646a8a]">
             {bandeau}
           </p>
         )}
-        <div className="space-y-2 border-b border-surface-soft p-4">
+        <div className="space-y-2 border-b border-[#eef0f5] p-4">
           <div className="flex gap-2">
             <BtnOutline onClick={onFiltres}>
               <Home className="size-2.5" />{" "}
               {logementActif === "Tous" ? "Tous les logements" : logementActif}
             </BtnOutline>
-            <label className="flex h-11 flex-1 items-center gap-2 rounded-card border border-line px-3 md:h-[34px]">
-              <Search className="size-3 text-ink-muted" />
+            <label className="flex h-11 flex-1 items-center gap-2 rounded-2xl border border-[#e3e6ef] px-3 md:h-[34px]">
+              <Search className="size-3 text-[#646a8a]" />
               <input
                 id="recherche-documents"
                 value={recherche}
                 onChange={(e) => onRecherche(e.target.value)}
                 placeholder="Rechercher un document…"
-                className="h-full w-full bg-transparent text-xs text-ink outline-none placeholder:text-ink-muted"
+                className="h-full w-full bg-transparent text-xs text-[#151a33] outline-none placeholder:text-[#646a8a]"
               />
             </label>
           </div>
@@ -990,19 +990,19 @@ function ListeDocs({
         </div>
 
         {recents.length > 0 && (
-          <div className="border-b border-surface-soft px-5 py-3">
-            <p className="text-xs font-medium text-ink">Récents</p>
+          <div className="border-b border-[#eef0f5] px-5 py-3">
+            <p className="text-xs font-medium text-[#151a33]">Récents</p>
             <ul className="mt-2 space-y-1">
               {recents.slice(0, 5).map((d) => (
                 <li key={`recent-${d.id}`}>
                   <button
                     type="button"
                     onClick={() => onVoir(d)}
-                    className="text-left text-sm text-ink hover:underline"
+                    className="text-left text-sm text-[#151a33] hover:underline"
                   >
                     {d.titre}
                   </button>
-                  <span className="ml-2 text-[11px] text-ink-muted">
+                  <span className="ml-2 text-[11px] text-[#646a8a]">
                     {d.logement} · {d.date}
                   </span>
                 </li>
@@ -1012,7 +1012,7 @@ function ListeDocs({
         )}
 
         {docs.length === 0 && (
-          <p className="px-5 py-8 text-center text-sm text-ink-muted">
+          <p className="px-5 py-8 text-center text-sm text-[#646a8a]">
             Aucun document dans ce filtre. Importez un fichier ou changez de vue.
           </p>
         )}
@@ -1032,11 +1032,11 @@ function ListeDocs({
                     <button
                       type="button"
                       onClick={() => onVoir(d)}
-                      className="block text-left text-sm font-medium text-ink hover:underline"
+                      className="block text-left text-sm font-medium text-[#151a33] hover:underline"
                     >
                       {d.titre}
                     </button>
-                    <span className="block text-xs text-ink-muted">
+                    <span className="block text-xs text-[#646a8a]">
                       {d.logement} · {d.date}
                     </span>
                   </span>
@@ -1047,14 +1047,14 @@ function ListeDocs({
                 <button
                   type="button"
                   onClick={() => onVoir(d)}
-                  className="inline-flex h-11 items-center justify-center rounded-card border border-line text-xs font-medium text-ink-body"
+                  className="inline-flex h-11 items-center justify-center rounded-2xl border border-[#e3e6ef] text-xs font-medium text-[#151a33]"
                 >
                   Aperçu
                 </button>
                 <button
                   type="button"
                   onClick={() => onTelecharger(d)}
-                  className="inline-flex h-11 items-center justify-center rounded-card border border-line text-xs font-medium text-ink-body"
+                  className="inline-flex h-11 items-center justify-center rounded-2xl border border-[#e3e6ef] text-xs font-medium text-[#151a33]"
                 >
                   Télécharger
                 </button>
@@ -1065,7 +1065,7 @@ function ListeDocs({
 
         <ScrollHint className="hidden @min-[680px]:block">
           <table className="w-full min-w-[640px] text-left text-xs">
-            <thead className="border-b border-surface-soft text-ink-subtle">
+            <thead className="border-b border-[#eef0f5] text-[#646a8a]">
               <tr>
                 <th className="w-10 px-3 py-3">
                   <label className="flex min-h-11 items-center md:min-h-0">
@@ -1090,7 +1090,7 @@ function ListeDocs({
             </thead>
             <tbody>
               {docs.map((d) => (
-                <tr key={d.id} className="border-b border-surface-soft last:border-b-0">
+                <tr key={d.id} className="border-b border-[#eef0f5] last:border-b-0">
                   <td className="px-3 py-3">
                     <label className="flex min-h-11 items-center md:min-h-0">
                       <input
@@ -1101,35 +1101,35 @@ function ListeDocs({
                       />
                     </label>
                   </td>
-                  <td className="px-2 py-3 font-mono text-[11px] text-ink-muted">
+                  <td className="px-2 py-3 font-mono text-[11px] text-[#646a8a]">
                     {referenceDocument(d.id)}
                   </td>
                   <td className="px-2 py-3">
                     <button
                       type="button"
                       onClick={() => onVoir(d)}
-                      className="inline-flex items-center gap-2 text-left text-sm text-ink hover:underline"
+                      className="inline-flex items-center gap-2 text-left text-sm text-[#151a33] hover:underline"
                     >
-                      <span className="flex size-7 shrink-0 items-center justify-center rounded-[8px] bg-surface-soft">
-                        <FileText className="size-3 text-ink-body" />
+                      <span className="flex size-7 shrink-0 items-center justify-center rounded-[8px] bg-[#f6f7fb]">
+                        <FileText className="size-3 text-[#151a33]" />
                       </span>
                       <span className="min-w-0 break-words">{d.titre}</span>
                     </button>
                   </td>
                   {montrerOccupant ? (
-                    <td className="px-2 py-3 text-ink-body">{libelleOccupant(d.occupant)}</td>
+                    <td className="px-2 py-3 text-[#151a33]">{libelleOccupant(d.occupant)}</td>
                   ) : null}
                   <td className="px-2 py-3">
                     <BadgeType>{d.type}</BadgeType>
                   </td>
-                  <td className="px-2 py-3 text-ink-body">{d.logement}</td>
-                  <td className="whitespace-nowrap px-2 py-3 text-ink-body">{d.date}</td>
-                  <td className="hidden px-2 py-3 text-ink-body xl:table-cell">{d.modifiePar}</td>
+                  <td className="px-2 py-3 text-[#151a33]">{d.logement}</td>
+                  <td className="whitespace-nowrap px-2 py-3 text-[#151a33]">{d.date}</td>
+                  <td className="hidden px-2 py-3 text-[#151a33] xl:table-cell">{d.modifiePar}</td>
                   <td className="px-2 py-3">
                     <button
                       type="button"
                       onClick={() => onVoir(d)}
-                      className="inline-flex items-center gap-1 whitespace-nowrap text-ink-body hover:underline"
+                      className="inline-flex items-center gap-1 whitespace-nowrap text-[#151a33] hover:underline"
                     >
                       <Eye className="size-3.5 shrink-0" /> Aperçu
                     </button>
@@ -1139,7 +1139,7 @@ function ListeDocs({
                       <button
                         type="button"
                         onClick={() => onTelecharger(d)}
-                        className="flex size-11 items-center justify-center rounded-[8px] text-ink-body md:size-7"
+                        className="flex size-11 items-center justify-center rounded-[8px] text-[#151a33] md:size-7"
                         aria-label="Télécharger"
                       >
                         <Download className="size-3.5" />
@@ -1147,7 +1147,7 @@ function ListeDocs({
                       <button
                         type="button"
                         onClick={() => onSupprimer([d.id])}
-                        className="flex size-11 items-center justify-center rounded-[8px] text-ink-body md:size-7"
+                        className="flex size-11 items-center justify-center rounded-[8px] text-[#151a33] md:size-7"
                         aria-label="Supprimer"
                       >
                         <Trash2 className="size-3.5" />
@@ -1160,7 +1160,7 @@ function ListeDocs({
           </table>
         </ScrollHint>
 
-        <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-surface-soft px-4 py-3">
+        <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-[#eef0f5] px-4 py-3">
           <div className="flex flex-wrap gap-2">
             <BtnOutline disabled={selection.length === 0} onClick={() => onSupprimer(selection)}>
               <Trash2 className="size-3" /> Supprimer ({selection.length})
@@ -1168,7 +1168,7 @@ function ListeDocs({
             <BtnOutline onClick={onExtraire}>Extraire la liste</BtnOutline>
             <BtnOutline onClick={onEnvoyer}>Envoyer</BtnOutline>
           </div>
-          <p className="text-xs text-ink-muted">{docs.length} documents</p>
+          <p className="text-xs text-[#646a8a]">{docs.length} documents</p>
         </footer>
       </div>
     </div>
@@ -1192,14 +1192,14 @@ function InventairePresta({
           <button
             type="button"
             onClick={onRetour}
-            className="mt-1 flex size-11 items-center justify-center rounded-card border border-line text-ink-body md:size-8"
+            className="mt-1 flex size-11 items-center justify-center rounded-2xl border border-[#e3e6ef] text-[#151a33] md:size-8"
             aria-label="Retour"
           >
             <ChevronLeft className="size-3.5" />
           </button>
           <div>
-            <h2 className="text-lg text-ink">Inventaire des prestations</h2>
-            <p className="text-xs text-ink-muted">
+            <h2 className="text-lg text-[#151a33]">Inventaire des prestations</h2>
+            <p className="text-xs text-[#646a8a]">
               Photos de preuve déposées par les prestataires après intervention
             </p>
           </div>
@@ -1229,28 +1229,31 @@ function InventairePresta({
           <Camera className="size-3" /> Nouvelle prestation
         </BtnNavy>
       </div>
-      <p className="mb-4 flex items-start gap-2 rounded-card border border-line bg-white px-5 py-3 text-xs text-ink-subtle">
-        <FileText className="mt-0.5 size-3.5 shrink-0 text-ink-muted" />
+      <p className="mb-4 flex items-start gap-2 rounded-2xl border border-[#e3e6ef] bg-white px-5 py-3 text-xs text-[#646a8a]">
+        <FileText className="mt-0.5 size-3.5 shrink-0 text-[#646a8a]" />
         Chaque prestataire (ménage, plombier, jardinier…) dépose ici les photos de preuve de
         l'intervention réalisée.
       </p>
       <div className="grid gap-4 md:grid-cols-2">
         {prestations.map((p) => (
-          <article key={p.id} className="overflow-hidden rounded-card border border-line bg-white">
+          <article
+            key={p.id}
+            className="overflow-hidden rounded-2xl border border-[#e3e6ef] bg-white"
+          >
             <div className="flex items-start justify-between p-4">
               <div>
-                <p className="text-sm text-ink">{p.titre}</p>
-                <p className="text-xs text-ink-muted">{p.lieu}</p>
+                <p className="text-sm text-[#151a33]">{p.titre}</p>
+                <p className="text-xs text-[#646a8a]">{p.lieu}</p>
               </div>
-              <span className="inline-flex items-center gap-1 rounded border border-line bg-surface px-2 py-0.5 text-[10px] text-ink-body">
+              <span className="inline-flex items-center gap-1 rounded border border-[#e3e6ef] bg-[#f6f7fb] px-2 py-0.5 text-[10px] text-[#151a33]">
                 {p.statut}
               </span>
             </div>
-            <div className="flex items-center gap-2 border-t border-surface-soft px-4 py-2.5 text-xs text-ink-subtle">
+            <div className="flex items-center gap-2 border-t border-[#eef0f5] px-4 py-2.5 text-xs text-[#646a8a]">
               <span className="flex size-6 items-center justify-center rounded-full bg-line text-[10px]">
                 {p.initiales}
               </span>
-              Déposé par <span className="text-ink">{p.deposant}</span>
+              Déposé par <span className="text-[#151a33]">{p.deposant}</span>
               <button
                 type="button"
                 onClick={() => onPhotos(p.titre)}
@@ -1261,7 +1264,7 @@ function InventairePresta({
               <button
                 type="button"
                 onClick={() => onRapport(p.titre, p.lieu)}
-                className="inline-flex min-h-11 items-center text-ink hover:underline md:min-h-0"
+                className="inline-flex min-h-11 items-center text-[#151a33] hover:underline md:min-h-0"
               >
                 Rédiger
               </button>
@@ -1272,7 +1275,7 @@ function InventairePresta({
                   key={i}
                   type="button"
                   onClick={() => onPhotos(p.titre)}
-                  className="aspect-square rounded-[8px] bg-surface-soft"
+                  className="aspect-square rounded-[8px] bg-[#f6f7fb]"
                   aria-label={`Photo ${i + 1}`}
                 />
               ))}

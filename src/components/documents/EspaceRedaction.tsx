@@ -50,28 +50,28 @@ export function EspaceRedaction({
 }) {
   const prog = progressionRedaction(pages);
   return (
-    <section className="overflow-hidden rounded-card border border-line bg-white">
-      <header className="border-b border-surface-soft px-4 py-4 sm:px-5">
+    <section className="overflow-hidden rounded-2xl border border-[#e3e6ef] bg-white">
+      <header className="border-b border-[#eef0f5] px-4 py-4 sm:px-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-lg font-medium text-ink">{titre}</h2>
+              <h2 className="text-lg font-medium text-[#151a33]">{titre}</h2>
               {badge ? (
-                <span className="rounded-full bg-gest-jaune px-2 py-0.5 text-[11px] font-medium text-ink">
+                <span className="rounded-full bg-gest-jaune px-2 py-0.5 text-[11px] font-medium text-[#151a33]">
                   {badge}
                 </span>
               ) : null}
             </div>
-            {sousTitre ? <p className="mt-1 text-xs text-ink-muted">{sousTitre}</p> : null}
+            {sousTitre ? <p className="mt-1 text-xs text-[#646a8a]">{sousTitre}</p> : null}
           </div>
           {meta ? <div className="flex flex-wrap items-center gap-2">{meta}</div> : null}
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-3">
-          <p className="text-xs text-ink-body">
+          <p className="text-xs text-[#151a33]">
             {prog.fait} sur {prog.total} {unite} · {prog.ratio} %
           </p>
           <div
-            className="h-1.5 min-w-36 flex-1 overflow-hidden rounded-full bg-surface-soft"
+            className="h-1.5 min-w-36 flex-1 overflow-hidden rounded-full bg-[#f6f7fb]"
             role="progressbar"
             aria-valuenow={prog.ratio}
             aria-valuemin={0}
@@ -79,12 +79,12 @@ export function EspaceRedaction({
           >
             <div className="h-full bg-ink" style={{ width: `${prog.ratio}%` }} />
           </div>
-          <p className="text-[11px] text-ink-body">Modifications conservées dans la session</p>
+          <p className="text-[11px] text-[#151a33]">Modifications conservées dans la session</p>
         </div>
       </header>
       <div className="grid lg:grid-cols-[minmax(220px,260px)_minmax(0,1fr)]">
-        <aside className="border-b border-surface-soft p-3 lg:border-r lg:border-b-0">
-          <p className="px-2 pb-2 text-xs font-medium text-ink">Rédaction</p>
+        <aside className="border-b border-[#eef0f5] p-3 lg:border-r lg:border-b-0">
+          <p className="px-2 pb-2 text-xs font-medium text-[#151a33]">Rédaction</p>
           <ul className="space-y-1">
             {pages.map((p) => (
               <li key={p.id}>
@@ -93,14 +93,18 @@ export function EspaceRedaction({
                   onClick={() => onPage(p.id)}
                   aria-current={p.id === pageActive ? "page" : undefined}
                   className={cn(
-                    "flex min-h-11 w-full items-start gap-2 rounded-card px-2 py-2 text-left text-sm",
-                    p.id === pageActive ? "bg-surface text-ink" : "text-ink-body hover:bg-surface",
+                    "flex min-h-11 w-full items-start gap-2 rounded-2xl px-2 py-2 text-left text-sm",
+                    p.id === pageActive
+                      ? "bg-[#f6f7fb] text-[#151a33]"
+                      : "text-[#151a33] hover:bg-[#f6f7fb]",
                   )}
                 >
                   <span
                     className={cn(
                       "mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border",
-                      p.fait ? "border-transparent bg-gest-vert text-ink" : "border-line-strong",
+                      p.fait
+                        ? "border-transparent bg-gest-vert text-[#151a33]"
+                        : "border-[#e3e6ef]-strong",
                     )}
                     aria-hidden
                   >
@@ -109,7 +113,7 @@ export function EspaceRedaction({
                   <span className="min-w-0">
                     <span className="block">{p.label}</span>
                     {p.detail ? (
-                      <span className="block text-[11px] text-ink-muted">{p.detail}</span>
+                      <span className="block text-[11px] text-[#646a8a]">{p.detail}</span>
                     ) : null}
                   </span>
                 </button>
@@ -120,7 +124,7 @@ export function EspaceRedaction({
             <button
               type="button"
               onClick={onAjouter}
-              className="mt-2 inline-flex min-h-11 items-center gap-1 px-2 text-xs font-medium text-ink-body"
+              className="mt-2 inline-flex min-h-11 items-center gap-1 px-2 text-xs font-medium text-[#151a33]"
             >
               <Plus className="size-3" /> {libelleAjouter ?? "Ajouter une page"}
             </button>
@@ -128,15 +132,15 @@ export function EspaceRedaction({
           {pied}
         </aside>
         <div className="min-h-[420px] bg-gest-jaune/40 p-4 sm:p-6">
-          <p className="mb-3 text-center text-xs font-medium tracking-wide text-ink-muted uppercase">
+          <p className="mb-3 text-center text-xs font-medium tracking-wide text-[#646a8a] uppercase">
             Aperçu document
             {mentionApercu ? (
-              <span className="mt-1 block font-normal normal-case tracking-normal text-ink-body">
+              <span className="mt-1 block font-normal normal-case tracking-normal text-[#151a33]">
                 {mentionApercu}
               </span>
             ) : null}
           </p>
-          <div className="mx-auto max-w-xl rounded-card border border-line/60 bg-white p-5 shadow-sm">
+          <div className="mx-auto max-w-xl rounded-2xl border border-[#e3e6ef]/60 bg-white p-5 shadow-sm">
             {apercu}
           </div>
         </div>

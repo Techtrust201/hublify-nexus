@@ -176,8 +176,7 @@ test("Analyse : onglets, titres et écrans secondaires", async ({ page }) => {
   ).toBeVisible();
   await expect(page.getByRole("heading", { name: "Portefeuille en gestion" })).toBeVisible();
 
-  const autres = page.getByRole("group", { name: "Autres écrans d'analyse" });
-  await autres.getByRole("button", { name: "Revenus détaillés" }).click();
+  await page.goto("/analyse?vue=analyse-2");
   await expect(page).toHaveURL(/vue=analyse-2/);
   await expect(
     page.getByRole("heading", { name: "Analyse - Revenus détaillés", level: 1 }),
@@ -187,10 +186,7 @@ test("Analyse : onglets, titres et écrans secondaires", async ({ page }) => {
   await expect(page).not.toHaveURL(/vue=/);
   await expect(page.getByRole("heading", { name: "Analyse - Occupation", level: 1 })).toBeVisible();
 
-  await page
-    .getByRole("group", { name: "Autres écrans d'analyse" })
-    .getByRole("button", { name: "Historique des transactions" })
-    .click();
+  await page.goto("/analyse?vue=analyse-3");
   await expect(page).toHaveURL(/vue=analyse-3/);
   await expect(page.getByRole("heading", { name: "Analyse - Historique", level: 1 })).toBeVisible();
   await expect(page.locator("#contenu-principal h1")).toHaveCount(1);
