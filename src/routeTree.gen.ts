@@ -69,6 +69,8 @@ import { Route as OutilsVisuelsRouteImport } from './routes/outils.visuels'
 import { Route as OutilsVueAnnuelleRouteImport } from './routes/outils.vue-annuelle'
 import { Route as ParametrageIndexRouteImport } from './routes/parametrage.index'
 import { Route as PatrimoinesIndexRouteImport } from './routes/patrimoines.index'
+import { Route as PatrimoinesLieuIdRouteImport } from './routes/patrimoines.$lieuId'
+import { Route as PatrimoinesNouveauRouteImport } from './routes/patrimoines.nouveau'
 import { Route as PrecheckinIndexRouteImport } from './routes/precheckin.index'
 import { Route as PrestatairesIndexRouteImport } from './routes/prestataires.index'
 import { Route as PrestatairesPrestataireIdRouteImport } from './routes/prestataires.$prestataireId'
@@ -380,6 +382,16 @@ const PatrimoinesIndexRoute = PatrimoinesIndexRouteImport.update({
   path: '/patrimoines/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PatrimoinesLieuIdRoute = PatrimoinesLieuIdRouteImport.update({
+  id: '/patrimoines/$lieuId',
+  path: '/patrimoines/$lieuId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PatrimoinesNouveauRoute = PatrimoinesNouveauRouteImport.update({
+  id: '/patrimoines/nouveau',
+  path: '/patrimoines/nouveau',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PrecheckinIndexRoute = PrecheckinIndexRouteImport.update({
   id: '/precheckin/',
   path: '/precheckin/',
@@ -483,6 +495,8 @@ export interface FileRoutesByFullPath {
   '/outils/upsells': typeof OutilsUpsellsRoute
   '/outils/visuels': typeof OutilsVisuelsRoute
   '/outils/vue-annuelle': typeof OutilsVueAnnuelleRoute
+  '/patrimoines/$lieuId': typeof PatrimoinesLieuIdRoute
+  '/patrimoines/nouveau': typeof PatrimoinesNouveauRoute
   '/prestataires/$prestataireId': typeof PrestatairesPrestataireIdRoute
   '/prestataires/nouveau': typeof PrestatairesNouveauRoute
   '/reservations/nouveau': typeof ReservationsNouveauRoute
@@ -555,6 +569,8 @@ export interface FileRoutesByTo {
   '/outils/upsells': typeof OutilsUpsellsRoute
   '/outils/visuels': typeof OutilsVisuelsRoute
   '/outils/vue-annuelle': typeof OutilsVueAnnuelleRoute
+  '/patrimoines/$lieuId': typeof PatrimoinesLieuIdRoute
+  '/patrimoines/nouveau': typeof PatrimoinesNouveauRoute
   '/prestataires/$prestataireId': typeof PrestatairesPrestataireIdRoute
   '/prestataires/nouveau': typeof PrestatairesNouveauRoute
   '/reservations/nouveau': typeof ReservationsNouveauRoute
@@ -628,6 +644,8 @@ export interface FileRoutesById {
   '/outils/upsells': typeof OutilsUpsellsRoute
   '/outils/visuels': typeof OutilsVisuelsRoute
   '/outils/vue-annuelle': typeof OutilsVueAnnuelleRoute
+  '/patrimoines/$lieuId': typeof PatrimoinesLieuIdRoute
+  '/patrimoines/nouveau': typeof PatrimoinesNouveauRoute
   '/prestataires/$prestataireId': typeof PrestatairesPrestataireIdRoute
   '/prestataires/nouveau': typeof PrestatairesNouveauRoute
   '/reservations/nouveau': typeof ReservationsNouveauRoute
@@ -702,6 +720,8 @@ export interface FileRouteTypes {
     | '/outils/upsells'
     | '/outils/visuels'
     | '/outils/vue-annuelle'
+    | '/patrimoines/$lieuId'
+    | '/patrimoines/nouveau'
     | '/prestataires/$prestataireId'
     | '/prestataires/nouveau'
     | '/reservations/nouveau'
@@ -774,6 +794,8 @@ export interface FileRouteTypes {
     | '/outils/upsells'
     | '/outils/visuels'
     | '/outils/vue-annuelle'
+    | '/patrimoines/$lieuId'
+    | '/patrimoines/nouveau'
     | '/prestataires/$prestataireId'
     | '/prestataires/nouveau'
     | '/reservations/nouveau'
@@ -846,6 +868,8 @@ export interface FileRouteTypes {
     | '/outils/upsells'
     | '/outils/visuels'
     | '/outils/vue-annuelle'
+    | '/patrimoines/$lieuId'
+    | '/patrimoines/nouveau'
     | '/prestataires/$prestataireId'
     | '/prestataires/nouveau'
     | '/reservations/nouveau'
@@ -919,6 +943,8 @@ export interface RootRouteChildren {
   OutilsUpsellsRoute: typeof OutilsUpsellsRoute
   OutilsVisuelsRoute: typeof OutilsVisuelsRoute
   OutilsVueAnnuelleRoute: typeof OutilsVueAnnuelleRoute
+  PatrimoinesLieuIdRoute: typeof PatrimoinesLieuIdRoute
+  PatrimoinesNouveauRoute: typeof PatrimoinesNouveauRoute
   PrestatairesPrestataireIdRoute: typeof PrestatairesPrestataireIdRoute
   PrestatairesNouveauRoute: typeof PrestatairesNouveauRoute
   ReservationsNouveauRoute: typeof ReservationsNouveauRoute
@@ -1363,6 +1389,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PatrimoinesIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/patrimoines/$lieuId': {
+      id: '/patrimoines/$lieuId'
+      path: '/patrimoines/$lieuId'
+      fullPath: '/patrimoines/$lieuId'
+      preLoaderRoute: typeof PatrimoinesLieuIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/patrimoines/nouveau': {
+      id: '/patrimoines/nouveau'
+      path: '/patrimoines/nouveau'
+      fullPath: '/patrimoines/nouveau'
+      preLoaderRoute: typeof PatrimoinesNouveauRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/precheckin/': {
       id: '/precheckin/'
       path: '/precheckin'
@@ -1487,6 +1527,8 @@ const rootRouteChildren: RootRouteChildren = {
   OutilsUpsellsRoute: OutilsUpsellsRoute,
   OutilsVisuelsRoute: OutilsVisuelsRoute,
   OutilsVueAnnuelleRoute: OutilsVueAnnuelleRoute,
+  PatrimoinesLieuIdRoute: PatrimoinesLieuIdRoute,
+  PatrimoinesNouveauRoute: PatrimoinesNouveauRoute,
   PrestatairesPrestataireIdRoute: PrestatairesPrestataireIdRoute,
   PrestatairesNouveauRoute: PrestatairesNouveauRoute,
   ReservationsNouveauRoute: ReservationsNouveauRoute,
