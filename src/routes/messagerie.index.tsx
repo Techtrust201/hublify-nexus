@@ -430,7 +430,7 @@ function PageMessagerie() {
     <AppShell attendDonnees>
       <section
         aria-label="Nouveaux messages"
-        className={`${CARTE} mb-4 flex flex-wrap items-center justify-between gap-3 px-4 py-3`}
+        className={`${CARTE} relative z-[5] -mt-9 mb-5 flex flex-wrap items-center justify-between gap-3 px-4 py-3`}
       >
         <div className="flex min-w-0 items-center gap-3">
           <span

@@ -88,7 +88,7 @@ export function EncartAide({ page }: { page: string }) {
     <button
       type="button"
       onClick={() => setIndex((i) => (i + 1) % astuces.length)}
-      className="mt-5 flex w-full items-center gap-3.5 rounded-2xl border border-[#e3e6ef] bg-white px-6 py-5 text-left text-sm text-[#646a8a] shadow-[0_8px_24px_rgba(20,30,80,0.06)]"
+      className="relative z-[5] -mt-9 mb-5 flex w-full items-center gap-3.5 rounded-2xl border border-[#e3e6ef] bg-white px-6 py-5 text-left text-sm text-[#646a8a] shadow-[0_8px_24px_rgba(20,30,80,0.06)]"
     >
       <svg viewBox="0 0 24 24" className="size-[30px] shrink-0 text-[#2c45d1]" aria-hidden="true">
         <path

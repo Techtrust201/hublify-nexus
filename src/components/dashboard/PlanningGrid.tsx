@@ -770,13 +770,13 @@ export function PlanningGrid({
               {/* Ligne 3 (.tz3) : Navigation mois/année + Aujourd'hui + Filtres colorés + Règle tarifaire */}
               <div className="grid grid-cols-1 items-center gap-2 px-3.5 py-2.5 md:grid-cols-[190px_minmax(0,1fr)]">
                 <span className="hidden md:block" />
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-1.5 min-[1360px]:flex-nowrap">
+                  <span className="inline-flex shrink-0 items-center gap-1">
                     <button
                       type="button"
                       aria-label="Mois précédent"
                       onClick={() => decaler(-1)}
-                      className="inline-flex min-h-[40px] min-w-[34px] items-center justify-center rounded-[10px] border border-[#e3e6ef] bg-white px-2 text-sm text-[#151a33] hover:border-[#002fa7]"
+                      className="inline-flex min-h-[40px] min-w-[30px] items-center justify-center rounded-[10px] border border-[#e3e6ef] bg-white px-1.5 text-sm text-[#151a33] hover:border-[#002fa7]"
                     >
                       ‹
                     </button>
@@ -786,7 +786,7 @@ export function PlanningGrid({
                       onChange={(e) =>
                         setAncre((d) => new Date(d.getFullYear(), Number(e.target.value), 1))
                       }
-                      className="min-h-[40px] rounded-[10px] border border-[#e3e6ef] bg-white px-2.5 text-[13px] text-[#151a33]"
+                      className="min-h-[40px] rounded-[10px] border border-[#e3e6ef] bg-white pl-2 pr-1 text-[13px] text-[#151a33]"
                     >
                       {MOIS_FR.map((nom, i) => (
                         <option key={nom} value={i}>
@@ -800,7 +800,7 @@ export function PlanningGrid({
                       onChange={(e) =>
                         setAncre((d) => new Date(Number(e.target.value), d.getMonth(), 1))
                       }
-                      className="min-h-[40px] rounded-[10px] border border-[#e3e6ef] bg-white px-2.5 text-[13px] text-[#151a33]"
+                      className="min-h-[40px] rounded-[10px] border border-[#e3e6ef] bg-white pl-2 pr-1 text-[13px] text-[#151a33]"
                     >
                       {[...new Set([2025, 2026, 2027, 2028, ancre.getFullYear()])]
                         .sort((a, b) => a - b)
@@ -814,7 +814,7 @@ export function PlanningGrid({
                       type="button"
                       aria-label="Mois suivant"
                       onClick={() => decaler(1)}
-                      className="inline-flex min-h-[40px] min-w-[34px] items-center justify-center rounded-[10px] border border-[#e3e6ef] bg-white px-2 text-sm text-[#151a33] hover:border-[#002fa7]"
+                      className="inline-flex min-h-[40px] min-w-[30px] items-center justify-center rounded-[10px] border border-[#e3e6ef] bg-white px-1.5 text-sm text-[#151a33] hover:border-[#002fa7]"
                     >
                       ›
                     </button>
@@ -822,7 +822,7 @@ export function PlanningGrid({
                   <button
                     type="button"
                     onClick={() => setAncre(new Date())}
-                    className="inline-flex min-h-[40px] items-center whitespace-nowrap rounded-[10px] border border-[#e3e6ef] bg-white px-3 text-[13px] text-[#151a33] hover:border-[#002fa7]"
+                    className="inline-flex min-h-[40px] shrink-0 items-center whitespace-nowrap rounded-[10px] border border-[#e3e6ef] bg-white px-2.5 text-[13px] text-[#151a33] hover:border-[#002fa7]"
                   >
                     Aujourd’hui
                   </button>
@@ -853,8 +853,8 @@ export function PlanningGrid({
                       onClick={() => basculer((v) => !v)}
                       className={
                         actif
-                          ? "inline-flex min-h-[40px] flex-col justify-center whitespace-nowrap rounded-[8px] bg-[#e3e9f8] px-2.5 pb-1 pt-1.5 text-[12px] font-medium text-[#1c2140]"
-                          : "inline-flex min-h-[40px] flex-col justify-center whitespace-nowrap rounded-[8px] border border-[#e3e6ef] bg-white px-2.5 pb-1 pt-1.5 text-[12px] font-medium text-[#646a8a]"
+                          ? "inline-flex min-h-[40px] shrink-0 flex-col justify-center whitespace-nowrap rounded-[8px] bg-[#e3e9f8] px-2 pb-1 pt-1.5 text-[12px] font-medium text-[#1c2140]"
+                          : "inline-flex min-h-[40px] shrink-0 flex-col justify-center whitespace-nowrap rounded-[8px] border border-[#e3e6ef] bg-white px-2 pb-1 pt-1.5 text-[12px] font-medium text-[#646a8a]"
                       }
                     >
                       <span>{label}</span>
@@ -872,7 +872,7 @@ export function PlanningGrid({
                     <button
                       type="button"
                       onClick={() => setRegleTarifaire({})}
-                      className="ml-auto inline-flex min-h-[42px] items-center whitespace-nowrap rounded-[10px] border border-[#e3e6ef] bg-white px-5 text-[14px] font-medium text-[#151a33] hover:border-[#002fa7]"
+                      className="ml-auto inline-flex min-h-[40px] shrink-0 items-center whitespace-nowrap rounded-[10px] border border-[#e3e6ef] bg-white px-3.5 text-[13.5px] font-medium text-[#151a33] hover:border-[#002fa7]"
                     >
                       Règle tarifaire
                     </button>
@@ -1729,26 +1729,84 @@ function JoursMissions({
       {maquetteAccueil ? (
         <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 border-t border-[#e3e6ef] px-3.5 py-2.5 text-[12px] text-[#646a8a]">
           <span className="inline-flex items-center gap-1.5">
-            <span className="inline-flex h-4 w-4 items-center justify-center rounded-[4px] bg-[#ff5a5f] text-[9px] font-bold text-white">
-              A
+            <span
+              className="inline-grid size-4 shrink-0 place-items-center rounded-[4px] bg-[#ff5a5f] text-white"
+              title="Airbnb"
+              aria-hidden="true"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                className="size-[11px]"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />
+              </svg>
             </span>
             Airbnb
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="inline-flex h-4 w-4 items-center justify-center rounded-[4px] bg-[#003580] text-[9px] font-bold text-white">
-              B
+            <span
+              className="inline-grid size-4 shrink-0 place-items-center rounded-[4px] bg-[#003580] text-white"
+              title="Booking"
+              aria-hidden="true"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                className="size-[11px]"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M3 18V8M3 14h18v4M21 14v-3a3 3 0 0 0-3-3h-7v6" />
+                <circle cx="7" cy="11" r="2" />
+              </svg>
             </span>
             Booking
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="inline-flex h-4 w-4 items-center justify-center rounded-[4px] bg-[#f5b800] text-[9px] font-bold text-[#151a33]">
-              E
+            <span
+              className="inline-grid size-4 shrink-0 place-items-center rounded-[4px] bg-[#ffc72c] text-[#1a2b49]"
+              title="Expedia"
+              aria-hidden="true"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                className="size-[11px]"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M10 20l2-6-7-2 1-2 8 1 4-6 2 1-2 7 4 4-1 1-5-2-3 5z" />
+              </svg>
             </span>
             Expedia
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="inline-flex h-4 w-4 items-center justify-center rounded-[4px] bg-[#002fa7] text-[9px] font-bold text-white">
-              D
+            <span
+              className="inline-grid size-4 shrink-0 place-items-center rounded-[4px] bg-[#002fa7] text-white"
+              title="Direct"
+              aria-hidden="true"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                className="size-[11px]"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <circle cx="8" cy="14" r="4" />
+                <path d="M11 11l9-9M16 6l3 3M14 8l2 2" />
+              </svg>
             </span>
             Direct
           </span>

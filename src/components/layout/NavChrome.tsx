@@ -80,7 +80,7 @@ export function estActif(pathname: string, url: string) {
  * texte clamp(12.5px, --nh × 0,37, 15.5px), icônes 19 px, titres de groupe 11,5 px.
  */
 const item =
-  "flex h-[var(--nh)] w-full min-w-0 flex-none items-center gap-3 whitespace-nowrap rounded-[10px] px-3 text-[clamp(12.5px,calc(var(--nh)*0.37),15.5px)] font-medium text-[#151a33] transition-colors hover:bg-[#ecf0fa]";
+  "flex h-[var(--nh)] w-full min-w-0 flex-none items-center gap-2.5 whitespace-nowrap rounded-[10px] px-2.5 text-[clamp(12.5px,calc(var(--nh)*0.36),14.5px)] font-medium text-[#151a33] transition-colors hover:bg-[#ecf0fa]";
 const actif =
   "bg-[#ecf0fa] font-bold text-[#002fa7] shadow-[inset_0_0_0_1px_#002fa7] hover:bg-[#ecf0fa]";
 const titreGroupe =
