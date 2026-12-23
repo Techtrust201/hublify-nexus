@@ -16,7 +16,7 @@ export const CATEGORIES_GESTION: readonly CategorieGestion[] = [
   {
     id: "occupants",
     titre: "Occupants logements",
-    description: "Baux, appels de loyer, quittances, dossiers locataires et voyageurs",
+    description: "Baux, dossiers locataires, documents voyageurs",
     vue: "residents",
   },
   {
@@ -34,19 +34,19 @@ export const CATEGORIES_GESTION: readonly CategorieGestion[] = [
   {
     id: "prestataires",
     titre: "Prestataires",
-    description: "Rapports de prestation, factures…",
+    description: "Rapports de prestation, factures, contrats",
     vue: "inventaire-presta",
   },
   {
     id: "proprietaires",
     titre: "Propriétaires",
-    description: "Justificatifs, attestations de propriété…",
+    description: "Justificatifs, attestations de propriété, contrats de gestion",
     vue: "proprio",
   },
   {
     id: "acces",
     titre: "Gestion des accès",
-    description: "Instructions d'accès, gestion clés et badges",
+    description: "Fiche d’accès logement, gestion clés et badges",
     vue: "fiches",
   },
 ];
@@ -98,7 +98,7 @@ function normaliser(texte: string) {
 }
 
 export function libelleNombreDocuments(n: number) {
-  return `${n} document(s)`;
+  return `${n} document${n > 1 ? "s" : ""}`;
 }
 
 /** Destination du bouton « Accéder aux documents », identique à l'ancien lien. */

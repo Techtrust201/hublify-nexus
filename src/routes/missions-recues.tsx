@@ -191,7 +191,7 @@ function MissionsRecuesPage() {
     <AppShell attendDonnees>
       <div className="font-['Plus_Jakarta_Sans',system-ui,sans-serif] text-[#0f172a]">
         {/* En-tête de page (.pagehead) */}
-        <div className="mb-4 mt-1 flex flex-wrap items-end justify-between gap-3">
+        <div className="mb-4 mt-1 flex flex-col items-start gap-3">
           <div>
             <h1 className="m-0 text-[clamp(26px,3vw,34px)] font-bold leading-[1.1] tracking-[-0.02em] text-[#0f172a]">
               Missions reçues

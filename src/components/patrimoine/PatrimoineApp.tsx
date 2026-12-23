@@ -372,7 +372,7 @@ export function PatrimoineApp({
   return (
     <div className="space-y-4 font-['Plus_Jakarta_Sans',system-ui,sans-serif] text-[#0f172a]">
       {/* En-tête (.pagehead) */}
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="flex flex-col items-start gap-3">
         <div>
           <h1 className="m-0 text-[clamp(26px,3vw,34px)] font-bold leading-[1.1] tracking-[-0.02em] text-[#0f172a]">
             Patrimoine
@@ -381,7 +381,7 @@ export function PatrimoineApp({
             {resumeParc(logements.length, couchages)}
           </p>
         </div>
-        <div className="flex w-full flex-wrap items-center gap-2.5 lg:w-auto">
+        <div className="flex w-full flex-wrap items-center gap-2.5">
           <select
             aria-label="Propriétaire"
             value={filtreProprietaire}

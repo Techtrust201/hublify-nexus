@@ -1,5 +1,5 @@
-import { Check, Clock, Lock, Mail, Pencil, Plus, RotateCcw, Search, Trash2, X } from "lucide-react";
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { Check, Clock, Lock, Mail, Pencil, Plus, RotateCcw, Trash2, X } from "lucide-react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { useAuth } from "@/auth/auth-context";
 import { nomComplet, type DroitPersonnalise, type MembreEquipe } from "@/data/messagerie-mo1";
@@ -18,18 +18,21 @@ import {
   retirerMembre,
 } from "@/lib/auth.functions";
 import { cn } from "@/lib/utils";
-import { DROITS_CATALOGUE, type DroitId } from "@/auth/permissions";
+import { DROITS_CATALOGUE } from "@/auth/permissions";
 import {
   badgeStatut,
   chiffresEquipe,
-  droitModifiable,
-  droitsApresBascule,
+  droitsApresBasculeModule,
   estAVenir,
   estAssigneeA,
   logementsDuMembre,
   membreEditeAJour,
   missionsDuMembre,
+  moduleActif,
+  moduleModifiable,
+  MODULES_DROITS_EQUIPE,
   sousTitreEquipe,
+  type ModuleDroitEquipe,
 } from "@/lib/equipe-maquette";
 import { jourLocalIso } from "@/lib/jour-local";
 import { CarteMessage } from "./CarteMessage";
@@ -86,7 +89,6 @@ export function TeamPage({ membres }: { membres: MembreEquipe[] }) {
   const router = useRouter();
   const navigate = useNavigate();
   const actions = session.actions;
-  const [recherche, setRecherche] = useState("");
   const [inviter, setInviter] = useState(false);
   const [edition, setEdition] = useState<MembreEquipe | null>(null);
   const [suppression, setSuppression] = useState<MembreEquipe | null>(null);
@@ -102,8 +104,11 @@ export function TeamPage({ membres }: { membres: MembreEquipe[] }) {
   const auth = useAuth();
   const aujourdhui = jourLocalIso();
   const chiffres = chiffresEquipe(membres, session.missions, aujourdhui);
-  // Colonnes de la matrice : les super-administrateurs (protégés) gardent tous les accès.
-  const editables = membres.filter((m) => !m.protege);
+  // Colonnes de la matrice : uniquement les team mates (ni soi-même, ni comptes Admin/protégés).
+  const editables = membres.filter(
+    (m) => !m.protege && m.id !== auth?.userId && badgeStatut(m) !== "Admin",
+  );
+  const autresMembres = membres.filter((m) => m.id !== auth?.userId);
   const editionAJour = membreEditeAJour(edition, membres);
   useEffect(() => {
     if (editionAJour !== edition) setEdition(editionAJour);
@@ -135,11 +140,11 @@ export function TeamPage({ membres }: { membres: MembreEquipe[] }) {
     await router.invalidate();
   };
 
-  const basculer = async (m: MembreEquipe, droit: DroitId, coche: boolean) => {
-    if (!droitModifiable(m, droit)) return;
+  const basculerModule = async (m: MembreEquipe, mod: ModuleDroitEquipe, coche: boolean) => {
+    if (!moduleModifiable(m, mod)) return;
     setEnCours(m.id);
     try {
-      await enregistrerDroits(m.id, droitsApresBascule(m, droit, coche));
+      await enregistrerDroits(m.id, droitsApresBasculeModule(m, mod, coche));
       toastOk(`Droits de ${m.prenom} enregistrés.`);
     } catch {
       toastErreur("Impossible d'enregistrer ces droits.");
@@ -151,18 +156,6 @@ export function TeamPage({ membres }: { membres: MembreEquipe[] }) {
   const majDroits = (
     next: DroitPersonnalise[] | ((liste: DroitPersonnalise[]) => DroitPersonnalise[]),
   ) => poserCollection("droitsPersonnalises", next);
-
-  const filtres = useMemo(() => {
-    const q = recherche.trim().toLowerCase();
-    if (!q) return membres;
-    return membres.filter(
-      (m) =>
-        nomComplet(m).toLowerCase().includes(q) ||
-        m.affectation.toLowerCase().includes(q) ||
-        m.role.toLowerCase().includes(q) ||
-        (m.email?.toLowerCase().includes(q) ?? false),
-    );
-  }, [membres, recherche]);
 
   return (
     <div className="space-y-6">
@@ -263,29 +256,14 @@ export function TeamPage({ membres }: { membres: MembreEquipe[] }) {
       )}
 
       <section className={cn(CARTE, "overflow-hidden")} aria-labelledby="titre-membres">
-        <header className="flex flex-col gap-3 border-b border-[#e3e6ef] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+        <header className="border-b border-[#e3e6ef] px-5 py-4">
           <h2 id="titre-membres" className="text-base font-bold text-[#151a33]">
-            Membres{" "}
-            <span className="text-sm font-normal text-[#646a8a]">
-              ({recherche.trim() ? `${filtres.length}/${membres.length}` : membres.length})
-            </span>
+            Membres
           </h2>
-          <label className="flex h-11 w-full items-center gap-2 rounded-[10px] border border-[#e3e6ef] px-3 sm:max-w-[240px] md:h-9">
-            <Search className="size-3.5 text-[#646a8a]" aria-hidden />
-            <input
-              value={recherche}
-              onChange={(e) => setRecherche(e.target.value)}
-              placeholder="Rechercher un membre…"
-              aria-label="Rechercher un membre"
-              className="h-full w-full bg-transparent text-base text-[#151a33] outline-none placeholder:text-[#9aa0bd] md:text-sm"
-            />
-          </label>
         </header>
-        {filtres.length === 0 ? (
+        {membres.length === 0 ? (
           <p className="px-5 py-10 text-center text-sm text-[#646a8a]">
-            {membres.length === 0
-              ? "Aucun membre pour l'instant. Utilisez « Inviter un team mate »."
-              : "Aucun membre ne correspond à cette recherche."}
+            Aucun membre pour l'instant. Utilisez « Inviter un team mate ».
           </p>
         ) : (
           <div className="relative overflow-x-auto">
@@ -313,10 +291,11 @@ export function TeamPage({ membres }: { membres: MembreEquipe[] }) {
                 </tr>
               </thead>
               <tbody>
-                {filtres.map((m) => {
+                {membres.map((m) => {
                   const badge = badgeStatut(m);
                   const compte = missionsDuMembre(session.missions, m, aujourdhui);
                   const admin = badge === "Admin";
+                  const estMoi = auth?.userId === m.id;
                   return (
                     <Fragment key={m.id}>
                       <tr
@@ -382,57 +361,59 @@ export function TeamPage({ membres }: { membres: MembreEquipe[] }) {
                           </span>
                         </td>
                         <td className="px-5 py-3.5">
-                          <div className="flex items-center justify-end gap-1.5 whitespace-nowrap">
-                            <button
-                              type="button"
-                              onClick={() => setMessagePour((id) => (id === m.id ? null : m.id))}
-                              aria-label={`Envoyer un message à ${nomComplet(m)}`}
-                              title="Envoyer un message"
-                              className={cn(BOUTON_SECONDAIRE, "w-11 justify-center px-0 md:w-9")}
-                            >
-                              <Mail className="size-3.5" aria-hidden />
-                            </button>
-                            {!m.protege && m.statut === "attente" && (
+                          {!estMoi && (
+                            <div className="flex items-center justify-end gap-1.5 whitespace-nowrap">
                               <button
                                 type="button"
-                                onClick={async () => {
-                                  try {
-                                    await approuverMembre({ data: { userId: m.id } });
-                                    toastOk(`Accès validé pour ${m.prenom}.`);
-                                    await router.invalidate();
-                                  } catch {
-                                    toastErreur("Impossible de valider cet accès.");
-                                  }
-                                }}
-                                className={BOUTON_SECONDAIRE}
+                                onClick={() => setMessagePour((id) => (id === m.id ? null : m.id))}
+                                aria-label={`Envoyer un message à ${nomComplet(m)}`}
+                                title="Envoyer un message"
+                                className={cn(BOUTON_SECONDAIRE, "w-11 justify-center px-0 md:w-9")}
                               >
-                                <Check className="size-3.5" aria-hidden />
-                                Valider l'accès
+                                <Mail className="size-3.5" aria-hidden />
                               </button>
-                            )}
-                            {!m.protege && (
-                              <>
+                              {!m.protege && m.statut === "attente" && (
                                 <button
                                   type="button"
-                                  aria-label={`Modifier les droits de ${nomComplet(m)}`}
-                                  onClick={() => ouvrirEdition(m)}
+                                  onClick={async () => {
+                                    try {
+                                      await approuverMembre({ data: { userId: m.id } });
+                                      toastOk(`Accès validé pour ${m.prenom}.`);
+                                      await router.invalidate();
+                                    } catch {
+                                      toastErreur("Impossible de valider cet accès.");
+                                    }
+                                  }}
                                   className={BOUTON_SECONDAIRE}
                                 >
-                                  <Pencil className="size-3.5" aria-hidden />
-                                  Modifier
+                                  <Check className="size-3.5" aria-hidden />
+                                  Valider l'accès
                                 </button>
-                                <button
-                                  type="button"
-                                  aria-label={`Retirer ${nomComplet(m)} de l'équipe`}
-                                  onClick={() => setSuppression(m)}
-                                  className={cn(BOUTON_SECONDAIRE, "text-[#c0392b]")}
-                                >
-                                  <Trash2 className="size-3.5" aria-hidden />
-                                  Retirer
-                                </button>
-                              </>
-                            )}
-                          </div>
+                              )}
+                              {!m.protege && (
+                                <>
+                                  <button
+                                    type="button"
+                                    aria-label={`Modifier les droits de ${nomComplet(m)}`}
+                                    onClick={() => ouvrirEdition(m)}
+                                    className={BOUTON_SECONDAIRE}
+                                  >
+                                    <Pencil className="size-3.5" aria-hidden />
+                                    Modifier
+                                  </button>
+                                  <button
+                                    type="button"
+                                    aria-label={`Retirer ${nomComplet(m)} de l'équipe`}
+                                    onClick={() => setSuppression(m)}
+                                    className={cn(BOUTON_SECONDAIRE, "text-[#c0392b]")}
+                                  >
+                                    <Trash2 className="size-3.5" aria-hidden />
+                                    Retirer
+                                  </button>
+                                </>
+                              )}
+                            </div>
+                          )}
                         </td>
                       </tr>
                       {profilPour === m.id && (
@@ -564,6 +545,12 @@ export function TeamPage({ membres }: { membres: MembreEquipe[] }) {
                 })}
               </tbody>
             </table>
+            {autresMembres.length === 0 && (
+              <p className="border-t border-[#e3e6ef] px-5 py-6 text-center text-sm text-[#646a8a]">
+                Aucun team mate pour le moment. Invitez un collaborateur pour lui attribuer des
+                missions et partager le planning.
+              </p>
+            )}
           </div>
         )}
       </section>
@@ -660,8 +647,9 @@ export function TeamPage({ membres }: { membres: MembreEquipe[] }) {
         </header>
         {editables.length === 0 ? (
           <p className="px-5 py-8 text-center text-sm text-[#646a8a]">
-            Aucun team mate dont les droits sont modifiables. Les super-administrateurs gardent tous
-            les accès.
+            {autresMembres.length === 0
+              ? "Aucun team mate pour le moment. Invitez un collaborateur pour configurer ses droits par module."
+              : "Aucun team mate dont les droits sont modifiables. Les administrateurs gardent tous les accès."}
           </p>
         ) : (
           <div className="relative overflow-x-auto">
@@ -673,32 +661,31 @@ export function TeamPage({ membres }: { membres: MembreEquipe[] }) {
                   </th>
                   {editables.map((m) => (
                     <th key={m.id} scope="col" className="px-4 py-3 text-center">
-                      {nomComplet(m)}
+                      {m.prenom}
                     </th>
                   ))}
                 </tr>
               </thead>
               <tbody>
-                {DROITS_CATALOGUE.map((d) => (
-                  <tr key={d.id} className="border-t border-[#e3e6ef]">
+                {MODULES_DROITS_EQUIPE.map((mod) => (
+                  <tr key={mod.id} className="border-t border-[#e3e6ef]">
                     <th scope="row" className="px-5 py-3 text-left font-medium text-[#151a33]">
-                      {d.titre}
-                      <span className="block text-xs font-normal text-[#646a8a]">{d.groupe}</span>
+                      {mod.label}
                     </th>
                     {editables.map((m) => {
-                      const modifiable = droitModifiable(m, d.id);
+                      const modifiable = moduleModifiable(m, mod);
                       return (
                         <td key={m.id} className="px-4 py-3 text-center">
                           <input
                             type="checkbox"
                             className="size-4 accent-[#002fa7] disabled:opacity-40"
-                            checked={m.droits.includes(d.id)}
+                            checked={moduleActif(m, mod)}
                             disabled={!modifiable || enCours === m.id}
                             title={
                               modifiable ? undefined : `Hors du profil « ${m.role} » de ce membre`
                             }
-                            aria-label={`${d.titre} — ${nomComplet(m)}`}
-                            onChange={(e) => void basculer(m, d.id, e.target.checked)}
+                            aria-label={`${mod.label} pour ${nomComplet(m)}`}
+                            onChange={(e) => void basculerModule(m, mod, e.target.checked)}
                           />
                         </td>
                       );
