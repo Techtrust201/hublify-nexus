@@ -48,14 +48,19 @@ function PageSeFormer() {
         {MODULES.map((m, i) => {
           const fait = faits.has(m.id);
           return (
-            <li key={m.id} className="rounded-2xl border border-line bg-white p-4">
-              <p className="text-xs uppercase tracking-wide text-ink-muted">Module {i + 1}</p>
-              <h2 className="mt-1 text-lg text-ink">{m.titre}</h2>
-              <p className="mt-1 text-sm text-ink-body">{m.texte}</p>
+            <li
+              key={m.id}
+              className="rounded-[14px] border border-[#e3e6ef] bg-white p-5 shadow-[0_1px_2px_rgba(21,26,51,0.04)]"
+            >
+              <p className="inline-flex rounded-full bg-[#ecf0fa] px-2.5 py-0.5 text-xs font-semibold text-[#002fa7]">
+                Module {i + 1}
+              </p>
+              <h2 className="mt-2 text-lg font-semibold text-[#151a33]">{m.titre}</h2>
+              <p className="mt-1 text-sm text-[#646a8a]">{m.texte}</p>
               <div className="mt-3 flex flex-wrap gap-2">
                 <Link
                   to={m.vers}
-                  className="inline-flex h-9 items-center rounded-full border border-line px-4 text-sm text-ink"
+                  className="inline-flex h-9 items-center rounded-full border border-[#002fa7] px-4 text-sm font-medium text-[#002fa7] hover:bg-[#ecf0fa]"
                 >
                   Ouvrir
                 </Link>
@@ -72,8 +77,8 @@ function PageSeFormer() {
                     toastOk("Module enregistré.");
                   }}
                   className={cn(
-                    "inline-flex h-9 items-center gap-1 rounded-full px-4 text-sm text-white",
-                    fait ? "bg-ink-muted" : "bg-accent-teal",
+                    "inline-flex h-9 items-center gap-1 rounded-full px-4 text-sm font-medium text-white",
+                    fait ? "bg-[#646a8a]" : "bg-[#002fa7] hover:bg-[#00268a]",
                   )}
                 >
                   {fait && <Check className="size-3.5" />}

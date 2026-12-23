@@ -19,6 +19,9 @@ export const ASTUCES_CADRE: Record<string, readonly string[]> = {
   outils: [
     "Les prix des upsells sont ceux proposés à l’occupant lors de son check-in dans l’application.",
   ],
+  formations: [
+    "Chaque module renvoie vers l’écran concerné : marquez-le terminé une fois le geste pris en main.",
+  ],
   equipe: [
     "Cliquez un team mate dans le menu de gauche pour voir ses missions à venir.",
     "Le rôle propose des droits d’accès par défaut ; vous pouvez les ajuster module par module.",
@@ -39,6 +42,7 @@ export function cleAstuce(pathname: string): string | null {
   }
   if (pathname === "/team" || pathname.startsWith("/team/") || pathname === "/missions-recues")
     return "equipe";
+  if (pathname === "/formations" || pathname.startsWith("/formations/")) return "formations";
   return null;
 }
 
