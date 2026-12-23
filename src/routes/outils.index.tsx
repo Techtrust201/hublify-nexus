@@ -1,16 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import {
-  BellRing,
-  BookOpen,
-  CalendarDays,
-  ClipboardCheck,
-  FileText,
-  Image,
-  Info,
-  Search,
-  Settings,
-  Wrench,
-} from "lucide-react";
+import { Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useDroit } from "@/auth/auth-context";
 import { AppShell } from "@/components/layout/AppShell";
@@ -20,8 +9,8 @@ import { useSession, poserCollection } from "@/data/session";
 import { toastOk } from "@/lib/feedback";
 import { euroCentimes } from "@/lib/inventaire-maquette";
 import {
-  INVENTAIRES,
   alertesStock,
+  inventairesVisibles,
   lieuxRelies,
   lignesInventaire,
   slugInventaire,
@@ -43,33 +32,6 @@ const BOUTON_PRIMAIRE =
 const BOUTON_SECONDAIRE =
   "inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-[10px] border border-[#e3e6ef] bg-white px-3 text-[13px] font-semibold text-[#151a33] hover:bg-[#f0f3fc]";
 
-/** Outils hors barre d'onglets de la maquette, gardés en accès direct. */
-const AUTRES_OUTILS = [
-  { titre: "Baux", icone: FileText, vers: "/outils/baux" as const, droit: "docs" as const },
-  {
-    titre: "Vue annuelle",
-    icone: CalendarDays,
-    vers: "/outils/vue-annuelle" as const,
-    droit: "cal" as const,
-  },
-  {
-    titre: "États des lieux",
-    icone: ClipboardCheck,
-    vers: "/outils/etats-des-lieux" as const,
-    droit: "docs" as const,
-  },
-  { titre: "Visuels", icone: Image, vers: "/outils/visuels" as const, droit: "tous" as const },
-  { titre: "Paramétrage", icone: Settings, vers: "/parametrage" as const, droit: "param" as const },
-  { titre: "Je débute", icone: Info, vers: "/outils/debuter" as const, droit: "resa" as const },
-  { titre: "Je découvre", icone: Wrench, vers: "/vue-generale" as const, droit: "tous" as const },
-  {
-    titre: "Fiche d'accès et livret",
-    icone: BookOpen,
-    vers: "/outils/livret" as const,
-    droit: "docs" as const,
-  },
-];
-
 function PageOutils() {
   const session = useSession();
   const [ajoutInventaire, setAjoutInventaire] = useState(false);
@@ -78,23 +40,16 @@ function PageOutils() {
   const [inventaire, setInventaire] = useState<IdInventaire>("1");
   const [recherche, setRecherche] = useState("");
   const [alertesOuvertes, setAlertesOuvertes] = useState(false);
-  const peutParametrer = useDroit("mod-biens");
-  const peutReserver = useDroit("mod-reservations");
-  const voirDocs = useDroit("voir-documents");
-  const voirCal = useDroit("voir-calendrier");
   const voirBiens = useDroit("voir-biens");
 
-  const autres = AUTRES_OUTILS.filter((o) => {
-    if (o.droit === "docs") return voirDocs;
-    if (o.droit === "cal") return voirCal;
-    if (o.droit === "param") return peutParametrer;
-    if (o.droit === "resa") return peutReserver;
-    return true;
-  });
+  const inventaires = useMemo(() => inventairesVisibles(session.inventaire), [session.inventaire]);
+  const inventaireActif: IdInventaire = inventaires.some((i) => i.id === inventaire)
+    ? inventaire
+    : "1";
   const voyageurs = voyageursAttendus(session.reservationsDossier);
   const lignes = useMemo(
-    () => lignesInventaire(session.inventaire, inventaire, recherche, voyageurs),
-    [session.inventaire, inventaire, recherche, voyageurs],
+    () => lignesInventaire(session.inventaire, inventaireActif, recherche, voyageurs),
+    [session.inventaire, inventaireActif, recherche, voyageurs],
   );
   const alertes = useMemo(
     () => alertesStock(session.inventaire, voyageurs),
@@ -174,8 +129,8 @@ function PageOutils() {
               aria-label="Inventaires"
               className="flex min-w-0 gap-1 overflow-x-auto overflow-y-hidden"
             >
-              {INVENTAIRES.map((inv) => {
-                const actif = inv.id === inventaire;
+              {inventaires.map((inv) => {
+                const actif = inv.id === inventaireActif;
                 return (
                   <button
                     key={inv.id}
@@ -206,7 +161,6 @@ function PageOutils() {
                   onClick={() => setAlertesOuvertes(true)}
                   className={BOUTON_SECONDAIRE}
                 >
-                  <BellRing aria-hidden className="size-3.5" />
                   Alerte stock
                   {alertes.length > 0 && (
                     <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#e8492f] px-1 text-[10px] font-bold text-white">
@@ -217,14 +171,14 @@ function PageOutils() {
                 </button>
                 <Link
                   to="/inventaire"
-                  search={{ inventaire: slugInventaire(inventaire) }}
+                  search={{ inventaire: slugInventaire(inventaireActif) }}
                   className={BOUTON_SECONDAIRE}
                 >
                   Paramètres de l'inventaire
                 </Link>
                 <Link
                   to="/inventaire"
-                  search={{ inventaire: slugInventaire(inventaire), ajout: true }}
+                  search={{ inventaire: slugInventaire(inventaireActif), ajout: true }}
                   className={`${BOUTON_PRIMAIRE} h-9 px-3 text-[13px]`}
                 >
                   + Ajouter un produit
@@ -233,13 +187,12 @@ function PageOutils() {
             </div>
 
             <div className="relative mt-3 overflow-x-auto">
-              <table className="w-full min-w-[62rem] text-left text-[0.8rem] text-[#151a33]">
+              <table className="w-full min-w-[58rem] text-left text-[0.8rem] text-[#151a33]">
                 <thead className="text-[11px] text-[#646a8a]">
                   <tr className="border-b border-[#e3e6ef]">
                     <th className="px-2 py-2 font-semibold">Marque</th>
                     <th className="px-2 py-2 font-semibold">Désignation</th>
                     <th className="px-2 py-2 font-semibold">Fournisseur</th>
-                    <th className="px-2 py-2 font-semibold">Type</th>
                     <th className="px-2 py-2 text-right font-semibold">Qté</th>
                     <th className="px-2 py-2 text-right font-semibold">Seuil</th>
                     <th className="px-2 py-2 font-semibold">Emplacement</th>
@@ -254,7 +207,6 @@ function PageOutils() {
                       <td className="px-2 py-2">{l.marque || "—"}</td>
                       <td className="px-2 py-2 font-semibold">{l.designation}</td>
                       <td className="px-2 py-2">{l.fournisseur || "—"}</td>
-                      <td className="px-2 py-2">{l.type || "—"}</td>
                       <td
                         className={cn(
                           "px-2 py-2 text-right",
@@ -277,7 +229,7 @@ function PageOutils() {
                   ))}
                   {lignes.length === 0 && (
                     <tr>
-                      <td colSpan={10} className="px-2 py-3 text-[0.8rem] text-[#646a8a]">
+                      <td colSpan={9} className="px-2 py-3 text-[0.8rem] text-[#646a8a]">
                         {recherche.trim()
                           ? `Aucun produit ne correspond à « ${recherche.trim()} ».`
                           : "Aucun produit dans cet inventaire. Ajoutez-en avec « + Ajouter un produit »."}
@@ -294,22 +246,6 @@ function PageOutils() {
           </p>
         )}
       </section>
-
-      {autres.length > 0 && (
-        <section aria-label="Autres outils" className="mt-4">
-          <h2 className="mb-2 text-sm font-bold text-[#151a33]">Autres outils</h2>
-          <ul className="flex flex-wrap gap-2">
-            {autres.map((o) => (
-              <li key={o.titre}>
-                <Link to={o.vers} className={BOUTON_SECONDAIRE}>
-                  <o.icone aria-hidden className="size-3.5" />
-                  {o.titre}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
 
       <Dialog open={alertesOuvertes} onOpenChange={setAlertesOuvertes}>
         <DialogContent className="max-w-md">

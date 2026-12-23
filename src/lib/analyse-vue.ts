@@ -972,7 +972,29 @@ export function exporterFactureVoyageurCsv(lignes: readonly LignePrestation[]) {
   return `Nature;Période;HT;TVA\n${corps}`;
 }
 
+/** Période par défaut : mois en cours (1er du mois courant → 1er du mois suivant, comme la maquette). */
 export function exerciceParDefaut(aujourdhui: string) {
-  const annee = aujourdhui.slice(0, 4) || "2026";
-  return { debut: `${annee}-01-01`, fin: `${annee}-12-31` };
+  const match = /^(\d{4})-(\d{2})/.exec(aujourdhui);
+  const annee = match ? Number(match[1]) : 2026;
+  const mois = match ? Math.min(12, Math.max(1, Number(match[2]))) : 1;
+  const debut = `${annee}-${String(mois).padStart(2, "0")}-01`;
+  const anneeSuiv = mois === 12 ? annee + 1 : annee;
+  const moisSuiv = mois === 12 ? 1 : mois + 1;
+  const fin = `${anneeSuiv}-${String(moisSuiv).padStart(2, "0")}-01`;
+  return { debut, fin };
+}
+
+/** Fenêtre glissante de 5 mois se terminant sur le mois de `debut` (graphique Progression). */
+export function fenetreCinqMois(debut: string) {
+  const match = /^(\d{4})-(\d{2})/.exec(debut);
+  const annee = match ? Number(match[1]) : 2026;
+  const mois = match ? Math.min(12, Math.max(1, Number(match[2]))) : 12;
+  const debutTotal = annee * 12 + (mois - 1) - 4;
+  const anneeDeb = Math.floor(debutTotal / 12);
+  const moisDeb = (debutTotal % 12) + 1;
+  const dernierJour = new Date(Date.UTC(annee, mois, 0)).getUTCDate();
+  return {
+    debut: `${anneeDeb}-${String(moisDeb).padStart(2, "0")}-01`,
+    fin: `${annee}-${String(mois).padStart(2, "0")}-${String(dernierJour).padStart(2, "0")}`,
+  };
 }

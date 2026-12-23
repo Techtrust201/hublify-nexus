@@ -41,6 +41,7 @@ import {
   exporterEncaissementsCsv,
   piedsFacture,
   type AnalyseVue,
+  type MoisAnalyse,
   type LigneEncaissementAnalyse,
   type LigneHistorique,
 } from "@/lib/analyse-vue";
@@ -86,7 +87,15 @@ function CarteChiffre({
   );
 }
 
-export function EcranOccupation({ vue }: { vue: AnalyseVue }) {
+export function EcranOccupation({
+  vue,
+  moisAnnee,
+  moisProgression,
+}: {
+  vue: AnalyseVue;
+  moisAnnee?: MoisAnalyse[];
+  moisProgression?: MoisAnalyse[];
+}) {
   const k = vue.kpi;
   const repartition = repartitionOccupation(vue.canaux, k.nuitsBloquees);
   const aideTaux = `${k.nuitsReservees} nuits réservées sur ${k.nuitsDisponibles} disponibles (nuits bloquées exclues).`;
@@ -115,7 +124,7 @@ export function EcranOccupation({ vue }: { vue: AnalyseVue }) {
               </p>
             </div>
           </div>
-          <GraphiqueOccupationMaquette mois={vue.mois} />
+          <GraphiqueOccupationMaquette mois={moisAnnee ?? vue.mois} />
         </article>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <CarteChiffre
@@ -184,7 +193,7 @@ export function EcranOccupation({ vue }: { vue: AnalyseVue }) {
               Comparaison du taux d'occupation de la période sélectionnée par rapport à celle de
               l'année précédente.
             </p>
-            <GraphiqueProgressionOccupation mois={vue.mois} />
+            <GraphiqueProgressionOccupation mois={moisProgression ?? vue.mois} />
             <p className="mt-2 flex items-center gap-2 rounded-lg bg-[#f4f5f9] px-3 py-2 text-xs text-[#646a8a]">
               <Lightbulb aria-hidden className="size-3.5 shrink-0" />
               {resumeProgression(k.logementsOccupes, k.logementsOccupesPrecedent)}
