@@ -47,8 +47,7 @@ async function joursDeLaLigne(ligne: Locator) {
 async function ouvrirPlanningMois(page: Page) {
   await page.setViewportSize({ width: 1440, height: 900 });
   await connecter(page);
-  await page.goto("/");
-  await page.getByRole("button", { name: "Mois", exact: true }).first().click();
+  await page.goto("/planning");
   const ligne = page.locator("[data-ligne-planning]").first();
   await expect(ligne).toBeVisible({ timeout: 20_000 });
   // La carte « Bienvenue sur Hücasa » pousse la grille sous une fenêtre de 900 px.
@@ -199,8 +198,7 @@ test("« Note avec alerte » ouvre la création de note ou d'événement, dates 
   // même si l'affichage est tronqué avec des points de suspension.
   const nomBien = await ligne.evaluate(
     (el) =>
-      el.parentElement?.previousElementSibling
-        ?.querySelector<HTMLElement>("[data-nom-bien]")
+      el.parentElement?.previousElementSibling?.querySelector<HTMLElement>("[data-nom-bien]")
         ?.dataset["nomBien"] ?? "",
   );
   expect(nomBien, "nom du logement de la ligne").not.toBe("");

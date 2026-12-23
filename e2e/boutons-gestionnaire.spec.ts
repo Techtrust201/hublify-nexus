@@ -2,7 +2,10 @@ import { expect, test, type Page } from "@playwright/test";
 
 const MOT_DE_PASSE = process.env["DEMO_AUTH_PASSWORD"] ?? "";
 
-test.skip(!process.env["DATABASE_URL"] || !MOT_DE_PASSE, "DATABASE_URL ou mot de passe démo absent");
+test.skip(
+  !process.env["DATABASE_URL"] || !MOT_DE_PASSE,
+  "DATABASE_URL ou mot de passe démo absent",
+);
 
 test.describe.configure({ timeout: 90_000 });
 
@@ -81,7 +84,9 @@ test("lieux : exporter en CSV", async ({ page }) => {
 
 test("analyse : le retour ramène au tableau de bord", async ({ page }) => {
   await page.goto("/analyse?vue=analyse-2");
-  await expect(page.getByRole("heading", { name: "Analyse - Revenus détaillés", level: 1 })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Analyse - Revenus détaillés", level: 1 }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "← Retour au tableau de bord" }).click();
   await expect(page.getByRole("tab", { name: "Occupation", selected: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Taux d'occupation", exact: true })).toBeVisible();
@@ -90,7 +95,10 @@ test("analyse : le retour ramène au tableau de bord", async ({ page }) => {
 
 test("modèles : Aperçu ouvre le document", async ({ page }) => {
   await page.goto("/outils/modeles");
-  await page.getByRole("button", { name: /^Aperçu / }).first().click();
+  await page
+    .getByRole("button", { name: /^Aperçu / })
+    .first()
+    .click();
   await expect(page.getByRole("dialog")).toContainText("Modèle contrat mandant");
 });
 
@@ -140,5 +148,8 @@ test("vue générale : la carte Interventions filtre le planning", async ({ page
     "aria-checked",
     "true",
   );
-  await expect(page.getByRole("status").filter({ hasText: "Interventions affichées" })).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: "Check-in", exact: true })).toHaveAttribute(
+    "aria-checked",
+    "false",
+  );
 });

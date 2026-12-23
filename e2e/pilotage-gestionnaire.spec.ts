@@ -70,7 +70,7 @@ test("le pilotage enregistre prestation, blocage, relance et facture prestataire
   await dialogue.getByRole("button", { name: "Enregistrer" }).click();
   await expect(dialogue).toBeHidden({ timeout: 15_000 });
 
-  await page.goto("/analyse?onglet=revenus");
+  await page.goto("/analyse?onglet=revenus&debut=2026-01-01&fin=2026-12-31");
   await expect(page.getByRole("heading", { name: "Paiements en attente" })).toBeVisible({
     timeout: 20_000,
   });
@@ -107,11 +107,9 @@ test("le pilotage enregistre prestation, blocage, relance et facture prestataire
   // sans horloge fixe, deux « Précédent » tombent à côté de la mission du 5 mars selon la date
   // d'exécution du test. On fige donc un jour du mois qui encadre toujours la mission.
   await page.clock.install({ time: new Date(2026, 10, 10, 10, 0, 0) });
-  await page.goto("/");
+  await page.goto("/planning");
   await page.getByLabel("Mois").selectOption("2");
   await page.getByLabel("Année").selectOption("2026");
-  await page.getByRole("button", { name: "Précédent" }).click();
-  await page.getByRole("button", { name: "Précédent" }).click();
   await page
     .getByRole("button", { name: /Non assigné/ })
     .first()
@@ -123,8 +121,6 @@ test("le pilotage enregistre prestation, blocage, relance et facture prestataire
   await page.reload();
   await page.getByLabel("Mois").selectOption("2");
   await page.getByLabel("Année").selectOption("2026");
-  await page.getByRole("button", { name: "Précédent" }).click();
-  await page.getByRole("button", { name: "Précédent" }).click();
   await page
     .getByRole("button", { name: /Non assigné/ })
     .first()
@@ -182,10 +178,10 @@ test("le pilotage enregistre prestation, blocage, relance et facture prestataire
   await expect(page.getByRole("table")).toBeVisible();
 
   await page.goto("/tarifs");
-  await expect(page.getByRole("tab", { name: "Tarifs" })).toBeVisible({ timeout: 20_000 });
-  await page.getByRole("button", { name: "5 jours", exact: true }).click();
-  await page.getByRole("button", { name: "Mois", exact: true }).click();
-  await expect(page.getByText(/Tarifs affichés/)).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Tarifs", selected: true })).toBeVisible({
+    timeout: 20_000,
+  });
+  await expect(page.getByRole("button", { name: "Règle automatique de promotion" })).toBeVisible();
 
   expect(
     erreurs.filter((e) => !e.includes("favicon")),

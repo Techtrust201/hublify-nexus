@@ -110,8 +110,7 @@ async function ouvrirOutils(page: Page) {
 }
 
 async function ouvrirPlanningMai2027(page: Page) {
-  await page.goto("/");
-  await page.getByRole("button", { name: "Mois", exact: true }).first().click();
+  await page.goto("/planning");
   await page.getByLabel("Année").selectOption("2027");
   await page.getByLabel("Mois", { exact: true }).selectOption({ label: "Mai" });
   const ligne = page.locator(`[data-ligne-planning="${BIEN_ID}"]`);

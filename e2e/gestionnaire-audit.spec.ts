@@ -35,7 +35,7 @@ test("un prestataire vide n'est pas créé", async ({ page }) => {
 test("un occupant sans nom reste à l'écran avec un message", async ({ page }) => {
   await page.goto("/occupants");
   await expect(page.getByRole("heading", { name: "Liste des occupants" })).toBeVisible();
-  await page.getByRole("button", { name: "Ajouter" }).click();
+  await page.getByRole("button", { name: "Ajouter", exact: true }).click();
   await page.getByRole("button", { name: "Enregistrer" }).click();
   await expect(page.getByText("Indiquez le nom.")).toBeVisible();
   await expect(page.getByRole("dialog")).toBeVisible();
@@ -44,7 +44,7 @@ test("un occupant sans nom reste à l'écran avec un message", async ({ page }) 
 test("un upsell sans nom n'est pas enregistré en silence", async ({ page }) => {
   await page.goto("/outils/upsells");
   await expect(page.getByRole("heading", { name: "Upsells" })).toBeVisible();
-  await page.getByRole("button", { name: "Ajouter" }).click();
+  await page.getByRole("button", { name: "Ajouter", exact: true }).click();
   await page.getByRole("button", { name: "Enregistrer" }).click();
   await expect(page.getByText("Indiquez le nom de l'upsell.")).toBeVisible();
 });

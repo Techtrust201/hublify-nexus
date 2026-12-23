@@ -114,7 +114,7 @@ export function GraphiqueProgressionOccupation({ mois }: { mois: MoisAnalyse[] }
     <div className="h-56 w-full min-w-0">
       <ResponsiveContainer width="100%" height="100%">
         <ComposedChart data={data} margin={{ top: 10, right: 12, left: 0, bottom: 4 }}>
-          <CartesianGrid stroke="#eef0f5" vertical={false} />
+          <CartesianGrid stroke="#d4dcf6" vertical={false} />
           <XAxis
             dataKey="mois"
             tick={AXE_MAQUETTE}
@@ -128,7 +128,9 @@ export function GraphiqueProgressionOccupation({ mois }: { mois: MoisAnalyse[] }
             tickLine={false}
             unit=" %"
             width={48}
-            {...(toutAZero ? { domain: [0, 100] as [number, number], ticks: [0, 50, 100] } : {})}
+            {...(toutAZero
+              ? { domain: [0, 100] as [number, number], ticks: [0, 25, 50, 75, 100] }
+              : {})}
           />
           <Tooltip formatter={(v) => `${v} %`} />
           <Legend iconType="plainline" wrapperStyle={{ fontSize: 11, color: "#646a8a" }} />
@@ -215,13 +217,13 @@ export function GraphiqueEncaissements({ mois }: { mois: MoisAnalyse[] }) {
     <div className="h-56 w-full min-w-0">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} barGap={2}>
-          <CartesianGrid vertical={false} stroke="#E5E7EB" />
+          <CartesianGrid vertical={false} stroke="#d4dcf6" />
           <XAxis
             dataKey="mois"
-            tick={{ fontSize: 11, fill: "#99A1AF" }}
+            tick={{ fontSize: 11, fill: "#646a8a" }}
             interval={data.length > 8 ? 1 : 0}
           />
-          <YAxis tick={{ fontSize: 11, fill: "#99A1AF" }} width={48} />
+          <YAxis tick={{ fontSize: 11, fill: "#646a8a" }} width={48} />
           <Tooltip formatter={(v) => eurosTooltip(v)} />
           <Legend />
           <Bar dataKey="Encaissés" fill={BLEU_MAQUETTE} radius={[4, 4, 0, 0]} maxBarSize={22} />
@@ -257,13 +259,13 @@ export function GraphiqueProgression({
     <div className="h-52 w-full min-w-0">
       <ResponsiveContainer width="100%" height="100%">
         <ComposedChart data={data}>
-          <CartesianGrid stroke="#E5E7EB" vertical={false} />
+          <CartesianGrid stroke="#d4dcf6" vertical={false} />
           <XAxis
             dataKey="mois"
-            tick={{ fontSize: 11, fill: "#99A1AF" }}
+            tick={{ fontSize: 11, fill: "#646a8a" }}
             interval={data.length > 8 ? 1 : 0}
           />
-          <YAxis tick={{ fontSize: 11, fill: "#99A1AF" }} width={48} />
+          <YAxis tick={{ fontSize: 11, fill: "#646a8a" }} width={48} />
           <Tooltip formatter={(v) => (serieA === "taux" ? `${v} %` : eurosTooltip(v))} />
           <Legend />
           <Area

@@ -90,8 +90,7 @@ async function joursDeLaLigne(ligne: Locator) {
 async function ouvrirPlanning(page: Page) {
   await page.setViewportSize({ width: 1440, height: 900 });
   await connecter(page);
-  await page.goto("/");
-  await page.getByRole("button", { name: "Mois", exact: true }).first().click();
+  await page.goto("/planning");
   const ligne = page.locator(`[data-ligne-planning="${BIEN}"]`);
   await expect(ligne).toBeVisible({ timeout: 20_000 });
   await ligne.scrollIntoViewIfNeeded();
@@ -151,7 +150,6 @@ async function preparer(page: Page) {
   expect(jours.length, "mois complet affiché").toBeGreaterThanOrEqual(28);
   await installer(jours);
   await page.reload();
-  await page.getByRole("button", { name: "Mois", exact: true }).first().click();
   const apres = page.locator(`[data-ligne-planning="${BIEN}"]`);
   await expect(apres.locator('[data-testid="barre-periode"]')).toBeVisible({ timeout: 20_000 });
   await apres.scrollIntoViewIfNeeded();
@@ -201,7 +199,6 @@ test("bail : poignées visibles, raccourcir, allonger, Annuler, et persistance a
 
   // Persistance après rechargement.
   await page.reload();
-  await page.getByRole("button", { name: "Mois", exact: true }).first().click();
   const barreApres = page
     .locator(`[data-ligne-planning="${BIEN}"]`)
     .locator('[data-testid="barre-periode"]');

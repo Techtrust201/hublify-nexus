@@ -340,7 +340,7 @@ export function AnalyseApp({
           <button
             type="button"
             onClick={() => onRecherche({ vue: undefined, onglet: "revenus" })}
-            className="inline-flex min-h-11 items-center text-sm font-medium text-accent-teal"
+            className="inline-flex min-h-11 items-center text-sm font-medium text-[#002fa7]"
           >
             ← Retour aux revenus
           </button>
@@ -480,7 +480,7 @@ export function AnalyseApp({
             {ligneResa?.logement} · {ligneResa?.reference}
           </DialogDescription>
           {ligneResa && (
-            <div className="mt-3 space-y-2 text-sm text-ink-body">
+            <div className="mt-3 space-y-2 text-sm text-[#151a33]">
               <p>
                 {dateCourte(ligneResa.arrivee)} → {dateCourte(ligneResa.depart)} · {ligneResa.nuits}{" "}
                 nuits
@@ -500,7 +500,7 @@ export function AnalyseApp({
                     search: { vue: "liste", resa: ligneResa.id },
                   })
                 }
-                className="mt-2 inline-flex min-h-11 items-center rounded-card bg-accent-teal px-3 text-xs font-medium text-white"
+                className="mt-2 inline-flex min-h-11 items-center rounded-2xl bg-[#002fa7] px-3 text-xs font-medium text-white"
               >
                 Ouvrir la réservation
               </button>
@@ -636,7 +636,7 @@ function FactureVoyageurDetail({
           <li key={l.id} className="flex justify-between gap-3">
             <span>
               {l.nature}
-              <span className="block text-xs text-ink-muted">
+              <span className="block text-xs text-[#646a8a]">
                 {l.periode} · TVA {formatTaux(l.tauxTva)}
               </span>
             </span>
@@ -644,14 +644,14 @@ function FactureVoyageurDetail({
           </li>
         ))}
       </ul>
-      <p className="flex justify-between border-t border-line pt-2 font-medium">
+      <p className="flex justify-between border-t border-[#e3e6ef] pt-2 font-medium">
         <span>Total TTC</span>
         <span>{euroFixe(totaux.totalTtc)}</span>
       </p>
       <button
         type="button"
         onClick={onExporter}
-        className="inline-flex min-h-11 items-center text-xs font-medium text-accent-teal"
+        className="inline-flex min-h-11 items-center text-xs font-medium text-[#002fa7]"
       >
         Exporter la facture
       </button>

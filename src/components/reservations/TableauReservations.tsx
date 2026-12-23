@@ -424,22 +424,28 @@ export function TableauReservations({
             </button>
           ) : null}
 
-          {STATUTS_TABLEAU.map((valeur) => (
-            <button
-              key={valeur}
-              type="button"
-              aria-pressed={statuts.includes(valeur)}
-              onClick={() => basculerStatut(valeur)}
-              className={cn(
-                "inline-flex min-h-[38px] cursor-pointer items-center whitespace-nowrap rounded-[10px] border px-3 py-1.5 text-[14px] font-semibold transition-colors",
-                statuts.includes(valeur)
-                  ? "border-[#002fa7] bg-[#002fa7] text-white"
-                  : "border-[#e3e7f0] bg-white text-[#0f172a] hover:bg-[#f6f8fd]",
-              )}
-            >
-              {valeur}
-            </button>
-          ))}
+          <div
+            role="group"
+            aria-label="Statuts affichés"
+            className="inline-flex flex-wrap items-center gap-2"
+          >
+            {STATUTS_TABLEAU.map((valeur) => (
+              <button
+                key={valeur}
+                type="button"
+                aria-pressed={statuts.includes(valeur)}
+                onClick={() => basculerStatut(valeur)}
+                className={cn(
+                  "inline-flex min-h-[38px] cursor-pointer items-center whitespace-nowrap rounded-[10px] border px-3 py-1.5 text-[14px] font-semibold transition-colors",
+                  statuts.includes(valeur)
+                    ? "border-[#002fa7] bg-[#002fa7] text-white"
+                    : "border-[#e3e7f0] bg-white text-[#0f172a] hover:bg-[#f6f8fd]",
+                )}
+              >
+                {valeur}
+              </button>
+            ))}
+          </div>
 
           <span className="flex-1" />
           <p className="m-0 text-[12.5px] text-[#667085]">{legende}</p>

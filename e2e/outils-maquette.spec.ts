@@ -79,7 +79,6 @@ test("la page Outils reprend la maquette", async ({ page }) => {
     "Marque",
     "Désignation",
     "Fournisseur",
-    "Type",
     "Qté",
     "Seuil",
     "Emplacement",
@@ -89,10 +88,17 @@ test("la page Outils reprend la maquette", async ({ page }) => {
   ]);
   await expect(tableau(page).locator("tbody tr").first()).toBeVisible();
 
-  // Les autres outils restent joignables.
-  const autres = page.getByRole("region", { name: "Autres outils" });
-  for (const nom of ["Baux", "Vue annuelle", "États des lieux", "Visuels", "Paramétrage"]) {
-    await expect(autres.getByRole("link", { name: nom })).toBeVisible();
+  // Les autres outils restent joignables via la barre d'onglets Outils.
+  const navOutils = page.getByRole("navigation", { name: "Outils" });
+  for (const nom of [
+    "Événements spéciaux",
+    "Upsells",
+    "Livrets d'accueil, Visuels",
+    "Modèle de documents",
+    "Price Lab",
+    "Time line",
+  ]) {
+    await expect(navOutils.getByRole("link", { name: nom })).toBeVisible();
   }
 
   const deborde = await page.evaluate(
@@ -153,7 +159,7 @@ test("Outils : inventaires, recherche, alerte stock et liens", async ({ page }) 
 
   await ouvrirOutils(page);
   await onglets(page).getByRole("link", { name: "Automatisation des messages" }).click();
-  await expect(page).toHaveURL(/\/messagerie\?.*vue=automatiques/);
+  await expect(page).toHaveURL(/\/outils\/automatisation/);
 
   await ouvrirOutils(page);
   await onglets(page).getByRole("link", { name: "Événements spéciaux" }).click();

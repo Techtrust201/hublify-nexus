@@ -43,13 +43,12 @@ test("vue générale et missions 3 jours / mois suivent le dashboard", async ({ 
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.keyboard.press("Escape");
 
-  await page.goto("/missions");
-  await expect(page.getByRole("tab", { name: "Missions" })).toBeVisible();
-  await page.getByRole("button", { name: "Mois", exact: true }).click();
-  // La vue Mois est une frise (en-tête « LIEUX · N » + jours « S 01 »), sans noms de jours.
-  await expect(page.getByText(/^Lieux · \d+/)).toBeVisible();
+  await page.goto("/planning");
+  await expect(page.getByRole("tab", { name: "Planning" })).toBeVisible();
+  // La vue plein écran (/planning) est une frise mois (en-tête « LIEUX · N » + jours « S 01 »).
+  await expect(page.locator("[data-ligne-planning]").first()).toBeVisible();
   await page.screenshot({ path: "test-results/frame-missions-mois-1577.png", fullPage: false });
-  await page.getByRole("button", { name: "3 jours", exact: true }).click();
+  await page.goto("/missions");
   await expect(page.getByRole("button", { name: "+ Nouvelle action" })).toBeVisible();
   await page.screenshot({ path: "test-results/frame-missions-3j-1577.png", fullPage: false });
 });

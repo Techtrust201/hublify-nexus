@@ -48,8 +48,7 @@ test("la page Messagerie reprend la maquette", async ({ page }) => {
   await expect(page.getByText("Toutes les messageries unifiées.")).toBeVisible();
   await expect(page.getByPlaceholder("Rechercher", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "+ Nouveau message" })).toBeVisible();
-  await expect(page.getByRole("button", { name: /^Messages archivés \(\d+\)$/ })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Messages automatiques" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Messages archivés", exact: true })).toBeVisible();
   // Une seule bascule des archives : elle a quitté l'en-tête du fil.
   await expect(page.getByRole("button", { name: /Messages archivés/ })).toHaveCount(1);
   await expect(page.getByText(/^\d+ non lus?$/)).toBeAttached();
@@ -83,11 +82,11 @@ test("la page Messagerie reprend la maquette", async ({ page }) => {
   // Mobile : depuis la liste, basculer les archives garde la liste affichée.
   await page.getByRole("button", { name: "Retour à la liste" }).click();
   await expect(liste(page)).toBeVisible();
-  await page.getByRole("button", { name: /^Messages archivés \(\d+\)$/ }).click();
-  await expect(page.getByRole("button", { name: "Retour aux messages" })).toBeVisible();
+  await page.getByRole("button", { name: "Messages archivés", exact: true }).click();
+  await expect(page.getByRole("button", { name: "← Messagerie" })).toBeVisible();
   await expect(liste(page)).toBeVisible();
   await expect(page.getByPlaceholder("Écrire un message…")).toBeHidden();
-  await page.getByRole("button", { name: "Retour aux messages" }).click();
+  await page.getByRole("button", { name: "← Messagerie" }).click();
   await expect(liste(page)).toBeVisible();
   const debordement = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -110,12 +109,11 @@ test("Messagerie : recherche, archives, contacts et nouveau message", async ({ p
   const premiere = liste(page).getByRole("button").first();
   await expect(premiere).toBeVisible();
 
-  const archives = page.getByRole("button", { name: /^Messages archivés \(\d+\)$/ });
-  const nb = Number((await archives.innerText()).match(/\((\d+)\)/)?.[1] ?? 0);
+  const archives = page.getByRole("button", { name: "Messages archivés", exact: true });
   await archives.click();
-  const retour = page.getByRole("button", { name: "Retour aux messages" });
+  const retour = page.getByRole("button", { name: "← Messagerie" });
   await expect(retour).toHaveAttribute("aria-pressed", "true");
-  if (nb === 0) {
+  if ((await liste(page).getByRole("button").count()) === 0) {
     await expect(page.getByText("Aucune conversation.", { exact: true })).toBeVisible();
     await expect(
       page,
@@ -139,7 +137,7 @@ test("Messagerie : recherche, archives, contacts et nouveau message", async ({ p
   await expect(page).toHaveURL(/conv=/);
   await expect(page.locator("#contenu-principal").getByText(nom).first()).toBeVisible();
 
-  await page.getByRole("button", { name: "Messages automatiques" }).click();
+  await page.goto("/messagerie?vue=automatiques");
   await expect(page.getByRole("heading", { name: "Automatisation des messages" })).toBeVisible({
     timeout: 20_000,
   });
@@ -177,7 +175,7 @@ test("Messagerie : archiver puis désarchiver la conversation ouverte garde la b
   await expect(page.getByPlaceholder("Écrire un message…")).toBeVisible();
 
   // Elle est bien dans les archives ; on la rouvre puis on la désarchive.
-  await page.getByRole("button", { name: /^Messages archivés \(\d+\)$/ }).click();
+  await page.getByRole("button", { name: "Messages archivés", exact: true }).click();
   const ligne = liste(page).getByRole("button", { name: new RegExp(nom) });
   await ligne.click();
   await expect.poll(() => new URL(page.url()).searchParams.get("conv")).toBe(convAvant);
@@ -185,7 +183,7 @@ test("Messagerie : archiver puis désarchiver la conversation ouverte garde la b
   await page.getByRole("button", { name: "Désarchiver", exact: true }).click();
   await expect.poll(() => new URL(page.url()).searchParams.get("conv")).not.toBe(convAvant);
 
-  await page.getByRole("button", { name: "Retour aux messages" }).click();
+  await page.getByRole("button", { name: "← Messagerie" }).click();
   await expect(liste(page).getByRole("button", { name: new RegExp(nom) })).toBeVisible();
 });
 
@@ -217,7 +215,7 @@ test("Messagerie : archiver avec une recherche active ouvre un résultat de la r
   await expect(page.getByPlaceholder("Écrire un message…")).toBeVisible();
 
   // Remise en état : désarchiver pour ne pas modifier les données des autres tests.
-  await page.getByRole("button", { name: /^Messages archivés \(\d+\)$/ }).click();
+  await page.getByRole("button", { name: "Messages archivés", exact: true }).click();
   await liste(page)
     .getByRole("button", { name: new RegExp(nom) })
     .click();
@@ -256,16 +254,18 @@ test("Messagerie : une recherche sans résultat ne rouvre pas un fil hors liste"
   await expect.poll(() => new URL(page.url()).searchParams.get("conv")).toBeNull();
 
   // Revenir à la boîte depuis les archives, recherche toujours active : état vide, pas de fil caché.
-  await page.getByRole("button", { name: /^Messages archivés \(\d+\)$/ }).click();
+  await page.getByRole("button", { name: "Messages archivés", exact: true }).click();
   await expect(liste(page).getByRole("button", { name: nomExact(nom) })).toBeVisible();
-  await page.getByRole("button", { name: "Retour aux messages" }).click();
+  await page.getByRole("button", { name: "← Messagerie" }).click();
   await expect(liste(page).getByText("Aucune conversation pour cette recherche.")).toBeVisible();
   await expect(page.getByText("Aucune conversation.", { exact: true })).toBeVisible();
   await expect(page.getByPlaceholder("Écrire un message…")).toBeHidden();
   expect(new URL(page.url()).searchParams.get("conv")).toBeNull();
 
+  // Laisser la persistance de l'archivage se terminer avant le rechargement complet.
+  await page.waitForTimeout(1000);
   // Une sous-vue ouverte sans `conv` ne doit pas se fermer si on change la recherche.
-  await page.getByRole("button", { name: "Messages automatiques" }).click();
+  await page.goto("/messagerie?vue=automatiques");
   await expect(page.getByRole("heading", { name: "Automatisation des messages" })).toBeVisible({
     timeout: 20_000,
   });
@@ -279,7 +279,7 @@ test("Messagerie : une recherche sans résultat ne rouvre pas un fil hors liste"
   await expect(page).not.toHaveURL(/vue=automatiques/);
 
   // Remise en état : supprimer la conversation de test.
-  await page.getByRole("button", { name: /^Messages archivés \(\d+\)$/ }).click();
+  await page.getByRole("button", { name: "Messages archivés", exact: true }).click();
   await liste(page)
     .getByRole("button", { name: nomExact(nom) })
     .click();
@@ -324,7 +324,7 @@ test("Messagerie : sur mobile, une recherche hors fil courant laisse revenir à 
   await expect(page.getByPlaceholder("Écrire un message…")).toBeHidden();
   expect(new URL(page.url()).searchParams.get("conv")).toBeNull();
 
-  await page.getByRole("button", { name: /^Messages archivés \(\d+\)$/ }).click();
+  await page.getByRole("button", { name: "Messages archivés", exact: true }).click();
   await liste(page)
     .getByRole("button", { name: nomExact(nom) })
     .click();

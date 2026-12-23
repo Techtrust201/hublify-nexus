@@ -68,7 +68,7 @@ function PageGestion() {
   function ouvrirAjout(prerempli?: { nom: string; logement: string }) {
     setNomDoc(prerempli?.nom ?? "");
     if (prerempli) setCategorieId("logements");
-    setLogementDoc(prerempli?.logement ?? session.biens[0]?.nom ?? "");
+    setLogementDoc(prerempli?.logement ?? session.biens[0]?.nom ?? "Général");
     setAjout(true);
   }
 
@@ -315,25 +315,30 @@ function PageGestion() {
         </div>
 
         <Dialog open={ajout} onOpenChange={setAjout}>
-          <DialogContent className="max-w-md">
-            <DialogTitle>Ajouter un document</DialogTitle>
-            <label className="mt-3 block text-sm">
+          <DialogContent className="max-w-lg rounded-2xl border border-[#e3e6ef] bg-white p-6 text-[#151a33] shadow-xl">
+            <DialogTitle className="text-lg font-extrabold tracking-tight text-[#151a33]">
+              Ajouter un document
+            </DialogTitle>
+            <p className="mt-1 text-xs text-[#646a8a]">
+              Enregistrez un document dans votre espace Gestion et rattachez-le à une catégorie.
+            </p>
+            <label className="mt-4 block text-xs font-semibold text-[#151a33]">
               Nom du document
               <input
                 value={nomDoc}
                 onChange={(e) => setNomDoc(e.target.value)}
                 placeholder="ex. DPE - Belleville.pdf"
-                className="mt-1 h-10 w-full rounded-lg border border-border px-3 text-sm"
+                className="mt-1.5 h-10 w-full rounded-[10px] border border-[#e3e6ef] bg-white px-3 text-sm font-normal text-[#151a33] outline-none placeholder:text-[#646a8a] focus:border-[#002fa7]"
               />
             </label>
-            <div className="mt-3 grid grid-cols-2 gap-2">
-              <label className="block text-sm">
+            <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <label className="block text-xs font-semibold text-[#151a33]">
                 Catégorie
                 <select
                   aria-label="Catégorie"
                   value={categorieId}
                   onChange={(e) => setCategorieId(e.target.value)}
-                  className="mt-1 h-10 w-full rounded-lg border border-border px-2 text-sm"
+                  className="mt-1.5 h-10 w-full rounded-[10px] border border-[#e3e6ef] bg-white px-3 text-sm font-normal text-[#151a33] outline-none focus:border-[#002fa7]"
                 >
                   {CATEGORIES_AJOUT_GESTION.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -342,40 +347,53 @@ function PageGestion() {
                   ))}
                 </select>
               </label>
-              <label className="block text-sm">
+              <label className="block text-xs font-semibold text-[#151a33]">
                 Logement
                 <select
                   aria-label="Logement"
                   value={logementDoc}
                   onChange={(e) => setLogementDoc(e.target.value)}
-                  className="mt-1 h-10 w-full rounded-lg border border-border px-2 text-sm"
+                  className="mt-1.5 h-10 w-full rounded-[10px] border border-[#e3e6ef] bg-white px-3 text-sm font-normal text-[#151a33] outline-none focus:border-[#002fa7]"
                 >
-                  {session.biens.map((bien) => (
-                    <option key={bien.id} value={bien.nom}>
-                      {bien.nom}
-                    </option>
-                  ))}
+                  {session.biens.length === 0 ? (
+                    <option value="Général">Général (aucun logement)</option>
+                  ) : (
+                    session.biens.map((bien) => (
+                      <option key={bien.id} value={bien.nom}>
+                        {bien.nom}
+                      </option>
+                    ))
+                  )}
                 </select>
               </label>
             </div>
-            <div className="mt-4 flex justify-end gap-2">
+            {session.biens.length === 0 ? (
+              <p className="mt-3 rounded-[10px] border border-[#e3e6ef] bg-[#f6f7fb] px-3 py-2 text-xs text-[#646a8a]">
+                Aucun logement enregistré : le document sera classé en général. Vous pouvez{" "}
+                <Link to="/patrimoines" className="font-semibold text-[#002fa7] hover:underline">
+                  ajouter un logement
+                </Link>{" "}
+                à tout moment.
+              </p>
+            ) : null}
+            <div className="mt-5 flex justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setAjout(false)}
-                className="h-9 rounded-lg border border-border px-3 text-sm"
+                className="inline-flex h-10 cursor-pointer items-center justify-center rounded-[10px] border border-[#e3e6ef] bg-white px-4 text-sm font-semibold text-[#151a33] hover:bg-[#f6f7fb]"
               >
                 Annuler
               </button>
               <button
                 type="button"
-                disabled={!nomDoc.trim() || !logementDoc}
+                disabled={!nomDoc.trim() || !(logementDoc || session.biens.length === 0)}
                 onClick={() => {
                   ajouterDocument(
                     documentAjoute({
                       id: `doc-${Date.now()}`,
                       titre: nomDoc.trim(),
                       categorieId,
-                      logement: logementDoc,
+                      logement: logementDoc || "Général",
                       date: new Date().toLocaleDateString("fr-FR"),
                       modifiePar: [auth?.prenom, auth?.nom].filter(Boolean).join(" "),
                     }),
@@ -384,9 +402,9 @@ function PageGestion() {
                   setAjout(false);
                   toastOk("Document ajouté.");
                 }}
-                className="h-9 rounded-lg bg-[#002fa7] px-4 text-sm font-medium text-white disabled:opacity-50"
+                className="inline-flex h-10 cursor-pointer items-center justify-center rounded-[10px] bg-[#002fa7] px-4 text-sm font-semibold text-white hover:bg-[#002382] disabled:cursor-not-allowed disabled:opacity-50"
               >
-                Ajouter
+                Enregistrer dans Gestion
               </button>
             </div>
           </DialogContent>

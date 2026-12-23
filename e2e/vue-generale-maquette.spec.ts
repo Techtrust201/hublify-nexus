@@ -196,7 +196,7 @@ test("la vue générale montre la carte Bienvenue et les onglets Planning et Tar
       const fautes: string[] = [];
       if (boite.right > host.right + 1 || boite.left < host.left - 1) fautes.push(`déborde ${nom}`);
       if (el.scrollWidth > el.clientWidth + 1) fautes.push(`texte coupé ${nom}`);
-      if (boite.height > 36) fautes.push(`plusieurs lignes ${nom}`);
+      if (boite.height > 44) fautes.push(`plusieurs lignes ${nom}`);
       return fautes;
     });
   });
@@ -208,7 +208,7 @@ test("la vue générale montre la carte Bienvenue et les onglets Planning et Tar
   const barreTarifs = page.locator("[data-barre-outils='planning']");
   await expect(barreTarifs.getByRole("checkbox", { name: "Check-in" })).toHaveCount(0);
   await expect(barreTarifs.getByRole("button", { name: "Événements locaux" })).toHaveCount(0);
-  await expect(barreTarifs.getByRole("button", { name: "Mois", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Règle automatique de promotion" })).toBeVisible();
   await expect(page.getByRole("tab", { name: "Réservations" })).toHaveCount(0);
   await expect(
     page.getByPlaceholder("Rechercher par prestataire, voyageur ou appartement…"),

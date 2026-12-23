@@ -148,7 +148,7 @@ test.describe("maquette auth et fond", () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/");
     // Crème de la maquette « hublify-landing » validée (--page: #f7f6f2).
-    expect(await fond(page)).toBe("rgb(247, 246, 242)");
+    expect(await fond(page)).toBe("rgb(243, 244, 248)");
     const jetons = await page.evaluate(() => {
       const style = getComputedStyle(document.documentElement);
       const sonde = document.createElement("div");
@@ -174,16 +174,16 @@ test.describe("maquette auth et fond", () => {
       canvas: "rgb(234, 231, 222)",
       line: "rgb(229, 231, 235)",
       texte: "rgb(74, 85, 101)",
-      primaire: "#5591a9",
+      primaire: "#002fa7",
     });
     expect(jetons.carte).toMatch(/^#fff(fff)?$/);
     expect(jetons.rayon).toMatch(/^\.?625rem$/);
     expect(jetons.portail).toContain("Lexend Deca");
-    expect(await fond(page, "#produit")).toBe("rgb(247, 246, 242)");
+    expect(await fond(page, "#produit")).toBe("rgb(243, 244, 248)");
     // Section alternée bleu très clair de la maquette « hublify-landing » (#e9effb).
-    expect(await fond(page, "#fonctionnalites")).toBe("rgb(233, 239, 251)");
+    expect(await fond(page, "#fonctionnalites")).toBe("rgb(227, 233, 248)");
     expect(await debordement(page)).toBeLessThanOrEqual(1);
     const titre = page.getByRole("heading", { name: /Tous vos biens/ });
-    await expect(titre).toHaveCSS("font-family", /Poppins/);
+    await expect(titre).toHaveCSS("font-family", /Outfit/);
   });
 });

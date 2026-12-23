@@ -386,7 +386,7 @@ function Visualisation({ docs }: { docs: DocVue[] }) {
             ecrireDocCourant(doc.id);
             void navigate({ to: "/espace/documents", hash: "paiement" });
           }}
-          className="mx-auto flex h-[41px] w-[305px] max-w-full items-center justify-center rounded-[24px] bg-[#5591A9] text-[14px] font-extrabold text-white"
+          className="mx-auto flex h-[41px] w-[305px] max-w-full items-center justify-center rounded-[24px] bg-[#002fa7] text-[14px] font-extrabold text-white"
         >
           Procéder au paiement
         </button>

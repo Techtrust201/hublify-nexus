@@ -58,8 +58,7 @@ async function joursDeLaLigne(ligne: Locator) {
 async function ouvrirPlanningMois(page: Page) {
   await page.setViewportSize({ width: 1440, height: 900 });
   await connecter(page);
-  await page.goto("/");
-  await page.getByRole("button", { name: "Mois", exact: true }).first().click();
+  await page.goto("/planning");
   await expect(page.locator("[data-ligne-planning]").first()).toBeVisible({ timeout: 20_000 });
 }
 
@@ -106,10 +105,13 @@ test("bloquer une plage libre avec le motif Travaux affiche la confirmation puis
 
   // Plage libre en fin de mois (après les séjours de démonstration du début de mois).
   const { fenetre, debut, fin } = await glisserEtBloquer(page, ligne, 22, 24);
-  await fenetre.getByRole("group", { name: "Motifs proposés" }).getByRole("button", {
-    name: "Travaux",
-    exact: true,
-  }).click();
+  await fenetre
+    .getByRole("group", { name: "Motifs proposés" })
+    .getByRole("button", {
+      name: "Travaux",
+      exact: true,
+    })
+    .click();
   await fenetre.getByLabel("Note (facultatif)").fill(NOTE_TEST);
   await fenetre.getByRole("button", { name: "Bloquer", exact: true }).click();
 
@@ -143,10 +145,13 @@ test("bloquer des nuits qui chevauchent une réservation affiche l'erreur en fra
   expect(iFin, "9 décembre affiché").toBeGreaterThanOrEqual(0);
 
   const { fenetre } = await glisserEtBloquer(page, ligne, iDebut, iFin);
-  await fenetre.getByRole("group", { name: "Motifs proposés" }).getByRole("button", {
-    name: "Travaux",
-    exact: true,
-  }).click();
+  await fenetre
+    .getByRole("group", { name: "Motifs proposés" })
+    .getByRole("button", {
+      name: "Travaux",
+      exact: true,
+    })
+    .click();
   await fenetre.getByLabel("Note (facultatif)").fill(NOTE_TEST);
   await fenetre.getByRole("button", { name: "Bloquer", exact: true }).click();
 
@@ -156,7 +161,7 @@ test("bloquer des nuits qui chevauchent une réservation affiche l'erreur en fra
     "Impossible de bloquer : ces dates chevauchent une réservation existante",
   );
   await expect(page.getByTestId("confirmation-sombre")).toHaveCount(0);
-  await expect(
-    ligne.locator('[data-testid="barre-blocage"][data-debut="2026-12-07"]'),
-  ).toHaveCount(0);
+  await expect(ligne.locator('[data-testid="barre-blocage"][data-debut="2026-12-07"]')).toHaveCount(
+    0,
+  );
 });

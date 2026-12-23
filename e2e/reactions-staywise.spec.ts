@@ -18,7 +18,7 @@ test("les panneaux Staywise ouvrent les textes du prototype", async ({ page }) =
   await page.goto("/");
   await expect(page).toHaveTitle(/Vue générale/, { timeout: 20_000 });
 
-  await page.getByRole("button", { name: "Définir période de location" }).click();
+  await page.getByRole("button", { name: "Définir période location" }).click();
   const periode = page.getByRole("dialog");
   await expect(periode.getByRole("heading", { name: "Définir période de location" })).toBeVisible();
   await expect(
@@ -37,7 +37,7 @@ test("les panneaux Staywise ouvrent les textes du prototype", async ({ page }) =
   await expect(document.getByText("Nom du document")).toBeVisible();
   await expect(document.getByPlaceholder("ex. DPE - Belleville.pdf")).toBeVisible();
   await expect(document.getByRole("button", { name: "Annuler" })).toBeVisible();
-  await expect(document.getByRole("button", { name: "Ajouter" })).toBeVisible();
+  await expect(document.getByRole("button", { name: "Enregistrer dans Gestion" })).toBeVisible();
   await page.keyboard.press("Escape");
 
   await page.goto("/outils");

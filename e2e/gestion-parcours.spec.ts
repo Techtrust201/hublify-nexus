@@ -232,7 +232,7 @@ test("équipe : invitation et droits, tableau gestionnaires : relance", async ({
   const dialogue = page.getByRole("dialog");
   await dialogue.getByRole("textbox", { name: "Prénom *" }).fill("Camille");
   await dialogue.getByRole("textbox", { name: "Nom", exact: true }).fill("C955");
-  await dialogue.getByPlaceholder("email@exemple.com").fill(COEQUIPIER);
+  await dialogue.getByPlaceholder("prenom.nom@exemple.fr").fill(COEQUIPIER);
   await dialogue.getByRole("button", { name: "Envoyer l'invitation" }).click();
   await expect(page.getByText(/Membre ajouté|Invitation envoyée/).first()).toBeVisible();
   await expect(page.getByRole("button", { name: "Camille C955", exact: true })).toBeVisible();

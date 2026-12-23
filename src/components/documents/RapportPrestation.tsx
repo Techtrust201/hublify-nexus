@@ -47,7 +47,7 @@ export function RapportPrestation({
       <button
         type="button"
         onClick={onFermer}
-        className="text-xs font-medium text-ink-body hover:underline"
+        className="text-xs font-medium text-[#151a33] hover:underline"
       >
         Retour aux rapports
       </button>
@@ -67,20 +67,20 @@ export function RapportPrestation({
         }}
         apercu={
           <div>
-            <p className="text-xs text-ink-muted">Page</p>
-            <h3 className="text-base font-medium text-ink">{active.label}</h3>
-            <p className="mt-1 text-xs text-ink-subtle">{active.detail}</p>
-            <label className="mt-4 block text-xs text-ink-muted">
+            <p className="text-xs text-[#646a8a]">Page</p>
+            <h3 className="text-base font-medium text-[#151a33]">{active.label}</h3>
+            <p className="mt-1 text-xs text-[#646a8a]">{active.detail}</p>
+            <label className="mt-4 block text-xs text-[#646a8a]">
               Constat
               <textarea
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
                 rows={5}
                 placeholder="Décrivez l'état constaté, les compteurs et les clés remises."
-                className="mt-1 w-full rounded-card border border-line px-3 py-2 text-sm text-ink outline-none"
+                className="mt-1 w-full rounded-2xl border border-[#e3e6ef] px-3 py-2 text-sm text-[#151a33] outline-none"
               />
             </label>
-            <p className="mt-3 text-[11px] leading-relaxed text-ink-muted">
+            <p className="mt-3 text-[11px] leading-relaxed text-[#646a8a]">
               Un constat précis décrit chaque pièce, les compteurs et les clés. Les photos se
               déposent depuis la fiche prestation.
             </p>
@@ -90,7 +90,7 @@ export function RapportPrestation({
                 setFait((etat) => ({ ...etat, [active.id]: true }));
                 toastOk(`${active.label} enregistré dans le rapport.`);
               }}
-              className="mt-4 inline-flex h-11 items-center rounded-card bg-ink px-4 text-sm font-medium text-white md:h-9"
+              className="mt-4 inline-flex h-11 items-center rounded-2xl bg-ink px-4 text-sm font-medium text-white md:h-9"
             >
               Enregistrer cette page
             </button>

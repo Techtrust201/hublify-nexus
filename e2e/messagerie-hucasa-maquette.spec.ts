@@ -56,8 +56,8 @@ test("Messagerie Hücasa PC 1440px : dossiers, bulles maquette, sélection multi
 
   // Bascule Messages archivés puis retour
   await page.getByRole("button", { name: /Messages archivés/i }).click();
-  await expect(page.getByRole("button", { name: /Retour aux messages/i })).toBeVisible();
-  await page.getByRole("button", { name: /Retour aux messages/i }).click();
+  await expect(page.getByRole("button", { name: /← Messagerie/i })).toBeVisible();
+  await page.getByRole("button", { name: /← Messagerie/i }).click();
   await expect(page.getByRole("button", { name: /Messages archivés/i })).toBeVisible();
 
   // Envoi d'un message dans le fil

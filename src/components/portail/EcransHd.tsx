@@ -270,7 +270,7 @@ function RechercheActivite() {
             aria-pressed={filtre === f}
             onClick={() => setFiltre(f)}
             className={`h-9 rounded-full px-3 text-[12px] font-semibold ${
-              filtre === f ? "bg-[#5591A9] text-white" : "bg-white text-black"
+              filtre === f ? "bg-[#002fa7] text-white" : "bg-white text-black"
             }`}
           >
             {f}

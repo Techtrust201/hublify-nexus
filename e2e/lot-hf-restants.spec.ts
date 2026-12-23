@@ -47,12 +47,10 @@ test("team mate : message, profil et droits d'accès", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "Droits d'accès", exact: true }).last(),
   ).toBeVisible();
-  await expect(page.getByText("Voir les réservations").first()).toBeVisible();
-  await expect(page.getByText("Gérer l'équipe").first()).toBeVisible();
+  await expect(page.getByText("Réservations et baux").first()).toBeVisible();
+  await expect(page.getByText("Planning et calendrier").first()).toBeVisible();
   await page.getByRole("button", { name: "Personnalisé" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Droits d'accès aux biens et événements" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Logements partagés" })).toBeVisible();
   await page.getByRole("button", { name: "Ajouter", exact: true }).click();
   await expect(page.getByText(/ajouté aux accès/i)).toBeVisible();
 });
@@ -76,7 +74,7 @@ test("patrimoine : liste des biens et fiche CONFIG", async ({ page }) => {
 
   await page.getByRole("button", { name: "+ Ajouter un logement" }).click();
   const dialogue = page.getByRole("dialog");
-  await expect(dialogue.getByText("Lieu ou Logement")).toBeVisible();
+  await expect(dialogue.getByRole("heading", { name: "Nouveau logement" })).toBeVisible();
   await expect(dialogue.getByText("Surface totale (m²)")).toBeVisible();
   await expect(dialogue.getByText("Nombre d'étages")).toBeVisible();
   await expect(dialogue.getByText("Places de parking")).toBeVisible();
@@ -138,7 +136,7 @@ test("profil gestionnaire, je débute et vue missions 3 jours", async ({ page })
   await expect(page).toHaveURL(/\/prestataires/);
 
   await page.goto("/");
-  await page.getByRole("button", { name: "3 jours", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Aujourd’hui" })).toBeVisible();
   await page.goto("/reservations?vue=planning");
   await expect(page.getByText("Les Loyers et paiements en attente")).toBeVisible();
   await expect(page.getByText(/paiements totaux/i)).toBeVisible();

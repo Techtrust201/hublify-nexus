@@ -55,7 +55,7 @@ export function ApercuDocumentDialog({
         {doc?.type === "Bail" || doc?.filtre === "Bail" ? (
           <Link
             to="/outils/baux"
-            className="mt-2 inline-flex text-xs font-medium text-ink underline"
+            className="mt-2 inline-flex text-xs font-medium text-[#151a33] underline"
           >
             Ouvrir l'espace de rédaction
           </Link>
@@ -64,10 +64,10 @@ export function ApercuDocumentDialog({
           <iframe
             title={doc?.titre ?? "Aperçu"}
             src={url}
-            className="mt-3 h-[min(70vh,calc(100dvh-10rem))] w-full rounded-card border border-line bg-white"
+            className="mt-3 h-[min(70vh,calc(100dvh-10rem))] w-full rounded-2xl border border-[#e3e6ef] bg-white"
           />
         ) : (
-          <p className="mt-3 text-sm text-ink-muted">Préparation de l'aperçu…</p>
+          <p className="mt-3 text-sm text-[#646a8a]">Préparation de l'aperçu…</p>
         )}
       </DialogContent>
     </Dialog>
