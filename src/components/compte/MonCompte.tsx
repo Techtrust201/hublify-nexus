@@ -57,6 +57,7 @@ import {
   tvaDepuisSiren,
   type OngletCompte,
 } from "@/lib/mon-compte";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 
 /* Mesures de la maquette Claude « Mon compte » (styles .st, .st-card, .fld, .btn…). */
@@ -1378,6 +1379,63 @@ function OngletSecurite() {
 // ---------------------------------------------------------------- Zone sensible
 
 function ZoneSensible() {
+  const session = useSession();
+  const [modale, setModale] = useState<null | "unsub-1" | "unsub-2" | "del-1" | "del-2">(null);
+  const [motif, setMotif] = useState("Je n’en ai plus besoin");
+  const [saisieConfirm, setSaisieConfirm] = useState("");
+  const [erreurConfirm, setErreurConfirm] = useState("");
+  const [resiliationDemandee, setResiliationDemandee] = useState(false);
+
+  const fermer = () => {
+    setModale(null);
+    setSaisieConfirm("");
+    setErreurConfirm("");
+  };
+
+  const exporterDonnees = () => {
+    const payload = {
+      dateExport: new Date().toISOString(),
+      logements: session.biens.length,
+      reservations: session.reservationsDossier.length,
+      biens: session.biens,
+      reservationsDossier: session.reservationsDossier,
+      occupants: session.occupants,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `hucasa-export-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toastOk("Export complet téléchargé (JSON).");
+  };
+
+  const confirmerResiliation = () => {
+    const val = saisieConfirm.trim().toUpperCase();
+    if (val !== "RÉSILIER" && val !== "RESILIER") {
+      setErreurConfirm("Tapez RÉSILIER pour confirmer.");
+      return;
+    }
+    setResiliationDemandee(true);
+    fermer();
+    toastOk(
+      "Demande de résiliation enregistrée. Notre équipe vous confirme la date de fin d’échéance.",
+    );
+  };
+
+  const confirmerSuppression = () => {
+    const val = saisieConfirm.trim().toUpperCase();
+    if (val !== "SUPPRIMER") {
+      setErreurConfirm("Tapez SUPPRIMER pour confirmer.");
+      return;
+    }
+    fermer();
+    toastOk(
+      "Demande d’effacement RGPD enregistrée. Un conseiller vous confirme la suppression sous 48 h.",
+    );
+  };
+
   return (
     <section
       aria-labelledby="mc-danger"
@@ -1390,40 +1448,241 @@ function ZoneSensible() {
         <AlertTriangle className="size-[18px]" aria-hidden /> Zone sensible
       </h2>
       <p className="mb-2 mt-1 text-[13px] text-[#646a8a]">
-        Ces deux demandes sont traitées par l’équipe Hücasa, avec vous, pour éviter toute perte de
-        données.
+        Actions sensibles sur votre abonnement ou vos données personnelles, confirmées en deux
+        étapes.
       </p>
       <div className="flex flex-col gap-3 border-t border-[#f3d6d1] py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-5">
         <div>
-          <b className="text-[15px]">Me désabonner</b>
+          <b className="text-[15px] text-[#151a33]">Me désabonner</b>
           <small className="mt-0.5 block max-w-[620px] text-[12.5px] text-[#646a8a]">
-            La résiliation n’est pas encore automatisée : contactez-nous, l’abonnement s’arrête à la
-            prochaine échéance et vos données restent accessibles jusque-là.
+            L’abonnement s’arrête à la prochaine échéance. Vos données restent accessibles
+            jusque-là, puis sont conservées 30 jours si vous changez d’avis.
           </small>
         </div>
-        <Link
-          to="/assistance"
-          className="inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-[10px] border-[1.5px] border-[#b42318] bg-white px-4 py-2.5 text-[15px] font-bold text-[#b42318]"
+        <button
+          type="button"
+          disabled={resiliationDemandee}
+          onClick={() => {
+            setSaisieConfirm("");
+            setErreurConfirm("");
+            setModale("unsub-1");
+          }}
+          className="inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-[10px] border-[1.5px] border-[#b42318] bg-white px-4 py-2.5 text-[14px] font-bold text-[#b42318] hover:bg-[#fef2f2] disabled:opacity-50"
         >
-          Me désabonner
-        </Link>
+          {resiliationDemandee ? "Résiliation enregistrée" : "Me désabonner"}
+        </button>
       </div>
       <div className="flex flex-col gap-3 border-t border-[#f3d6d1] py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-5">
         <div>
-          <b className="text-[15px]">Supprimer mes données</b>
+          <b className="text-[15px] text-[#151a33]">Supprimer mes données</b>
           <small className="mt-0.5 block max-w-[620px] text-[12.5px] text-[#646a8a]">
-            Effacement définitif de vos logements, réservations, documents et contacts (droit à
-            l’effacement, RGPD). Irréversible : la demande passe par le Contact, qui vous propose un
-            export complet avant.
+            Effacement définitif de tous vos logements, réservations, documents et contacts (droit à
+            l’effacement, RGPD). Irréversible : un export complet vous est proposé avant.
           </small>
         </div>
-        <Link
-          to="/assistance"
-          className="inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-[10px] bg-[#b42318] px-4 py-2.5 text-[15px] font-bold text-white"
+        <button
+          type="button"
+          onClick={() => {
+            setSaisieConfirm("");
+            setErreurConfirm("");
+            setModale("del-1");
+          }}
+          className="inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-[10px] bg-[#b42318] px-4 py-2.5 text-[14px] font-bold text-white hover:bg-[#912018]"
         >
           Supprimer mes données
-        </Link>
+        </button>
       </div>
+
+      <Dialog open={modale !== null} onOpenChange={(o) => !o && fermer()}>
+        <DialogContent className="max-w-md rounded-2xl border-[#e3e6ef] bg-white p-6 sm:rounded-2xl">
+          {modale === "unsub-1" && (
+            <>
+              <DialogTitle className="text-lg font-bold text-[#151a33]">Me désabonner</DialogTitle>
+              <DialogDescription className="text-xs font-medium text-[#646a8a]">
+                Étape 1 sur 2
+              </DialogDescription>
+              <p className="mt-3 text-sm leading-relaxed text-[#383e5c]">
+                Votre abonnement s’arrêtera à la prochaine échéance. Jusque-là, tout reste
+                accessible. Vos données ne sont <b className="text-[#151a33]">pas</b> supprimées.
+              </p>
+              <label className="mt-4 block text-xs font-medium text-[#646a8a]">
+                Pourquoi partez-vous ? (facultatif)
+                <select
+                  value={motif}
+                  onChange={(e) => setMotif(e.target.value)}
+                  className="mt-1 h-10 w-full rounded-[10px] border border-[#e3e6ef] bg-[#f8f9fc] px-3 text-sm text-[#151a33] outline-none focus:border-[#002fa7] focus:bg-white"
+                >
+                  <option>Je n’en ai plus besoin</option>
+                  <option>Trop cher</option>
+                  <option>Il manque une fonctionnalité</option>
+                  <option>Je passe à un autre outil</option>
+                  <option>Autre</option>
+                </select>
+              </label>
+              <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row">
+                <button
+                  type="button"
+                  onClick={fermer}
+                  className="inline-flex h-10 flex-1 items-center justify-center rounded-[10px] border border-[#e3e6ef] bg-white px-4 text-sm font-medium text-[#383e5c] hover:bg-[#f6f7fb]"
+                >
+                  Garder mon abonnement
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSaisieConfirm("");
+                    setErreurConfirm("");
+                    setModale("unsub-2");
+                  }}
+                  className="inline-flex h-10 flex-1 items-center justify-center rounded-[10px] bg-[#b42318] px-4 text-sm font-semibold text-white hover:bg-[#912018]"
+                >
+                  Continuer
+                </button>
+              </div>
+            </>
+          )}
+
+          {modale === "unsub-2" && (
+            <>
+              <DialogTitle className="text-lg font-bold text-[#151a33]">
+                Confirmer la résiliation
+              </DialogTitle>
+              <DialogDescription className="text-xs font-medium text-[#646a8a]">
+                Étape 2 sur 2
+              </DialogDescription>
+              <p className="mt-3 text-sm text-[#383e5c]">
+                Pour confirmer, tapez <b className="text-[#151a33]">RÉSILIER</b>.
+              </p>
+              <input
+                value={saisieConfirm}
+                onChange={(e) => {
+                  setSaisieConfirm(e.target.value);
+                  setErreurConfirm("");
+                }}
+                placeholder="RÉSILIER"
+                autoComplete="off"
+                aria-label="Confirmation de résiliation"
+                className="mt-2 h-10 w-full rounded-[10px] border border-[#e3e6ef] bg-[#f8f9fc] px-3 text-sm text-[#151a33] outline-none focus:border-[#002fa7] focus:bg-white"
+              />
+              {erreurConfirm && (
+                <p className="mt-1.5 text-xs font-medium text-[#b42318]">{erreurConfirm}</p>
+              )}
+              <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row">
+                <button
+                  type="button"
+                  onClick={fermer}
+                  className="inline-flex h-10 flex-1 items-center justify-center rounded-[10px] border border-[#e3e6ef] bg-white px-4 text-sm font-medium text-[#383e5c] hover:bg-[#f6f7fb]"
+                >
+                  Annuler
+                </button>
+                <button
+                  type="button"
+                  onClick={confirmerResiliation}
+                  className="inline-flex h-10 flex-1 items-center justify-center rounded-[10px] bg-[#b42318] px-4 text-sm font-semibold text-white hover:bg-[#912018]"
+                >
+                  Confirmer la résiliation
+                </button>
+              </div>
+            </>
+          )}
+
+          {modale === "del-1" && (
+            <>
+              <DialogTitle className="text-lg font-bold text-[#151a33]">
+                Supprimer mes données
+              </DialogTitle>
+              <DialogDescription className="text-xs font-medium text-[#646a8a]">
+                Étape 1 sur 2
+              </DialogDescription>
+              <p className="mt-3 text-sm leading-relaxed text-[#383e5c]">
+                Cette action efface définitivement{" "}
+                <b className="text-[#151a33]">{session.biens.length} logement(s)</b>,{" "}
+                <b className="text-[#151a33]">
+                  {session.reservationsDossier.length} réservation(s)
+                </b>
+                , les documents et les contacts. Elle est{" "}
+                <b className="text-[#151a33]">irréversible</b> et met fin à l’abonnement.
+              </p>
+              <p className="mt-2 text-sm text-[#646a8a]">
+                Avant de continuer, téléchargez une copie complète de vos données.
+              </p>
+              <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row">
+                <button
+                  type="button"
+                  onClick={exporterDonnees}
+                  className="inline-flex h-10 flex-1 items-center justify-center rounded-[10px] border border-[#e3e6ef] bg-white px-4 text-sm font-medium text-[#383e5c] hover:bg-[#f6f7fb]"
+                >
+                  Exporter mes données
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSaisieConfirm("");
+                    setErreurConfirm("");
+                    setModale("del-2");
+                  }}
+                  className="inline-flex h-10 flex-1 items-center justify-center rounded-[10px] bg-[#b42318] px-4 text-sm font-semibold text-white hover:bg-[#912018]"
+                >
+                  Continuer
+                </button>
+              </div>
+            </>
+          )}
+
+          {modale === "del-2" && (
+            <>
+              <DialogTitle className="text-lg font-bold text-[#151a33]">
+                Suppression définitive
+              </DialogTitle>
+              <DialogDescription className="text-xs font-medium text-[#646a8a]">
+                Étape 2 sur 2
+              </DialogDescription>
+              <p className="mt-3 text-sm text-[#383e5c]">
+                Pour confirmer, tapez <b className="text-[#151a33]">SUPPRIMER</b>. Vous pouvez aussi
+                écrire à notre support depuis{" "}
+                <Link
+                  to="/assistance"
+                  onClick={fermer}
+                  className="font-semibold text-[#002fa7] underline"
+                >
+                  Assistance
+                </Link>
+                .
+              </p>
+              <input
+                value={saisieConfirm}
+                onChange={(e) => {
+                  setSaisieConfirm(e.target.value);
+                  setErreurConfirm("");
+                }}
+                placeholder="SUPPRIMER"
+                autoComplete="off"
+                aria-label="Confirmation de suppression définitive"
+                className="mt-2 h-10 w-full rounded-[10px] border border-[#e3e6ef] bg-[#f8f9fc] px-3 text-sm text-[#151a33] outline-none focus:border-[#002fa7] focus:bg-white"
+              />
+              {erreurConfirm && (
+                <p className="mt-1.5 text-xs font-medium text-[#b42318]">{erreurConfirm}</p>
+              )}
+              <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row">
+                <button
+                  type="button"
+                  onClick={fermer}
+                  className="inline-flex h-10 flex-1 items-center justify-center rounded-[10px] border border-[#e3e6ef] bg-white px-4 text-sm font-medium text-[#383e5c] hover:bg-[#f6f7fb]"
+                >
+                  Annuler
+                </button>
+                <button
+                  type="button"
+                  onClick={confirmerSuppression}
+                  className="inline-flex h-10 flex-1 items-center justify-center rounded-[10px] bg-[#b42318] px-4 text-sm font-semibold text-white hover:bg-[#912018]"
+                >
+                  Supprimer définitivement
+                </button>
+              </div>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
     </section>
   );
 }

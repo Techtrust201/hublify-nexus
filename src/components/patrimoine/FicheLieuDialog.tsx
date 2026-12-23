@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { deposerFichier, lireFichier, retirerFichier } from "@/lib/documents.functions";
 import { preparerFichier, urlDepuisBase64 } from "@/lib/fichiers-client";
 import { MapPin, Minus, Plus, Trash2 } from "lucide-react";
-import { BtnNavy, BtnOutline } from "@/components/documents/ui";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import {
   EQUIPEMENTS,
@@ -32,7 +31,7 @@ import { telechargerDemo, toastErreur, toastOk } from "@/lib/feedback";
 import { cn } from "@/lib/utils";
 
 const CHAMP =
-  "mt-1 h-11 w-full rounded-card border border-line bg-white px-3 text-sm text-ink outline-none focus:border-ink md:h-9";
+  "mt-1 h-10 w-full rounded-[10px] border border-[#e3e6ef] bg-[#f8f9fc] px-3 text-sm text-[#151a33] outline-none transition-colors focus:border-[#002fa7] focus:bg-white";
 
 type BienOuvert = ResumeBien & { id: string; adresse?: string };
 
@@ -142,13 +141,16 @@ export function FicheLieuDialog({
 
   return (
     <Dialog open={ouvert} onOpenChange={(o) => !o && onFermer()}>
-      <DialogContent className="flex max-h-[92dvh] max-w-3xl flex-col gap-0 overflow-hidden p-0">
-        <div className="shrink-0 space-y-3 px-6 pb-3 pt-6">
-          <p className="text-xs text-ink-muted">Bien immo / créer un logement</p>
+      <DialogContent className="flex max-h-[92dvh] max-w-3xl flex-col gap-0 overflow-hidden rounded-2xl border-[#e3e6ef] bg-white p-0 sm:rounded-2xl">
+        <div className="shrink-0 border-b border-[#e3e6ef] px-6 pb-4 pt-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <DialogTitle className="text-2xl font-medium text-ink">Lieu ou logement</DialogTitle>
-              <DialogDescription>Ajouter ou modifier une information.</DialogDescription>
+              <DialogTitle className="text-xl font-bold tracking-tight text-[#151a33]">
+                {brouillon?.nom.trim() || bien?.nom || "Modifier le logement"}
+              </DialogTitle>
+              <DialogDescription className="mt-1 text-sm text-[#646a8a]">
+                Fiche complète du logement : informations, photos, immeuble et intégrations.
+              </DialogDescription>
             </div>
           </div>
         </div>
@@ -170,7 +172,7 @@ export function FicheLieuDialog({
               onEnregistrer(brouillon);
             }}
           >
-            <div className="mx-6 flex shrink-0 flex-wrap rounded-[14px] border border-line bg-white p-1">
+            <div className="mx-6 flex shrink-0 flex-wrap rounded-[14px] border border-[#e3e6ef] bg-white p-1">
               {(
                 [
                   ["infos", "Informations"],
@@ -186,7 +188,7 @@ export function FicheLieuDialog({
                   aria-pressed={onglet === id}
                   className={cn(
                     "h-11 flex-1 rounded-[10px] px-3 text-sm md:h-9",
-                    onglet === id ? "bg-surface-soft font-medium text-ink" : "text-ink-body",
+                    onglet === id ? "bg-[#f6f7fb] font-medium text-[#151a33]" : "text-[#383e5c]",
                   )}
                 >
                   {label}
@@ -198,7 +200,7 @@ export function FicheLieuDialog({
               {onglet === "infos" && (
                 <div className="space-y-5">
                   <div className="grid gap-3 sm:grid-cols-2">
-                    <label className="block text-xs text-ink-muted">
+                    <label className="block text-xs text-[#646a8a]">
                       Nom du lieu, logement — ce nom sera public
                       <input
                         value={brouillon.nom}
@@ -206,7 +208,7 @@ export function FicheLieuDialog({
                         className={CHAMP}
                       />
                     </label>
-                    <label className="block text-xs text-ink-muted">
+                    <label className="block text-xs text-[#646a8a]">
                       Mode
                       <select
                         value={brouillon.fiche.usage}
@@ -223,7 +225,7 @@ export function FicheLieuDialog({
                   </div>
 
                   <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
-                    <label className="block text-xs text-ink-muted">
+                    <label className="block text-xs text-[#646a8a]">
                       Type
                       <select
                         value={
@@ -259,7 +261,7 @@ export function FicheLieuDialog({
                           )}
                       </select>
                     </label>
-                    <label className="block text-xs text-ink">
+                    <label className="block text-xs text-[#151a33]">
                       + attacher à un immeuble
                       <select
                         aria-label="Attacher à un immeuble"
@@ -277,10 +279,10 @@ export function FicheLieuDialog({
                     </label>
                   </div>
                   {brouillon.typologie.startsWith("Château") && (
-                    <p className="text-xs text-ink-muted">Rare, haut de gamme.</p>
+                    <p className="text-xs text-[#646a8a]">Rare, haut de gamme.</p>
                   )}
                   <div className="flex flex-wrap items-end gap-2">
-                    <label className="block min-w-0 flex-1 text-xs text-ink-muted">
+                    <label className="block min-w-0 flex-1 text-xs text-[#646a8a]">
                       Ajouter à la liste
                       <input
                         value={typeLibre}
@@ -289,8 +291,9 @@ export function FicheLieuDialog({
                         className={CHAMP}
                       />
                     </label>
-                    <BtnOutline
-                      className="h-11 md:h-9"
+                    <button
+                      type="button"
+                      className="inline-flex h-10 items-center justify-center gap-2 rounded-[10px] border border-[#e3e6ef] bg-white px-4 text-sm font-medium text-[#383e5c] hover:bg-[#f6f7fb] disabled:opacity-50"
                       onClick={() => {
                         if (!typeLibre.trim()) return;
                         onAjouterType(typeLibre);
@@ -299,11 +302,11 @@ export function FicheLieuDialog({
                       }}
                     >
                       <Plus className="size-3" /> Ajouter
-                    </BtnOutline>
+                    </button>
                   </div>
 
                   <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
-                    <label className="block text-xs text-ink-muted">
+                    <label className="block text-xs text-[#646a8a]">
                       Adresse
                       <input
                         value={brouillon.adresse}
@@ -315,13 +318,13 @@ export function FicheLieuDialog({
                       href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(brouillon.adresse || brouillon.nom)}`}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex h-11 items-center gap-1 self-end rounded-card border border-line px-3 text-xs text-ink-body md:h-9"
+                      className="inline-flex h-11 items-center gap-1 self-end rounded-[10px] border border-[#e3e6ef] px-3 text-xs text-[#383e5c] md:h-9"
                     >
                       <MapPin className="size-3.5" /> Carte
                     </a>
                   </div>
                   <div className="grid gap-3 sm:grid-cols-3">
-                    <label className="block text-xs text-ink-muted">
+                    <label className="block text-xs text-[#646a8a]">
                       Étage
                       <input
                         value={brouillon.fiche.etage}
@@ -329,7 +332,7 @@ export function FicheLieuDialog({
                         className={CHAMP}
                       />
                     </label>
-                    <label className="block text-xs text-ink-muted">
+                    <label className="block text-xs text-[#646a8a]">
                       Numéro de porte
                       <input
                         value={brouillon.fiche.porte}
@@ -337,7 +340,7 @@ export function FicheLieuDialog({
                         className={CHAMP}
                       />
                     </label>
-                    <label className="block text-xs text-ink-muted">
+                    <label className="block text-xs text-[#646a8a]">
                       ascenseur Y/N
                       <select
                         value={brouillon.fiche.ascenseur}
@@ -354,7 +357,7 @@ export function FicheLieuDialog({
                   </div>
 
                   <div className="grid gap-3 sm:grid-cols-2">
-                    <label className="block text-xs text-ink-muted">
+                    <label className="block text-xs text-[#646a8a]">
                       Propriétaire
                       <input
                         value={brouillon.proprietaire}
@@ -362,7 +365,7 @@ export function FicheLieuDialog({
                         className={CHAMP}
                       />
                     </label>
-                    <label className="block text-xs text-ink-muted">
+                    <label className="block text-xs text-[#646a8a]">
                       + Assigner un propriétaire principal
                       <input
                         value={brouillon.fiche.gestionnaire}
@@ -378,14 +381,16 @@ export function FicheLieuDialog({
                     </label>
                   </div>
 
-                  <fieldset className="space-y-3 rounded-card border border-line p-4">
-                    <legend className="px-1 text-sm text-ink">{TEXTE_LEGAL_MEUBLE.titre}</legend>
-                    <p className="text-sm text-ink-body">{TEXTE_LEGAL_MEUBLE.principe}</p>
-                    <p className="text-sm text-ink-body">
-                      <span className="font-medium text-ink">Qui est concerné. </span>
+                  <fieldset className="space-y-3 rounded-[10px] border border-[#e3e6ef] p-4">
+                    <legend className="px-1 text-sm text-[#151a33]">
+                      {TEXTE_LEGAL_MEUBLE.titre}
+                    </legend>
+                    <p className="text-sm text-[#383e5c]">{TEXTE_LEGAL_MEUBLE.principe}</p>
+                    <p className="text-sm text-[#383e5c]">
+                      <span className="font-medium text-[#151a33]">Qui est concerné. </span>
                       {TEXTE_LEGAL_MEUBLE.concerne}
                     </p>
-                    <label className="flex min-h-11 items-center gap-2 text-sm text-ink">
+                    <label className="flex min-h-11 items-center gap-2 text-sm text-[#151a33]">
                       <input
                         type="checkbox"
                         checked={brouillon.fiche.meubleTourisme}
@@ -393,7 +398,7 @@ export function FicheLieuDialog({
                       />
                       Proposé en meublé de tourisme
                     </label>
-                    <label className="block text-xs text-ink-muted">
+                    <label className="block text-xs text-[#646a8a]">
                       Numéro d'enregistrement mairie, en cas de location touristique. Obligatoire
                       <input
                         value={brouillon.fiche.enregistrementMairie}
@@ -404,7 +409,7 @@ export function FicheLieuDialog({
                     </label>
                   </fieldset>
 
-                  <label className="block text-xs text-ink-muted">
+                  <label className="block text-xs text-[#646a8a]">
                     numero DPE. Optionnel
                     <input
                       value={brouillon.fiche.numeroDpe}
@@ -413,10 +418,10 @@ export function FicheLieuDialog({
                     />
                   </label>
 
-                  <fieldset className="space-y-3 rounded-card border border-line p-4">
-                    <legend className="px-1 text-sm text-ink">Données du bien</legend>
+                  <fieldset className="space-y-3 rounded-[10px] border border-[#e3e6ef] p-4">
+                    <legend className="px-1 text-sm text-[#151a33]">Données du bien</legend>
                     <div className="grid gap-3 sm:grid-cols-2">
-                      <label className="block text-xs text-ink-muted">
+                      <label className="block text-xs text-[#646a8a]">
                         Surface totale (m²)
                         <input
                           inputMode="decimal"
@@ -425,7 +430,7 @@ export function FicheLieuDialog({
                           className={CHAMP}
                         />
                       </label>
-                      <label className="block text-xs text-ink-muted">
+                      <label className="block text-xs text-[#646a8a]">
                         Année de construction
                         <input
                           inputMode="numeric"
@@ -461,9 +466,9 @@ export function FicheLieuDialog({
 
                   <fieldset
                     id="section-cles"
-                    className="space-y-3 rounded-card border border-line p-4"
+                    className="space-y-3 rounded-[10px] border border-[#e3e6ef] p-4"
                   >
-                    <legend className="px-1 text-sm text-ink">Paramétrage du bien</legend>
+                    <legend className="px-1 text-sm text-[#151a33]">Paramétrage du bien</legend>
                     <div className="flex flex-wrap items-end gap-4">
                       <Stepper
                         label="Nombre d'occupant max"
@@ -475,7 +480,7 @@ export function FicheLieuDialog({
                         value={brouillon.fiche.nombreCles}
                         onChange={(nombreCles) => majFiche({ nombreCles })}
                       />
-                      <label className="block text-xs text-ink-muted">
+                      <label className="block text-xs text-[#646a8a]">
                         Arrivée
                         <input
                           type="time"
@@ -484,7 +489,7 @@ export function FicheLieuDialog({
                           className={CHAMP}
                         />
                       </label>
-                      <label className="block text-xs text-ink-muted">
+                      <label className="block text-xs text-[#646a8a]">
                         Départ
                         <input
                           type="time"
@@ -495,7 +500,7 @@ export function FicheLieuDialog({
                       </label>
                     </div>
                     <div className="grid gap-3 sm:grid-cols-2">
-                      <label className="block text-xs text-ink-muted">
+                      <label className="block text-xs text-[#646a8a]">
                         Code boîte à clés
                         <input
                           value={brouillon.acces.codeCles}
@@ -505,7 +510,7 @@ export function FicheLieuDialog({
                           className={CHAMP}
                         />
                       </label>
-                      <label className="block text-xs text-ink-muted">
+                      <label className="block text-xs text-[#646a8a]">
                         Code alarme
                         <input
                           value={brouillon.acces.alarme}
@@ -515,7 +520,7 @@ export function FicheLieuDialog({
                           className={CHAMP}
                         />
                       </label>
-                      <label className="block text-xs text-ink-muted">
+                      <label className="block text-xs text-[#646a8a]">
                         Nom du Wifi
                         <input
                           value={brouillon.acces.wifi}
@@ -525,7 +530,7 @@ export function FicheLieuDialog({
                           className={CHAMP}
                         />
                       </label>
-                      <label className="block text-xs text-ink-muted">
+                      <label className="block text-xs text-[#646a8a]">
                         Code du Wifi
                         <input
                           value={brouillon.acces.wifiMdp}
@@ -536,21 +541,21 @@ export function FicheLieuDialog({
                         />
                       </label>
                     </div>
-                    <label className="block text-xs text-ink-muted">
+                    <label className="block text-xs text-[#646a8a]">
                       Consignes d'accès
                       <textarea
                         value={brouillon.acces.consignes}
                         onChange={(e) =>
                           maj({ acces: { ...brouillon.acces, consignes: e.target.value } })
                         }
-                        className="mt-1 h-20 w-full rounded-card border border-line px-3 py-2 text-sm text-ink outline-none"
+                        className="mt-1 h-20 w-full rounded-[10px] border border-[#e3e6ef] px-3 py-2 text-sm text-[#151a33] outline-none"
                       />
                     </label>
                   </fieldset>
 
-                  <fieldset className="space-y-3 rounded-card border border-line p-4">
-                    <legend className="px-1 text-sm text-ink">Paramétrage des tarifs</legend>
-                    <div className="flex flex-wrap gap-4 text-sm text-ink">
+                  <fieldset className="space-y-3 rounded-[10px] border border-[#e3e6ef] p-4">
+                    <legend className="px-1 text-sm text-[#151a33]">Paramétrage des tarifs</legend>
+                    <div className="flex flex-wrap gap-4 text-sm text-[#151a33]">
                       {(
                         [
                           ["forfaitaire", "Forfaitaire"],
@@ -569,7 +574,7 @@ export function FicheLieuDialog({
                       ))}
                     </div>
                     <div className="grid gap-3 sm:grid-cols-3">
-                      <label className="block text-xs text-ink-muted">
+                      <label className="block text-xs text-[#646a8a]">
                         Montant du loyer mensuel hors charges
                         <input
                           inputMode="decimal"
@@ -579,7 +584,7 @@ export function FicheLieuDialog({
                           className={CHAMP}
                         />
                       </label>
-                      <label className="block text-xs text-ink-muted">
+                      <label className="block text-xs text-[#646a8a]">
                         Montant des charges
                         <input
                           inputMode="decimal"
@@ -590,7 +595,7 @@ export function FicheLieuDialog({
                           className={CHAMP}
                         />
                       </label>
-                      <label className="block text-xs text-ink-muted">
+                      <label className="block text-xs text-[#646a8a]">
                         Tarification standard de la nuitée saisonnière
                         <input
                           inputMode="decimal"
@@ -601,21 +606,21 @@ export function FicheLieuDialog({
                         />
                       </label>
                     </div>
-                    <p className="text-xs text-ink-muted">
+                    <p className="text-xs text-[#646a8a]">
                       {montantLoyer(brouillon.fiche).libelle}. Le tarif nuit ne modifie pas tout
                       seul les règles de loyer.
                     </p>
                   </fieldset>
 
-                  <label id="section-welcome" className="block text-xs text-ink-muted">
+                  <label id="section-welcome" className="block text-xs text-[#646a8a]">
                     Description
                     <textarea
                       value={brouillon.fiche.description}
                       onChange={(e) => majFiche({ description: e.target.value })}
-                      className="mt-1 h-28 w-full rounded-card border border-line px-3 py-2 text-sm text-ink outline-none"
+                      className="mt-1 h-28 w-full rounded-[10px] border border-[#e3e6ef] px-3 py-2 text-sm text-[#151a33] outline-none"
                     />
                   </label>
-                  <label className="block text-xs text-ink-muted">
+                  <label className="block text-xs text-[#646a8a]">
                     Livret d'accueil
                     <textarea
                       value={brouillon.fiche.welcomeBookTexte}
@@ -626,7 +631,7 @@ export function FicheLieuDialog({
                         })
                       }
                       placeholder="Livret d'accueil : arrivée, Wi-Fi, règles de vie"
-                      className="mt-1 h-24 w-full rounded-card border border-line px-3 py-2 text-sm text-ink outline-none"
+                      className="mt-1 h-24 w-full rounded-[10px] border border-[#e3e6ef] px-3 py-2 text-sm text-[#151a33] outline-none"
                     />
                   </label>
 
@@ -641,7 +646,7 @@ export function FicheLieuDialog({
                       }
                     />
                   ))}
-                  <label className="block text-xs text-ink-muted">
+                  <label className="block text-xs text-[#646a8a]">
                     Autre équipement
                     <input
                       value={brouillon.fiche.equipementAutre}
@@ -671,7 +676,7 @@ export function FicheLieuDialog({
                     choisis={brouillon.fiche.services}
                     onToggle={(item) => basculer(brouillon.fiche.services, item, "services")}
                   />
-                  <label className="block text-xs text-ink-muted">
+                  <label className="block text-xs text-[#646a8a]">
                     Autre service
                     <input
                       value={brouillon.fiche.serviceAutre}
@@ -680,8 +685,8 @@ export function FicheLieuDialog({
                     />
                   </label>
 
-                  <fieldset className="space-y-3 rounded-card border border-line p-4">
-                    <legend className="px-1 text-sm text-ink">Règles et options</legend>
+                  <fieldset className="space-y-3 rounded-[10px] border border-[#e3e6ef] p-4">
+                    <legend className="px-1 text-sm text-[#151a33]">Règles et options</legend>
                     <Tri
                       label="Animaux"
                       valeur={brouillon.fiche.animaux}
@@ -703,7 +708,7 @@ export function FicheLieuDialog({
                       non="Non-fumeur"
                       onChange={(fumeur) => majFiche({ fumeur })}
                     />
-                    <label className="flex min-h-11 items-center gap-2 text-sm text-ink">
+                    <label className="flex min-h-11 items-center gap-2 text-sm text-[#151a33]">
                       <input
                         type="checkbox"
                         checked={brouillon.fiche.longueDuree}
@@ -711,7 +716,7 @@ export function FicheLieuDialog({
                       />
                       Séjours longue durée acceptés
                     </label>
-                    <label className="flex min-h-11 items-center gap-2 text-sm text-ink">
+                    <label className="flex min-h-11 items-center gap-2 text-sm text-[#151a33]">
                       <input
                         type="checkbox"
                         data-testid="fiche-bail-marketplace"
@@ -720,7 +725,7 @@ export function FicheLieuDialog({
                       />
                       Bail proposé sur la Market Place
                     </label>
-                    <label className="flex min-h-11 items-start gap-2 text-sm text-ink">
+                    <label className="flex min-h-11 items-start gap-2 text-sm text-[#151a33]">
                       <input
                         type="checkbox"
                         className="mt-1"
@@ -729,7 +734,7 @@ export function FicheLieuDialog({
                       />
                       Caméras de sécurité extérieures — à déclarer obligatoirement
                     </label>
-                    <label className="block text-xs text-ink-muted">
+                    <label className="block text-xs text-[#646a8a]">
                       Autre règle
                       <input
                         value={brouillon.fiche.regleAutre}
@@ -744,7 +749,7 @@ export function FicheLieuDialog({
               )}
 
               {onglet === "immeuble" && (
-                <label className="block text-xs text-ink-muted">
+                <label className="block text-xs text-[#646a8a]">
                   Rattacher à un immeuble
                   <select
                     value={brouillon.fiche.immeubleId ?? ""}
@@ -758,7 +763,7 @@ export function FicheLieuDialog({
                       </option>
                     ))}
                   </select>
-                  <p className="mt-2 text-xs text-ink-subtle">
+                  <p className="mt-2 text-xs text-[#646a8a]">
                     L'immeuble se crée depuis l'onglet Immeubles. Le logement y reste rattaché.
                   </p>
                 </label>
@@ -766,13 +771,13 @@ export function FicheLieuDialog({
 
               {onglet === "photos" && (
                 <div className="space-y-3">
-                  <label className="block text-xs text-ink-muted">
+                  <label className="block text-xs text-[#646a8a]">
                     Photos du logement — 4 fichiers, 500 Ko chacun
                     <input
                       type="file"
                       accept="image/*"
                       multiple
-                      className="mt-2 block w-full text-sm text-ink"
+                      className="mt-2 block w-full text-sm text-[#151a33]"
                       onChange={(e) => {
                         const fichiers = Array.from(e.target.files ?? []);
                         e.target.value = "";
@@ -834,10 +839,10 @@ export function FicheLieuDialog({
                           <img
                             src={apercus[p.id]}
                             alt={p.nom}
-                            className="h-28 w-full rounded-card object-cover"
+                            className="h-28 w-full rounded-[10px] object-cover"
                           />
                         ) : (
-                          <span className="flex h-28 items-center justify-center rounded-card bg-surface-soft px-2 text-center text-xs text-ink-muted">
+                          <span className="flex h-28 items-center justify-center rounded-[10px] bg-[#f6f7fb] px-2 text-center text-xs text-[#646a8a]">
                             {p.nom}
                           </span>
                         )}
@@ -869,12 +874,12 @@ export function FicheLieuDialog({
 
               {onglet === "integrations" && (
                 <div className="space-y-4">
-                  <p className="text-sm text-ink-body">
+                  <p className="text-sm text-[#383e5c]">
                     Intégrer cette annonce dans un compte déjà créé sur un OTA : l'annonce est
                     importée ici, sans appel à la plateforme.
                   </p>
                   <div className="grid gap-3 sm:grid-cols-2">
-                    <label className="block text-xs text-ink-muted">
+                    <label className="block text-xs text-[#646a8a]">
                       Plateforme
                       <select
                         value={plateforme}
@@ -886,7 +891,7 @@ export function FicheLieuDialog({
                         ))}
                       </select>
                     </label>
-                    <label className="block text-xs text-ink-muted">
+                    <label className="block text-xs text-[#646a8a]">
                       Compte OTA
                       <input
                         value={compteOta}
@@ -895,16 +900,18 @@ export function FicheLieuDialog({
                       />
                     </label>
                   </div>
-                  <label className="block text-xs text-ink-muted">
+                  <label className="block text-xs text-[#646a8a]">
                     Coller l'annonce ou un export JSON
                     <textarea
                       value={colleOta}
                       onChange={(e) => setColleOta(e.target.value)}
-                      className="mt-1 h-28 w-full rounded-card border border-line px-3 py-2 text-sm text-ink outline-none"
+                      className="mt-1 h-28 w-full rounded-[10px] border border-[#e3e6ef] px-3 py-2 text-sm text-[#151a33] outline-none"
                     />
                   </label>
                   <div className="flex flex-wrap gap-2">
-                    <BtnOutline
+                    <button
+                      type="button"
+                      className="inline-flex h-10 items-center justify-center gap-2 rounded-[10px] border border-[#e3e6ef] bg-white px-4 text-sm font-medium text-[#383e5c] hover:bg-[#f6f7fb] disabled:opacity-50"
                       onClick={() => {
                         const relu = importerAnnonce(colleOta);
                         if (relu.erreur || !relu.fiche) {
@@ -944,8 +951,10 @@ export function FicheLieuDialog({
                       }}
                     >
                       Importer l'annonce
-                    </BtnOutline>
-                    <BtnOutline
+                    </button>
+                    <button
+                      type="button"
+                      className="inline-flex h-10 items-center justify-center gap-2 rounded-[10px] border border-[#e3e6ef] bg-white px-4 text-sm font-medium text-[#383e5c] hover:bg-[#f6f7fb] disabled:opacity-50"
                       onClick={() => {
                         telechargerDemo(
                           `annonce-${brouillon.nom || "lieu"}.json`,
@@ -960,13 +969,17 @@ export function FicheLieuDialog({
                       }}
                     >
                       Exporter l'annonce
-                    </BtnOutline>
-                    <BtnOutline onClick={() => setApercu((v) => !v)}>
+                    </button>
+                    <button
+                      type="button"
+                      className="inline-flex h-10 items-center justify-center gap-2 rounded-[10px] border border-[#e3e6ef] bg-white px-4 text-sm font-medium text-[#383e5c] hover:bg-[#f6f7fb] disabled:opacity-50"
+                      onClick={() => setApercu((v) => !v)}
+                    >
                       {apercu ? "Masquer l'annonce" : "Visualiser l'annonce"}
-                    </BtnOutline>
+                    </button>
                   </div>
                   {brouillon.fiche.ota && (
-                    <p className="text-xs text-ink-muted">
+                    <p className="text-xs text-[#646a8a]">
                       Dernier import {brouillon.fiche.ota.plateforme}
                       {brouillon.fiche.ota.compte
                         ? ` · compte ${brouillon.fiche.ota.compte}`
@@ -976,25 +989,25 @@ export function FicheLieuDialog({
                         ` · notation ${brouillon.fiche.notationExtraite.toFixed(1)}`}
                     </p>
                   )}
-                  <p className="text-xs text-ink-subtle">
+                  <p className="text-xs text-[#646a8a]">
                     L'extraction de notation lit le texte importé. Aucune API OTA n'est branchée en
                     V1.
                   </p>
                   {apercu && (
-                    <article className="rounded-card border border-line bg-surface p-4">
-                      <p className="text-xs uppercase tracking-wide text-ink-muted">
+                    <article className="rounded-[10px] border border-[#e3e6ef] bg-surface p-4">
+                      <p className="text-xs uppercase tracking-wide text-[#646a8a]">
                         Aperçu Hücasa
                       </p>
-                      <h3 className="mt-1 text-lg text-ink">{brouillon.nom || "Sans nom"}</h3>
-                      <p className="text-sm text-ink-body">
+                      <h3 className="mt-1 text-lg text-[#151a33]">{brouillon.nom || "Sans nom"}</h3>
+                      <p className="text-sm text-[#383e5c]">
                         {brouillon.typologie} · {libelleUsage(brouillon.fiche.usage)}
                         {brouillon.fiche.surfaceM2 ? ` · ${brouillon.fiche.surfaceM2} m²` : ""}
                       </p>
-                      <p className="mt-2 text-sm text-ink-body">
+                      <p className="mt-2 text-sm text-[#383e5c]">
                         {brouillon.fiche.description || "Pas encore de description."}
                       </p>
                       {brouillon.fiche.notationExtraite != null && (
-                        <p className="mt-2 text-sm text-ink">
+                        <p className="mt-2 text-sm text-[#151a33]">
                           Notation {brouillon.fiche.notationExtraite.toFixed(1)} / 5
                         </p>
                       )}
@@ -1004,9 +1017,22 @@ export function FicheLieuDialog({
               )}
             </div>
 
-            <div className="flex shrink-0 justify-end gap-2 border-t border-line bg-white px-6 py-3">
-              <BtnOutline onClick={onFermer}>Annuler</BtnOutline>
-              {peutMod && <BtnNavy type="submit">Enregistrer</BtnNavy>}
+            <div className="flex shrink-0 justify-end gap-2 border-t border-[#e3e6ef] bg-white px-6 py-3">
+              <button
+                type="button"
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-[10px] border border-[#e3e6ef] bg-white px-4 text-sm font-medium text-[#383e5c] hover:bg-[#f6f7fb] disabled:opacity-50"
+                onClick={onFermer}
+              >
+                Annuler
+              </button>
+              {peutMod && (
+                <button
+                  className="inline-flex h-10 items-center justify-center gap-2 rounded-[10px] bg-[#002fa7] px-4 text-sm font-semibold text-white hover:bg-[#002382] disabled:opacity-50"
+                  type="submit"
+                >
+                  Enregistrer
+                </button>
+              )}
             </div>
           </form>
         )}
@@ -1026,21 +1052,21 @@ function Stepper({
 }) {
   return (
     <div>
-      <p className="text-xs text-ink-muted">{label}</p>
+      <p className="text-xs text-[#646a8a]">{label}</p>
       <div className="mt-1 inline-flex items-center gap-2">
         <button
           type="button"
           aria-label={`Diminuer ${label}`}
-          className="flex size-11 items-center justify-center rounded-full bg-ink text-white md:size-8"
+          className="flex size-11 items-center justify-center rounded-full bg-[#002fa7] text-white md:size-8"
           onClick={() => onChange(Math.max(0, value - 1))}
         >
           <Minus className="size-3.5" />
         </button>
-        <span className="w-6 text-center text-sm text-ink">{value}</span>
+        <span className="w-6 text-center text-sm text-[#151a33]">{value}</span>
         <button
           type="button"
           aria-label={`Augmenter ${label}`}
-          className="flex size-11 items-center justify-center rounded-full bg-ink text-white md:size-8"
+          className="flex size-11 items-center justify-center rounded-full bg-[#002fa7] text-white md:size-8"
           onClick={() => onChange(Math.min(40, value + 1))}
         >
           <Plus className="size-3.5" />
@@ -1063,10 +1089,10 @@ function Cases({
 }) {
   return (
     <fieldset>
-      <legend className="text-sm text-ink">{titre}</legend>
+      <legend className="text-sm text-[#151a33]">{titre}</legend>
       <div className="mt-2 grid gap-1 sm:grid-cols-2">
         {items.map((item) => (
-          <label key={item} className="flex min-h-11 items-center gap-2 text-sm text-ink">
+          <label key={item} className="flex min-h-11 items-center gap-2 text-sm text-[#151a33]">
             <input
               type="checkbox"
               checked={choisis.includes(item)}
@@ -1095,8 +1121,8 @@ function Tri({
 }) {
   return (
     <fieldset>
-      <legend className="text-xs text-ink-muted">{label}</legend>
-      <div className="mt-1 flex flex-wrap gap-3 text-sm text-ink">
+      <legend className="text-xs text-[#646a8a]">{label}</legend>
+      <div className="mt-1 flex flex-wrap gap-3 text-sm text-[#151a33]">
         {(
           [
             ["non-précisé", "Non précisé"],
@@ -1142,13 +1168,17 @@ function Espaces({
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
-        <p className="text-sm text-ink">Composition du logement</p>
-        <BtnOutline onClick={ajouter}>
+        <p className="text-sm text-[#151a33]">Composition du logement</p>
+        <button
+          type="button"
+          className="inline-flex h-10 items-center justify-center gap-2 rounded-[10px] border border-[#e3e6ef] bg-white px-4 text-sm font-medium text-[#383e5c] hover:bg-[#f6f7fb] disabled:opacity-50"
+          onClick={ajouter}
+        >
           <Plus className="size-3" /> Ajouter une pièce
-        </BtnOutline>
+        </button>
       </div>
       {espaces.map((espace) => (
-        <div key={espace.id} className="space-y-2 rounded-card border border-line p-3">
+        <div key={espace.id} className="space-y-2 rounded-[10px] border border-[#e3e6ef] p-3">
           <div className="flex gap-2">
             <input
               value={espace.nom}
@@ -1158,7 +1188,7 @@ function Espaces({
                   espaces.map((x) => (x.id === espace.id ? { ...x, nom: e.target.value } : x)),
                 )
               }
-              className="h-11 flex-1 rounded-card border border-line px-3 text-sm text-ink md:h-9"
+              className="h-11 flex-1 rounded-[10px] border border-[#e3e6ef] px-3 text-sm text-[#151a33] md:h-9"
             />
             <button
               type="button"
@@ -1179,7 +1209,7 @@ function Espaces({
                 ),
               )
             }
-            className="h-16 w-full rounded-card border border-line px-3 py-2 text-sm text-ink outline-none"
+            className="h-16 w-full rounded-[10px] border border-[#e3e6ef] px-3 py-2 text-sm text-[#151a33] outline-none"
           />
           {espace.lits.map((lit) => (
             <LitLigne
@@ -1203,7 +1233,9 @@ function Espaces({
               }
             />
           ))}
-          <BtnOutline
+          <button
+            type="button"
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-[10px] border border-[#e3e6ef] bg-white px-4 text-sm font-medium text-[#383e5c] hover:bg-[#f6f7fb] disabled:opacity-50"
             onClick={() => {
               const lit: LitFiche = {
                 id: `lit-${Date.now()}`,
@@ -1217,7 +1249,7 @@ function Espaces({
             }}
           >
             <Plus className="size-3" /> Ajouter un couchage
-          </BtnOutline>
+          </button>
         </div>
       ))}
       <Stepper label="Places de parking extérieur" value={parking} onChange={onParking} />
@@ -1235,7 +1267,7 @@ function LitLigne({
   onRetirer: () => void;
 }) {
   return (
-    <div className="space-y-2 rounded-card bg-surface-soft p-3">
+    <div className="space-y-2 rounded-[10px] bg-[#f6f7fb] p-3">
       <div className="flex flex-wrap items-center gap-2">
         <select
           aria-label="Type de lit"
@@ -1248,7 +1280,7 @@ function LitLigne({
               configurations: estLitDouble(type) ? (lit.configurations ?? ["", ""]) : null,
             });
           }}
-          className="h-11 flex-1 rounded-card border border-line bg-white px-2 text-sm text-ink md:h-9"
+          className="h-11 flex-1 rounded-[10px] border border-[#e3e6ef] bg-white px-2 text-sm text-[#151a33] md:h-9"
         >
           {LITS.map((t) => (
             <option key={t}>{t}</option>
@@ -1266,7 +1298,7 @@ function LitLigne({
       {estLitDouble(lit.type) && (
         <div className="grid gap-2 sm:grid-cols-2">
           {([0, 1] as const).map((index) => (
-            <label key={index} className="block text-xs text-ink-muted">
+            <label key={index} className="block text-xs text-[#646a8a]">
               Configuration {index + 1}
               <input
                 value={lit.configurations?.[index] ?? ""}
@@ -1304,24 +1336,24 @@ function Droits({
     ["documents", "Documents"],
   ] as const;
   return (
-    <fieldset className="space-y-2 rounded-card border border-line p-4">
-      <legend className="px-1 text-sm text-ink">Droits d'accès</legend>
+    <fieldset className="space-y-2 rounded-[10px] border border-[#e3e6ef] p-4">
+      <legend className="px-1 text-sm text-[#151a33]">Droits d'accès</legend>
       {signe ? (
-        <p className="text-sm text-ink-body">
+        <p className="text-sm text-[#383e5c]">
           Mandat signé{fiche.mandat?.reference ? ` · ${fiche.mandat.reference}` : ""}. L'accès
           propriétaire se limite à la vision « gestionnaire en charge »
           {fiche.mandat?.gestionnaire ? ` : ${fiche.mandat.gestionnaire}` : ""}. Le gestionnaire
           ouvre les catégories ci-dessous.
         </p>
       ) : (
-        <p className="text-sm text-ink-body">
+        <p className="text-sm text-[#383e5c]">
           Sans mandat signé, le propriétaire conserve sa fiche. Un mandat signé bascule la vision
           sur le seul gestionnaire en charge.
         </p>
       )}
       <div className="grid gap-1 sm:grid-cols-2">
         {categories.map(([id, label]) => (
-          <label key={id} className="flex min-h-11 items-center gap-2 text-sm text-ink">
+          <label key={id} className="flex min-h-11 items-center gap-2 text-sm text-[#151a33]">
             <input
               type="checkbox"
               checked={fiche.accesProprietaire[id]}

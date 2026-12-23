@@ -9,7 +9,7 @@ import {
 } from "@/components/ui/dialog";
 import { nomComplet, type MembreEquipe } from "@/data/messagerie-mo1";
 import { droitsPersonnalises } from "@/lib/gestionnaire-planning";
-import { ListeDroits, ModeDroits } from "./DialogInviter";
+import { basculerModuleDroits, ListeDroits, ModeDroits } from "./DialogInviter";
 
 export function DialogDroits({
   membre,
@@ -18,16 +18,15 @@ export function DialogDroits({
 }: {
   membre: MembreEquipe | null;
   onFermer: () => void;
-  onEnregistrer: (membreId: string, droits: string[]) => void;
+  onEnregistrer: (id: string, droits: string[]) => void;
 }) {
   const [droits, setDroits] = useState<string[]>([]);
   const [mode, setMode] = useState<"profil" | "personnalise">("profil");
-  const ouvert = Boolean(membre);
-  const roleId = roleParLabel(membre?.role ?? "Lecture");
+  const roleId = membre ? roleParLabel(membre.role) : "gestionnaire";
 
   useEffect(() => {
     if (!membre) return;
-    const profil = DROITS_PAR_ROLE[roleParLabel(membre.role)];
+    const profil = DROITS_PAR_ROLE[roleId];
     const effectifs = membre.droits.filter((id) => profil.includes(id as (typeof profil)[number]));
     const estProfil =
       effectifs.length === profil.length && profil.every((id) => effectifs.includes(id));
@@ -38,29 +37,20 @@ export function DialogDroits({
     }
     setMode("profil");
     setDroits([...profil]);
-  }, [membre]);
+  }, [membre, roleId]);
 
   return (
-    <Dialog
-      open={ouvert}
-      onOpenChange={(o) => {
-        if (!o) onFermer();
-      }}
-    >
-      <DialogContent
-        key={membre?.id}
-        className="max-h-[90vh] max-w-[540px] gap-0 overflow-y-auto rounded-card border-line p-0 sm:rounded-card"
-      >
-        <DialogHeader className="border-b border-surface-soft px-6 py-4">
-          <DialogTitle className="text-base font-normal text-ink">Droits d'accès</DialogTitle>
-          <DialogDescription className="text-xs text-ink-subtle">
+    <Dialog open={Boolean(membre)} onOpenChange={(o) => !o && onFermer()}>
+      <DialogContent className="max-h-[85vh] max-w-[540px] gap-0 overflow-y-auto rounded-2xl border-[#e3e6ef] bg-white p-0 sm:rounded-2xl">
+        <DialogHeader className="border-b border-[#e3e6ef] px-6 py-5">
+          <DialogTitle className="text-lg font-bold tracking-tight text-[#151a33]">
+            Droits d'accès
+          </DialogTitle>
+          <DialogDescription className="text-xs text-[#646a8a]">
             {membre ? `${nomComplet(membre)} · ${membre.role}` : ""}
           </DialogDescription>
         </DialogHeader>
         <div className="px-6 py-5">
-          <p className="mb-3 text-[11px] text-ink-muted">
-            Le profil du rôle valide le plafond. Personnalisé part avec tout restreint.
-          </p>
           <ModeDroits
             mode={mode}
             onProfil={() => {
@@ -76,18 +66,14 @@ export function DialogDroits({
             selection={droits}
             mode={mode}
             roleId={roleId}
-            onToggle={(id) =>
-              setDroits((liste) =>
-                liste.includes(id) ? liste.filter((d) => d !== id) : [...liste, id],
-              )
-            }
+            onToggleModule={(mod) => setDroits((liste) => basculerModuleDroits(liste, roleId, mod))}
           />
         </div>
-        <div className="flex gap-3 border-t border-surface-soft px-6 py-4">
+        <div className="flex gap-3 border-t border-[#e3e6ef] px-6 py-4">
           <button
             type="button"
             onClick={onFermer}
-            className="h-[38px] flex-1 rounded-card border border-line text-xs font-medium text-ink-body"
+            className="h-10 flex-1 rounded-[10px] border border-[#e3e6ef] bg-white text-sm font-medium text-[#383e5c] hover:bg-[#f6f7fb]"
           >
             Annuler
           </button>
@@ -104,7 +90,7 @@ export function DialogDroits({
               }
               onFermer();
             }}
-            className="h-[38px] flex-1 rounded-card bg-ink text-xs font-medium text-white"
+            className="h-10 flex-1 rounded-[10px] bg-[#002fa7] text-sm font-semibold text-white hover:bg-[#002382]"
           >
             Enregistrer
           </button>
