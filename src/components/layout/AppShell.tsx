@@ -110,27 +110,7 @@ export function AppShell({
           id="contenu-principal"
           className="espace-gestionnaire min-w-0 flex-1 px-[clamp(14px,2vw,28px)] pb-[60px] pt-[18px]"
         >
-          {planningPleinEcran ? null : sansBandeau(pathname) ? (
-            <div className="mb-4 flex items-center justify-end gap-2">
-              <Cloche notifications={session.notifications} nonLues={notifsNonLues} />
-              <MenuCompte
-                align="end"
-                initiale={(auth?.prenom?.[0] ?? auth?.nom?.[0] ?? "?").toUpperCase()}
-                nom={auth ? `${auth.prenom} ${auth.nom}` : "Compte"}
-                peutParametrer={peutParametrer}
-                voirDocs={voirDocs}
-                surBandeau={false}
-                onDeconnecter={() => {
-                  signalerDeconnexion();
-                  void authClient.signOut().then(async () => {
-                    oublierEtatsLocaux(null);
-                    await router.invalidate();
-                    await navigate({ to: "/connexion" });
-                  });
-                }}
-              />
-            </div>
-          ) : (
+          {planningPleinEcran || sansBandeau(pathname) ? null : (
             <>
               <Banniere
                 variante={accueil ? "accueil" : "page"}
@@ -172,7 +152,13 @@ export function AppShell({
             </>
           )}
           {!accueil && !planningPleinEcran && (titre || sousTitre || retourPlanning || actions) ? (
-            <div className="mb-4 mt-5 flex items-end justify-between gap-3">
+            <div
+              className={
+                sansBandeau(pathname)
+                  ? "mb-4 mt-1 flex items-end justify-between gap-3"
+                  : "mb-4 mt-5 flex items-end justify-between gap-3"
+              }
+            >
               <div className="min-w-0">
                 {retourPlanning ? <RetourVueGenerale className="mb-2" /> : null}
                 {titre ? (
