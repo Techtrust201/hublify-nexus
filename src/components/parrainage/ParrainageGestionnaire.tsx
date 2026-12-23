@@ -24,7 +24,7 @@ import { cn } from "@/lib/utils";
 const carte = "rounded-2xl border border-[#e3e6ef] bg-white px-5 py-[18px]";
 const mute = "text-[#646a8a]";
 const btn =
-  "inline-flex min-h-9 items-center gap-1.5 rounded-[10px] bg-[#1d2fa0] px-3.5 text-[13px] font-bold text-white hover:bg-[#2c45d1] disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex min-h-9 items-center gap-1.5 rounded-[10px] bg-[#002fa7] px-3.5 text-[13px] font-bold text-white hover:bg-[#002382] disabled:cursor-not-allowed disabled:opacity-50";
 const btnGhost =
   "inline-flex min-h-9 items-center gap-1.5 rounded-[10px] border border-[#e3e6ef] bg-white px-3.5 text-[13px] font-bold text-[#151a33] hover:bg-[#eff1f7] disabled:cursor-not-allowed disabled:opacity-60";
 
@@ -177,24 +177,24 @@ export function ParrainageGestionnaire() {
           <div className="my-3.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             <div className="rounded-xl border border-[#e3e6ef] px-3.5 py-3">
               <small className={cn("block text-xs", mute)}>Pour vous</small>
-              <b className="my-0.5 block text-xl text-[#1d2fa0]">1 mois offert</b>
+              <b className="my-0.5 block text-xl text-[#002fa7]">1 mois offert</b>
               <span className={cn("block text-xs", mute)}>
                 par filleul abonné · jusqu’à {MOIS_MAX} mois
               </span>
+              <em className="mt-1.5 inline-block rounded-full bg-[#e6f4ea] px-2 py-0.5 text-[11px] font-bold not-italic text-[#1e7b3a]">
+                +150 points fidélité
+              </em>
             </div>
             <div className="rounded-xl border border-[#e3e6ef] px-3.5 py-3">
               <small className={cn("block text-xs", mute)}>Pour votre filleul</small>
-              <b className="my-0.5 block text-xl text-[#1d2fa0]">1 mois offert</b>
+              <b className="my-0.5 block text-xl text-[#002fa7]">1 mois offert</b>
               <span className={cn("block text-xs", mute)}>sur son premier forfait annuel</span>
             </div>
           </div>
           <ol className="m-0 flex list-none flex-col gap-2.5 p-0">
             {[
               ["Partagez votre lien", "ou invitez directement par e-mail"],
-              [
-                "Il souscrit un forfait",
-                "c’est seulement à ce moment qu’il devient votre filleul abonné",
-              ],
+              ["Il souscrit un forfait", "c’est seulement à ce moment qu’il devient votre filleul"],
               ["1 mois chacun", "crédité sur vos deux comptes après son premier paiement"],
             ].map(([t, s], i) => (
               <li key={t} className="flex items-start gap-3">
@@ -278,23 +278,20 @@ export function ParrainageGestionnaire() {
               </b>
             </div>
             <div className="rounded-[10px] border border-[#e3e6ef] px-2.5 py-2">
-              <small className={cn("block text-[11px]", mute)}>Filleuls inscrits</small>
-              <b className="text-lg">{r.filleulsInscrits}</b>
+              <small className={cn("block text-[11px]", mute)}>Filleuls abonnés</small>
+              <b className="text-lg">{r.filleulsAbonnes}</b>
             </div>
             <div className="rounded-[10px] border border-[#e3e6ef] px-2.5 py-2">
-              <small className={cn("block text-[11px]", mute)}>Invitations</small>
+              <small className={cn("block text-[11px]", mute)}>Invitations en cours</small>
               <b className="text-lg">{r.invitations}</b>
             </div>
           </div>
-          <Note>
-            Les mois offerts sont crédités après le premier paiement d’un filleul. Le paiement en
-            ligne n’est pas encore ouvert dans Hücasa : aucun mois n’a donc encore pu être gagné.
-          </Note>
         </section>
 
         <section className={carte} aria-labelledby="pr-filleuls">
           <h3 id="pr-filleuls" className="m-0 mb-1 text-base font-bold">
-            Vos filleuls
+            Vos filleuls{" "}
+            <span className={cn("text-[13px] font-medium", mute)}>· abonnés à un forfait</span>
           </h3>
           {etat?.filleuls.length ? (
             etat.filleuls.map((f) => (
@@ -316,8 +313,8 @@ export function ParrainageGestionnaire() {
             ))
           ) : (
             <p className={cn("mt-1.5 text-[13px]", mute)}>
-              Aucun filleul pour le moment. Un compte devient votre filleul quand il saisit votre
-              code.
+              Aucun filleul pour le moment. Une personne invitée devient votre filleul dès qu’elle
+              souscrit un forfait.
             </p>
           )}
           {etat?.invitations.length ? (
@@ -385,10 +382,19 @@ export function ParrainageGestionnaire() {
                 "Mois offerts sans plafond",
                 "1 mois par filleul abonné, au-delà des 4 mois du parrainage classique",
               ],
-              ["Badge Ambassadeur", "Visible sur votre profil et auprès des prestataires"],
+              [
+                "Points de parrainage doublés",
+                "+300 points par filleul abonné dans le programme de fidélité",
+              ],
+              [
+                "Badge Ambassadeur",
+                "Visible sur votre profil, vos annonces et auprès des prestataires",
+              ],
               ["Kit de communication", "Lien personnalisé, QR code et supports à votre image"],
-              ["Club ambassadeurs", "Rencontres avec l’équipe et nouveautés en avant-première"],
-              ["Accompagnement dédié", "Un interlocuteur Hücasa pour vos recommandations"],
+              [
+                "Club ambassadeurs",
+                "Événements, rencontres avec l’équipe et accès aux nouveautés en avant-première",
+              ],
             ].map(([t, s]) => (
               <div key={t} className="rounded-xl border border-[#e3e6ef] px-3 py-2.5">
                 <b className="block text-[13px]">{t}</b>
@@ -406,19 +412,19 @@ export function ParrainageGestionnaire() {
             {[
               [
                 "Un seul parrain par compte.",
-                "Un compte ne peut être parrainé qu’une seule fois ; le parrainage est ensuite définitif.",
+                "Un utilisateur ne peut être parrainé qu’une seule fois, avant son premier paiement ; le parrainage est ensuite définitif.",
               ],
               [
-                "Filleul abonné.",
-                "La récompense n’est due que lorsque le filleul souscrit un forfait Hücasa.",
+                "Filleul = abonné.",
+                "Une personne invitée n’est enregistrée comme filleul que lorsqu’elle souscrit un forfait Hücasa (Solo, Pro ou Agence).",
               ],
               [
                 "Récompense après paiement.",
-                "Le mois offert est crédité après le premier paiement du filleul ; il est retiré en cas de remboursement ou de résiliation dans les 14 jours.",
+                "Le mois offert et les points fidélité sont crédités après le premier paiement du filleul ; ils sont retirés en cas de remboursement ou de résiliation dans les 14 jours.",
               ],
               [
                 "Plafond.",
-                `${MOIS_MAX} mois offerts cumulables pour le parrain, sans plafond pour les ambassadeurs.`,
+                `${MOIS_MAX} mois offerts cumulables pour le parrain, sans plafond pour les ambassadeurs (au-delà de 10 filleuls abonnés).`,
               ],
               [
                 "Pas d’auto-parrainage.",
@@ -426,7 +432,7 @@ export function ParrainageGestionnaire() {
               ],
               [
                 "Non convertible.",
-                "Les mois offerts ne sont ni échangeables contre de l’argent ni transférables.",
+                "Les mois offerts et les points ne sont ni échangeables contre de l’argent ni transférables.",
               ],
             ].map(([t, s]) => (
               <li key={t} className="mb-1.5 break-inside-avoid">

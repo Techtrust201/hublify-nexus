@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { AlertTriangle, Building2, Camera, Gift, Upload, User } from "lucide-react";
+import { AlertTriangle, Building2, Gift, Upload, User } from "lucide-react";
 import { useAuth } from "@/auth/auth-context";
 import { FormulaireMotDePasse } from "@/components/compte/FormulaireMotDePasse";
+import { OngletFidelite } from "@/components/compte/OngletFidelite";
+import { OngletIa } from "@/components/compte/OngletIa";
 import {
   messageCompte,
   siretValide,
@@ -90,7 +92,7 @@ export function MonCompte({
           Mon compte
         </h1>
         <p className="mt-1 text-[15px] text-[#646a8a]">
-          Vos informations, votre statut, vos notifications et votre abonnement
+          Vos informations, votre statut, votre fidélité, vos notifications et votre abonnement
         </p>
       </div>
       <div className="grid items-start gap-4 md:grid-cols-[210px_minmax(0,1fr)] md:gap-[22px]">
@@ -117,9 +119,11 @@ export function MonCompte({
         <div className="flex min-w-0 max-w-[980px] flex-col gap-4">
           {onglet === "infos" && <OngletInformations />}
           {onglet === "paie" && <OngletPaiement />}
+          {onglet === "fidelite" && <OngletFidelite />}
           {onglet === "notif" && <OngletNotifications />}
           {onglet === "abo" && <OngletAbonnement />}
           {onglet === "secu" && <OngletSecurite />}
+          {onglet === "ia" && <OngletIa />}
           <ZoneSensible />
         </div>
       </div>
@@ -140,6 +144,7 @@ function OngletInformations() {
   const [tel1, setTel1] = useState("");
   const [tel2, setTel2] = useState("");
   const [naissance, setNaissance] = useState("");
+  const [typePiece, setTypePiece] = useState("Carte nationale d’identité");
   const [docs, setDocs] = useState<DocumentProfil[]>([]);
   const [registre, setRegistre] = useState<ResultatRegistre | null>(null);
   const [verifEnCours, setVerifEnCours] = useState(false);
@@ -180,13 +185,14 @@ function OngletInformations() {
 
   const recto = docs.find((d) => /recto/i.test(d.titre));
   const verso = docs.find((d) => /verso/i.test(d.titre));
+  const piece = recto ?? verso;
   const estSociete = estSocieteInitial(brouillon.estSociete, compte.raisonSociale, compte.siret);
   const etapes = certification({
     prenom,
     nom,
     telephone: tel1,
-    recto: Boolean(recto),
-    verso: Boolean(verso),
+    recto: Boolean(piece),
+    verso: Boolean(piece),
     estSociete,
     raisonSociale: compte.raisonSociale,
     siret: compte.siret,
@@ -406,33 +412,12 @@ function OngletInformations() {
             <Fld id="me-pre" label="Prénom" value={prenom} onChange={setPrenom} />
             <Fld id="me-nom" label="Nom" value={nom} onChange={setNom} />
             <Fld id="me-tel" label="Téléphone" type="tel" value={tel1} onChange={setTel1} />
-            <Fld
-              id="me-mail"
-              label="E-mail"
-              type="email"
-              value={email}
-              readOnly
-              aide="Identifiant de connexion : sa modification passe par le Contact."
-            />
-            <Fld
-              id="me-tel2"
-              label="Téléphone 2 (facultatif)"
-              type="tel"
-              value={tel2}
-              onChange={setTel2}
-            />
-            <Fld
-              id="me-nai"
-              label="Date de naissance"
-              value={naissance}
-              onChange={setNaissance}
-              placeholder="JJ/MM/AAAA"
-            />
+            <Fld id="me-mail" label="E-mail" type="email" value={email} readOnly />
           </div>
           <div
             className={cn(
-              "mt-3 flex flex-wrap items-center gap-3 rounded-xl border border-dashed border-[#c3cbe6] px-3.5 py-3",
-              recto && verso && "border-solid border-[#a9d9b9] bg-[#f4fbf6]",
+              "mt-3 flex flex-wrap items-center gap-3 rounded-xl border border-dashed border-[#bdcaec] px-3.5 py-3",
+              piece && "border-solid border-[#a9d9b9] bg-[#f4fbf6]",
             )}
           >
             <span className="grid size-[38px] flex-none place-items-center rounded-[10px] bg-[#eef2fd] text-[#002fa7]">
@@ -440,33 +425,52 @@ function OngletInformations() {
             </span>
             <div className="min-w-[220px] flex-1">
               <b className="text-[15px] text-[#151a33]">Pièce d’identité</b>
-              <small className="block text-xs text-[#646a8a]">
-                Carte d’identité, passeport ou titre de séjour en cours de validité (recto et verso,
-                PDF ou photo). Elle n’est pas visible : elle sert à vérifier votre profil.
-              </small>
-              <small
-                className={cn(
-                  "block text-xs font-semibold",
-                  recto && verso ? "text-[#1e7b3a]" : "text-[#b45309]",
-                )}
-              >
-                {recto && verso
-                  ? "✓ Recto et verso déposés"
-                  : "À déposer pour vérifier votre compte"}
-              </small>
+              {piece ? (
+                <>
+                  <small className="block text-xs text-[#646a8a]">
+                    {typePiece}
+                    {piece.fichier?.nom ? ` · ${piece.fichier.nom}` : ""}
+                  </small>
+                  <small className="block text-xs font-semibold text-[#1e7b3a]">
+                    ✓ Pièce déposée
+                  </small>
+                </>
+              ) : (
+                <>
+                  <small className="block text-xs text-[#646a8a]">
+                    Carte d’identité, passeport ou titre de séjour en cours de validité (recto
+                    verso, PDF ou photo).
+                  </small>
+                  <small className="block text-xs font-semibold text-[#b45309]">
+                    À déposer pour vérifier votre compte
+                  </small>
+                </>
+              )}
             </div>
-            <div className="flex flex-col gap-2">
-              <Piece
-                cote="recto"
-                nom={recto?.fichier?.nom}
-                onFichier={(f) => deposerPiece("recto", f)}
+            <select
+              aria-label="Type de pièce"
+              value={typePiece}
+              onChange={(e) => setTypePiece(e.target.value)}
+              className="min-h-10 max-w-[230px] rounded-[10px] border border-[#e3e6ef] bg-white px-3 py-1.5 text-sm text-[#151a33]"
+            >
+              <option value="Carte nationale d’identité">Carte nationale d’identité</option>
+              <option value="Passeport">Passeport</option>
+              <option value="Titre de séjour">Titre de séjour</option>
+            </select>
+            <label className={cn(piece ? BTN_GHOST : BTN, "cursor-pointer")}>
+              <Upload className="size-4" aria-hidden /> {piece ? "Remplacer" : "Déposer la pièce"}
+              <input
+                type="file"
+                accept="image/*,.pdf"
+                className="sr-only"
+                aria-label="Déposer la pièce d’identité"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  e.target.value = "";
+                  if (f) deposerPiece("recto", f);
+                }}
               />
-              <Piece
-                cote="verso"
-                nom={verso?.fichier?.nom}
-                onFichier={(f) => deposerPiece("verso", f)}
-              />
-            </div>
+            </label>
           </div>
           <div className="mt-3 flex justify-end">
             <button type="submit" className={BTN}>
@@ -1538,55 +1542,6 @@ function Bascule({
           )}
         />
       </button>
-    </div>
-  );
-}
-
-function Piece({
-  cote,
-  nom,
-  onFichier,
-}: {
-  cote: "recto" | "verso";
-  nom?: string | undefined;
-  onFichier: (fichier: File) => void;
-}) {
-  const libelle = cote === "recto" ? "Recto" : "Verso";
-  return (
-    <div className="flex flex-wrap items-center gap-2">
-      <span className="min-w-12 text-xs font-semibold text-[#151a33]">
-        {libelle}
-        {nom ? ` · ${nom}` : ""}
-      </span>
-      <label className={cn(BTN_GHOST, BTN_SM, "cursor-pointer")}>
-        <Camera className="size-3.5" aria-hidden /> Photo
-        <input
-          type="file"
-          accept="image/*"
-          capture="environment"
-          className="sr-only"
-          aria-label={`${libelle} de la pièce — photo`}
-          onChange={(e) => {
-            const f = e.target.files?.[0];
-            e.target.value = "";
-            if (f) onFichier(f);
-          }}
-        />
-      </label>
-      <label className={cn(nom ? BTN_GHOST : BTN, BTN_SM, "cursor-pointer")}>
-        <Upload className="size-3.5" aria-hidden /> {nom ? "Remplacer" : "Déposer"}
-        <input
-          type="file"
-          accept="image/*,.pdf"
-          className="sr-only"
-          aria-label={`${libelle} de la pièce — fichier`}
-          onChange={(e) => {
-            const f = e.target.files?.[0];
-            e.target.value = "";
-            if (f) onFichier(f);
-          }}
-        />
-      </label>
     </div>
   );
 }
