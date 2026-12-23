@@ -30,9 +30,11 @@ test("Mon compte : en-tête, onglets de la maquette et menu", async ({ page }) =
   await expect(nav.getByRole("button")).toHaveText([
     "Informations",
     "Informations de paiement",
+    "Fidélité & récompenses",
     "Notifications",
     "Abonnement",
     "Sécurité",
+    "IA",
   ]);
   await expect(nav.getByRole("button", { name: "Informations", exact: true })).toHaveAttribute(
     "aria-current",
@@ -160,14 +162,8 @@ test("Mon compte : RIB, notifications, abonnement et zone sensible", async ({ pa
     "/parrainage",
   );
 
-  await expect(page.getByRole("link", { name: "Supprimer mes données" })).toHaveAttribute(
-    "href",
-    "/assistance",
-  );
-  await expect(page.getByRole("link", { name: "Me désabonner" })).toHaveAttribute(
-    "href",
-    "/assistance",
-  );
+  await expect(page.getByRole("button", { name: "Supprimer mes données" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Me désabonner" })).toBeVisible();
 });
 
 test("Mon compte : mobile 390 px sans débordement", async ({ page }) => {

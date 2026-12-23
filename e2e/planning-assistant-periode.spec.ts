@@ -103,8 +103,7 @@ async function connecter(page: Page) {
 }
 
 async function ouvrirMois(page: Page) {
-  await page.goto("/");
-  await page.getByRole("button", { name: "Mois", exact: true }).first().click();
+  await page.goto("/planning");
   const ligne = page.locator(`[data-ligne-planning="suzette"]`);
   await expect(ligne).toBeVisible({ timeout: 20_000 });
   return ligne;
@@ -118,7 +117,7 @@ async function joursDeLaLigne(ligne: Locator) {
 
 /** Ouvre l'assistant et choisit exactement les trois logements de test. */
 async function etape1(page: Page) {
-  await page.getByRole("button", { name: "Définir période de location" }).first().click();
+  await page.getByRole("button", { name: "Définir période location" }).first().click();
   const fenetre = page.getByTestId("assistant-periode");
   await expect(fenetre.getByText("Étape 1 sur 4")).toBeVisible();
   await fenetre.getByRole("button", { name: "Logements concernés" }).click();
@@ -229,7 +228,6 @@ test("trois logements en une fois : bail, préparation, reste en saisonnier, mé
 
   // Persistance après rechargement, et pré-remplissage de la préparation mémorisée (2).
   await page.reload();
-  await page.getByRole("button", { name: "Mois", exact: true }).first().click();
   for (const id of IDS) {
     await verifierLigne(page.locator(`[data-ligne-planning="${id}"]`));
   }
@@ -359,7 +357,6 @@ test("modèle « Vacances scolaires en saisonnier, bail le reste » : 3 étapes,
 
   // Pastille « Période N » sous le logement : ouvre l'assistant sur ce logement.
   await page.reload();
-  await page.getByRole("button", { name: "Mois", exact: true }).first().click();
   const pastille = page.getByRole("button", { name: /\d+ périodes? définies? pour Suzette/ });
   await expect(pastille).toBeVisible({ timeout: 20_000 });
   await expect(pastille).toContainText(/Période\s*\d+/);

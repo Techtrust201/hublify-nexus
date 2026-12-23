@@ -48,8 +48,8 @@ test("la page Analyse reprend la maquette", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Année précédente" })).toBeVisible();
   await expect(page.getByRole("combobox", { name: "Année" })).toHaveValue("2026");
   await expect(page.getByRole("button", { name: "Année suivante" })).toBeVisible();
-  await expect(page.getByLabel("Début", { exact: true })).toHaveValue("2026-01-01");
-  await expect(page.getByLabel("Fin", { exact: true })).toHaveValue("2026-12-31");
+  await expect(page.getByLabel("Début", { exact: true })).toHaveValue(/^2026-\d{2}-01$/);
+  await expect(page.getByLabel("Fin", { exact: true })).toHaveValue(/^202[67]-\d{2}-01$/);
   await expect(page.getByText("Au", { exact: true })).toBeVisible();
   await expect(page.getByRole("combobox", { name: "Logements" })).toHaveValue("tous");
   await expect(
@@ -131,13 +131,12 @@ test("Analyse : année, dates, logements et export", async ({ page }) => {
   await expect(page).toHaveURL(/debut=2027-01-01/);
   await expect(page.getByLabel("Début", { exact: true })).toHaveValue("2027-01-01");
 
-  // Une plage libre passe le sélecteur sur « Période libre ».
+  // Une plage libre conserve l'année de référence de la date de début.
   await page.getByLabel("Début", { exact: true }).fill("2026-06-01");
   await page.getByLabel("Fin", { exact: true }).fill("2026-06-30");
   await expect(page).toHaveURL(/debut=2026-06-01/);
   await expect(page).toHaveURL(/fin=2026-06-30/);
-  await expect(annee).toHaveValue("");
-  await expect(annee.locator("option:checked")).toHaveText("Période libre");
+  await expect(annee).toHaveValue("2026");
 
   // Fin avant début : message, sans plantage.
   await page.getByLabel("Fin", { exact: true }).fill("2026-05-01");

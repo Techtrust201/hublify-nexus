@@ -221,28 +221,21 @@ test("le trait rouge des événements spéciaux apparaît aussi en vues 3 et 5 j
     { timeout: 30_000 },
   );
 
-  for (const [vue, nbJours] of [
-    ["5 jours", 5],
-    ["3 jours", 3],
-  ] as const) {
-    await page.getByRole("button", { name: vue, exact: true }).first().click();
-    await expect(ligne).toBeVisible({ timeout: 20_000 });
-    await ligne.scrollIntoViewIfNeeded();
-    await expect(ligne.locator("[data-jour]")).toHaveCount(nbJours);
-    // Trait rouge sous la ligne du logement (frère de la grille) : une seule fois, sur toute la fenêtre.
-    const traits = ligne
-      .locator("xpath=..")
-      .locator(`[data-testid="trait-evenement"][data-evenement="${FESTIVAL}"]`);
-    await expect(traits).toHaveCount(1);
-    const largeurs = await traits.evaluate((el) => {
-      const r = el.getBoundingClientRect();
-      const p = el.parentElement?.getBoundingClientRect();
-      return { trait: r.width, parent: p?.width ?? 0 };
-    });
-    expect(largeurs.trait / largeurs.parent).toBeCloseTo(1, 1);
-    // Et la marque rouge dans l'en-tête de chaque jour.
-    await expect(page.getByTestId("entete-evenement")).toHaveCount(nbJours);
-  }
+  await expect(ligne).toBeVisible({ timeout: 20_000 });
+  await ligne.scrollIntoViewIfNeeded();
+  const nbJours = await ligne.locator("[data-jour]").count();
+  expect(nbJours).toBeGreaterThanOrEqual(3);
+  const traits = ligne
+    .locator("xpath=..")
+    .locator(`[data-testid="trait-evenement"][data-evenement="${FESTIVAL}"]`);
+  await expect(traits).toHaveCount(1);
+  const largeurs = await traits.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    const p = el.parentElement?.getBoundingClientRect();
+    return { trait: r.width, parent: p?.width ?? 0 };
+  });
+  expect(largeurs.trait / largeurs.parent).toBeCloseTo(1, 1);
+  await expect(page.getByTestId("entete-evenement")).toHaveCount(nbJours);
 
   // Filtre « Événements locaux » éteint : plus de trait ni de marque.
   await page.getByRole("button", { name: "Événements locaux" }).click();

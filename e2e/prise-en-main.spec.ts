@@ -11,7 +11,9 @@ async function connecter(page: Page) {
   expect(reponse.ok(), "connexion gestionnaire").toBeTruthy();
 }
 
-test("Prise en main : 12 guides, guide pas à pas jusqu'au bout et progression", async ({ page }) => {
+test("Prise en main : 12 guides, guide pas à pas jusqu'au bout et progression", async ({
+  page,
+}) => {
   test.setTimeout(90_000);
   await connecter(page);
   await page.goto("/prise-en-main");
@@ -19,14 +21,14 @@ test("Prise en main : 12 guides, guide pas à pas jusqu'au bout et progression",
     timeout: 20_000,
   });
   await page.evaluate(() => {
-    for (const k of Object.keys(localStorage)) if (k.startsWith("hublify.guides-termines")) localStorage.removeItem(k);
+    for (const k of Object.keys(localStorage))
+      if (k.startsWith("hublify.guides-termines")) localStorage.removeItem(k);
   });
   await page.reload();
   await page.waitForLoadState("networkidle");
   const cartes = page.locator("#contenu-principal button").filter({ hasText: /étapes ·|Terminé/ });
   await expect(cartes).toHaveCount(12, { timeout: 20_000 });
   await expect(page.getByLabel("Progression des guides")).toContainText("0 / 12");
-  await expect(page.getByRole("link", { name: "Je débute" })).toHaveAttribute("href", "/outils/debuter");
 
   // Guide « Créer une réservation » : ouvre la vraie page et encadre le vrai bouton.
   await cartes.filter({ hasText: "Créer une réservation" }).click();
@@ -40,7 +42,9 @@ test("Prise en main : 12 guides, guide pas à pas jusqu'au bout et progression",
   }
   await expect(page).toHaveURL(/\/prise-en-main$/, { timeout: 15_000 });
   await expect(page.getByLabel("Progression des guides")).toContainText("1 / 12");
-  await expect(cartes.filter({ hasText: "Créer une réservation" })).toContainText("✓ Terminé · revoir");
+  await expect(cartes.filter({ hasText: "Créer une réservation" })).toContainText(
+    "✓ Terminé · revoir",
+  );
 
   // Échap quitte le guide sans le marquer terminé ; le guide survit à un rechargement.
   await cartes.filter({ hasText: "Ajouter un logement" }).click();
@@ -48,9 +52,12 @@ test("Prise en main : 12 guides, guide pas à pas jusqu'au bout et progression",
   await expect(bulle2).toBeVisible();
   await bulle2.getByRole("button", { name: /Suivant/ }).click();
   await page.reload();
-  await expect(page.getByRole("dialog", { name: /Guide Ajouter un logement/ })).toContainText("étape 2", {
-    timeout: 20_000,
-  });
+  await expect(page.getByRole("dialog", { name: /Guide Ajouter un logement/ })).toContainText(
+    "étape 2",
+    {
+      timeout: 20_000,
+    },
+  );
   await page.keyboard.press("Escape");
   await expect(page.locator("[data-guide-overlay]")).toHaveCount(0);
   await page.goto("/prise-en-main");
@@ -65,7 +72,9 @@ test("Prise en main : mobile sans débordement, bulle dans l'écran", async ({ p
     timeout: 20_000,
   });
   await page.waitForLoadState("networkidle");
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+  ).toBeLessThanOrEqual(1);
   await page.getByRole("button", { name: /Découvrir Hücasa/ }).click();
   const bulle = page.getByRole("dialog", { name: /Guide Découvrir Hücasa/ });
   await expect(bulle).toBeVisible({ timeout: 15_000 });

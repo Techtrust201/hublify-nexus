@@ -182,10 +182,7 @@ test("tarifs : vues, cellule et ensembles", async ({ page }) => {
     .click();
   const panneau = page.getByTestId("panneau-regle-tarifaire");
   await expect(panneau.getByRole("heading", { name: "Règle tarifaire" })).toBeVisible();
-  await panneau.getByRole("button", { name: "Annuler" }).click();
-  await expect(panneau).toHaveCount(0);
-
-  await page.getByRole("button", { name: "Gérer les règles tarifaires" }).click();
+  await panneau.getByRole("button", { name: "Gérer les règles tarifaires" }).click();
   await expect(page.getByTestId("gerer-regles-modal")).toBeVisible();
   await page.keyboard.press("Escape");
 

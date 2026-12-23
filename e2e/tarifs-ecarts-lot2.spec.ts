@@ -124,7 +124,15 @@ test("« Gérer les règles tarifaires » ouvre la modale PC Vision de gestion d
   await page.setViewportSize({ width: 1440, height: 900 });
   await connecter(page);
   await ouvrirTarifs(page, "5 jours");
-  await page.getByRole("button", { name: "Gérer les règles tarifaires" }).click();
+  await caseTarif(page, A, "2027-06-12").click();
+  await page
+    .getByTestId("barre-selection-tarifs")
+    .getByRole("button", { name: "Règle tarifaire" })
+    .click();
+  await page
+    .getByTestId("panneau-regle-tarifaire")
+    .getByRole("button", { name: "Gérer les règles tarifaires" })
+    .click();
   await expect(page.getByTestId("gerer-regles-modal")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Gérer les règles tarifaires" })).toBeVisible();
   await expect(page.getByText("Créer une règle de tarification")).toHaveCount(0);

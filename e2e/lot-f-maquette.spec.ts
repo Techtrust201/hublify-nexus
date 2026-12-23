@@ -155,7 +155,7 @@ test("pré-check-in, timeline, modèles et upsells répondent au clic", async ({
 
   await page.goto("/outils/upsells");
   await expect(page.getByRole("heading", { name: "Upsells" })).toBeVisible();
-  await page.getByRole("button", { name: "Ajouter" }).click();
+  await page.getByRole("button", { name: "Ajouter", exact: true }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.keyboard.press("Escape");
 

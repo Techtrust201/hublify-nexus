@@ -50,8 +50,7 @@ async function selectionner(page: Page, ligne: Locator, de: number, a: number) {
 async function ouvrirPlanningMois(page: Page) {
   await page.setViewportSize({ width: 1440, height: 900 });
   await connecter(page);
-  await page.goto("/");
-  await page.getByRole("button", { name: "Mois", exact: true }).first().click();
+  await page.goto("/planning");
   const ligne = page.locator("[data-ligne-planning]").first();
   await expect(ligne).toBeVisible({ timeout: 20_000 });
   await ligne.scrollIntoViewIfNeeded();
@@ -157,7 +156,6 @@ test("signale un chevauchement avec une réservation, puis propose la mission su
       );
     }
     await page.reload();
-    await page.getByRole("button", { name: "Mois", exact: true }).first().click();
     const ligne2 = page.locator(`[data-ligne-planning="${bienId}"]`);
     await expect(ligne2).toBeVisible({ timeout: 20_000 });
     await ligne2.scrollIntoViewIfNeeded();

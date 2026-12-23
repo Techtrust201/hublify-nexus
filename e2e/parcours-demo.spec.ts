@@ -197,30 +197,27 @@ test("gestionnaire : documents filtre et messagerie", async ({ page }) => {
 test("gestionnaire : équipe, filtre et invitation", async ({ page }) => {
   await connecter(page, "contact@tech-trust.fr");
   await page.goto("/team");
-  await page.getByPlaceholder("Rechercher un membre…").fill("Amélie");
   await expect(page.getByText("Amélie").first()).toBeVisible();
-  await page.getByPlaceholder("Rechercher un membre…").fill("personne-absente-xyz");
-  await expect(page.getByText(/Aucun membre/)).toBeVisible();
-  await page.getByPlaceholder("Rechercher un membre…").fill("");
 
   await page.getByRole("button", { name: "Inviter un team mate" }).click();
   await page.getByPlaceholder("Prénom", { exact: true }).fill(MEMBRE);
   await page.getByPlaceholder("Nom", { exact: true }).fill("Démo");
-  await page.getByPlaceholder("email@exemple.com").fill("parcours.equipe@exemple.test");
+  await page.getByPlaceholder("prenom.nom@exemple.fr").fill("parcours.equipe@exemple.test");
   await page.getByRole("button", { name: "Envoyer l'invitation" }).click();
   await expect(page.getByText(/Membre ajouté|Invitation envoyée|Invitation créée/)).toBeVisible({
     timeout: 20_000,
   });
   await laisserEnregistrer(page);
   await page.goto("/team");
-  await page.getByPlaceholder("Rechercher un membre…").fill("parcours.equipe@exemple.test");
-  await expect(page.getByText("Parcours").first()).toBeVisible();
-  await page.getByRole("button", { name: /^Retirer .* de l'équipe$/ }).click();
+  const ligne = page.getByRole("row").filter({ hasText: "parcours.equipe@exemple.test" });
+  await expect(ligne).toBeVisible();
+  await ligne.getByRole("button", { name: /^Retirer .* de l'équipe$/ }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Supprimer" }).click();
   await laisserEnregistrer(page);
   await page.reload();
-  await page.getByPlaceholder("Rechercher un membre…").fill("parcours.equipe@exemple.test");
-  await expect(page.getByText("Aucun membre ne correspond")).toBeVisible();
+  await expect(
+    page.getByRole("row").filter({ hasText: "parcours.equipe@exemple.test" }),
+  ).toHaveCount(0);
 });
 
 test("portail locataire : accueil, note, recherche, rendez-vous, paiement, message", async ({
@@ -318,7 +315,11 @@ test("portail prestataire : mission et rapport", async ({ page }) => {
     await laisserEnregistrer(page);
     await page.reload();
     if (indexMission >= 0) {
-      await page.getByRole("group", { name: "Jours" }).getByRole("button").nth(indexMission).click();
+      await page
+        .getByRole("group", { name: "Jours" })
+        .getByRole("button")
+        .nth(indexMission)
+        .click();
     }
     await expect(page.getByText("Rapport parcours démo")).toBeVisible();
   } else {

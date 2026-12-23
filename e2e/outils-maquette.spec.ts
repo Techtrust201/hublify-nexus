@@ -79,7 +79,6 @@ test("la page Outils reprend la maquette", async ({ page }) => {
     "Marque",
     "Désignation",
     "Fournisseur",
-    "Type",
     "Qté",
     "Seuil",
     "Emplacement",
@@ -91,7 +90,14 @@ test("la page Outils reprend la maquette", async ({ page }) => {
 
   // Les autres outils restent joignables via la barre d'onglets Outils.
   const navOutils = page.getByRole("navigation", { name: "Outils" });
-  for (const nom of ["Baux", "Vue annuelle", "États des lieux", "Visuels", "Paramétrage"]) {
+  for (const nom of [
+    "Événements spéciaux",
+    "Upsells",
+    "Livrets d'accueil, Visuels",
+    "Modèle de documents",
+    "Price Lab",
+    "Time line",
+  ]) {
     await expect(navOutils.getByRole("link", { name: nom })).toBeVisible();
   }
 
@@ -153,7 +159,7 @@ test("Outils : inventaires, recherche, alerte stock et liens", async ({ page }) 
 
   await ouvrirOutils(page);
   await onglets(page).getByRole("link", { name: "Automatisation des messages" }).click();
-  await expect(page).toHaveURL(/\/messagerie\?.*vue=automatiques/);
+  await expect(page).toHaveURL(/\/outils\/automatisation/);
 
   await ouvrirOutils(page);
   await onglets(page).getByRole("link", { name: "Événements spéciaux" }).click();

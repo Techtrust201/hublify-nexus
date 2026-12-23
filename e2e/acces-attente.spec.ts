@@ -38,7 +38,7 @@ test("un membre « attente » ne peut ni se connecter ni lire de données, jusqu
     }).toPass({ timeout: 30_000 });
     const dialogue = page.getByRole("dialog");
     await dialogue.getByPlaceholder("Prénom").fill("Attente");
-    await dialogue.getByPlaceholder("email@exemple.com").fill(email);
+    await dialogue.getByPlaceholder("prenom.nom@exemple.fr").fill(email);
     await dialogue.getByRole("button", { name: "Envoyer l'invitation" }).click();
     await expect(page.getByText(/Invitation envoyée|Membre ajouté/).first()).toBeVisible({
       timeout: 15_000,
@@ -95,8 +95,11 @@ test("un membre « attente » ne peut ni se connecter ni lire de données, jusqu
 
     // 3) L'administrateur valide l'accès : la connexion repasse.
     await page.goto("/team");
-    await page.getByPlaceholder("Rechercher un membre…").fill(email);
-    await page.getByRole("button", { name: "Valider l'accès" }).click();
+    await page
+      .getByRole("row")
+      .filter({ hasText: email })
+      .getByRole("button", { name: "Valider l'accès" })
+      .click();
     await expect(page.getByText("Accès validé pour Attente.")).toBeVisible({ timeout: 15_000 });
     const valide = await invite.request.post("/api/auth/sign-in/email", {
       data: { email, password: MDP_INVITE },

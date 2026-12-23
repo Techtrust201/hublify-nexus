@@ -22,7 +22,7 @@ test("modèles, timeline, upsells et inventaire reprennent les libellés des fra
   await expect(page.getByRole("heading", { name: "Modèles de documents" })).toBeVisible({
     timeout: 20_000,
   });
-  await expect(page.getByText("Archivés et triés par préférence.")).toBeVisible();
+  await expect(page.getByText(/Créez et gérez vos modèles de factures/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Extraire le tableau" })).toBeVisible();
   await page.getByRole("button", { name: "Créer un nouveau document" }).click();
   await expect(page.getByRole("heading", { name: "Créer un nouveau modèle" })).toBeVisible();
@@ -38,29 +38,28 @@ test("modèles, timeline, upsells et inventaire reprennent les libellés des fra
   await expect(page.getByText("Tri par TYPE")).toBeVisible();
 
   await page.goto("/outils/upsells");
-  await expect(page.getByRole("heading", { name: "Upsells", exact: true })).toBeVisible({
+  await expect(page.getByRole("heading", { name: /Upsells/ })).toBeVisible({
     timeout: 20_000,
   });
   await expect(page.getByText("Liste des Upsells et Ventes additionnels")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Ajouter" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Ajouter", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Télécharger le tableau" })).toBeVisible();
   await expect(page.getByRole("columnheader", { name: "TARIF UNITAIRE" })).toBeVisible();
 
   await page.goto("/inventaire");
+  await expect(page.getByRole("heading", { name: "Inventaire", exact: true })).toBeVisible({
+    timeout: 20_000,
+  });
   await expect(
-    page.getByRole("heading", { name: "Inventaire", exact: true }),
-  ).toBeVisible({ timeout: 20_000 });
-  await expect(
-    page.locator("#contenu-principal").getByText(
-      "Tous les inventaires des consommables sont réunis ici",
-    ),
+    page
+      .locator("#contenu-principal")
+      .getByText("Tous les inventaires des consommables sont réunis ici"),
   ).toBeVisible();
   await expect(page.getByRole("button", { name: "Inventaire consommables 1" })).toBeVisible();
   await expect(page.getByText("Proposition commerciale — À VOIR PLUS TARD")).toBeVisible();
   await expect(page.getByText("Assigner un ou plusieurs lieu d'utilisation")).toBeVisible();
 
-  await page.goto("/messagerie");
-  await page.getByRole("button", { name: "Messages automatiques" }).click();
+  await page.goto("/messagerie?vue=automatiques");
   await expect(page.getByRole("heading", { name: "Automatisation des messages" })).toBeVisible({
     timeout: 20_000,
   });

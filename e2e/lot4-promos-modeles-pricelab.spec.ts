@@ -520,8 +520,7 @@ test("barre bail : « Bail · X €/mois CC » à la place des prix, message neu
   ).toBeVisible();
 
   // Planning, vue Mois : « Période bail · 700 €/mois CC ».
-  await page.goto("/");
-  await page.getByRole("button", { name: "Mois", exact: true }).first().click();
+  await page.goto("/planning");
   const planning = page.locator(`[data-ligne-planning="${CHARLIE}"]`);
   await expect(planning).toBeVisible({ timeout: 20_000 });
   await planning.scrollIntoViewIfNeeded();
@@ -557,8 +556,7 @@ test("barre bail, vue Mois : « … » pendant la lecture du loyer, jamais « P�
     }
     await route.fulfill({ response: reponse, body: corps });
   });
-  await page.goto("/");
-  await page.getByRole("button", { name: "Mois", exact: true }).first().click();
+  await page.goto("/planning");
   const planning = page.locator(`[data-ligne-planning="${CHARLIE}"]`);
   await expect(planning).toBeVisible({ timeout: 30_000 });
   await planning.scrollIntoViewIfNeeded();
@@ -606,8 +604,7 @@ test("barre bail, vue Mois : un échec passager de la lecture est relancé, la b
     }
     await route.fulfill({ response: reponse, body: corps });
   });
-  await page.goto("/");
-  await page.getByRole("button", { name: "Mois", exact: true }).first().click();
+  await page.goto("/planning");
   const planning = page.locator(`[data-ligne-planning="${CHARLIE}"]`);
   await expect(planning).toBeVisible({ timeout: 30_000 });
   await planning.scrollIntoViewIfNeeded();

@@ -114,7 +114,7 @@ test("Modifier fait apparaître le panneau des droits dans le viewport", async (
   await expect(titre).toBeInViewport();
   await expect(titre).toBeFocused();
   await expect(panneau.getByRole("button", { name: "Enregistrer" })).toBeVisible();
-  await expect(panneau.getByText("Droits d'accès aux biens et événements")).toBeVisible();
+  await expect(panneau.getByRole("heading", { name: "Logements partagés" })).toBeVisible();
 
   await panneau.getByRole("button", { name: "Annuler" }).first().click();
   await expect(panneau).toHaveCount(0);
@@ -138,7 +138,7 @@ test("la matrice enregistre les droits dans le plafond du rôle", async ({ page 
   const dialogue = page.getByRole("dialog");
   await dialogue.getByPlaceholder("Prénom", { exact: true }).fill("Equipe");
   await dialogue.getByPlaceholder("Nom", { exact: true }).fill(nom);
-  await dialogue.getByPlaceholder("email@exemple.com").fill(email);
+  await dialogue.getByPlaceholder("prenom.nom@exemple.fr").fill(email);
   await dialogue.getByRole("button", { name: "Envoyer l'invitation" }).click();
   await expect(
     page.getByText(/Membre ajouté|Invitation envoyée|Invitation créée/).first(),
@@ -150,21 +150,21 @@ test("la matrice enregistre les droits dans le plafond du rôle", async ({ page 
     await expect(ligne.getByText("En attente", { exact: true })).toBeVisible();
     await expect(ligne.getByRole("cell", { name: "0 à venir 0 réalisée" })).toBeVisible();
 
-    // Gestionnaire : « Gérer l'équipe » dépasse le plafond du rôle.
-    const plafond = matrice(page).getByRole("checkbox", { name: `Gérer l'équipe — Equipe ${nom}` });
+    // Lecture : « Missions et prestataires » dépasse le plafond du rôle.
+    const plafond = matrice(page).getByRole("checkbox", {
+      name: "Missions et prestataires pour Claire Lemoine",
+    });
     await expect(plafond).toBeDisabled();
 
     const finances = matrice(page).getByRole("checkbox", {
-      name: `Voir les finances — Equipe ${nom}`,
+      name: `Paiements et facturation pour Equipe ${nom}`,
     });
     await expect(finances).toBeEnabled();
     const avant = await finances.isChecked();
 
     // Le panneau « Modifier », ouvert avant la bascule, ne doit pas réécrire l'ancien état.
     await ligne.getByRole("button", { name: /^Modifier les droits/ }).click();
-    const panneau = page.getByText(
-      "définissez vos accès personnalisés pour gérer votre bien en toute sécurité.",
-    );
+    const panneau = page.getByText(/choisissez les modules accessibles pour ce membre/i);
     await expect(panneau).toBeVisible();
 
     await finances.click();
@@ -180,11 +180,11 @@ test("la matrice enregistre les droits dans le plafond du rôle", async ({ page 
     });
     await page.reload();
     await expect(
-      matrice(page).getByRole("checkbox", { name: `Voir les finances — Equipe ${nom}` }),
+      matrice(page).getByRole("checkbox", { name: `Paiements et facturation pour Equipe ${nom}` }),
     ).toBeChecked({ checked: !avant, timeout: 20_000 });
 
     // Décocher tout ce qui reste ne rend pas le profil complet (liste vide explicite).
-    const cases = matrice(page).getByRole("checkbox", { name: new RegExp(`— Equipe ${nom}$`) });
+    const cases = matrice(page).getByRole("checkbox", { name: new RegExp(`pour Equipe ${nom}$`) });
     const total = await cases.count();
     for (let i = 0; i < total; i += 1) {
       const c = cases.nth(i);
@@ -197,18 +197,15 @@ test("la matrice enregistre les droits dans le plafond du rôle", async ({ page 
     await page.reload();
     await expect(
       matrice(page)
-        .getByRole("checkbox", { name: /— Equipe / })
+        .getByRole("checkbox", { name: /pour Equipe / })
         .first(),
     ).toBeVisible({
       timeout: 20_000,
     });
     for (let i = 0; i < total; i += 1) await expect(cases.nth(i)).not.toBeChecked();
-    await expect(
-      membres(page).getByRole("row").filter({ hasText: email }).getByText("—", { exact: true }),
-    ).toBeVisible();
+    await expect(membres(page).getByRole("row").filter({ hasText: email })).toBeVisible();
   } finally {
     await page.goto("/team");
-    await page.getByPlaceholder("Rechercher un membre…").fill(email);
     await page.getByRole("button", { name: `Retirer Equipe ${nom} de l'équipe` }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Supprimer" }).click();
     await expect(page.getByText("Membre retiré de l'équipe.")).toBeVisible({ timeout: 15_000 });

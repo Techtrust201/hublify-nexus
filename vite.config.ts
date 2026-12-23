@@ -2,7 +2,9 @@
 // par le preset partagé — ne pas réajouter ces plugins manuellement.
 import { sentryTanstackStart } from "@sentry/tanstackstart-react/vite";
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
-import { loadEnv } from "vite";
+import { existsSync, realpathSync } from "node:fs";
+import { join } from "node:path";
+import { loadEnv, searchForWorkspaceRoot } from "vite";
 
 const SENTRY_ORG = "tech-trust-agency";
 const SENTRY_PROJECT = "hublify-nexus";
@@ -57,6 +59,12 @@ const nitroConfig = {
   },
 };
 
+const dossiersAutorises = [searchForWorkspaceRoot(process.cwd())];
+const dossierNodeModules = join(process.cwd(), "node_modules");
+if (existsSync(dossierNodeModules)) {
+  dossiersAutorises.push(realpathSync(dossierNodeModules));
+}
+
 export default defineConfig({
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
@@ -69,6 +77,11 @@ export default defineConfig({
   // fra1 (Francfort) : même région que vercel.json. Jamais iad1.
   nitro: nitroConfig,
   vite: {
+    server: {
+      fs: {
+        allow: dossiersAutorises,
+      },
+    },
     define: {
       "import.meta.env.NEXT_PUBLIC_SENTRY_DSN": JSON.stringify(dsnPublic ?? ""),
       "import.meta.env.VERCEL_ENV": JSON.stringify(environnement ?? ""),

@@ -10,9 +10,9 @@ async function preparer(page: Page) {
     data: { email: "contact@tech-trust.fr", password: MOT_DE_PASSE },
   });
   expect(reponse.ok(), "connexion gestionnaire").toBeTruthy();
-  await page.goto("/");
-  await page.getByRole("button", { name: "Mois", exact: true }).first().click();
+  await page.goto("/planning");
   const ligne = page.locator("[data-ligne-planning]").first();
+  await expect(ligne).toBeVisible({ timeout: 20_000 });
   const n = await ligne.locator("[data-jour]").count();
   expect(n).toBeGreaterThanOrEqual(28);
   expect(n).toBeLessThanOrEqual(31);

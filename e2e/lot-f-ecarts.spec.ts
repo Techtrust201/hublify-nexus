@@ -48,7 +48,7 @@ test("la fiche lieu expose la grille du frame HD", async ({ page }) => {
     .first()
     .click();
   const dialogue = page.getByRole("dialog");
-  await expect(dialogue.getByText("Lieu ou logement")).toBeVisible();
+  await expect(dialogue.getByText(/Fiche complète du logement/)).toBeVisible();
   await expect(dialogue.getByRole("button", { name: "Informations", pressed: true })).toBeVisible();
   for (const libelle of [
     "Surface totale (m²)",
