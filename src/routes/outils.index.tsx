@@ -91,13 +91,13 @@ function PageOutils() {
           <h1 className="text-[clamp(26px,3vw,34px)] font-extrabold leading-tight text-[#151a33]">
             Outils - Inventaire
           </h1>
-          <p className="mt-1 text-sm text-[#646a8a]">
+          <p className="mt-1 text-[15px] text-[#646a8a]">
             Suivez vos stocks par inventaire et anticipez les besoins des réservations à venir.
           </p>
         </div>
         {voirBiens ? (
           <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-            <label className="flex h-10 w-full min-w-0 items-center gap-2 rounded-[10px] border border-[#e3e6ef] bg-white px-3 sm:w-[220px]">
+            <label className="flex h-11 w-full min-w-0 items-center gap-2 rounded-[12px] border border-[#e3e6ef] bg-white px-3 sm:w-[302px]">
               <Search aria-hidden className="size-4 shrink-0 text-[#646a8a]" />
               <input
                 type="search"
@@ -105,13 +105,13 @@ function PageOutils() {
                 onChange={(e) => setRecherche(e.target.value)}
                 placeholder="Produit, marque…"
                 aria-label="Rechercher un produit"
-                className="h-full w-full min-w-0 bg-transparent text-sm text-[#151a33] outline-none placeholder:text-[#646a8a]"
+                className="h-full w-full min-w-0 bg-transparent text-[15px] text-[#151a33] outline-none placeholder:text-[#646a8a]"
               />
             </label>
             <button
               type="button"
               onClick={() => setAjoutInventaire(true)}
-              className={`${BOUTON_PRIMAIRE} h-10 px-4 text-sm`}
+              className={`${BOUTON_PRIMAIRE} h-11 px-4 text-[15px]`}
             >
               + Nouvel inventaire
             </button>

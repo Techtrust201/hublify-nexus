@@ -10,6 +10,7 @@ import {
   type FiltreMaquette,
 } from "@/components/dashboard/PlanningGrid";
 import { PanneauEnDetails } from "@/components/dashboard/PanneauEnDetails";
+import { TiroirKpiAccueil, type TypeTiroirKpi } from "@/components/dashboard/TiroirKpiAccueil";
 import { AppShell } from "@/components/layout/AppShell";
 import { useSession, useSessionChargee } from "@/data/session";
 import type { MissionMo1, OngletPlanning } from "@/data/planning-mo1";
@@ -42,11 +43,7 @@ function VueGenerale() {
   const [mission, setMission] = useState<MissionMo1 | null>(null);
   const [filtres, setFiltres] = useState<Set<FiltreMaquette>>(() => filtresStaywise());
   const [clePeriode, setClePeriode] = useState(0);
-
-  const filtrerPlanning = (id: FiltreMaquette) => {
-    setFiltres(new Set([id]));
-    document.getElementById("planning")?.scrollIntoView({ behavior: "smooth", block: "start" });
-  };
+  const [tiroirKpi, setTiroirKpi] = useState<TypeTiroirKpi | null>(null);
 
   const allerOnglet = (v: OngletPlanning) => {
     if (v === "reservations") navigate({ to: "/reservations" });
@@ -59,8 +56,8 @@ function VueGenerale() {
       <div className="relative z-10 mx-[26px] -mt-[100px] mb-6">
         <KpiCards
           versImpayes="/analyse"
-          onCheck={() => filtrerPlanning("checkin")}
-          onInterventions={() => filtrerPlanning("taches")}
+          onCheck={() => setTiroirKpi("io")}
+          onInterventions={() => setTiroirKpi("int")}
         />
       </div>
       <CarteBienvenue
@@ -112,6 +109,19 @@ function VueGenerale() {
           }}
         />
       )}
+      <TiroirKpiAccueil
+        type={tiroirKpi}
+        onFermer={() => setTiroirKpi(null)}
+        onOuvrirMission={(m) => {
+          setMission(m);
+          setResaId(null);
+        }}
+        onOuvrirReservation={(id) => {
+          setResaId(id);
+          setMission(null);
+        }}
+        onNouvellePrestation={() => void navigate({ to: "/planning" })}
+      />
     </AppShell>
   );
 }

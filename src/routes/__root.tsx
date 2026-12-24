@@ -31,7 +31,7 @@ import {
   estVitrineStatique,
 } from "@/lib/routes-publiques";
 import { estCheminInconnu, metaCommunes } from "@/lib/seo";
-import interLatin400 from "@fontsource/inter/files/inter-latin-400-normal.woff2?url";
+import plusJakartaLatin400 from "@fontsource/plus-jakarta-sans/files/plus-jakarta-sans-latin-400-normal.woff2?url";
 import poppinsLatin400 from "@fontsource/poppins/files/poppins-latin-400-normal.woff2?url";
 import appCss from "../styles.css?url";
 
@@ -184,7 +184,7 @@ export const Route = createRootRouteWithContext<{
       // Polices du premier écran (texte courant et titres), auto-hébergées.
       {
         rel: "preload",
-        href: interLatin400,
+        href: plusJakartaLatin400,
         as: "font",
         type: "font/woff2",
         crossOrigin: "anonymous",

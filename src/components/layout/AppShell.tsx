@@ -167,7 +167,7 @@ export function AppShell({
                   </h1>
                 ) : null}
                 {sousTitre && !(attendDonnees && !chargee) ? (
-                  <p className="mt-1 text-sm text-[#646a8a]">{sousTitre}</p>
+                  <p className="mt-1 text-[15px] text-[#646a8a]">{sousTitre}</p>
                 ) : null}
               </div>
               {actions ? <div className="flex shrink-0 items-center">{actions}</div> : null}

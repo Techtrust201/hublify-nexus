@@ -33,8 +33,8 @@ export function grilleJours(nbJours: number, friseMois = false) {
   // (sticky).
   const jour = friseMois ? JOUR_MIN_FRISE_MOIS : nbJours > 3 ? 108 : 150;
   const jourMobile = friseMois ? JOUR_MIN_FRISE_MOIS : nbJours > 3 ? 96 : 88;
-  const logement = friseMois ? 200 : 136;
-  const logementMobile = friseMois ? 200 : 88;
+  const logement = 200;
+  const logementMobile = friseMois ? 200 : 128;
   const colonneJour = (px: number) => `minmax(${px}px, 1fr)`;
   return {
     className:
@@ -98,14 +98,8 @@ export function ColonneBienCalendrier({
     );
   }
   return (
-    <div className="sticky left-0 z-[5] flex min-w-0 flex-col items-center border-b border-r border-line bg-white px-1 py-2 text-center sm:px-2">
-      <p className="max-w-full truncate text-[10px] italic leading-4 text-ink-muted">
-        {bien.typologie || "Appartement"}
-      </p>
-      <p className="max-w-full truncate text-[13px] leading-4 text-ink-body">
-        {nomCourtBien(bien.nom)}
-      </p>
-      <div className="mt-1.5 hidden h-[62px] w-[94px] overflow-hidden rounded-[10px] bg-surface-soft sm:block">
+    <div className="sticky left-0 z-[5] flex min-w-0 items-center gap-2.5 border-b border-r border-line bg-white px-2.5 py-2 text-left sm:px-3">
+      <div className="hidden size-10 shrink-0 overflow-hidden rounded-[10px] bg-surface-soft sm:block">
         <img
           src={PHOTO_BIEN}
           alt=""
@@ -113,18 +107,25 @@ export function ColonneBienCalendrier({
           style={{ objectPosition: positionPhotoBien(bien.id) }}
         />
       </div>
-      <p className="mt-1.5 inline-flex items-center gap-1 text-[10px] italic leading-4 text-ink">
-        <span
-          className={cn(
-            "inline-flex size-[15px] items-center justify-center rounded-full border text-[11px] font-semibold not-italic",
-            enLigne ? "border-[#65cd91] text-[#65cd91]" : "border-[#ee8a79] text-[#ee8a79]",
-          )}
-          aria-hidden
+      <div className="flex min-w-0 flex-1 flex-col">
+        <p
+          className="truncate text-[14px] font-bold leading-5 text-ink"
+          title={bien.nom}
+          data-nom-bien={bien.nom}
         >
-          i
-        </span>
-        {enLigne ? "En ligne" : "Hors ligne"}
-      </p>
+          {nomCourtBien(bien.nom)}
+        </p>
+        <p
+          className="truncate text-[12px] leading-4 text-ink-muted"
+          title={bien.typologie || "Appartement"}
+        >
+          {bien.typologie || "Appartement"}
+          {!enLigne ? " · En pause" : ""}
+        </p>
+        {periodes !== undefined ? (
+          <PastillePeriodes nombre={periodes} nom={bien.nom} onClick={onPeriodes} />
+        ) : null}
+      </div>
     </div>
   );
 }

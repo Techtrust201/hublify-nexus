@@ -12,6 +12,7 @@ import {
 } from "@/components/dashboard/DashboardSections";
 import { KpiReservations } from "@/components/reservations/KpiEtAccordeons";
 import { PlanningReservations } from "@/components/reservations/PlanningReservations";
+import { ModalNouvelleReservation } from "@/components/reservations/ModalNouvelleReservation";
 import { TableauReservations } from "@/components/reservations/TableauReservations";
 import { PanneauEnDetails } from "@/components/dashboard/PanneauEnDetails";
 import type { LoyerMo1 } from "@/data/planning-mo1";
@@ -65,6 +66,7 @@ function PageReservations() {
   const [resaId, setResaId] = useState<string | null>(resa ?? null);
   const [recherche, setRecherche] = useState("");
   const [gardeFouLogement, setGardeFouLogement] = useState(false);
+  const [modalNouvelleResa, setModalNouvelleResa] = useState(false);
   const aDesLogements = session.biens.length > 0;
 
   if (vue === "liste") {
@@ -72,41 +74,36 @@ function PageReservations() {
       <AppShell attendDonnees>
         <div className="mb-4 flex flex-col items-start gap-3">
           <div>
-            <h1 className="text-[clamp(26px,3vw,34px)] font-extrabold leading-tight text-[#151a33]">
+            <h1 className="text-[clamp(26px,3vw,34px)] font-bold leading-tight text-[#151a33]">
               Réservations
             </h1>
-            <p className="mt-1 text-sm text-[#646a8a]">
+            <p className="mt-1 text-[15px] text-[#646a8a]">
               Toutes les réservations de vos logements, classées par catégorie
             </p>
           </div>
-          <div className="flex w-full flex-wrap items-center gap-2.5">
-            <label className="flex h-10 w-full min-w-0 items-center gap-2 rounded-[10px] border border-[#e3e7f0] bg-white px-3 sm:w-auto sm:min-w-[290px]">
+          <div className="flex w-full flex-wrap items-center gap-3">
+            <label className="flex h-11 w-full min-w-0 items-center gap-2 rounded-[12px] border border-[#e3e7f0] bg-white px-3 sm:w-[511px]">
               <Search className="size-4 shrink-0 text-[#667085]" />
               <input
                 value={recherche}
                 onChange={(e) => setRecherche(e.target.value)}
                 placeholder="Appartement, locataire ou prestataire"
                 aria-label="Rechercher une réservation"
-                className="h-full w-full bg-transparent text-[14px] text-[#0f172a] outline-none placeholder:text-[#667085]"
+                className="h-full w-full bg-transparent text-[16px] text-[#0f172a] outline-none placeholder:text-[#667085]"
               />
             </label>
-            {peutReserver &&
-              (aDesLogements ? (
-                <Link
-                  to="/reservations/nouveau"
-                  className="inline-flex h-10 items-center whitespace-nowrap rounded-[10px] bg-[#002fa7] px-4 text-[14px] font-semibold text-white hover:bg-[#002382]"
-                >
-                  + Ajouter une réservation
-                </Link>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setGardeFouLogement(true)}
-                  className="inline-flex h-10 items-center whitespace-nowrap rounded-[10px] bg-[#002fa7] px-4 text-[14px] font-semibold text-white hover:bg-[#002382]"
-                >
-                  + Ajouter une réservation
-                </button>
-              ))}
+            {peutReserver && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (aDesLogements) setModalNouvelleResa(true);
+                  else setGardeFouLogement(true);
+                }}
+                className="inline-flex h-11 items-center whitespace-nowrap rounded-[10px] bg-[#002fa7] px-4 text-[15px] font-bold text-white hover:bg-[#002382]"
+              >
+                + Ajouter une réservation
+              </button>
+            )}
           </div>
         </div>
         <div className="overflow-hidden rounded-2xl border border-[#e3e6ef] bg-white">
@@ -120,6 +117,12 @@ function PageReservations() {
         {resaId ? (
           <PanneauEnDetails reservationId={resaId} onFermer={() => setResaId(null)} />
         ) : null}
+
+        <ModalNouvelleReservation
+          ouvert={modalNouvelleResa}
+          onOpenChange={setModalNouvelleResa}
+          onCree={(id) => setResaId(id)}
+        />
 
         <Dialog open={gardeFouLogement} onOpenChange={setGardeFouLogement}>
           <DialogContent className="max-w-md rounded-2xl border-[#e3e6ef] bg-white p-6 sm:rounded-2xl">

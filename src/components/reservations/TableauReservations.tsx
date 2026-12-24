@@ -233,8 +233,8 @@ export function TableauReservations({
   };
 
   return (
-    <div className="grid min-h-0 grid-cols-1 overflow-hidden rounded-[14px] border border-[#e3e7f0] bg-white md:min-h-[560px] md:grid-cols-[190px_minmax(0,1fr)]">
-      <aside className="hidden border-r border-[#e3e7f0] px-3 py-4 md:block">
+    <div className="grid min-h-0 grid-cols-[minmax(0,150px)_minmax(0,1fr)] overflow-hidden rounded-[14px] border border-[#e3e7f0] bg-white min-[480px]:grid-cols-[190px_minmax(0,1fr)] md:min-h-[560px]">
+      <aside className="border-r border-[#e3e7f0] px-2 py-4 min-[480px]:px-3">
         <p className="mb-2 ml-1.5 text-[11px] font-semibold tracking-[0.02em] text-[#667085]">
           FILTRES
         </p>
@@ -451,49 +451,6 @@ export function TableauReservations({
           <p className="m-0 text-[12.5px] text-[#667085]">{legende}</p>
         </div>
 
-        <div className="mb-2 flex flex-wrap gap-1.5 md:hidden">
-          <FiltreLigne
-            className="w-auto shrink-0"
-            icone={LayoutGrid}
-            label="Toutes"
-            compte={pourCompteurs.length}
-            actif={periode === "tous"}
-            onClick={() => setPeriode("tous")}
-          />
-          <FiltreLigne
-            className="w-auto shrink-0"
-            icone={Clock}
-            label="En cours"
-            compte={comptes.en_cours}
-            actif={periode === "en_cours"}
-            onClick={() => setPeriode("en_cours")}
-          />
-          <FiltreLigne
-            className="w-auto shrink-0"
-            icone={LogIn}
-            label="À venir"
-            compte={comptes.a_venir}
-            actif={periode === "a_venir"}
-            onClick={() => setPeriode("a_venir")}
-          />
-          <FiltreLigne
-            className="w-auto shrink-0"
-            icone={LogOut}
-            label="Départs"
-            compte={comptes.departs}
-            actif={periode === "departs"}
-            onClick={() => setPeriode("departs")}
-          />
-          <FiltreLigne
-            className="w-auto shrink-0"
-            icone={History}
-            label="Passés"
-            compte={comptes.passes}
-            actif={periode === "passes"}
-            onClick={() => setPeriode("passes")}
-          />
-        </div>
-
         <div className="divide-y divide-[#eef1f8] @min-[900px]:hidden">
           {visibles.length === 0 ? (
             <p className="px-4 py-10 text-center text-[14px] text-[#667085]">
@@ -536,30 +493,32 @@ export function TableauReservations({
           })}
         </div>
 
-        {visibles.length === 0 ? (
-          <p className="hidden px-4 py-12 text-center text-[14px] text-[#667085] @min-[900px]:block">
-            {attendHydrate
-              ? "Chargement des réservations…"
-              : "Aucune réservation ne correspond à ces filtres."}
-          </p>
-        ) : (
-          <ScrollHint className="hidden @min-[900px]:block">
-            <table className="w-full min-w-[820px] text-left">
-              <thead>
-                <tr className="border-y border-[#eef1f8] text-[12px] text-[#667085]">
-                  <th className="w-9 px-2 py-3 font-normal" aria-label="Nature" />
-                  <EnteteTri label="Statut" colonne="statut" tri={tri} onTri={basculerTri} />
-                  <EnteteTri label="Propriété" colonne="propriete" tri={tri} onTri={basculerTri} />
-                  <th className="px-3 py-3 font-normal">Occupant</th>
-                  <EnteteTri label="Arrivée" colonne="arrivee" tri={tri} onTri={basculerTri} />
-                  <th className="px-3 py-3 font-normal">Type</th>
-                  <th className="px-3 py-3 font-normal">Voyageurs</th>
-                  <th className="px-3 py-3 text-right font-normal">Montant</th>
-                  <EnteteTri label="Paiement" colonne="paiement" tri={tri} onTri={basculerTri} />
+        <ScrollHint className="hidden px-2 @min-[900px]:block">
+          <table className="w-full min-w-[820px] text-left">
+            <thead>
+              <tr className="border-b border-[#e3e6ef] bg-transparent text-[12.5px] font-bold text-[#383e5c]">
+                <th className="w-9 px-2 py-3 font-bold text-[#383e5c]" aria-label="Nature" />
+                <EnteteTri label="Statut" colonne="statut" tri={tri} onTri={basculerTri} />
+                <EnteteTri label="Propriété" colonne="propriete" tri={tri} onTri={basculerTri} />
+                <th className="px-3 py-3 font-bold text-[#383e5c]">Occupant</th>
+                <EnteteTri label="Arrivée" colonne="arrivee" tri={tri} onTri={basculerTri} />
+                <th className="px-3 py-3 font-bold text-[#383e5c]">Type</th>
+                <th className="px-3 py-3 font-bold text-[#383e5c]">Voyageurs</th>
+                <th className="px-3 py-3 text-right font-bold text-[#383e5c]">Montant</th>
+                <EnteteTri label="Paiement" colonne="paiement" tri={tri} onTri={basculerTri} />
+              </tr>
+            </thead>
+            <tbody>
+              {visibles.length === 0 ? (
+                <tr>
+                  <td colSpan={9} className="px-3 py-8 text-left text-[14px] text-[#646a8a]">
+                    {attendHydrate
+                      ? "Chargement des réservations…"
+                      : "Aucune réservation ne correspond à ces filtres."}
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                {visibles.map((r) => {
+              ) : (
+                visibles.map((r) => {
                   const bien = bienParId(r.bienId);
                   const pct = pourcentagePaiement(r);
                   return (
@@ -609,10 +568,10 @@ export function TableauReservations({
                       <td className="px-3 py-3">
                         <span
                           className={cn(
-                            "inline-flex h-[22px] items-center rounded-[6px] px-2 text-[11px] font-semibold",
+                            "inline-flex min-h-[24px] items-center rounded-full border px-2.5 py-0.5 text-[11.5px] font-semibold",
                             r.plateforme === "Airbnb"
-                              ? "bg-[#151a33] text-white"
-                              : "bg-[#f4f6fb] text-[#0f172a]",
+                              ? "border-[#151a33] bg-[#151a33] text-white"
+                              : "border-[#d8dce8] bg-white text-[#151a33]",
                           )}
                         >
                           {CODE_PLATEFORME[r.plateforme] ?? r.plateforme}
@@ -641,11 +600,11 @@ export function TableauReservations({
                       </td>
                     </tr>
                   );
-                })}
-              </tbody>
-            </table>
-          </ScrollHint>
-        )}
+                })
+              )}
+            </tbody>
+          </table>
+        </ScrollHint>
 
         <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
           {pages > 1 ? (
@@ -728,13 +687,13 @@ function EnteteTri({
   const actif = tri?.colonne === colonne;
   return (
     <th
-      className="px-3 py-3 font-normal"
+      className="px-3 py-3 font-bold text-[#383e5c]"
       aria-sort={actif ? (tri.sens === "asc" ? "ascending" : "descending") : "none"}
     >
       <button
         type="button"
         onClick={() => onTri(colonne)}
-        className="inline-flex items-center gap-1 text-xs text-ink-subtle"
+        className="inline-flex items-center gap-1 text-[12.5px] font-bold text-[#383e5c] hover:text-[#002fa7]"
       >
         {label}
         <span className="inline-flex flex-col leading-none" aria-hidden>
