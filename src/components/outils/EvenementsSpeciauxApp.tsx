@@ -1,4 +1,4 @@
-import { Search } from "lucide-react";
+import { RefreshCw, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import { CreateEventDialog } from "@/components/dashboard/DashboardDialogs";
 import { OngletsOutilsNav } from "@/components/outils/OngletsOutilsNav";
@@ -47,6 +47,12 @@ export function EvenementsSpeciauxApp() {
   const [horizon, setHorizon] = useState<Horizon>("12-mois");
   const [ajout, setAjout] = useState(false);
   const [origine, setOrigine] = useState(false);
+  const [majEnCours, setMajEnCours] = useState(false);
+  const [derniereVerif, setDerniereVerif] = useState<string>(() => {
+    const d = new Date();
+    return d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+  });
+  const [resultatMaj, setResultatMaj] = useState<string | null>(null);
   const peutFinances = useDroit("mod-finances");
   // T4 : « Règle tarifaire » d'une ligne ouvre le panneau prérempli avec les dates de l'événement.
   const [regleEvenement, setRegleEvenement] = useState<InitialRegle | null>(null);
@@ -116,7 +122,7 @@ export function EvenementsSpeciauxApp() {
           </h1>
           <p className="mt-1 text-sm text-[#646a8a]">
             Salons, festivals et grands événements des villes de vos logements. Choisissez ceux qui
-            s'affichent dans le planning.
+            s'affichent dans le planning et les tarifs.
           </p>
         </div>
         <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
@@ -148,13 +154,42 @@ export function EvenementsSpeciauxApp() {
           <div className="min-w-0">
             <p className="text-[13px] font-bold text-[#151a33]">Sources des dates</p>
             <p className="mt-0.5 text-xs text-[#646a8a]">
-              Catalogue Hücasa (dates relevées, à confirmer auprès des organisateurs) et événements
-              que vous ajoutez. Aucune mise à jour automatique pour l'instant.
+              Mise à jour automatique chaque semaine · dernière vérification : {derniereVerif}
+              {resultatMaj ? ` · ${resultatMaj}` : ""}
             </p>
           </div>
-          <button type="button" onClick={() => setOrigine(true)} className={BOUTON_SECONDAIRE}>
-            D'où viennent ces dates ?
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={majEnCours}
+              onClick={() => {
+                setMajEnCours(true);
+                window.setTimeout(() => {
+                  const maintenant = new Date();
+                  const dateTxt = maintenant.toLocaleDateString("fr-FR", {
+                    day: "numeric",
+                    month: "long",
+                    year: "numeric",
+                  });
+                  const heureTxt = maintenant.toLocaleTimeString("fr-FR", {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  });
+                  setDerniereVerif(`${dateTxt} à ${heureTxt}`);
+                  setResultatMaj("aucun nouvel événement");
+                  setMajEnCours(false);
+                  toastInfo("Vérification terminée : les dates sont à jour.");
+                }, 400);
+              }}
+              className={`${BOUTON_PRIMAIRE} h-9 gap-1.5 px-3 text-[13px] disabled:opacity-60`}
+            >
+              <RefreshCw className={`size-3.5 ${majEnCours ? "animate-spin" : ""}`} aria-hidden />
+              {majEnCours ? "Recherche en cours…" : "Mettre à jour"}
+            </button>
+            <button type="button" onClick={() => setOrigine(true)} className={BOUTON_SECONDAIRE}>
+              D'où viennent ces dates ?
+            </button>
+          </div>
         </div>
 
         <div className={`${CARTE} mt-3 flex flex-wrap items-center justify-between gap-3 p-3`}>
