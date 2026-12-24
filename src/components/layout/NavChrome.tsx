@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
+import { useEffect, useRef } from "react";
 import { Link } from "@tanstack/react-router";
 import { useAuth, useDroit } from "@/auth/auth-context";
-import { aLeDroit, type DroitId } from "@/auth/permissions";
+import { aLeDroit, droitRequisPourChemin, type DroitId } from "@/auth/permissions";
 import { LOGO_APP_SERRE, NOM_APP } from "@/components/marque/marque-hucasa";
 import { useSession } from "@/data/session";
 import { useMissionsRecues } from "@/data/missions-recues-client";
@@ -343,33 +344,43 @@ export function NavChrome({
 }
 
 /**
- * Menu de la maquette en largeur étroite (≤ 900 px) : bandeau blanc collé en haut, logo centré
- * sur un bloc de 436 px, puis les entrées principales (Vue générale jusqu'à Outils) qui défilent
- * à l'horizontale. Les groupes Formations, Team mate et Assistance sont masqués (.xtra), comme
- * sur la maquette (décision de Hugo du 18/12/2026).
+ * Menu en largeur étroite (≤ 900 px) : bandeau blanc collé en haut, les entrées principales
+ * (Vue générale jusqu'à Outils) qui défilent à l'horizontale, visibles dès l'ouverture sans
+ * le bloc logo de 436 px (décision de Hugo du 24/12/2026 : onglets en haut sur mobile).
+ * Chaque onglet n'est affiché que si l'utilisateur a le droit requis par la route
+ * (droitRequisPourChemin), comme la garde de navigation de __root.
+ * Les groupes Formations, Team mate et Assistance sont masqués (.xtra), comme sur la maquette (décision de Hugo du 18/12/2026).
  */
 export function BarreNavMobile({ pathname }: { pathname: string }) {
   const auth = useAuth();
   const droits = auth?.droits ?? [];
-  const visible = (entree: Entree) => !entree.droit || aLeDroit(droits, entree.droit);
+  const visible = (entree: Entree) => {
+    if (entree.droit && !aLeDroit(droits, entree.droit)) return false;
+    const besoin = droitRequisPourChemin(entree.url);
+    return !besoin || aLeDroit(droits, besoin);
+  };
   const session = useSession();
   const messagesNonLus = session.conversations.filter((c) => !c.archivee && c.nonLu).length;
   const enLigne = "w-auto flex-none";
+  const barre = useRef<HTMLElement>(null);
+  // Garde l'onglet de la page courante visible dans la bande qui défile (ex. Patrimoine à 360/390 px).
+  useEffect(() => {
+    const nav = barre.current;
+    const courant = nav?.querySelector<HTMLElement>("[data-active]");
+    if (!nav || !courant) return;
+    const gauche = courant.offsetLeft - nav.offsetLeft;
+    const droite = gauche + courant.offsetWidth;
+    if (gauche < nav.scrollLeft) nav.scrollLeft = Math.max(0, gauche - 12);
+    else if (droite > nav.scrollLeft + nav.clientWidth)
+      nav.scrollLeft = droite - nav.clientWidth + 20;
+  }, [pathname]);
   return (
     <nav
+      ref={barre}
       aria-label="Navigation principale"
       data-testid="barre-nav-mobile"
       className="sticky top-0 z-sticky flex flex-none flex-row overflow-x-auto border-b border-[#e3e6ef] bg-white px-3 pb-2.5 pt-3.5 [--nh:clamp(22px,calc((100vh-186px)/17),46px)] [scrollbar-width:none] min-[901px]:hidden"
     >
-      <div className="ml-1 mr-2 w-[436px] flex-none self-center">
-        <img
-          src={LOGO_APP_SERRE}
-          alt={NOM_APP}
-          width={190}
-          height={51}
-          className="mx-auto mt-0.5 block h-auto w-[190px]"
-        />
-      </div>
       <Link
         to="/vue-generale"
         data-active={pathname === "/vue-generale" || undefined}

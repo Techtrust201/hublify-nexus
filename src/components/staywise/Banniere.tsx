@@ -6,6 +6,10 @@ import { ASTUCES_CADRE } from "@/components/staywise/astuces-cadre";
  * Bandeau bleu du cadre (maquette « Plateforme PC - Vision », section.hero / .hero2) :
  * fond uni #002fa7 sans décor (l'illustration .crx de la maquette est masquée), rayon 18 px.
  * Accueil : padding 30 px 34 px 128 px. Autres pages : 26 px 30 px 66 px, date centrée.
+ * Autres pages en mobile (≤ 600 px) : la date passe sous la rangée avatar / clé / cloche
+ * (62 px 30 px 58 px) pour rester lisible en entier à 390 px et 360 px.
+ * Accueil en mobile (≤ 600 px) : « Bonjour … » en 22 px avec 124 px réservés à droite pour la clé,
+ * la cloche et l'avatar, afin qu'un prénom réel long ne passe pas dessous.
  * Inclut le bouton clé à molette « Problèmes de maintenance » (.bell.wr, right 96 px sur
  * l'accueil, right 60 px sur les autres pages), la cloche et l'avatar.
  */
@@ -28,7 +32,7 @@ export function Banniere({
       className={
         accueil
           ? "relative overflow-hidden rounded-[18px] bg-[#002fa7] px-[34px] pb-[128px] pt-[30px] text-white"
-          : "relative overflow-hidden rounded-[18px] bg-[#002fa7] px-[30px] pb-[66px] pt-[26px] text-center text-white"
+          : "relative overflow-hidden rounded-[18px] bg-[#002fa7] px-[30px] pb-[66px] pt-[26px] text-center text-white max-[600px]:pb-[58px] max-[600px]:pt-[62px]"
       }
     >
       <div
@@ -61,7 +65,7 @@ export function Banniere({
         {cloche}
       </div>
       {accueil && prenom ? (
-        <h1 className="relative z-[2] m-0 text-[clamp(28px,4vw,44px)] font-extrabold leading-[1.05] text-white">
+        <h1 className="relative z-[2] m-0 text-[clamp(28px,4vw,44px)] font-extrabold leading-[1.05] text-white max-[600px]:pr-[124px] max-[600px]:text-[22px]">
           Bonjour {prenom},
         </h1>
       ) : null}
