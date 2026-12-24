@@ -22,20 +22,16 @@ import {
 } from "@/data/registre-entreprises.functions";
 import { choisirAbonnement, chargerAbonnement } from "@/data/abonnement.functions";
 import { useReglagesEtendus } from "@/data/reglages-etendus";
-import {
-  libelleAnnoncesIncluses,
-  offreParId,
-  OFFRES,
-  REMISE_ANNUELLE,
-  type IdOffre,
-  type PeriodeOffre,
-} from "@/design/offres";
+import type { PeriodeOffre } from "@/design/offres";
 import {
   ABONNEMENT_VIDE,
-  periodeLibelle,
-  prixAffiche,
+  PLANS_COMPTE,
+  formaterPrixEntier,
+  planCompteParId,
   titreAbonnement,
+  versIdPlanCompte,
   type AbonnementCompte,
+  type IdPlanCompte,
 } from "@/lib/abonnement";
 import { formatJourFr, versIsoJour } from "@/data/reservations-mo1";
 import { modifierSession, useSession } from "@/data/session";
@@ -125,7 +121,7 @@ export function MonCompte({
           {onglet === "abo" && <OngletAbonnement />}
           {onglet === "secu" && <OngletSecurite />}
           {onglet === "ia" && <OngletIa />}
-          <ZoneSensible />
+          {onglet !== "paie" && <ZoneSensible />}
         </div>
       </div>
     </div>
@@ -882,17 +878,114 @@ function AutorisationsTierces() {
 
 // ---------------------------------------------------------------- Paiement
 
+const USAGES_RIB = [
+  "Versements et encaissements",
+  "Abonnement Hücasa (prélèvement)",
+  "Les deux",
+] as const;
+
+const SERVICES_PAIEMENT = [
+  {
+    id: "stripe",
+    nom: "Stripe",
+    detail:
+      "Encaissement par carte, liens de paiement envoyés aux voyageurs et locataires, versements automatiques sur votre compte.",
+    couleur: "#635bff",
+  },
+  {
+    id: "gocardless",
+    nom: "GoCardless",
+    detail: "Prélèvements SEPA automatiques des loyers mensuels.",
+    couleur: "#1c1c1c",
+  },
+  {
+    id: "paypal",
+    nom: "PayPal",
+    detail: "Paiement alternatif pour les voyageurs internationaux.",
+    couleur: "#003087",
+  },
+] as const;
+
+const BANQUES_EN_LIGNE = [
+  "Qonto",
+  "BNP Paribas",
+  "Crédit Agricole",
+  "Société Générale",
+  "LCL",
+  "Boursorama",
+  "Shine",
+  "Caisse d’Épargne",
+] as const;
+
+type MetaPaiementLocale = {
+  bic: string;
+  usage: string;
+  fichierRib: string;
+  services: Record<string, { date: string }>;
+  banques: Record<string, { date: string }>;
+};
+
+const CLE_META_PAIE = "hucasa.compte.paiement.v1";
+const CLE_TWOFA = "hucasa.compte.twofa.v1";
+
+function lireMetaPaiement(): MetaPaiementLocale {
+  const defaut: MetaPaiementLocale = {
+    bic: "",
+    usage: USAGES_RIB[0],
+    fichierRib: "",
+    services: {},
+    banques: {},
+  };
+  if (typeof localStorage === "undefined") return defaut;
+  try {
+    const brut = localStorage.getItem(CLE_META_PAIE);
+    if (!brut) return defaut;
+    const p = JSON.parse(brut) as Partial<MetaPaiementLocale>;
+    return {
+      bic: typeof p.bic === "string" ? p.bic : "",
+      usage: typeof p.usage === "string" ? p.usage : USAGES_RIB[0],
+      fichierRib: typeof p.fichierRib === "string" ? p.fichierRib : "",
+      services: p.services && typeof p.services === "object" ? p.services : {},
+      banques: p.banques && typeof p.banques === "object" ? p.banques : {},
+    };
+  } catch {
+    return defaut;
+  }
+}
+
+function sauverMetaPaiement(meta: MetaPaiementLocale) {
+  if (typeof localStorage === "undefined") return;
+  try {
+    localStorage.setItem(CLE_META_PAIE, JSON.stringify(meta));
+  } catch {
+    /* ignore */
+  }
+}
+
 function OngletPaiement() {
   const { compte, sauver } = useCompteEntreprise();
+  const [meta, setMeta] = useState<MetaPaiementLocale>(() => lireMetaPaiement());
   const [titulaire, setTitulaire] = useState("");
+  const [usage, setUsage] = useState<string>(USAGES_RIB[0]);
   const [iban, setIban] = useState("");
+  const [bic, setBic] = useState("");
+  const [nomFichierRib, setNomFichierRib] = useState("");
   const [erreur, setErreur] = useState("");
 
   useEffect(() => {
     setTitulaire(compte.titulaireRib || compte.raisonSociale);
   }, [compte.titulaireRib, compte.raisonSociale]);
 
-  const enregistrer = async (suivant: CompteEntreprise, message: string) => {
+  const mettreAJourMeta = (suivant: MetaPaiementLocale) => {
+    setMeta(suivant);
+    sauverMetaPaiement(suivant);
+  };
+
+  const enregistrer = async (
+    suivant: CompteEntreprise,
+    message: string,
+    metaSuivante?: MetaPaiementLocale,
+  ) => {
     const err = messageCompte(suivant);
     if (err) {
       setErreur(err);
@@ -907,93 +1000,296 @@ function OngletPaiement() {
       );
       return false;
     }
+    if (metaSuivante) mettreAJourMeta(metaSuivante);
     setErreur("");
     toastOk(message);
     return true;
   };
 
+  const carteProVerifiee = compte.detenteurCarteT && carteProFormatValide(compte.numeroAgrement);
+
   return (
-    <section className={CARTE} aria-labelledby="mc-rib">
-      <h2 id="mc-rib" className={H3}>
-        Compte bancaire
-      </h2>
-      <p className={SOUS}>
-        Le RIB sur lequel sont versés les encaissements de vos réservations et de vos loyers.
-      </p>
-      {compte.iban ? (
-        <div className="mt-3 flex flex-wrap items-center gap-3 rounded-xl border border-[#e3e6ef] px-3.5 py-3">
-          <span className="grid size-[38px] flex-none place-items-center rounded-[10px] bg-[#eef2fd] text-[#002fa7]">
-            <Building2 className="size-5" aria-hidden />
-          </span>
-          <div className="min-w-[200px] flex-1">
-            <b className="text-[15px] text-[#151a33]">
-              {compte.titulaireRib || "Titulaire non renseigné"}{" "}
-              <span className="ml-1 rounded-full bg-[#e7f6ec] px-2 py-0.5 text-xs font-bold text-[#1d6630]">
-                Par défaut
-              </span>
-            </b>
-            <small className="block text-xs text-[#646a8a]">{masquerIban(compte.iban)}</small>
-          </div>
-          <button
-            type="button"
-            className={cn(BTN_GHOST, BTN_SM)}
-            onClick={() => {
-              void confirmer({
-                titre: "Retirer ce RIB ?",
-                description: "Le compte bancaire est retiré de votre compte Hücasa.",
-                libelleConfirmer: "Retirer",
-                danger: true,
-              }).then((ok) => {
-                if (ok) void enregistrer({ ...compte, iban: "", titulaireRib: "" }, "RIB retiré.");
-              });
-            }}
-          >
-            Retirer
-          </button>
-        </div>
-      ) : (
-        <p className="mt-3 text-[13px] text-[#646a8a]">Aucun RIB enregistré pour le moment.</p>
-      )}
-      <form
-        noValidate
-        className="mt-4 border-t border-[#e3e6ef] pt-3"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (!iban.trim()) {
-            setErreur("Saisissez l'IBAN du compte.");
-            return;
-          }
-          void enregistrer(
-            { ...compte, titulaireRib: titulaire.trim(), iban: iban.trim() },
-            compte.iban ? "RIB remplacé." : "RIB enregistré.",
-          ).then((ok) => {
-            if (ok) setIban("");
-          });
-        }}
-      >
-        <div className="grid gap-x-4 gap-y-1 md:grid-cols-2">
-          <Fld id="rb-t" label="Titulaire du compte" value={titulaire} onChange={setTitulaire} />
-          <Fld
-            id="rb-i"
-            label="IBAN"
-            value={iban}
-            onChange={setIban}
-            placeholder="FR76 3000 4000 0312 3456 7890 143"
-            autoComplete="off"
-          />
-        </div>
-        {erreur && (
-          <p role="alert" className="text-[13px] font-semibold text-[#b42318]">
-            {erreur}
+    <>
+      <section className={CARTE} aria-labelledby="mc-rib">
+        <div className="mb-3">
+          <h2 id="mc-rib" className={H3}>
+            Comptes bancaires (RIB)
+          </h2>
+          <p className={SOUS}>
+            Utilisés pour recevoir vos versements Hücasa,{" "}
+            {carteProVerifiee
+              ? "les loyers et paiements encaissés pour le compte de vos propriétaires, "
+              : ""}
+            et pour régler votre abonnement.
           </p>
-        )}
-        <div className="mt-2 flex justify-end">
-          <button type="submit" className={BTN}>
-            {compte.iban ? "Remplacer ce compte" : "Ajouter ce compte"}
-          </button>
         </div>
-      </form>
-    </section>
+        {compte.iban ? (
+          <div className="mt-3 flex flex-wrap items-center gap-3 rounded-xl border border-[#e3e6ef] px-3.5 py-3">
+            <span className="grid size-[38px] flex-none place-items-center rounded-[10px] bg-[#eef2fd] text-[#002fa7]">
+              <Building2 className="size-5" aria-hidden />
+            </span>
+            <div className="min-w-[200px] flex-1">
+              <b className="text-[15px] text-[#151a33]">
+                {compte.titulaireRib || "Titulaire non renseigné"}{" "}
+                <span className="ml-1 rounded-full bg-[#e7f6ec] px-2 py-0.5 text-xs font-bold text-[#1d6630]">
+                  Par défaut
+                </span>
+              </b>
+              <small className="block text-xs text-[#646a8a]">
+                {masquerIban(compte.iban)}
+                {meta.bic ? ` · BIC ${meta.bic}` : ""}
+              </small>
+              <small className="block text-xs text-[#646a8a]">
+                {meta.fichierRib ? `RIB joint : ${meta.fichierRib} · ` : ""}
+                usage : {meta.usage || USAGES_RIB[0]}
+              </small>
+            </div>
+            <button
+              type="button"
+              className={cn(BTN_GHOST, BTN_SM)}
+              onClick={() => {
+                void confirmer({
+                  titre: "Retirer ce RIB ?",
+                  description: "Le compte bancaire est retiré de votre compte Hücasa.",
+                  libelleConfirmer: "Retirer",
+                  danger: true,
+                }).then((ok) => {
+                  if (ok) {
+                    void enregistrer({ ...compte, iban: "", titulaireRib: "" }, "RIB retiré.", {
+                      ...meta,
+                      bic: "",
+                      fichierRib: "",
+                    });
+                  }
+                });
+              }}
+            >
+              Retirer
+            </button>
+          </div>
+        ) : (
+          <p className="mt-3 text-[13px] text-[#646a8a]">Aucun RIB enregistré pour le moment.</p>
+        )}
+        <form
+          noValidate
+          className="mt-4 border-t border-[#e3e6ef] pt-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!iban.trim()) {
+              setErreur("Saisissez l'IBAN du compte.");
+              return;
+            }
+            void enregistrer(
+              { ...compte, titulaireRib: titulaire.trim(), iban: iban.trim() },
+              compte.iban ? "RIB remplacé." : "RIB enregistré.",
+              {
+                ...meta,
+                bic: bic.trim().toUpperCase(),
+                usage,
+                fichierRib: nomFichierRib || meta.fichierRib,
+              },
+            ).then((ok) => {
+              if (ok) {
+                setIban("");
+                setBic("");
+                setNomFichierRib("");
+              }
+            });
+          }}
+        >
+          <div className="grid gap-x-4 gap-y-2 md:grid-cols-2">
+            <Fld id="rb-t" label="Titulaire du compte" value={titulaire} onChange={setTitulaire} />
+            <div className="my-2.5 flex flex-col gap-1">
+              <label htmlFor="rb-u" className={LABEL}>
+                Usage
+              </label>
+              <select
+                id="rb-u"
+                value={usage}
+                onChange={(e) => setUsage(e.target.value)}
+                className={CHAMP}
+              >
+                {USAGES_RIB.map((u) => (
+                  <option key={u} value={u}>
+                    {u}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="md:col-span-2">
+              <Fld
+                id="rb-i"
+                label="IBAN"
+                value={iban}
+                onChange={setIban}
+                placeholder="FR76 3000 4000 0312 3456 7890 143"
+                autoComplete="off"
+              />
+            </div>
+            <Fld
+              id="rb-b"
+              label="BIC (facultatif)"
+              value={bic}
+              onChange={setBic}
+              placeholder="BNPAFRPPXXX"
+              autoComplete="off"
+            />
+            <div className="my-2.5 flex flex-col gap-1">
+              <span className={LABEL}>RIB au format PDF ou photo (facultatif)</span>
+              <label className={cn(BTN_GHOST, "cursor-pointer justify-center font-semibold")}>
+                <Upload className="size-4" aria-hidden />
+                <span>{nomFichierRib || "Joindre le RIB"}</span>
+                <input
+                  type="file"
+                  id="rb-f"
+                  accept="image/*,.pdf"
+                  className="sr-only"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) setNomFichierRib(f.name);
+                  }}
+                />
+              </label>
+            </div>
+          </div>
+          {erreur && (
+            <p role="alert" className="text-[13px] font-semibold text-[#b42318]">
+              {erreur}
+            </p>
+          )}
+          <div className="mt-2 flex justify-end">
+            <button type="submit" className={BTN}>
+              Ajouter ce compte
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <section className={CARTE} aria-labelledby="mc-services-paie">
+        <div className="mb-3">
+          <h2 id="mc-services-paie" className={H3}>
+            Services de paiement
+          </h2>
+          <p className={SOUS}>
+            Rattachez vos services pour encaisser en ligne et suivre les paiements automatiquement.
+            {!carteProVerifiee && (
+              <>
+                {" "}
+                <strong className="font-semibold text-[#151a33]">
+                  Sans carte professionnelle vérifiée
+                </strong>
+                , les encaissements pour le compte des propriétaires restent désactivés.
+              </>
+            )}
+          </p>
+        </div>
+        <div className="flex flex-col gap-2.5">
+          {SERVICES_PAIEMENT.map((srv) => {
+            const conn = meta.services[srv.id];
+            return (
+              <div
+                key={srv.id}
+                className={cn(
+                  "flex flex-wrap items-center gap-3 rounded-xl border border-[#e3e6ef] bg-white px-3.5 py-3",
+                  conn && "border-[#bfe6cf] bg-[#f7fcf9]",
+                )}
+              >
+                <span
+                  aria-hidden
+                  className="grid size-10 flex-none place-items-center rounded-[10px] text-base font-extrabold text-white"
+                  style={{ backgroundColor: srv.couleur }}
+                >
+                  {srv.nom[0]}
+                </span>
+                <div className="min-w-[200px] flex-1">
+                  <b className="text-[15px] font-semibold text-[#151a33]">{srv.nom}</b>
+                  <small className="mt-0.5 block text-[12.5px] text-[#646a8a]">{srv.detail}</small>
+                  {conn && (
+                    <small className="mt-0.5 block text-xs font-semibold text-[#1f7a55]">
+                      ✓ Connecté le {conn.date}
+                    </small>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  className={cn(conn ? BTN_GHOST : BTN, BTN_SM)}
+                  onClick={() => {
+                    const nextServices = { ...meta.services };
+                    if (conn) {
+                      delete nextServices[srv.id];
+                      mettreAJourMeta({ ...meta, services: nextServices });
+                      toastOk(`${srv.nom} déconnecté.`);
+                    } else {
+                      const auj = new Date().toLocaleDateString("fr-FR");
+                      nextServices[srv.id] = { date: auj };
+                      mettreAJourMeta({ ...meta, services: nextServices });
+                      toastOk(`${srv.nom} connecté.`);
+                    }
+                  }}
+                >
+                  {conn ? "Déconnecter" : "Connecter"}
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      <section className={CARTE} aria-labelledby="mc-banques-ligne">
+        <div className="mb-3">
+          <h2 id="mc-banques-ligne" className={H3}>
+            Banques en ligne
+          </h2>
+          <p className={SOUS}>
+            Synchronisez vos comptes (connexion sécurisée DSP2, en lecture seule) pour rapprocher
+            automatiquement les loyers, virements des plateformes et reversements. Le consentement
+            est valable 180 jours et révocable à tout moment.
+          </p>
+        </div>
+        <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+          {BANQUES_EN_LIGNE.map((banque) => {
+            const conn = meta.banques[banque];
+            return (
+              <button
+                key={banque}
+                type="button"
+                onClick={() => {
+                  const nextBanques = { ...meta.banques };
+                  if (conn) {
+                    delete nextBanques[banque];
+                    mettreAJourMeta({ ...meta, banques: nextBanques });
+                    toastOk(`${banque} déconnectée.`);
+                  } else {
+                    const auj = new Date().toLocaleDateString("fr-FR");
+                    nextBanques[banque] = { date: auj };
+                    mettreAJourMeta({ ...meta, banques: nextBanques });
+                    toastOk(`${banque} synchronisée.`);
+                  }
+                }}
+                className={cn(
+                  "flex flex-col items-start gap-0.5 rounded-xl border border-[#e3e6ef] bg-white px-3.5 py-3 text-left transition hover:border-[#002fa7]",
+                  conn && "border-[#bfe6cf] bg-[#f7fcf9]",
+                )}
+              >
+                <b className="text-sm font-semibold text-[#151a33]">{banque}</b>
+                <small
+                  className={cn(
+                    "text-xs",
+                    conn ? "font-semibold text-[#1f7a55]" : "text-[#646a8a]",
+                  )}
+                >
+                  {conn ? "✓ Synchronisé" : "Connecter"}
+                </small>
+              </button>
+            );
+          })}
+        </div>
+        <p className={NOTE}>
+          La connexion s’ouvre sur la page sécurisée du prestataire ou de votre banque. Hücasa ne
+          voit ni ne stocke vos identifiants bancaires.
+        </p>
+      </section>
+    </>
   );
 }
 
@@ -1014,19 +1310,19 @@ function OngletNotifications() {
         </h2>
         <Bascule
           libelle="Nouvelles notifications et alertes"
-          detail="Arrivées, réservations, événements à venir et plus encore"
+          detail="Réservations, annulations, documents manquants, stock bas, remarques d’état des lieux"
           actif={parametrage.notifAlertes}
           onChange={(v) => basculer("notifAlertes", v)}
         />
         <Bascule
           libelle="Nouveaux paiements reçus"
-          detail="Loyers, cautions, arrhes et paiements reçus"
+          detail="Loyers, séjours, cautions et upsells encaissés"
           actif={parametrage.notifLoyer}
           onChange={(v) => basculer("notifLoyer", v)}
         />
         <Bascule
           libelle="Aide et suivi"
-          detail="Conseils de prise en main et infobulles"
+          detail="Conseils de prise en main et nouveautés de Hücasa"
           actif={parametrage.notifAide}
           onChange={(v) => basculer("notifAide", v)}
         />
@@ -1047,20 +1343,10 @@ function OngletNotifications() {
           actif={parametrage.notifsPush}
           onChange={(v) => basculer("notifsPush", v)}
         />
-        <Bascule
-          libelle="SMS"
-          detail="Alertes urgentes (loyers, missions du jour)"
-          actif={parametrage.notifsSms}
-          onChange={(v) => basculer("notifsSms", v)}
-        />
       </section>
       <p className={NOTE}>
         Les relances automatiques (loyers, factures, rappels de paiement) et le portail voyageur se
-        règlent dans{" "}
-        <Link to="/parametrage" className="font-bold text-[#002fa7] underline">
-          Paramétrage
-        </Link>{" "}
-        et dans la fiche de chaque logement.
+        règlent dans Outils › Automatisation des messages et dans la fiche de chaque logement.
       </p>
     </>
   );
@@ -1070,10 +1356,11 @@ function OngletNotifications() {
 
 function OngletAbonnement() {
   const { reglages } = useReglagesEtendus();
+  const { biens } = useSession();
   const [etat, setEtat] = useState<{ disponible: boolean; abonnement: AbonnementCompte } | null>(
     null,
   );
-  const [periode, setPeriode] = useState<PeriodeOffre>("mensuel");
+  const [periode, setPeriode] = useState<PeriodeOffre>("annuel");
   const [enCours, setEnCours] = useState(false);
 
   useEffect(() => {
@@ -1093,19 +1380,19 @@ function OngletAbonnement() {
   }, []);
 
   const abonnement = etat?.abonnement ?? ABONNEMENT_VIDE;
-  const offre = abonnement.offre ? offreParId(abonnement.offre) : null;
+  const planActuelId = versIdPlanCompte(abonnement.offre);
+  const planActuel = planActuelId ? planCompteParId(planActuelId) : null;
+  const periodeActuelle: PeriodeOffre = abonnement.periode ?? periode;
 
-  async function choisir(id: IdOffre) {
-    if (enCours || (id === abonnement.offre && periode === abonnement.periode)) return;
+  async function choisir(id: IdPlanCompte) {
+    if (enCours || (id === planActuelId && periode === abonnement.periode)) return;
     setEnCours(true);
     try {
       const res = await choisirAbonnement({ data: { offre: id, periode } });
       if (res.ok) {
         setEtat({ disponible: true, abonnement: res.abonnement });
-        setPeriode(res.abonnement.periode ?? "mensuel");
-        toastOk(
-          `Formule ${offreParId(id).titreLanding} enregistrée. Aucun prélèvement n'est lancé.`,
-        );
+        setPeriode(res.abonnement.periode ?? periode);
+        toastOk(`Formule ${planCompteParId(id).nom} enregistrée. Aucun prélèvement n'est lancé.`);
       } else {
         toastErreur(
           res.raison === "interdit"
@@ -1125,43 +1412,47 @@ function OngletAbonnement() {
         className="flex flex-col gap-3 rounded-2xl bg-[linear-gradient(135deg,#002fa7,#3b4fc4)] px-[22px] py-5 text-white sm:flex-row sm:items-center sm:justify-between"
       >
         <div>
-          <small className="text-[#dfe4ff]">Votre abonnement actuel</small>
-          <h2 className="my-1 text-[22px] font-bold text-white">{titreAbonnement(abonnement)}</h2>
-          <p className="text-[13px] text-[#dfe4ff]">
-            {offre && abonnement.offre
-              ? `${prixAffiche(abonnement.offre, abonnement.periode ?? "mensuel", abonnement.devis)}${offre.annonces != null ? ` · ${libelleAnnoncesIncluses(offre.annonces)}` : ""}`
+          <small className="text-[#dfe8ff]">Votre abonnement actuel</small>
+          <h2 className="my-1 text-[22px] font-bold text-white">
+            {planActuel
+              ? `Hücasa ${planActuel.nom} · ${periodeActuelle === "annuel" ? "annuel" : "mensuel"}`
+              : titreAbonnement(abonnement)}
+          </h2>
+          <p className="text-[13px] text-[#dfe8ff]">
+            {planActuel
+              ? `${planActuel.detail} · ${biens.length} logement${biens.length > 1 ? "s" : ""} actif${biens.length > 1 ? "s" : ""}`
               : "Choisissez une formule ci-dessous : elle est enregistrée sur votre compte."}
           </p>
-          <p className="mt-1 text-[13px] text-[#dfe4ff]">
-            {reglages.abonnementActif ? (
-              <>
-                {offre ? periodeLibelle(abonnement.periode) : null}
-                {reglages.abonnementRef !== "HUB-000000" && (
-                  <> · Référence {reglages.abonnementRef}</>
-                )}
-              </>
-            ) : (
+          {!reglages.abonnementActif && (
+            <p className="mt-1 text-[13px] text-[#dfe8ff]">
               <span className="rounded-full bg-[#fff4e5] px-2 py-0.5 text-xs font-bold text-[#8a4b00]">
                 Résiliation demandée
               </span>
-            )}
-          </p>
+            </p>
+          )}
         </div>
+        {planActuel && (
+          <div className="text-left sm:text-right">
+            <b className="block text-[30px] leading-none text-white">
+              {formaterPrixEntier(
+                periodeActuelle === "annuel" ? planActuel.prixAnnuel : planActuel.prixMensuel,
+              )}
+            </b>
+            <span className="mt-1 block text-[13px] text-[#dfe8ff]">
+              {periodeActuelle === "annuel" ? "par an (2 mois offerts)" : "par mois"}
+            </span>
+          </div>
+        )}
       </section>
       <section className={CARTE} aria-labelledby="mc-abo">
         <h2 id="mc-abo" className={H3}>
           Modifier mon abonnement
         </h2>
-        <p className={SOUS}>
-          Le changement de formule est enregistré sur votre compte. Le paiement en ligne n’est pas
-          encore relié : aucun prélèvement n’est modifié d’ici.
-        </p>
-        {etat && !etat.disponible ? (
-          <p className="mt-3 text-[13px] text-[#8a4b00]" role="status">
-            L’enregistrement des formules n’est pas encore ouvert sur ce compte.
-          </p>
-        ) : null}
-        <div role="group" aria-label="Période de facturation" className="mt-3.5 flex gap-2">
+        <div
+          role="group"
+          aria-label="Période de facturation"
+          className="mb-3.5 mt-2.5 inline-grid max-w-[340px] grid-cols-2 rounded-[10px] border border-[#e3e6ef] bg-[#f3f4f8] p-1"
+        >
           {(["mensuel", "annuel"] as const).map((p) => (
             <button
               key={p}
@@ -1169,38 +1460,40 @@ function OngletAbonnement() {
               aria-pressed={periode === p}
               onClick={() => setPeriode(p)}
               className={cn(
-                "min-h-10 rounded-[10px] border-[1.5px] border-[#e3e6ef] bg-white px-3.5 text-[13.5px] font-semibold text-[#151a33]",
-                periode === p && "border-[#002fa7] bg-[#f3f5ff] text-[#002fa7]",
+                "min-h-9 rounded-[8px] px-3 text-[13px] font-semibold transition",
+                periode === p
+                  ? "bg-white text-[#151a33] shadow-sm"
+                  : "text-[#646a8a] hover:text-[#151a33]",
               )}
             >
-              {p === "mensuel" ? "Mensuel" : `Annuel (−${Math.round(REMISE_ANNUELLE * 100)} %)`}
+              {p === "mensuel" ? "Mensuel" : "Annuel · 2 mois offerts"}
             </button>
           ))}
         </div>
-        <div
-          role="group"
-          aria-label="Formules"
-          className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-4"
-        >
-          {OFFRES.map((o) => {
-            const actuelle = o.id === abonnement.offre;
+        <div role="group" aria-label="Formules" className="grid gap-3 md:grid-cols-3">
+          {PLANS_COMPTE.map((p) => {
+            const actuelle = p.id === planActuelId;
+            const montant = periode === "annuel" ? p.prixAnnuel : p.prixMensuel;
             return (
               <button
-                key={o.id}
+                key={p.id}
                 type="button"
                 aria-pressed={actuelle}
                 disabled={enCours || (etat !== null && !etat.disponible)}
-                onClick={() => void choisir(o.id)}
+                onClick={() => void choisir(p.id)}
                 className={cn(
-                  "flex flex-col gap-1 rounded-[14px] border-[1.5px] border-[#e3e6ef] bg-white p-4 text-left text-[#151a33] disabled:opacity-60",
-                  actuelle && "border-[#002fa7] bg-[#f3f5ff]",
+                  "flex flex-col gap-1 rounded-[14px] border-[1.5px] border-[#e3e6ef] bg-white p-4 text-left text-[#151a33] transition hover:border-[#002fa7] disabled:opacity-60",
+                  actuelle && "border-[#002fa7] bg-[#f3f6ff]",
                 )}
               >
-                <b>{o.titreLanding}</b>
-                <span className="text-[12.5px] text-[#646a8a]">{o.detailChoix}</span>
-                <span className="text-[12.5px] font-semibold text-[#151a33]">
-                  {prixAffiche(o.id, periode, o.id === "professionnel")}
-                </span>
+                <b className="text-[15px] font-bold text-[#151a33]">{p.nom}</b>
+                <span className="text-[12.5px] text-[#646a8a]">{p.detail}</span>
+                <em className="mt-1.5 not-italic text-[20px] font-extrabold text-[#151a33]">
+                  {formaterPrixEntier(montant)}
+                  <small className="text-xs font-medium text-[#646a8a]">
+                    {periode === "annuel" ? " / an" : " / mois"}
+                  </small>
+                </em>
                 {actuelle && (
                   <i className="text-[11.5px] font-bold not-italic text-[#002fa7]">
                     Formule actuelle
@@ -1235,9 +1528,20 @@ type SessionActive = {
   createdAt: string | Date;
 };
 
+function lireTwofa(): boolean {
+  if (typeof localStorage === "undefined") return false;
+  try {
+    return localStorage.getItem(CLE_TWOFA) === "1";
+  } catch {
+    return false;
+  }
+}
+
 function OngletSecurite() {
   const auth = useAuth();
+  const { compte } = useCompteEntreprise();
   const [mdpOuvert, setMdpOuvert] = useState(false);
+  const [twofa, setTwofa] = useState<boolean>(() => lireTwofa());
   const [sessions, setSessions] = useState<SessionActive[] | null>(null);
   const [actuelle, setActuelle] = useState<string | null>(null);
 
@@ -1254,6 +1558,18 @@ function OngletSecurite() {
     void charger();
   }, []);
 
+  const basculerTwofa = (actif: boolean) => {
+    setTwofa(actif);
+    if (typeof localStorage !== "undefined") {
+      try {
+        localStorage.setItem(CLE_TWOFA, actif ? "1" : "0");
+      } catch {
+        /* ignore */
+      }
+    }
+    toastOk(actif ? "Double authentification activée." : "Double authentification désactivée.");
+  };
+
   return (
     <>
       <section className={CARTE} aria-labelledby="mc-cnx">
@@ -1268,7 +1584,7 @@ function OngletSecurite() {
             </small>
           </div>
         </div>
-        <div className="flex items-center justify-between gap-4 py-3">
+        <div className="flex items-center justify-between gap-4 border-b border-[#e3e6ef] py-3">
           <div>
             <b className="text-[15px] font-semibold">Mot de passe</b>
             <small className="mt-0.5 block text-[12.5px] text-[#646a8a]">
@@ -1285,6 +1601,16 @@ function OngletSecurite() {
           </button>
         </div>
         {mdpOuvert && <FormulaireMotDePasse />}
+        <Bascule
+          libelle="Double authentification"
+          detail={
+            compte.telephoneSociete
+              ? `Un code envoyé par SMS au ${compte.telephoneSociete} est demandé à chaque nouvelle connexion`
+              : "Un code envoyé par SMS est demandé à chaque nouvelle connexion"
+          }
+          actif={twofa}
+          onChange={basculerTwofa}
+        />
       </section>
       <section className={CARTE} aria-labelledby="mc-sess">
         <h2 id="mc-sess" className={H3}>
@@ -1345,31 +1671,6 @@ function OngletSecurite() {
                 </div>
               );
             })
-        )}
-        {sessions && sessions.length > 1 && (
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-3 border-t border-[#e3e6ef] pt-3">
-            <small className="text-[12.5px] text-[#646a8a]">
-              {sessions.length > 5
-                ? `${sessions.length} sessions ouvertes, les 5 plus récentes sont affichées.`
-                : `${sessions.length} sessions ouvertes.`}
-            </small>
-            <button
-              type="button"
-              className={cn(BTN_GHOST, BTN_SM)}
-              onClick={() => {
-                void authClient.revokeOtherSessions().then((r) => {
-                  if (r.error) {
-                    toastErreur("Les autres sessions n'ont pas pu être déconnectées.");
-                    return;
-                  }
-                  toastOk("Les autres sessions sont déconnectées.");
-                  void charger();
-                });
-              }}
-            >
-              Déconnecter les autres sessions
-            </button>
-          </div>
         )}
       </section>
     </>

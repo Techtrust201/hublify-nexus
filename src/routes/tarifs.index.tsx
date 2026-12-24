@@ -1,7 +1,11 @@
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { aLeDroit } from "@/auth/permissions";
-import { PlanningGrid } from "@/components/dashboard/PlanningGrid";
+import {
+  PlanningGrid,
+  filtresStaywise,
+  type FiltreMaquette,
+} from "@/components/dashboard/PlanningGrid";
 import { AppShell } from "@/components/layout/AppShell";
 import type { OngletPlanning } from "@/data/planning-mo1";
 
@@ -19,20 +23,22 @@ export const Route = createFileRoute("/tarifs/")({
 
 function PageTarifs() {
   const [onglet, setOnglet] = useState<OngletPlanning>("tarifs");
+  const [filtres, setFiltres] = useState<Set<FiltreMaquette>>(() => filtresStaywise());
   const navigate = useNavigate();
 
   return (
-    <AppShell
-      attendDonnees
-      titre="Tarifs"
-      sousTitre="Prix par nuit et règles. Aucune API channel manager ni Stripe : une règle reste locale, et « Enregistrer uniquement pour cette période » la borne aux dates saisies."
-    >
+    <AppShell attendDonnees>
       <PlanningGrid
+        maquetteAccueil
+        pleinEcran
+        libelleMissions="Planning"
+        filtres={filtres}
+        onFiltres={setFiltres}
         onglet={onglet}
-        vueInitiale="3jours"
+        vueInitiale="mois"
         onOnglet={(v) => {
-          if (v === "missions") navigate({ to: "/missions" });
-          else if (v === "reservations") navigate({ to: "/reservations" });
+          if (v === "missions") void navigate({ to: "/planning" });
+          else if (v === "reservations") void navigate({ to: "/reservations" });
           else setOnglet(v);
         }}
       />

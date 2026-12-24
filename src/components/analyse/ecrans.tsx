@@ -3,12 +3,15 @@
 import {
   Clock,
   Download,
-  FileDown,
+  FileText,
+  Globe,
   Info,
   Lightbulb,
+  Lock,
   Moon,
   MoonStar,
   Sun,
+  Tag,
   Users,
 } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
@@ -16,9 +19,11 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { ScrollHint } from "@/components/layout/ScrollHint";
 import {
   GraphiqueCanaux,
+  GraphiqueCommissions,
   GraphiqueEncaissements,
   GraphiqueOccupationMaquette,
   GraphiqueProgression,
+  GraphiqueProgressionMontant,
   GraphiqueProgressionOccupation,
   GraphiqueRepartition,
 } from "@/components/analyse/graphiques";
@@ -49,6 +54,13 @@ import { ajouterNotif } from "@/data/session";
 import { telechargerDemo, toastErreur, toastOk } from "@/lib/feedback";
 import { montantDepuisSaisie, type ResultatPaiement } from "@/lib/gestionnaire-planning";
 import { cn } from "@/lib/utils";
+import {
+  BlocCautionsDepots,
+  BlocFacturationPrestataires,
+  BlocPaiementsOccupants,
+  type CautionBlocVue,
+  type PaiementOccupantVue,
+} from "@/components/analyse/revenus-blocs";
 
 function vide(vue: AnalyseVue) {
   return vue.lignes.length === 0;
@@ -249,9 +261,9 @@ function euroSaisi(montant: number) {
 
 export function EcranRevenus({
   vue,
-  passerelle,
+  moisAnnee,
+  moisProgression,
   onOuvrir,
-  onNotes,
   impayes = [],
   factures = [],
   peutRelancer = false,
@@ -262,11 +274,15 @@ export function EcranRevenus({
   onPayer,
   onAjouterPaiement,
   onFacture,
+  paiementsOccupants = [],
+  cautionsBloc = [],
 }: {
   vue: AnalyseVue;
-  passerelle: boolean;
+  moisAnnee?: MoisAnalyse[];
+  moisProgression?: MoisAnalyse[];
+  passerelle?: boolean;
   onOuvrir: (vue: "encaissements" | "cautions" | "facture") => void;
-  onNotes: () => void;
+  onNotes?: () => void;
   impayes?: ImpayeAnalyse[];
   factures?: FacturePrestaVue[];
   peutRelancer?: boolean;
@@ -278,121 +294,245 @@ export function EcranRevenus({
   /** Renvoie `ok: false` (avec le message) pour laisser le dialogue ouvert. */
   onAjouterPaiement?: (id: string, montant: number) => ResultatPaiement;
   onFacture?: (id: string) => void;
+  paiementsOccupants?: PaiementOccupantVue[];
+  cautionsBloc?: CautionBlocVue[];
 }) {
   const [paiement, setPaiement] = useState<FacturePrestaVue | null>(null);
   const [montantSaisi, setMontantSaisi] = useState("");
   const [erreurPaiement, setErreurPaiement] = useState("");
+  const [aideEnc, setAideEnc] = useState(false);
   const k = vue.kpi;
   const variation = libelleEvolution(k.variationRevenu);
+  const pctAttendu = k.loyerAttendu > 0 ? Math.round((k.loyerEncaisse / k.loyerAttendu) * 100) : 0;
   return (
     <div className="space-y-4">
+      {/* Ligne 1 (.ang4) : 3 cartes Loyers et paiements */}
       <div className="grid gap-3 lg:grid-cols-3">
-        <Kpi
-          titre="Loyers attendus"
-          valeur={euro(k.loyerAttendu)}
-          detail="Loyer des nuits de la période (au prorata), hors charges refacturées"
-          extra={variation}
-        />
-        <Kpi
-          teinte="menthe"
-          titre="Loyers encaissés"
-          valeur={euro(k.loyerEncaisse)}
-          detail="Montant déjà reçu pour ces nuits, plafonné au loyer dû"
-        />
-        <Kpi
-          teinte="sable"
-          titre="Restant en attente"
-          valeur={euro(k.loyerRestant)}
-          detail="Écart entre le loyer attendu et le loyer encaissé"
-        />
-      </div>
-      <p className="text-xs text-[#646a8a]">
-        {passerelle
-          ? "Passerelle de paiement activée dans le paramétrage. Les encaissements viennent du dossier : aucune connexion Stripe n'est ouverte."
-          : "Aucune passerelle de paiement activée. La connexion Stripe reste à brancher ; rien n'est prélevé depuis cet écran."}
-      </p>
-
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(16rem,0.8fr)]">
-        <Carte className="min-w-0">
-          <h2 className="text-sm font-medium text-[#151a33]">Encaissements hors caution</h2>
-          <p className="text-xs text-[#646a8a]">
-            Encaissés et restant à encaisser, par mois d'arrivée
+        <Carte className="flex flex-col gap-1">
+          <div className="text-[13px] font-semibold text-[#151a33]">
+            Loyers et paiements attendus
+            <span className="block text-[10px] font-medium text-[#646a8a]">
+              Hors cautions et dépôts de garanties
+            </span>
+          </div>
+          <p className="mt-1 text-[26px] font-extrabold leading-tight text-[#151a33]">
+            {euro(k.loyerAttendu)} <span className="text-xs font-medium text-[#646a8a]">Brut</span>
           </p>
-          <GraphiqueEncaissements mois={vue.mois} />
+          <p className="text-xs text-[#646a8a]">
+            Total des paiements à devoir pour la période, charges comprises.
+          </p>
+          {variation && (
+            <p
+              className={cn(
+                "text-xs font-medium",
+                (k.variationRevenu ?? 0) >= 0 ? "text-[#1f7a55]" : "text-[#c0392b]",
+              )}
+            >
+              {variation}
+            </p>
+          )}
         </Carte>
-        <div className="grid gap-3 sm:grid-cols-3 xl:grid-cols-1">
-          <Kpi
-            titre="Cautions et dépôts"
-            valeur={euro(k.cautionEncaissee)}
-            detail={`${euro(k.cautionRendue)} rendus`}
-            action="Voir les mouvements →"
-            onAction={() => onOuvrir("cautions")}
-          />
-          <Kpi
-            titre="Montant retenu"
-            valeur={euro(k.cautionRetenue)}
-            detail="Sur la période sélectionnée"
-          />
-          <Kpi
-            titre="Upsells et ventes additionnelles"
-            valeur={euro(k.upsells)}
-            detail="Sur la période sélectionnée"
-          />
+
+        <Carte className="flex flex-col gap-1 border-[#c9d8ff] bg-[#e6edff]">
+          <div className="text-[13px] font-semibold text-[#151a33]">
+            Loyers et paiements encaissés
+            <span className="block text-[10px] font-medium text-[#646a8a]">
+              Hors cautions et dépôts de garanties
+            </span>
+          </div>
+          <p className="mt-1 text-[26px] font-extrabold leading-tight text-[#002fa7]">
+            {euro(k.loyerEncaisse)} <span className="text-xs font-medium text-[#646a8a]">Brut</span>
+          </p>
+          <p className="text-xs text-[#646a8a]">Total reçu des paiements, charges comprises.</p>
+          <p className="text-xs text-[#646a8a]">{pctAttendu} % de l’attendu</p>
+        </Carte>
+
+        <Carte className="flex flex-col gap-1">
+          <div className="text-[13px] font-semibold text-[#151a33]">
+            Restant en attente
+            <span className="block text-[10px] font-medium text-[#646a8a]">
+              Hors cautions et dépôts de garanties
+            </span>
+          </div>
+          <p className="mt-1 text-[26px] font-extrabold leading-tight text-[#151a33]">
+            {euro(k.loyerRestant)} <span className="text-xs font-medium text-[#646a8a]">Brut</span>
+          </p>
+          <p className="text-xs text-[#646a8a]">
+            Loyers à devoir pour le mois en cours et les périodes passées.
+          </p>
+          <p className="text-xs font-medium text-[#b45309]">
+            {impayes.length} paiement{impayes.length > 1 ? "s" : ""} nécessite
+            {impayes.length > 1 ? "nt" : ""} un suivi
+          </p>
+          <p className="text-[11px] leading-snug text-[#d9442f]">
+            Attention : suivant le paramétrage des OTA, la réception des paiements voyageurs peut
+            être différée et intervenir hors de la période.
+          </p>
+        </Carte>
+      </div>
+
+      {/* Ligne 2 (.ang5) : Barres Encaissements hors caution + 3 cartes Cautions / Upsells */}
+      <div className="grid gap-3 lg:grid-cols-2">
+        <Carte className="min-w-0">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-[17px] font-bold text-[#151a33]">
+              Encaissements des paiements, hors caution
+            </h2>
+            <button
+              type="button"
+              aria-label="Comment est-ce calculé ?"
+              onClick={() => setAideEnc((v) => !v)}
+              className="grid size-7 place-items-center rounded-full text-[#646a8a] hover:bg-[#f6f7fb] hover:text-[#151a33]"
+            >
+              <Info className="size-4" aria-hidden />
+            </button>
+          </div>
+          {aideEnc && (
+            <p className="mt-1.5 rounded-lg bg-[#f6f7fb] px-2.5 py-1.5 text-xs text-[#646a8a]">
+              Encaissé = part payée de chaque réservation, au prorata des nuits de la période.
+              Restant = part non payée. Les cautions sont exclues.
+            </p>
+          )}
+          <div className="mt-2 flex flex-wrap items-center justify-center gap-4 text-xs text-[#646a8a]">
+            <span className="inline-flex items-center gap-1.5">
+              <i className="inline-block h-2 w-3.5 rounded-[2px] bg-[#002fa7]" aria-hidden />
+              Encaissés
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <i className="inline-block h-2 w-3.5 rounded-[2px] bg-[#f0d27a]" aria-hidden />
+              Restant à encaisser
+            </span>
+          </div>
+          <div className="mt-2">
+            <GraphiqueEncaissements mois={moisAnnee ?? vue.mois} />
+          </div>
+        </Carte>
+
+        <div className="grid content-start gap-3 sm:grid-cols-2">
+          <Carte className="flex flex-col gap-1 sm:col-span-2">
+            <span className="mb-1 grid size-10 place-items-center rounded-[10px] bg-[#f6f7fb] text-[#151a33]">
+              <Lock className="size-5" aria-hidden />
+            </span>
+            <p className="text-[13px] font-semibold text-[#151a33]">
+              Montant des cautions et dépôts de garantie
+            </p>
+            <p className="text-[24px] font-extrabold leading-tight text-[#151a33]">
+              {euro(k.cautionEncaissee)}{" "}
+              <small className="text-xs font-medium text-[#646a8a]">encaissés</small>{" "}
+              {euro(k.cautionRendue)}{" "}
+              <small className="text-xs font-medium text-[#646a8a]">rendus</small>
+            </p>
+            <p className="text-xs text-[#646a8a]">Sur la période sélectionnée</p>
+          </Carte>
+
+          <Carte className="flex flex-col gap-1">
+            <span className="mb-1 grid size-10 place-items-center rounded-[10px] bg-[#f6f7fb] text-[#151a33]">
+              <Tag className="size-5" aria-hidden />
+            </span>
+            <p className="text-[13px] font-semibold text-[#151a33]">Montant retenu</p>
+            <p className="text-[24px] font-extrabold leading-tight text-[#151a33]">
+              {euro(k.cautionRetenue)}
+            </p>
+            <p className="text-xs text-[#646a8a]">sur la période sélectionnée</p>
+          </Carte>
+
+          <Carte className="flex flex-col gap-1">
+            <span className="mb-1 grid size-10 place-items-center rounded-[10px] bg-[#f6f7fb] text-[#151a33]">
+              <Tag className="size-5" aria-hidden />
+            </span>
+            <p className="text-[13px] font-semibold text-[#151a33]">
+              Upsells, ventes additionnelles
+            </p>
+            <p className="text-[24px] font-extrabold leading-tight text-[#151a33]">
+              {euro(k.upsells)}
+            </p>
+            <p className="text-xs text-[#646a8a]">sur la période sélectionnée</p>
+          </Carte>
         </div>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Kpi
-          titre="Frais de gestion"
-          valeur={euro(k.fraisGestionHt)}
-          detail="Ménage, linge, consommables, check-in, check-out, travaux"
-          extra="Hors net propriétaire"
-          action="Détail et facture →"
-          onAction={() => onOuvrir("facture")}
-        />
-        <Kpi
-          titre="Commissions OTA et taxes"
-          valeur={euro(k.commissionsOta + k.taxes)}
-          detail={`OTA ${euro(k.commissionsOta)} · taxes ${euro(k.taxes)}`}
-          extra="Déduite du net seulement si paye absent"
-        />
-        <Kpi
-          titre="Commissions de gestion"
-          valeur={euro(k.commissionAgenceTtc)}
-          detail="Honoraires TTC, par plateforme dans le tableau"
-          extra="Hors net propriétaire"
-        />
-        <Kpi
-          teinte="menthe"
-          titre="Montant encaissé net"
-          valeur={euro(k.net)}
-          detail="Payout : paye saisi, sinon montant − OTA"
-          action="Tableau des encaissements →"
-          onAction={() => onOuvrir("encaissements")}
-        />
+      {/* Ligne 3 (.ang7) : Frais / OTA / Commissions / NET + Progression bénéfices nets */}
+      <div className="grid gap-3 rounded-[14px] bg-[#f6f7fb] p-3 lg:grid-cols-2">
+        <div className="grid content-start gap-3 sm:grid-cols-2">
+          <Carte className="relative flex flex-col gap-1">
+            <span className="mb-1 grid size-10 place-items-center rounded-[10px] bg-[#f6f7fb] text-[#151a33]">
+              <Users className="size-5" aria-hidden />
+            </span>
+            <p className="text-[13px] font-semibold text-[#151a33]">Frais de gestion</p>
+            <p className="text-[24px] font-extrabold leading-tight text-[#151a33]">
+              {euro(k.fraisGestionHt)}
+            </p>
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs text-[#646a8a]">Ménage, linge, consommables…</p>
+              <button
+                type="button"
+                onClick={() => onOuvrir("facture")}
+                className="text-xs font-semibold text-[#002fa7] hover:underline"
+              >
+                Détails
+              </button>
+            </div>
+          </Carte>
+
+          <Carte className="flex flex-col gap-1">
+            <span className="mb-1 grid size-10 place-items-center rounded-[10px] bg-[#f6f7fb] text-[#151a33]">
+              <Globe className="size-5" aria-hidden />
+            </span>
+            <p className="text-[13px] font-semibold text-[#151a33]">Commissions OTA et taxes</p>
+            <p className="text-[24px] font-extrabold leading-tight text-[#151a33]">
+              {euro(k.commissionsOta + k.taxes)}
+            </p>
+            <p className="text-xs text-[#646a8a]">Taxe de séjour, Airbnb, Booking…</p>
+          </Carte>
+
+          <Carte className="flex flex-col gap-1">
+            <span className="mb-1 grid size-10 place-items-center rounded-[10px] bg-[#f6f7fb] text-[#151a33]">
+              <Users className="size-5" aria-hidden />
+            </span>
+            <p className="text-[13px] font-semibold text-[#151a33]">Commissions de gestion</p>
+            <p className="text-[24px] font-extrabold leading-tight text-[#151a33]">
+              {euro(k.commissionAgenceTtc)}
+            </p>
+            <p className="text-xs text-[#646a8a]">Commissions pour services (20 %)</p>
+          </Carte>
+
+          <Carte className="flex flex-col gap-1 border-[#c9d8ff] bg-[#e6edff]">
+            <span className="mb-1 grid size-10 place-items-center rounded-[10px] bg-white/80 text-[#002fa7]">
+              <Globe className="size-5" aria-hidden />
+            </span>
+            <p className="text-[13px] font-semibold text-[#151a33]">Montant encaissé NET</p>
+            <p className="text-[24px] font-extrabold leading-tight text-[#002fa7]">{euro(k.net)}</p>
+            <p className="text-xs text-[#646a8a]">Sur la période sélectionnée</p>
+          </Carte>
+        </div>
+
+        <div className="grid gap-3">
+          <Carte className="min-w-0">
+            <h2 className="text-[17px] font-bold text-[#151a33]">Progression des bénéfices nets</h2>
+            <p className="mt-0.5 text-xs text-[#646a8a]">
+              Comparaison des bénéfices nets de la période sélectionnée par rapport à celle de
+              l’année précédente.
+            </p>
+            <div className="mt-2">
+              <GraphiqueProgressionMontant mois={moisProgression ?? vue.mois} />
+            </div>
+          </Carte>
+          <button
+            type="button"
+            onClick={() => onOuvrir("encaissements")}
+            className="flex items-center gap-3.5 rounded-[14px] border border-[#e3e6ef] bg-white px-[18px] py-4 text-left transition hover:border-[#002fa7]"
+          >
+            <FileText className="size-9 shrink-0 text-[#151a33]" aria-hidden />
+            <span className="text-sm font-semibold text-[#151a33]">
+              Tableau récapitulatif
+              <small className="block text-xs font-normal text-[#646a8a]">
+                Encaissements et frais sur la période sélectionnée
+              </small>
+            </span>
+          </button>
+        </div>
       </div>
 
-      <Carte className="min-w-0">
-        <h2 className="text-sm font-medium text-[#151a33]">Commissions par plateforme</h2>
-        <p className="text-xs text-[#646a8a]">
-          Taux effectif = commission OTA ÷ prix de référence. Les parts de nuits totalisent 100 %.
-        </p>
-        <TableauCanaux vue={vue} />
-      </Carte>
-
-      <Carte className="min-w-0">
-        <h2 className="text-sm font-medium text-[#151a33]">Progression du bénéfice net</h2>
-        <p className="text-xs text-[#646a8a]">Net propriétaire et loyer brut, par mois d'arrivée</p>
-        <GraphiqueProgression mois={vue.mois} serieA="net" serieB="brut" nomA="Net" nomB="Brut" />
-        <button
-          type="button"
-          onClick={onNotes}
-          className="mt-2 inline-flex min-h-11 items-center text-xs font-medium text-[#002fa7]"
-        >
-          Avis des logements
-          {k.noteMoyenne !== null ? ` · ${k.noteMoyenne.toLocaleString("fr-FR")}/5` : ""} →
-        </button>
-      </Carte>
       <Carte id="paiements-attente" className="min-w-0">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
@@ -473,87 +613,23 @@ export function EcranRevenus({
         )}
       </Carte>
 
-      <Carte className="min-w-0">
-        <h2 className="text-sm font-medium text-[#151a33]">Facturation prestataires</h2>
-        <p className="text-xs text-[#646a8a]">
-          Factures des prestations dont le tarif est posé. Le paiement est enregistré sur la
-          mission.
-        </p>
-        {factures.length === 0 ? (
-          <p className="py-6 text-sm text-[#646a8a]">
-            Aucune facture prestataire sur cette période.
-          </p>
-        ) : (
-          <ScrollHint className="mt-3">
-            <table className="w-full min-w-[760px] text-left text-xs">
-              <caption className="sr-only">Factures dues aux prestataires</caption>
-              <thead className="border-b border-[#eef0f5] text-[#646a8a]">
-                <tr>
-                  {["Prestataire", "Logement", "Date", "Facturé", "Restant", "Action"].map((h) => (
-                    <th key={h} scope="col" className="px-2 py-2 font-medium">
-                      {h}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {factures.map((f) => (
-                  <tr key={f.id} className="border-b border-[#eef0f5] last:border-0">
-                    <td className="px-2 py-2 text-[#151a33]">
-                      {f.prestataire}
-                      <span className="block text-[#646a8a]">{f.titre}</span>
-                    </td>
-                    <td className="px-2 py-2">{f.logement}</td>
-                    <td className="px-2 py-2">{dateCourte(f.date)}</td>
-                    <td className="px-2 py-2">{euroSaisi(f.du)}</td>
-                    <td className="px-2 py-2">{euroSaisi(f.restant)}</td>
-                    <td className="px-2 py-2">
-                      <div className="flex flex-wrap gap-2">
-                        {peutPayer && f.restant > 0 && onPayer && (
-                          <button
-                            type="button"
-                            onClick={() => onPayer(f.id)}
-                            className="inline-flex h-8 items-center rounded-full bg-[#002fa7] px-3 text-xs font-semibold text-white hover:bg-[#002382]"
-                          >
-                            Payer
-                          </button>
-                        )}
-                        {peutPayer && f.restant > 0 && onAjouterPaiement && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setPaiement(f);
-                              setMontantSaisi(String(f.restant));
-                              setErreurPaiement("");
-                            }}
-                            className="inline-flex h-8 items-center rounded-full border border-[#e3e6ef] px-3 text-xs"
-                          >
-                            Ajouter paiement
-                          </button>
-                        )}
-                        {f.restant === 0 && (
-                          <span className="inline-flex h-8 items-center text-[#646a8a]">Payé</span>
-                        )}
-                        {onFacture && (
-                          <button
-                            type="button"
-                            onClick={() => onFacture(f.id)}
-                            aria-label={`Télécharger la facture de ${f.prestataire}`}
-                            className="inline-flex h-8 items-center gap-1 rounded-full border border-[#e3e6ef] px-3 text-xs"
-                          >
-                            <FileDown className="size-3" />
-                            Facture
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </ScrollHint>
-        )}
-      </Carte>
+      <BlocFacturationPrestataires
+        factures={factures}
+        debut={vue.filtre.debut}
+        fin={vue.filtre.fin}
+        peutPayer={peutPayer}
+        {...(onPayer ? { onPayer } : {})}
+        onAjouterPaiement={(f) => {
+          setPaiement(f);
+          setMontantSaisi(String(f.restant));
+          setErreurPaiement("");
+        }}
+        {...(onFacture ? { onFacture } : {})}
+      />
+
+      <BlocPaiementsOccupants paiements={paiementsOccupants} />
+
+      <BlocCautionsDepots cautions={cautionsBloc} />
 
       <Dialog
         open={Boolean(paiement)}
@@ -616,75 +692,36 @@ export function EcranRevenus({
   );
 }
 
-function TableauCanaux({ vue }: { vue: AnalyseVue }) {
-  if (vue.canaux.length === 0) {
-    return <p className="py-6 text-sm text-[#646a8a]">Aucune commission sur cette période.</p>;
-  }
-  return (
-    <ScrollHint className="mt-3">
-      <table className="w-full min-w-[640px] text-left text-xs">
-        <caption className="sr-only">Commissions OTA par plateforme</caption>
-        <thead className="border-b border-[#eef0f5] text-[#646a8a]">
-          <tr>
-            {[
-              "Plateforme",
-              "Nuits",
-              "Part",
-              "Prix de référence",
-              "Commission OTA",
-              "Taux effectif",
-            ].map((h) => (
-              <th key={h} scope="col" className="px-2 py-2 font-medium">
-                {h}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {vue.canaux.map((c) => (
-            <tr key={c.canal} className="border-b border-[#eef0f5] last:border-0">
-              <td className="px-2 py-2 text-[#151a33]">{c.canal}</td>
-              <td className="px-2 py-2">{c.nuits}</td>
-              <td className="px-2 py-2">{c.partNuits} %</td>
-              <td className="px-2 py-2">{euroFixe(c.prix)}</td>
-              <td className="px-2 py-2">{euroFixe(c.commissionOta)}</td>
-              <td className="px-2 py-2">{formatTaux(c.tauxEffectif)}</td>
-            </tr>
-          ))}
-          <tr className="font-medium text-[#151a33]">
-            <td className="px-2 py-2">Total</td>
-            <td className="px-2 py-2">{vue.canaux.reduce((n, c) => n + c.nuits, 0)}</td>
-            <td className="px-2 py-2">100 %</td>
-            <td className="px-2 py-2">{euroFixe(vue.canaux.reduce((n, c) => n + c.prix, 0))}</td>
-            <td className="px-2 py-2">{euroFixe(vue.kpi.commissionsOta)}</td>
-            <td className="px-2 py-2" />
-          </tr>
-        </tbody>
-      </table>
-    </ScrollHint>
-  );
-}
-
 export function EcranGestionnaires({
   vue,
+  moisAnnee,
+  moisProgression,
   onFacture,
+  onOuvrir,
 }: {
   vue: AnalyseVue;
+  moisAnnee?: MoisAnalyse[];
+  moisProgression?: MoisAnalyse[];
   onFacture?: () => void;
+  onOuvrir?: (vue: "encaissements" | "cautions" | "facture") => void;
 }) {
   const k = vue.kpi;
-  const proprietaires = Math.max(1, vue.proprietaires.length);
-  const exporterPortefeuille = () => {
-    const lignes = [
-      "Propriétaire;Logements;Occupation;Encaissé;Attendu;Net;Commission OTA",
-      ...vue.proprietaires.map(
-        (p) =>
-          `${p.nom};${p.logements};${p.taux};${p.encaisse};${p.attendu};${p.net};${p.commissionOta}`,
-      ),
-    ];
-    telechargerDemo("portefeuille-gestionnaires.csv", lignes.join("\n"));
-    toastOk("Portefeuille exporté.");
-  };
+  const nbProprietaires = vue.proprietaires.length;
+  const portefeuilleMoyen =
+    nbProprietaires > 0
+      ? (k.logements / nbProprietaires).toFixed(1).replace(".0", "").replace(".", ",")
+      : "0";
+  const tauxComm = k.loyerAttendu > 0 ? k.commissionAgenceTtc / k.loyerAttendu : 0.2;
+  const commAttendues = k.commissionAgenceTtc;
+  const commPercues = Math.round(k.loyerEncaisse * tauxComm);
+  const commRestantes = Math.max(0, commAttendues - commPercues);
+  const nbPaiementsSuivi = vue.proprietaires.filter((p) => p.attendu > p.encaisse).length;
+  const beneficeUpsells = Math.round(k.upsells * 0.3);
+  const commNettes = Math.max(
+    0,
+    commPercues + beneficeUpsells - Math.round(k.fraisGestionHt * 0.1),
+  );
+
   const relancer = (nom: string) => {
     void ajouterNotif({
       titre: `Relance — ${nom}`,
@@ -695,128 +732,272 @@ export function EcranGestionnaires({
       else toastOk(`Relance enregistrée pour ${nom}.`);
     });
   };
+
   return (
     <div className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Kpi
-          titre="Portefeuille moyen"
-          valeur={String(Math.round((k.logements / proprietaires) * 10) / 10)}
-          detail={`${k.logements} logements répartis entre ${vue.proprietaires.length} propriétaire${vue.proprietaires.length > 1 ? "s" : ""}`}
-        />
-        <Kpi
-          titre="Commissions encaissées nettes"
-          valeur={euro(k.commissionAgenceTtc)}
-          detail="Honoraires TTC de la période"
-        />
-        <Kpi
-          titre="Frais de gestion"
-          valeur={euro(k.fraisGestionHt)}
-          detail="Linge, consommables, missions"
-        />
-        <Kpi
-          titre="Bénéfice net des upsells"
-          valeur={euro(k.upsells)}
-          detail="Sur la période sélectionnée"
-        />
-      </div>
-      <Carte className="min-w-0">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h2 className="text-sm font-medium text-[#151a33]">Portefeuille en gestion</h2>
-            <p className="text-xs text-[#646a8a]">
-              Une ligne par propriétaire mandant. Le gestionnaire du compte consolide ces soldes.
-            </p>
+      {/* Ligne 1 (.ang4) : 3 indicateurs de commissions */}
+      <div className="grid gap-3 lg:grid-cols-3">
+        <Carte className="flex flex-col gap-1">
+          <div className="text-[13px] font-semibold text-[#151a33]">
+            Montant commissions attendues
           </div>
-          <div className="flex flex-wrap gap-2">
+          <p className="mt-1 text-[26px] font-extrabold leading-tight text-[#151a33]">
+            {euro(commAttendues)} <span className="text-xs font-medium text-[#646a8a]">Brut</span>
+          </p>
+          <p className="text-xs text-[#646a8a]">Total des commissions à devoir pour la période.</p>
+        </Carte>
+
+        <Carte className="flex flex-col gap-1 border-[#c9d8ff] bg-[#e6edff]">
+          <div className="text-[13px] font-semibold text-[#151a33]">
+            Montant commissions perçues
+          </div>
+          <p className="mt-1 text-[26px] font-extrabold leading-tight text-[#002fa7]">
+            {euro(commPercues)} <span className="text-xs font-medium text-[#646a8a]">Brut</span>
+          </p>
+          <p className="text-xs text-[#646a8a]">Total reçu des commissions.</p>
+        </Carte>
+
+        <Carte className="flex flex-col gap-1">
+          <div className="text-[13px] font-semibold text-[#151a33]">
+            Restant en attente
+            <span className="block text-[10px] font-medium text-[#646a8a]">
+              Hors cautions et dépôts de garanties
+            </span>
+          </div>
+          <p className="mt-1 text-[26px] font-extrabold leading-tight text-[#151a33]">
+            {euro(commRestantes)} <span className="text-xs font-medium text-[#646a8a]">Brut</span>
+          </p>
+          <p className="text-xs font-medium text-[#b45309]">
+            {nbPaiementsSuivi} paiement{nbPaiementsSuivi > 1 ? "s" : ""} nécessite
+            {nbPaiementsSuivi > 1 ? "nt" : ""} un suivi
+          </p>
+        </Carte>
+      </div>
+
+      {/* Ligne 2 (.ang5) : Graphique Encaissements des commissions + 3 cartes */}
+      <div className="grid gap-3 lg:grid-cols-2">
+        <Carte className="min-w-0 border-[#bfe6cf]">
+          <h2 className="text-[17px] font-bold text-[#151a33]">Encaissements des commissions</h2>
+          <div className="mt-2 flex flex-wrap items-center justify-center gap-4 text-xs text-[#646a8a]">
+            <span className="inline-flex items-center gap-1.5">
+              <i className="inline-block h-2 w-3.5 rounded-[2px] bg-[#002fa7]" aria-hidden />
+              Encaissés
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <i className="inline-block h-2 w-3.5 rounded-[2px] bg-[#f0d27a]" aria-hidden />
+              Restant à encaisser
+            </span>
+          </div>
+          <div className="mt-2">
+            <GraphiqueCommissions mois={moisAnnee ?? vue.mois} taux={tauxComm} />
+          </div>
+        </Carte>
+
+        <div className="grid content-start gap-3 sm:grid-cols-2">
+          <Carte className="flex flex-col gap-1">
+            <span className="mb-1 grid size-10 place-items-center rounded-[10px] bg-[#f6f7fb] text-[#151a33]">
+              <Users className="size-5" aria-hidden />
+            </span>
+            <p className="text-[13px] font-semibold text-[#151a33]">Portefeuille en gestion</p>
+            <p className="text-[26px] font-extrabold leading-tight text-[#151a33]">{k.logements}</p>
+            <p className="text-xs text-[#646a8a]">logements sous mandat</p>
+          </Carte>
+
+          <Carte className="flex flex-col gap-1">
+            <span className="mb-1 grid size-10 place-items-center rounded-[10px] bg-[#f6f7fb] text-[#151a33]">
+              <Globe className="size-5" aria-hidden />
+            </span>
+            <p className="text-[13px] font-semibold text-[#151a33]">Annonces actives</p>
+            <p className="text-[26px] font-extrabold leading-tight text-[#151a33]">{k.logements}</p>
+            <p className="text-xs text-[#646a8a]">Airbnb, Booking…</p>
+          </Carte>
+
+          <Carte className="flex flex-col gap-1 sm:col-span-2">
+            <span className="mb-1 grid size-10 place-items-center rounded-[10px] bg-[#f6f7fb] text-[#151a33]">
+              <Tag className="size-5" aria-hidden />
+            </span>
+            <p className="text-[13px] font-semibold text-[#151a33]">Portefeuille moyen</p>
+            <p className="text-[26px] font-extrabold leading-tight text-[#151a33]">
+              {portefeuilleMoyen} logements
+            </p>
+            <p className="text-xs text-[#646a8a]">
+              {k.logements} logement{k.logements > 1 ? "s" : ""} sous mandat réparti
+              {k.logements > 1 ? "s" : ""} entre {nbProprietaires} propriétaire
+              {nbProprietaires > 1 ? "s" : ""}.
+            </p>
+          </Carte>
+        </div>
+      </div>
+
+      {/* Ligne 3 (.ang7) : 3 cartes commissions/frais + Progression + 2 boutons récapitulatifs */}
+      <div className="grid gap-3 rounded-[14px] bg-[#f6f7fb] p-3 lg:grid-cols-2">
+        <div className="grid content-start gap-3 sm:grid-cols-2">
+          <Carte className="flex flex-col gap-1">
+            <span className="mb-1 grid size-10 place-items-center rounded-[10px] bg-[#f6f7fb] text-[#151a33]">
+              <Tag className="size-5" aria-hidden />
+            </span>
+            <p className="text-[13px] font-semibold text-[#151a33]">
+              Bénéfice net des upsells, ventes additionnelles
+            </p>
+            <p className="text-[24px] font-extrabold leading-tight text-[#151a33]">
+              {euro(beneficeUpsells)}
+            </p>
+            <p className="text-xs text-[#646a8a]">sur la période sélectionnée (marge 30 %)</p>
+          </Carte>
+
+          <Carte className="flex flex-col gap-1">
+            <span className="mb-1 grid size-10 place-items-center rounded-[10px] bg-[#f6f7fb] text-[#151a33]">
+              <Users className="size-5" aria-hidden />
+            </span>
+            <p className="text-[13px] font-semibold text-[#151a33]">Frais de gestion</p>
+            <p className="text-[24px] font-extrabold leading-tight text-[#151a33]">
+              {euro(k.fraisGestionHt)}
+            </p>
+            <p className="text-xs text-[#646a8a]">Linge, consommables…</p>
+          </Carte>
+
+          <Carte className="flex flex-col gap-1 border-[#c9d8ff] bg-[#e6edff] sm:col-span-2">
+            <span className="mb-1 grid size-10 place-items-center rounded-[10px] bg-white/80 text-[#002fa7]">
+              <Tag className="size-5" aria-hidden />
+            </span>
+            <p className="text-[13px] font-semibold text-[#151a33]">
+              Commissions encaissées nettes
+            </p>
+            <p className="text-[24px] font-extrabold leading-tight text-[#002fa7]">
+              {euro(commNettes)}
+            </p>
+            <p className="text-xs text-[#646a8a]">sur la période sélectionnée</p>
+          </Carte>
+        </div>
+
+        <div className="grid gap-3">
+          <Carte className="min-w-0">
+            <h2 className="text-[17px] font-bold text-[#151a33]">
+              Progression des commissions et honoraires nets
+            </h2>
+            <p className="mt-0.5 text-xs text-[#646a8a]">
+              Comparaison avec la même période de l’année précédente.
+            </p>
+            <div className="mt-2">
+              <GraphiqueProgressionMontant mois={moisProgression ?? vue.mois} facteur={tauxComm} />
+            </div>
+          </Carte>
+          <div className="grid gap-3 sm:grid-cols-2">
             <button
               type="button"
-              onClick={exporterPortefeuille}
-              className="inline-flex h-9 items-center gap-1.5 rounded-2xl border border-[#e3e6ef] px-3 text-xs text-[#151a33]"
+              onClick={() => onOuvrir?.("encaissements")}
+              className="flex items-center gap-3 rounded-[14px] border border-[#e3e6ef] bg-white px-4 py-3.5 text-left transition hover:border-[#002fa7]"
             >
-              <Download className="size-3" /> Exporter le portefeuille
+              <FileText className="size-8 shrink-0 text-[#151a33]" aria-hidden />
+              <span className="text-[13px] font-semibold text-[#151a33]">
+                Tableau récapitulatif
+                <small className="block text-[11.5px] font-normal text-[#646a8a]">
+                  Commissions et upsells sur la période
+                </small>
+              </span>
             </button>
-            {onFacture && (
-              <button
-                type="button"
-                onClick={onFacture}
-                className="inline-flex h-9 items-center rounded-2xl border border-[#e3e6ef] px-3 text-xs text-[#151a33]"
-              >
-                Facturation propriétaire
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => onFacture?.()}
+              className="flex items-center gap-3 rounded-[14px] border border-[#e3e6ef] bg-white px-4 py-3.5 text-left transition hover:border-[#002fa7]"
+            >
+              <FileText className="size-8 shrink-0 text-[#151a33]" aria-hidden />
+              <span className="text-[13px] font-semibold text-[#151a33]">
+                Tableau récapitulatif
+                <small className="block text-[11.5px] font-normal text-[#646a8a]">
+                  Frais de gestion sur la période
+                </small>
+              </span>
+            </button>
           </div>
         </div>
+      </div>
+
+      {/* Tableau L'activité par gestionnaire (sans boutons d'export) */}
+      <Carte className="min-w-0">
+        <h2 className="text-[17px] font-bold text-[#151a33]">L’activité par gestionnaire</h2>
+        <p className="text-xs text-[#646a8a]">Sur la période sélectionnée</p>
         {vue.proprietaires.length === 0 ? (
           <p className="py-8 text-center text-sm text-[#646a8a]">
             Aucun propriétaire sur cette période.
           </p>
         ) : (
           <ScrollHint className="mt-3">
-            <table className="w-full min-w-[760px] text-left text-xs">
-              <caption className="sr-only">Encaissements par propriétaire</caption>
-              <thead className="border-b border-[#eef0f5] text-[#646a8a]">
+            <table className="w-full min-w-[700px] text-left text-xs">
+              <caption className="sr-only">Activité par gestionnaire et propriétaire</caption>
+              <thead className="border-b border-[#eef0f5] text-[#151a33]">
                 <tr>
                   {[
-                    "Propriétaire",
-                    "Logements",
+                    "Gestionnaire / Propriétaire",
+                    "Portefeuille",
                     "Occupation",
-                    "Encaissements",
-                    "Net propriétaire",
-                    "Commission OTA",
-                    "Action",
+                    "Loyers encaissés",
+                    "Restant à encaisser",
+                    "Détail",
                   ].map((h) => (
-                    <th key={h} scope="col" className="px-2 py-2 font-medium">
+                    <th key={h} scope="col" className="px-2 py-2 font-bold">
                       {h}
                     </th>
                   ))}
                 </tr>
               </thead>
               <tbody>
-                {vue.proprietaires.map((p) => (
-                  <tr key={p.id} className="border-b border-[#eef0f5] last:border-0">
-                    <td className="px-2 py-3">
-                      <span className="inline-flex items-center gap-2 text-[#151a33]">
-                        <span className="flex size-7 items-center justify-center rounded-full bg-[#f6f7fb] text-[10px]">
-                          {p.initiales}
+                {vue.proprietaires.map((p) => {
+                  const restant = Math.max(0, p.attendu - p.encaisse);
+                  const pctEnc =
+                    p.attendu > 0 ? Math.min(100, Math.round((p.encaisse / p.attendu) * 100)) : 100;
+                  return (
+                    <tr key={p.id} className="border-b border-[#eef0f5] last:border-0">
+                      <td className="px-2 py-3">
+                        <span className="inline-flex items-center gap-2 font-semibold text-[#151a33]">
+                          <span className="grid size-[30px] place-items-center rounded-full bg-[#dff1e7] text-[11px] font-bold text-[#1f7a55]">
+                            {p.initiales}
+                          </span>
+                          {p.nom}
                         </span>
-                        {p.nom}
-                      </span>
-                    </td>
-                    <td className="px-2 py-3">{p.logements}</td>
-                    <td className="px-2 py-3">
-                      <p>{p.taux} %</p>
-                      <span className="mt-1 block h-1.5 w-28 overflow-hidden rounded-full bg-[#f6f7fb]">
-                        <span className="block h-full bg-ink" style={{ width: `${p.taux}%` }} />
-                      </span>
-                      <p className="mt-1 text-[#646a8a]">
-                        {p.nuitsReservees} / {p.nuitsDisponibles} nuits
-                      </p>
-                    </td>
-                    <td className="px-2 py-3">
-                      <p>{euro(p.encaisse)}</p>
-                      <p className="text-[#646a8a]">sur {euro(p.attendu)}</p>
-                      <span className="mt-1 block h-1.5 w-28 overflow-hidden rounded-full bg-[#f6f7fb]">
-                        <span
-                          className="block h-full bg-ink-body"
-                          style={{
-                            width: `${p.attendu > 0 ? Math.min(100, Math.round((p.encaisse / p.attendu) * 100)) : 0}%`,
-                          }}
-                        />
-                      </span>
-                    </td>
-                    <td className="px-2 py-3 text-[#151a33]">{euroFixe(p.net)}</td>
-                    <td className="px-2 py-3">{euroFixe(p.commissionOta)}</td>
-                    <td className="px-2 py-3">
-                      <button
-                        type="button"
-                        onClick={() => relancer(p.nom)}
-                        className="inline-flex h-8 items-center rounded-full border border-[#e3e6ef] px-3 text-[11px] text-[#151a33]"
-                      >
-                        Relancer
-                      </button>
-                    </td>
-                  </tr>
-                ))}
+                      </td>
+                      <td className="px-2 py-3">
+                        <b className="text-[#151a33]">
+                          {p.logements} logement{p.logements > 1 ? "s" : ""}
+                        </b>
+                      </td>
+                      <td className="px-2 py-3">
+                        <b className="text-[#151a33]">{p.taux} %</b>
+                        <span className="mt-1 block h-1.5 w-28 overflow-hidden rounded-full bg-[#f6f7fb]">
+                          <span
+                            className="block h-full bg-[#1f7a55]"
+                            style={{ width: `${p.taux}%` }}
+                          />
+                        </span>
+                        <small className="text-[#646a8a]">
+                          {p.nuitsReservees} / {p.nuitsDisponibles} nuits
+                        </small>
+                      </td>
+                      <td className="px-2 py-3">
+                        <b className="text-[#1f7a55]">
+                          {euro(p.encaisse)} · {pctEnc} %
+                        </b>
+                        <span className="mt-1 block h-1.5 w-28 overflow-hidden rounded-full bg-[#f6f7fb]">
+                          <span
+                            className="block h-full bg-[#1f7a55]"
+                            style={{ width: `${pctEnc}%` }}
+                          />
+                        </span>
+                        <small className="text-[#646a8a]">sur {euro(p.attendu)} attendus</small>
+                      </td>
+                      <td className="px-2 py-3 font-semibold text-[#151a33]">{euro(restant)}</td>
+                      <td className="px-2 py-3">
+                        <button
+                          type="button"
+                          onClick={() => relancer(p.nom)}
+                          className="inline-flex h-8 items-center rounded-[8px] border border-[#e3e6ef] bg-white px-3 text-[11.5px] font-semibold text-[#151a33] hover:border-[#002fa7]"
+                        >
+                          Relancer
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </ScrollHint>

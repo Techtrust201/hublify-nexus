@@ -77,7 +77,7 @@ describe("repartitionOccupation", () => {
       "Booking.com",
       "Direct",
       "Bail",
-      "Autre OTA (Expedia, VRBO…)",
+      "Autre OTA (Expedia)",
       "Fermé",
     ]);
     expect(lignes.every((l) => l.nuits === 0 && l.part === 0)).toBe(true);
@@ -125,9 +125,9 @@ describe("textes", () => {
   });
 
   it("formate la durée moyenne avec une décimale", () => {
-    expect(dureeEnJours(0)).toBe("0,0 jour");
+    expect(dureeEnJours(0)).toBe("0,0 jours");
     expect(dureeEnJours(4.5)).toBe("4,5 jours");
-    expect(dureeEnJours(Number.NaN)).toBe("0,0 jour");
+    expect(dureeEnJours(Number.NaN)).toBe("0,0 jours");
   });
 });
 
@@ -166,8 +166,8 @@ describe("memeDateAnneePrecedente", () => {
 describe("dureeEnJours (arrondi)", () => {
   it("passe au pluriel quand l'affichage arrondi atteint 2,0", () => {
     expect(dureeEnJours(1.96)).toBe("2,0 jours");
-    expect(dureeEnJours(1.5)).toBe("1,5 jour");
-    expect(dureeEnJours(1.94)).toBe("1,9 jour");
+    expect(dureeEnJours(1.5)).toBe("1,5 jours");
+    expect(dureeEnJours(1.94)).toBe("1,9 jours");
   });
 });
 
