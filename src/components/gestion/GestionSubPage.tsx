@@ -1,6 +1,6 @@
 import { Fragment, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Camera, Download, FileText, Lightbulb, Search, Trash2, Upload } from "lucide-react";
+import { Camera, Download, FileText, Search, Trash2, Upload } from "lucide-react";
 import { useAuth } from "@/auth/auth-context";
 import { retirerDocuments } from "@/data/documents-store";
 import { poserCollection, useSession } from "@/data/session";
@@ -32,19 +32,27 @@ const CTRL_BASE =
 const CTRL_ACTIVE =
   "inline-flex h-9 cursor-pointer items-center justify-center rounded-[9px] border border-[#002fa7] bg-[#002fa7] px-3 text-[13px] font-semibold text-white transition hover:bg-[#00238a]";
 
+/** Bandeau d'aide (.tips de la maquette) : même rendu que l'encart d'aide du hub Gestion. */
 export function BandeauAstuceGestion() {
   return (
-    <div className="flex items-start gap-3 rounded-[14px] border border-[#e3e7f0] bg-white px-4 py-3 text-[13.5px] text-[#0f172a]">
-      <Lightbulb className="mt-0.5 size-5 shrink-0 text-[#002fa7]" strokeWidth={1.7} aria-hidden />
-      <div className="min-w-0 leading-snug">
-        <b className="block font-semibold text-[#0f172a]">
+    <div className="relative z-[5] -mt-9 !mb-5 flex w-full items-center gap-3.5 rounded-[16px] border border-[#e3e6ef] bg-white px-6 py-5 text-left text-sm text-[#646a8a] shadow-[0_8px_24px_rgba(20,30,80,0.06)]">
+      <svg viewBox="0 0 24 24" className="size-[30px] shrink-0 text-[#2c45d1]" aria-hidden="true">
+        <path
+          d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+        />
+      </svg>
+      <span className="min-w-0 flex-1">
+        <b className="block text-sm font-semibold text-[#151a33]">
           Aide, tips de fonctionnement et infos divers
         </b>
-        <span className="text-[13px] text-[#667085]">
+        <span className="mt-0.5 block text-sm leading-[21px]">
           Ajoutez les diagnostics manquants depuis l’alerte rouge : ils disparaissent dès qu’un
           document est déposé.
         </span>
-      </div>
+      </span>
     </div>
   );
 }
@@ -191,14 +199,16 @@ export function GestionSubPage({
       {/* Barre supérieure (.gtop) */}
       <div
         className={`flex flex-wrap items-center gap-2 rounded-[14px] border border-[#e3e7f0] bg-white px-3.5 py-2.5 ${
-          categorie === "occupants" ? "max-sm:flex-nowrap max-sm:gap-1.5 max-sm:px-2.5" : ""
+          categorie === "occupants"
+            ? "max-sm:flex-nowrap max-sm:gap-1.5 max-sm:px-2.5 max-[374px]:gap-1.5! max-[374px]:px-1.5!"
+            : ""
         }`}
       >
         <Link
           to="/gestion"
           className={`${BTN_PRIMARY} ${
             categorie === "occupants"
-              ? "max-sm:whitespace-nowrap max-sm:px-2.5 max-sm:text-[14px]"
+              ? "max-sm:whitespace-nowrap max-sm:px-2.5 max-sm:text-[14px] max-[374px]:px-1.5!"
               : ""
           }`}
         >
@@ -210,7 +220,7 @@ export function GestionSubPage({
           onClick={ouvrirActionCreer}
           className={`${BTN_PRIMARY} ${
             categorie === "occupants"
-              ? "max-sm:whitespace-nowrap max-sm:px-2.5 max-sm:text-[14px]"
+              ? "max-sm:whitespace-nowrap max-sm:px-2.5 max-sm:text-[14px] max-[374px]:px-1.5!"
               : ""
           }`}
         >
@@ -220,7 +230,7 @@ export function GestionSubPage({
           <button
             type="button"
             onClick={() => setModale({ kind: "importer-occupants" })}
-            className={`${BTN_GHOST} max-sm:whitespace-nowrap max-sm:px-2.5 max-sm:text-[14px]`}
+            className={`${BTN_GHOST} max-sm:whitespace-nowrap max-sm:px-2.5 max-sm:text-[14px] max-[374px]:px-1.5!`}
           >
             <Upload className="size-4" aria-hidden />
             Importer
