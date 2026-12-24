@@ -1,5 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { DocumentsApp } from "@/components/documents/DocumentsApp";
+import { GestionSubPage } from "@/components/gestion/GestionSubPage";
+import { vueVersCategorieGestion } from "@/components/gestion/gestion-rows";
 import { AppShell } from "@/components/layout/AppShell";
 import type { OngletResident, VueDocuments } from "@/data/documents-mo1";
 
@@ -33,7 +35,7 @@ export const Route = createFileRoute("/documents/")({
     };
   },
   head: () => ({
-    meta: [{ title: "Documents — Hücasa" }],
+    meta: [{ title: "Gestion — Hücasa" }],
   }),
   component: PageDocuments,
 });
@@ -41,6 +43,19 @@ export const Route = createFileRoute("/documents/")({
 function PageDocuments() {
   const { vue, logement, onglet } = Route.useSearch();
   const navigate = useNavigate({ from: "/documents/" });
+  const categorieGestion = vueVersCategorieGestion(vue, onglet);
+
+  if (categorieGestion) {
+    return (
+      <AppShell attendDonnees>
+        <GestionSubPage
+          categorie={categorieGestion}
+          {...(logement ? { logementFiltre: logement } : {})}
+        />
+      </AppShell>
+    );
+  }
+
   return (
     <AppShell
       attendDonnees
