@@ -44,7 +44,6 @@ import {
   carteProFormatValide,
   certification,
   decrireAppareil,
-  descriptionEquipe,
   dirigeantConcordant,
   estSocieteInitial,
   formaterCartePro,
@@ -658,18 +657,11 @@ function OngletInformations() {
                 onChange={(v) => patch({ emailSociete: v })}
                 disabled={!etendu}
               />
-              <Fld
-                id="co-offre"
-                label="Type d'offre commerciale"
-                value={brouillon.offreCommerciale}
-                onChange={(v) => patch({ offreCommerciale: v })}
-              />
             </div>
             {!etendu && (
               <p className={NOTE} role="note">
                 Les champs grisés seront enregistrables après la mise à jour de la base de données
-                (migration 026). Raison sociale, adresse, SIRET et offre commerciale s’enregistrent
-                déjà.
+                (migration 026). Raison sociale, adresse et SIRET s’enregistrent déjà.
               </p>
             )}
             <p className={NOTE}>
@@ -773,8 +765,6 @@ function OngletInformations() {
           n’offre pas d’accès automatique.
         </p>
       </section>
-
-      <AutorisationsTierces />
     </>
   );
 }
@@ -850,29 +840,6 @@ function ResultatVerification({
         fiche ont été pré-remplis : vérifiez-les puis enregistrez.
       </p>
     </div>
-  );
-}
-
-function AutorisationsTierces() {
-  const auth = useAuth();
-  if (!auth) return null;
-  const equipe = descriptionEquipe(auth);
-  return (
-    <section className={CARTE} aria-labelledby="mc-tiers">
-      <h2 id="mc-tiers" className={H3}>
-        Mes autorisations tierces
-      </h2>
-      <p className="mt-2 text-sm text-[#151a33]">{equipe.texte}</p>
-      {equipe.gereEquipe ? (
-        <Link to="/team" className="mt-2 inline-flex text-sm font-bold text-[#002fa7] underline">
-          Gérer l’équipe et les droits d’accès
-        </Link>
-      ) : (
-        <p className={NOTE}>
-          Vos droits d’accès sont réglés par l’administrateur de l’espace, dans Gérer l’équipe.
-        </p>
-      )}
-    </section>
   );
 }
 
