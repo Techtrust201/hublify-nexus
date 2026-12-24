@@ -22,13 +22,15 @@ import { chargerAccesLieux } from "@/data/session-remote";
 import { idNouveau, poserCollection, useSession } from "@/data/session";
 import { copierTexte, toastOk } from "@/lib/feedback";
 import {
+  BIENS_EN_PROPRE,
   TOUS_PROPRIETAIRES,
+  estBienEnPropre,
+  proprietairesDistincts,
   canauxDuLogement,
   caracteristiquesLogement,
   decorDuLogement,
   filtrerLogements,
   occupationDuMois,
-  proprietairesDistincts,
   resumeParc,
 } from "@/lib/patrimoine-cartes";
 import { cn } from "@/lib/utils";
@@ -87,6 +89,7 @@ export function PatrimoineApp({
   }, [session.biens, fiches]);
 
   const proprietaires = useMemo(() => proprietairesDistincts(logements), [logements]);
+  const aDesBiensEnPropre = useMemo(() => logements.some(estBienEnPropre), [logements]);
   const couchages = useMemo(
     () => logements.reduce((n, l) => n + (fichesEffectives.get(l.id)?.occupantsMax ?? 0), 0),
     [logements, fichesEffectives],
@@ -218,18 +221,21 @@ export function PatrimoineApp({
           <h1 className="m-0 text-[clamp(26px,3vw,34px)] font-bold leading-[1.1] tracking-[-0.02em] text-[#0f172a]">
             Patrimoine
           </h1>
-          <p className="mb-0 mt-1 text-[14px] text-[#667085]">
+          <p className="mb-0 mt-1 text-[15px] text-[#667085]">
             {resumeParc(logements.length, couchages)}
           </p>
         </div>
-        <div className="flex w-full flex-wrap items-center gap-2.5">
+        <div className="flex w-full flex-wrap items-center gap-3">
           <select
-            aria-label="Propriétaire"
+            aria-label="Filtrer par propriétaire"
             value={filtreProprietaire}
             onChange={(e) => setFiltreProprietaire(e.target.value)}
-            className="h-10 w-full min-w-0 rounded-[10px] border border-[#e3e7f0] bg-white px-3 text-[13.5px] text-[#0f172a] sm:w-auto"
+            className="h-11 min-w-0 rounded-[10px] border border-[#e3e7f0] bg-white px-3 text-[14px] text-[#151a33]"
           >
             <option value={TOUS_PROPRIETAIRES}>Tous les propriétaires</option>
+            {aDesBiensEnPropre ? (
+              <option value={BIENS_EN_PROPRE}>Mes biens en propre</option>
+            ) : null}
             {proprietaires.map((p) => (
               <option key={p} value={p}>
                 {p}
@@ -237,7 +243,7 @@ export function PatrimoineApp({
             ))}
           </select>
 
-          <label className="flex h-10 w-full min-w-0 items-center gap-2 rounded-[10px] border border-[#e3e7f0] bg-white px-3 sm:w-auto sm:min-w-[260px]">
+          <label className="flex h-11 w-full min-w-0 items-center gap-2 rounded-[12px] border border-[#e3e7f0] bg-white px-3 sm:w-[417px]">
             <Search aria-hidden className="size-4 shrink-0 text-[#667085]" />
             <input
               type="search"
@@ -245,7 +251,7 @@ export function PatrimoineApp({
               onChange={(e) => setRecherche(e.target.value)}
               placeholder="Appartement, adresse ou ville"
               aria-label="Rechercher un logement"
-              className="h-full w-full min-w-0 bg-transparent text-[14px] text-[#0f172a] outline-none placeholder:text-[#667085]"
+              className="h-full w-full min-w-0 bg-transparent text-[16px] text-[#0f172a] outline-none placeholder:text-[#667085]"
             />
           </label>
 
@@ -256,7 +262,7 @@ export function PatrimoineApp({
                 setImmEdite(null);
                 setAjouterImm(true);
               }}
-              className="inline-flex h-10 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-[10px] border border-[#e3e7f0] bg-white px-3.5 text-[13.5px] font-semibold text-[#0f172a] hover:bg-[#f6f8fd]"
+              className="inline-flex h-11 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-[10px] border border-[#e3e7f0] bg-white px-3.5 text-[14px] font-semibold text-[#0f172a] hover:bg-[#f6f8fd]"
             >
               + Créer un immeuble
             </button>
@@ -267,7 +273,7 @@ export function PatrimoineApp({
             aria-pressed={vueImmeuble}
             onClick={() => setVueImmeuble((v) => !v)}
             className={cn(
-              "inline-flex h-10 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-[10px] border px-3.5 text-[13.5px] font-semibold transition-colors",
+              "inline-flex h-11 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-[10px] border px-3.5 text-[14px] font-semibold transition-colors",
               vueImmeuble
                 ? "border-[#002fa7] bg-[#002fa7] text-white"
                 : "border-[#e3e7f0] bg-white text-[#0f172a] hover:bg-[#f6f8fd]",
@@ -281,7 +287,7 @@ export function PatrimoineApp({
             <button
               type="button"
               onClick={ouvrirNouveau}
-              className={`${BOUTON_PRIMAIRE_PATRIMOINE} h-10 px-4 text-[14px]`}
+              className={`${BOUTON_PRIMAIRE_PATRIMOINE} h-11 px-4 text-[15px]`}
             >
               + Ajouter un logement
             </button>

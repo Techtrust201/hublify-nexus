@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 export const CARTE_PATRIMOINE =
   "rounded-[16px] border border-[#e3e7f0] bg-white shadow-[0_2px_10px_rgba(20,30,80,.04)]";
 export const BOUTON_PRIMAIRE_PATRIMOINE =
-  "inline-flex cursor-pointer items-center justify-center whitespace-nowrap rounded-[10px] bg-[#002fa7] font-semibold text-white hover:bg-[#002382]";
+  "inline-flex cursor-pointer items-center justify-center whitespace-nowrap rounded-[10px] bg-[#002fa7] font-bold text-white hover:bg-[#002382]";
 
 const TEINTE_USAGE: Record<UsageLieu, string> = {
   meublé: "bg-[#8fa3f7]",
