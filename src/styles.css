@@ -583,3 +583,53 @@
 .fill-mountain-2 {
   fill: var(--mountain-2);
 }
+
+/* Lot C — tableaux Outils en fiches empilées sur mobile (maquette : table.stack ≤ 600 px). */
+@media (max-width: 600px) {
+  .otb-stack {
+    min-width: 0 !important;
+    display: block;
+  }
+  .otb-stack thead {
+    display: none;
+  }
+  .otb-stack tbody {
+    display: block;
+  }
+  .otb-stack tr {
+    display: grid;
+    padding-block: 10px;
+    border-bottom: 1px solid #e3e6ef;
+  }
+  .otb-stack td {
+    display: flow-root;
+    border: 0;
+    padding: 3px 0 !important;
+    padding-inline-start: 8em !important;
+    text-align: start !important;
+    white-space: normal;
+  }
+  .otb-stack td::before {
+    content: attr(data-l);
+    float: inline-start;
+    width: 7.5em;
+    margin-inline-start: -8em;
+    white-space: normal;
+    color: #646a8a;
+    font-size: 12px;
+    font-weight: 400;
+  }
+  .otb-stack td[data-vide] {
+    display: none;
+  }
+  .otb-stack td[colspan] {
+    padding-inline-start: 0 !important;
+    text-align: center !important;
+  }
+  .otb-stack td[colspan]::before {
+    content: none;
+  }
+  .otb-stack td .justify-end {
+    justify-content: flex-start;
+  }
+}

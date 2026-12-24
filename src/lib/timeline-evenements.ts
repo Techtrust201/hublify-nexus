@@ -180,10 +180,12 @@ export function grouperTimeline(evenements: EvenementTimeline[], maintenant: Dat
     .filter((groupe) => groupe.items.length > 0);
 }
 
-export function formaterQuand(date: Date) {
-  return date.toLocaleDateString("fr-FR", {
-    day: "2-digit",
-    month: "long",
-    year: "numeric",
-  });
+/**
+ * « Le JJ/MM/AA » comme la maquette (Le ${fdt}). L’heure n’est ajoutée (« à HH:MM ») que si la
+ * donnée source en contient une : aucune heure n’est inventée.
+ */
+export function formaterQuand(date: Date, heure?: string) {
+  const p2 = (n: number) => String(n).padStart(2, "0");
+  const jour = `${p2(date.getDate())}/${p2(date.getMonth() + 1)}/${p2(date.getFullYear() % 100)}`;
+  return heure ? `Le ${jour} à ${heure}` : `Le ${jour}`;
 }

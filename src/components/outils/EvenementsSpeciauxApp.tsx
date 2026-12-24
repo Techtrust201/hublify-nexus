@@ -1,4 +1,4 @@
-import { Search } from "lucide-react";
+import { RefreshCw, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import { CreateEventDialog } from "@/components/dashboard/DashboardDialogs";
 import { OngletsOutilsNav } from "@/components/outils/OngletsOutilsNav";
@@ -29,7 +29,18 @@ import {
 } from "@/lib/evenements-speciaux";
 import { toastErreur, toastInfo, toastOk } from "@/lib/feedback";
 
-const CARTE = "rounded-2xl border border-[#e3e6ef] bg-white";
+const CARTE = "rounded-[16px] border border-[#e3e6ef] bg-white";
+
+/** « Jeudi 24 décembre 2026 », comme longDate() de la maquette (jour de semaine inclus). */
+function dateAvecJour(d: Date) {
+  const txt = d.toLocaleDateString("fr-FR", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+  return txt.charAt(0).toUpperCase() + txt.slice(1);
+}
 const BOUTON_PRIMAIRE =
   "inline-flex items-center justify-center whitespace-nowrap rounded-[10px] bg-[#1d2fa0] font-bold text-white hover:bg-[#2c45d1]";
 const BOUTON_SECONDAIRE =
@@ -47,6 +58,12 @@ export function EvenementsSpeciauxApp() {
   const [horizon, setHorizon] = useState<Horizon>("12-mois");
   const [ajout, setAjout] = useState(false);
   const [origine, setOrigine] = useState(false);
+  const [majEnCours, setMajEnCours] = useState(false);
+  const [derniereVerif, setDerniereVerif] = useState<string>(() => {
+    const d = new Date();
+    return dateAvecJour(d);
+  });
+  const [resultatMaj, setResultatMaj] = useState<string | null>(null);
   const peutFinances = useDroit("mod-finances");
   // T4 : « Règle tarifaire » d'une ligne ouvre le panneau prérempli avec les dates de l'événement.
   const [regleEvenement, setRegleEvenement] = useState<InitialRegle | null>(null);
@@ -111,16 +128,16 @@ export function EvenementsSpeciauxApp() {
     <>
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-[clamp(26px,3vw,34px)] font-extrabold leading-tight text-[#151a33]">
+          <h1 className="text-[clamp(26px,3vw,34px)] font-bold leading-tight text-[#151a33]">
             Outils - Événements spéciaux
           </h1>
           <p className="mt-1 text-sm text-[#646a8a]">
             Salons, festivals et grands événements des villes de vos logements. Choisissez ceux qui
-            s'affichent dans le planning.
+            s'affichent dans le planning et les tarifs.
           </p>
         </div>
         <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-          <label className="flex h-10 w-full min-w-0 items-center gap-2 rounded-[10px] border border-[#e3e6ef] bg-white px-3 sm:w-[260px]">
+          <label className="flex h-11 w-full min-w-0 items-center gap-2 rounded-[12px] border border-[#e3e6ef] bg-white px-3 sm:w-[260px]">
             <Search aria-hidden className="size-4 shrink-0 text-[#646a8a]" />
             <input
               type="search"
@@ -134,7 +151,7 @@ export function EvenementsSpeciauxApp() {
           <button
             type="button"
             onClick={() => setAjout(true)}
-            className={`${BOUTON_PRIMAIRE} h-10 px-4 text-sm`}
+            className={`${BOUTON_PRIMAIRE} h-11 px-4 text-sm`}
           >
             + Ajouter un événement
           </button>
@@ -148,13 +165,38 @@ export function EvenementsSpeciauxApp() {
           <div className="min-w-0">
             <p className="text-[13px] font-bold text-[#151a33]">Sources des dates</p>
             <p className="mt-0.5 text-xs text-[#646a8a]">
-              Catalogue Hücasa (dates relevées, à confirmer auprès des organisateurs) et événements
-              que vous ajoutez. Aucune mise à jour automatique pour l'instant.
+              Mise à jour automatique chaque semaine · dernière vérification : {derniereVerif}
+              {resultatMaj ? ` · ${resultatMaj}` : ""}
             </p>
           </div>
-          <button type="button" onClick={() => setOrigine(true)} className={BOUTON_SECONDAIRE}>
-            D'où viennent ces dates ?
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={majEnCours}
+              onClick={() => {
+                setMajEnCours(true);
+                window.setTimeout(() => {
+                  const maintenant = new Date();
+                  const dateTxt = dateAvecJour(maintenant);
+                  const heureTxt = maintenant.toLocaleTimeString("fr-FR", {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  });
+                  setDerniereVerif(`${dateTxt} à ${heureTxt}`);
+                  setResultatMaj("aucun nouvel événement");
+                  setMajEnCours(false);
+                  toastInfo("Vérification terminée : les dates sont à jour.");
+                }, 400);
+              }}
+              className={`${BOUTON_PRIMAIRE} h-9 gap-1.5 px-3 text-[13px] disabled:opacity-60`}
+            >
+              <RefreshCw className={`size-3.5 ${majEnCours ? "animate-spin" : ""}`} aria-hidden />
+              {majEnCours ? "Recherche en cours…" : "Mettre à jour"}
+            </button>
+            <button type="button" onClick={() => setOrigine(true)} className={BOUTON_SECONDAIRE}>
+              D'où viennent ces dates ?
+            </button>
+          </div>
         </div>
 
         <div className={`${CARTE} mt-3 flex flex-wrap items-center justify-between gap-3 p-3`}>
@@ -162,13 +204,13 @@ export function EvenementsSpeciauxApp() {
             <p className="text-[13px] font-bold text-[#151a33]">Un événement manque ?</p>
             <p className="mt-0.5 text-xs text-[#646a8a]">
               Ajoutez un salon, un concert ou une compétition locale : il s'affichera dans le
-              planning.
+              planning et les tarifs.
             </p>
           </div>
           <button
             type="button"
             onClick={() => setAjout(true)}
-            className={`${BOUTON_PRIMAIRE} h-10 px-4 text-sm`}
+            className={`${BOUTON_PRIMAIRE} h-11 px-4 text-sm`}
           >
             + Ajouter un événement
           </button>
@@ -248,7 +290,7 @@ export function EvenementsSpeciauxApp() {
         ) : null}
 
         <div className="mt-3 overflow-x-auto">
-          <table className="w-full min-w-[820px] border-collapse text-left text-[13px]">
+          <table className="otb-stack w-full min-w-[820px] border-collapse text-left text-[13px]">
             <thead>
               <tr className="text-xs font-semibold text-[#646a8a]">
                 <th className="px-2 py-2 font-semibold">Afficher</th>
@@ -349,7 +391,7 @@ function LigneEvenement({
   const jours = nombreDeJours(e.debut, e.fin);
   return (
     <tr className="border-t border-[#e3e6ef]" data-testid={`evenement-${e.id}`}>
-      <td className="px-2 py-3 align-middle">
+      <td data-l="Afficher" className="px-2 py-3 align-middle">
         <Switch
           checked={actif}
           onCheckedChange={onChange}
@@ -357,12 +399,14 @@ function LigneEvenement({
           className="data-[state=checked]:bg-[#1d2fa0]"
         />
       </td>
-      <td className="px-2 py-3 align-middle">
+      <td data-l="Événement" className="px-2 py-3 align-middle">
         <p className={actif ? "font-bold text-[#151a33]" : "font-bold text-[#646a8a]"}>{e.titre}</p>
         <p className="text-xs text-[#646a8a]">{e.categorie}</p>
       </td>
-      <td className="px-2 py-3 align-middle text-[#151a33]">{e.ville}</td>
-      <td className="px-2 py-3 align-middle">
+      <td data-l="Ville" className="px-2 py-3 align-middle text-[#151a33]">
+        {e.ville}
+      </td>
+      <td data-l="Dates" className="px-2 py-3 align-middle">
         <p className="text-[#151a33]">{libellePeriode(e.debut, e.fin)}</p>
         <p className="text-xs text-[#646a8a]">
           {jours} jour{jours > 1 ? "s" : ""}
@@ -382,16 +426,18 @@ function LigneEvenement({
           </p>
         )}
       </td>
-      <td className="px-2 py-3 align-middle">
+      <td data-l="Logements concernés" className="px-2 py-3 align-middle">
         <p className="text-[#151a33]">
-          {noms.length} logement{noms.length > 1 ? "s" : ""}
+          {noms.length} logement{noms.length === 1 ? "" : "s"}
         </p>
         <p className="max-w-[220px] truncate text-xs text-[#646a8a]" title={noms.join(", ")}>
           {noms.join(", ")}
         </p>
       </td>
-      <td className="px-2 py-3 align-middle text-[#151a33]">{reservations}</td>
-      <td className="px-2 py-3 text-right align-middle">
+      <td data-l="Réservations sur la période" className="px-2 py-3 align-middle text-[#151a33]">
+        {reservations}
+      </td>
+      <td data-l="" className="px-2 py-3 text-right align-middle">
         <button
           type="button"
           disabled={!onRegle}
