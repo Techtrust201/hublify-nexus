@@ -306,12 +306,6 @@ export function PlanningGrid({
   const [prestationsSeules, setPrestationsSeules] = useState(false);
   const ensembles = session.ensembles;
   const regles = session.regles;
-  const setEnsembles = (
-    next: EnsembleRegles[] | ((prev: EnsembleRegles[]) => EnsembleRegles[]),
-  ) => {
-    const resolu = typeof next === "function" ? next(ensembles) : next;
-    modifierSession((e) => ({ ...e, ensembles: resolu }));
-  };
   const setRegles = (next: RegleTarif[] | ((prev: RegleTarif[]) => RegleTarif[])) => {
     const resolu = typeof next === "function" ? next(regles) : next;
     modifierSession((e) => ({ ...e, regles: resolu }));
@@ -1400,20 +1394,6 @@ export function PlanningGrid({
                   onSelectionPlage: ouvrirSelection,
                 }
               : {})}
-          />
-        )}
-
-        {onglet === "tarifs" && voirTarifs && (
-          <CartesEnsembles
-            ensembles={ensembles}
-            regles={regles}
-            edition={peutFinances}
-            onToggle={(id) => {
-              if (!peutFinances) return;
-              setEnsembles((list) =>
-                list.map((e) => (e.id === id ? { ...e, actif: !e.actif } : e)),
-              );
-            }}
           />
         )}
 
@@ -2907,68 +2887,5 @@ function CaseLogement({
         className="size-4 accent-[#1d2fa0]"
       />
     </label>
-  );
-}
-
-function CartesEnsembles({
-  ensembles,
-  regles,
-  edition = true,
-  onToggle,
-}: {
-  ensembles: EnsembleRegles[];
-  regles: RegleTarif[];
-  edition?: boolean;
-  onToggle: (id: string) => void;
-}) {
-  return (
-    <div className="grid gap-3 border-t border-surface-soft p-3 md:grid-cols-3">
-      {ensembles.map((e) => {
-        const items = regles.filter((r) => r.ensembleId === e.id);
-        return (
-          <div key={e.id} className="rounded-card border border-line p-3">
-            <div className="flex items-start justify-between gap-2">
-              <p className="text-xs text-ink">{e.nom}</p>
-              <button
-                type="button"
-                disabled={!edition}
-                onClick={() => edition && onToggle(e.id)}
-                className="-mx-2 -my-3.5 flex size-11 shrink-0 items-center justify-center disabled:cursor-default md:m-0 md:h-4 md:w-7"
-                aria-label={e.actif ? `Désactiver ${e.nom}` : `Activer ${e.nom}`}
-              >
-                <span
-                  className={cn(
-                    "h-4 w-7 rounded-full border",
-                    e.actif ? "border-ink bg-ink" : "border-line-strong bg-line",
-                  )}
-                >
-                  <span
-                    className={cn(
-                      "block size-3 rounded-full bg-white",
-                      e.actif ? "translate-x-3" : "translate-x-0.5",
-                    )}
-                  />
-                </span>
-              </button>
-            </div>
-            <p className="mt-1 text-[10px] text-ink-muted">{e.description}</p>
-            <ul className="mt-2 space-y-1">
-              {items.map((r) => (
-                <li
-                  key={r.id}
-                  className="flex items-center justify-between rounded bg-surface px-2 py-1 text-[10px]"
-                >
-                  <span>{r.nom}</span>
-                  <span className="text-ink-body">
-                    {r.variation > 0 ? "+" : ""}
-                    {r.variation}%
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        );
-      })}
-    </div>
   );
 }

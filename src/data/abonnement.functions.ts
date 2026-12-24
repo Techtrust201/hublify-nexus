@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { peutGererCompteEntreprise } from "@/data/parametres-droits";
 import { schemaAbonnementInscriptionPret } from "@/data/inscription-serveur";
 import { estIdOffre, type IdOffre, type PeriodeOffre } from "@/design/offres";
-import type { AbonnementCompte } from "@/lib/abonnement";
+import { estIdPlanCompte, type AbonnementCompte, type IdPlanCompte } from "@/lib/abonnement";
 import { sessionDepuisRequete } from "@/lib/session-serveur.server";
 import { getSql } from "@/lib/sql";
 
@@ -16,6 +16,10 @@ export type EcritureAbonnement =
       ok: false;
       raison: "non_authentifie" | "non_configure" | "interdit" | "migration_absente" | "invalide";
     };
+
+function estOffreValide(v: string | null | undefined): v is IdOffre | IdPlanCompte {
+  return estIdOffre(v) || estIdPlanCompte(v);
+}
 
 export const chargerAbonnement = createServerFn({ method: "GET" }).handler(
   async (): Promise<LectureAbonnement> => {
@@ -32,7 +36,7 @@ export const chargerAbonnement = createServerFn({ method: "GET" }).handler(
       [s.orgId],
     )) as { offre: string | null; periode: string | null; devis_demande: boolean }[];
     const r = rows[0];
-    if (!r || !estIdOffre(r.offre)) return { ok: true, disponible: true, abonnement: vide };
+    if (!r || !estOffreValide(r.offre)) return { ok: true, disponible: true, abonnement: vide };
     return {
       ok: true,
       disponible: true,
@@ -51,7 +55,7 @@ export const chargerAbonnement = createServerFn({ method: "GET" }).handler(
  */
 export const choisirAbonnement = createServerFn({ method: "POST" })
   .validator((input: { offre: string; periode: string }) => ({
-    offre: estIdOffre(input?.offre) ? (input.offre as IdOffre) : null,
+    offre: estOffreValide(input?.offre) ? input.offre : null,
     periode: (input?.periode === "annuel" ? "annuel" : "mensuel") as PeriodeOffre,
   }))
   .handler(async ({ data }): Promise<EcritureAbonnement> => {
@@ -64,7 +68,6 @@ export const choisirAbonnement = createServerFn({ method: "POST" })
     if (!(await schemaAbonnementInscriptionPret(sql))) {
       return { ok: false, raison: "migration_absente" };
     }
-    // Une offre sans prix mensuel (freemium) n'a pas de période annuelle.
     const devis = data.offre === "professionnel";
     const periode: PeriodeOffre = data.offre === "freemium" || devis ? "mensuel" : data.periode;
     await sql.query(

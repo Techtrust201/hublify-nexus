@@ -48,7 +48,9 @@ export const PARAMETRAGE_DEFAUT: ParametrageSession = {
   notifAide: true,
   notifMaj: false,
   notifsEmail: true,
-  notifsPush: true,
+  // Maquette Mon compte › Notifications : « Push navigateur » désactivé tant que
+  // l’utilisateur n’a pas enregistré de préférence.
+  notifsPush: false,
   notifsSms: false,
   rappelPaiement: true,
   rappelPaiementHeures: "24",

@@ -125,7 +125,7 @@ const REPARTITION: ReadonlyArray<{
   { id: "bail", libelle: "Bail", couleur: "#cfe8e4", canaux: ["Bail"] },
   {
     id: "autre-ota",
-    libelle: "Autre OTA (Expedia, VRBO…)",
+    libelle: "Autre OTA (Expedia)",
     couleur: "#b8bccb",
     canaux: ["Expedia", "VRBO", "Autre"],
   },
@@ -164,13 +164,13 @@ export function resumeProgression(occupes: number, occupesPrecedent: number): st
   return `${n(occupes)} sur cette période, ${n(occupesPrecedent)} sur la période précédente.`;
 }
 
-/** « 4,5 jours » : une décimale, virgule française, pluriel dès 2,0 affiché. */
+/** « 4,5 jours » : une décimale, virgule française, toujours au pluriel (maquette Hücasa : « 0,0 jours »). */
 export function dureeEnJours(duree: number): string {
   const valeur = Number.isFinite(duree) ? Math.round(duree * 10) / 10 : 0;
   return `${valeur.toLocaleString("fr-FR", {
     minimumFractionDigits: 1,
     maximumFractionDigits: 1,
-  })} jour${valeur >= 2 ? "s" : ""}`;
+  })} jours`;
 }
 
 /**

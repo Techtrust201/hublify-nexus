@@ -78,6 +78,8 @@ export function AppShell({
   const router = useRouter();
   const accueil = pathname === "/vue-generale";
   const planningPleinEcran = pathname === "/planning";
+  // /tarifs : barre latérale normale, mais sans bandeau de date ni « Retour à la vue générale ».
+  const tarifsSansBandeau = pathname === "/tarifs" || pathname === "/tarifs/";
   const voirDocs = useDroit("voir-documents");
   const peutParametrer = useDroit("mod-biens");
   const notifsNonLues = session.notifications.filter((n) => !n.lu).length;
@@ -110,7 +112,7 @@ export function AppShell({
           id="contenu-principal"
           className="espace-gestionnaire min-w-0 flex-1 px-[clamp(14px,2vw,28px)] pb-[60px] pt-[18px]"
         >
-          {planningPleinEcran || sansBandeau(pathname) ? null : (
+          {planningPleinEcran || tarifsSansBandeau || sansBandeau(pathname) ? null : (
             <>
               <Banniere
                 variante={accueil ? "accueil" : "page"}
@@ -151,7 +153,10 @@ export function AppShell({
               {cleAstuce(pathname) ? <EncartAide page={cleAstuce(pathname) as string} /> : null}
             </>
           )}
-          {!accueil && !planningPleinEcran && (titre || sousTitre || retourPlanning || actions) ? (
+          {!accueil &&
+          !planningPleinEcran &&
+          !tarifsSansBandeau &&
+          (titre || sousTitre || retourPlanning || actions) ? (
             <div
               className={
                 sansBandeau(pathname)

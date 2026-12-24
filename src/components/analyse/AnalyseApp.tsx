@@ -24,6 +24,7 @@ import { dateCourte, euroFixe } from "@/components/analyse/presentation";
 import { BarreOnglets } from "@/components/analyse/widgets";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
+import { cautionsBlocDe, paiementsOccupantsDe } from "@/components/analyse/revenus-blocs";
 import {
   ajouterMessageDash,
   ajouterNotif,
@@ -185,6 +186,20 @@ export function AnalyseApp({
           : undefined,
       ),
     [session.missions, session.biens, debut, fin, logement, facturation],
+  );
+  const paiementsOccupants = useMemo(
+    () =>
+      paiementsOccupantsDe(
+        session.reservationsDossier,
+        session.biens,
+        { debut, fin, bienId: logement },
+        analyse.cautions,
+      ),
+    [session.reservationsDossier, session.biens, debut, fin, logement, analyse.cautions],
+  );
+  const cautionsBloc = useMemo(
+    () => cautionsBlocDe(analyse.cautions, session.reservationsDossier, { debut, fin }),
+    [analyse.cautions, session.reservationsDossier, debut, fin],
   );
   const impayes = analyse.lignes
     .filter((ligne) => ligne.restant > 0 && ligne.statut !== "Annulé")
@@ -352,6 +367,8 @@ export function AnalyseApp({
         {vue === "synthese" && onglet === "revenus" && (
           <EcranRevenus
             vue={analyse}
+            moisAnnee={moisAnnee}
+            moisProgression={moisProgression}
             passerelle={session.parametrage.passerellePaiement}
             onOuvrir={(cible) => onRecherche({ vue: cible })}
             onNotes={() => setNotes(true)}
@@ -367,10 +384,18 @@ export function AnalyseApp({
             onPayer={(id) => payerPrestation(id)}
             onAjouterPaiement={(id, montant) => payerPrestation(id, montant)}
             onFacture={telechargerFacturePresta}
+            paiementsOccupants={paiementsOccupants}
+            cautionsBloc={cautionsBloc}
           />
         )}
         {vue === "synthese" && onglet === "gestionnaires" && (
-          <EcranGestionnaires vue={analyse} onFacture={() => onRecherche({ vue: "facture" })} />
+          <EcranGestionnaires
+            vue={analyse}
+            moisAnnee={moisAnnee}
+            moisProgression={moisProgression}
+            onFacture={() => onRecherche({ vue: "facture" })}
+            onOuvrir={(cible) => onRecherche({ vue: cible })}
+          />
         )}
         {vue === "encaissements" && <EcranEncaissements vue={analyse} />}
         {vue === "cautions" && <EcranCautions vue={analyse} />}
@@ -418,17 +443,19 @@ export function AnalyseApp({
           </div>
         )}
 
-        <div className="flex justify-end">
-          <button
-            type="button"
-            onClick={() =>
-              telechargerDemo("encaissements-hucasa.csv", exporterEncaissementsCsv(analyse))
-            }
-            className="inline-flex h-10 items-center justify-center gap-1.5 rounded-[10px] border border-[#e3e6ef] bg-white px-3 text-sm font-semibold text-[#151a33] hover:bg-[#f0f3fc]"
-          >
-            <Download aria-hidden className="size-4" /> Exporter
-          </button>
-        </div>
+        {vue === "synthese" && onglet === "occupation" ? (
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={() =>
+                telechargerDemo("encaissements-hucasa.csv", exporterEncaissementsCsv(analyse))
+              }
+              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-[10px] border border-[#e3e6ef] bg-white px-3 text-sm font-semibold text-[#151a33] hover:bg-[#f0f3fc]"
+            >
+              <Download aria-hidden className="size-4" /> Exporter
+            </button>
+          </div>
+        ) : null}
       </section>
 
       <Dialog open={notes} onOpenChange={setNotes}>

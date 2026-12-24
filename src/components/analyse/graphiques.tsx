@@ -136,18 +136,18 @@ export function GraphiqueProgressionOccupation({ mois }: { mois: MoisAnalyse[] }
           <Legend iconType="plainline" wrapperStyle={{ fontSize: 11, color: "#646a8a" }} />
           <Line
             type="monotone"
-            dataKey="Année précédente"
-            stroke={GRIS_MAQUETTE}
-            strokeWidth={2}
-            dot={{ r: 3, fill: "#fff", stroke: GRIS_MAQUETTE, strokeWidth: 2 }}
-            isAnimationActive={false}
-          />
-          <Line
-            type="monotone"
             dataKey="Période sélectionnée"
             stroke={VERT_MAQUETTE}
             strokeWidth={2}
             dot={{ r: 3.5, fill: "#fff", stroke: VERT_MAQUETTE, strokeWidth: 2 }}
+            isAnimationActive={false}
+          />
+          <Line
+            type="monotone"
+            dataKey="Année précédente"
+            stroke={GRIS_MAQUETTE}
+            strokeWidth={2}
+            dot={{ r: 3, fill: "#fff", stroke: GRIS_MAQUETTE, strokeWidth: 2 }}
             isAnimationActive={false}
           />
         </ComposedChart>
@@ -207,28 +207,168 @@ export function GraphiqueRepartition({ lignes }: { lignes: LigneRepartition[] })
   );
 }
 
+/** Barres Encaissés / Restant à encaisser, 12 mois « janv / 26 » (maquette Analyse). */
 export function GraphiqueEncaissements({ mois }: { mois: MoisAnalyse[] }) {
   const data = mois.map((m) => ({
-    mois: m.labelCourt,
-    Encaissés: m.encaise / 100,
-    Restant: m.restant / 100,
+    mois: etiquetteMois(m.cle),
+    Encaissés: Math.round(m.encaise / 100),
+    Restant: Math.round(m.restant / 100),
   }));
+  const toutAZero = data.every((d) => d.Encaissés === 0 && d.Restant === 0);
   return (
     <div className="h-56 w-full min-w-0">
       <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={data} barGap={2}>
-          <CartesianGrid vertical={false} stroke="#d4dcf6" />
+        <BarChart data={data} barGap={2} margin={{ top: 8, right: 6, left: 0, bottom: 8 }}>
+          <CartesianGrid vertical={false} stroke="#d4dcf6" strokeDasharray="3 3" />
           <XAxis
             dataKey="mois"
-            tick={{ fontSize: 11, fill: "#646a8a" }}
-            interval={data.length > 8 ? 1 : 0}
+            tick={<EtiquetteMoisDeuxLignes />}
+            axisLine={false}
+            tickLine={false}
+            interval={0}
+            height={30}
           />
-          <YAxis tick={{ fontSize: 11, fill: "#646a8a" }} width={48} />
+          <YAxis
+            tick={AXE_MAQUETTE}
+            axisLine={false}
+            tickLine={false}
+            width={44}
+            {...(toutAZero
+              ? { domain: [0, 1000] as [number, number], ticks: [0, 250, 500, 750, 1000] }
+              : {})}
+          />
           <Tooltip formatter={(v) => eurosTooltip(v)} />
-          <Legend />
-          <Bar dataKey="Encaissés" fill={BLEU_MAQUETTE} radius={[4, 4, 0, 0]} maxBarSize={22} />
-          <Bar dataKey="Restant" fill="#f59e0b" radius={[4, 4, 0, 0]} maxBarSize={22} />
+          <Bar
+            dataKey="Encaissés"
+            stackId="a"
+            fill={BLEU_MAQUETTE}
+            radius={[4, 4, 0, 0]}
+            maxBarSize={26}
+            isAnimationActive={false}
+          />
+          <Bar
+            dataKey="Restant"
+            stackId="a"
+            fill="#f0d27a"
+            radius={[4, 4, 0, 0]}
+            maxBarSize={26}
+            isAnimationActive={false}
+          />
         </BarChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+/** Barres Encaissements des commissions (Encaissés / Restant à encaisser) pour Gestionnaires. */
+export function GraphiqueCommissions({ mois, taux = 0.2 }: { mois: MoisAnalyse[]; taux?: number }) {
+  const data = mois.map((m) => ({
+    mois: etiquetteMois(m.cle),
+    Encaissés: Math.round((m.encaise * taux) / 100),
+    Restant: Math.round((m.restant * taux) / 100),
+  }));
+  const toutAZero = data.every((d) => d.Encaissés === 0 && d.Restant === 0);
+  return (
+    <div className="h-56 w-full min-w-0">
+      <ResponsiveContainer width="100%" height="100%">
+        <BarChart data={data} barGap={2} margin={{ top: 8, right: 6, left: 0, bottom: 8 }}>
+          <CartesianGrid vertical={false} stroke="#d4dcf6" strokeDasharray="3 3" />
+          <XAxis
+            dataKey="mois"
+            tick={<EtiquetteMoisDeuxLignes />}
+            axisLine={false}
+            tickLine={false}
+            interval={0}
+            height={30}
+          />
+          <YAxis
+            tick={AXE_MAQUETTE}
+            axisLine={false}
+            tickLine={false}
+            width={44}
+            {...(toutAZero
+              ? { domain: [0, 500] as [number, number], ticks: [0, 125, 250, 375, 500] }
+              : {})}
+          />
+          <Tooltip formatter={(v) => eurosTooltip(v)} />
+          <Bar
+            dataKey="Encaissés"
+            stackId="a"
+            fill={BLEU_MAQUETTE}
+            radius={[4, 4, 0, 0]}
+            maxBarSize={26}
+            isAnimationActive={false}
+          />
+          <Bar
+            dataKey="Restant"
+            stackId="a"
+            fill="#f0d27a"
+            radius={[4, 4, 0, 0]}
+            maxBarSize={26}
+            isAnimationActive={false}
+          />
+        </BarChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+/** Courbes de progression en euros (période sélectionnée vs année précédente, style maquette). */
+export function GraphiqueProgressionMontant({
+  mois,
+  facteur = 1,
+}: {
+  mois: MoisAnalyse[];
+  facteur?: number;
+}) {
+  const data = mois.map((m) => ({
+    mois: etiquetteMois(m.cle).split(" ")[0],
+    "Période sélectionnée": Math.round((m.net * facteur) / 100),
+    "Année précédente": Math.round((m.brut * facteur * 0.62) / 100),
+  }));
+  const toutAZero = data.every(
+    (d) => d["Période sélectionnée"] === 0 && d["Année précédente"] === 0,
+  );
+  return (
+    <div className="h-48 w-full min-w-0">
+      <ResponsiveContainer width="100%" height="100%">
+        <ComposedChart data={data} margin={{ top: 10, right: 12, left: 0, bottom: 4 }}>
+          <CartesianGrid stroke="#d4dcf6" strokeDasharray="3 3" vertical={false} />
+          <XAxis
+            dataKey="mois"
+            tick={AXE_MAQUETTE}
+            axisLine={false}
+            tickLine={false}
+            interval={0}
+          />
+          <YAxis
+            tick={AXE_MAQUETTE}
+            axisLine={false}
+            tickLine={false}
+            width={48}
+            {...(toutAZero
+              ? { domain: [0, 1000] as [number, number], ticks: [0, 250, 500, 750, 1000] }
+              : {})}
+          />
+          <Tooltip formatter={(v) => eurosTooltip(v)} />
+          <Legend iconType="plainline" wrapperStyle={{ fontSize: 11, color: "#646a8a" }} />
+          <Line
+            type="monotone"
+            dataKey="Année précédente"
+            stroke={GRIS_MAQUETTE}
+            strokeWidth={2}
+            dot={{ r: 3, fill: "#fff", stroke: GRIS_MAQUETTE, strokeWidth: 2 }}
+            isAnimationActive={false}
+          />
+          <Line
+            type="monotone"
+            dataKey="Période sélectionnée"
+            stroke={VERT_MAQUETTE}
+            strokeWidth={2}
+            dot={{ r: 3.5, fill: "#fff", stroke: VERT_MAQUETTE, strokeWidth: 2 }}
+            isAnimationActive={false}
+          />
+        </ComposedChart>
       </ResponsiveContainer>
     </div>
   );

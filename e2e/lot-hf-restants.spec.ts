@@ -117,7 +117,8 @@ test("profil gestionnaire, je débute et vue missions 3 jours", async ({ page })
   await expect(page.getByRole("heading", { name: "Mon compte", level: 1 })).toBeVisible();
   await expect(page.getByText("Pièce d’identité", { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: /Carte professionnelle/ })).toBeVisible();
-  await expect(page.getByText("Mes autorisations tierces")).toBeVisible();
+  // « Mes autorisations tierces » a été retiré de /profil (Lot D, absent de la maquette Hücasa).
+  await expect(page.getByText("Mes autorisations tierces")).toHaveCount(0);
   await page.getByRole("button", { name: "Informations de paiement" }).click();
   await expect(page.getByRole("heading", { name: "Compte bancaire" })).toBeVisible();
 
