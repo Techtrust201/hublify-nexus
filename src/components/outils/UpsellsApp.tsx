@@ -299,7 +299,7 @@ export function UpsellsApp({
     <div className="space-y-4">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-[clamp(26px,3vw,34px)] font-extrabold leading-tight text-[#151a33]">
+          <h1 className="text-[clamp(26px,3vw,34px)] font-bold leading-tight text-[#151a33]">
             Outils - Upsells
           </h1>
           <p className="mt-1 max-w-2xl text-sm text-[#646a8a]">
@@ -308,8 +308,8 @@ export function UpsellsApp({
           </p>
         </div>
 
-        <div className="flex w-full flex-wrap items-center gap-2.5 sm:w-auto">
-          <label className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-[10px] border border-[#e3e6ef] bg-white px-3 sm:w-[280px] sm:flex-initial">
+        <div className="flex w-full flex-col items-start gap-2.5 sm:w-auto sm:flex-row sm:items-center">
+          <label className="flex h-11 w-full min-w-0 items-center gap-2 rounded-[12px] border border-[#e3e6ef] bg-white px-3 sm:w-[280px]">
             <Search className="size-4 shrink-0 text-[#646a8a]" aria-hidden />
             <span className="sr-only">Rechercher un upsell</span>
             <input
@@ -324,7 +324,7 @@ export function UpsellsApp({
           <button
             type="button"
             onClick={() => ouvrirEdition()}
-            className="inline-flex h-10 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-[10px] bg-[#002fa7] px-4 text-sm font-semibold text-white hover:bg-[#002382]"
+            className="inline-flex h-11 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-[10px] bg-[#002fa7] px-4 text-sm font-semibold text-white hover:bg-[#002382]"
           >
             <Plus className="size-4" aria-hidden />
             Créer un upsell
@@ -334,7 +334,7 @@ export function UpsellsApp({
 
       <section
         aria-label="Outils de gestion"
-        className="rounded-2xl border border-[#e3e6ef] bg-white p-4 sm:p-5"
+        className="rounded-[16px] border border-[#e3e6ef] bg-white p-4 sm:p-5"
       >
         <OngletsOutilsNav actif="upsells" />
 

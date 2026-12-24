@@ -26,6 +26,15 @@ function clonerLivret(livret: LivretAccueil): LivretAccueil {
   };
 }
 
+/** Date affichée en français complet (« 23 décembre 2026 ») ; laisse tel quel ce qui n’est pas une date ISO. */
+function formaterDateLivret(valeur: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(valeur.trim());
+  if (!m) return valeur;
+  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  if (Number.isNaN(d.getTime())) return valeur;
+  return d.toLocaleDateString("fr-FR", { day: "2-digit", month: "long", year: "numeric" });
+}
+
 function libelleAssignation(logement: string): string {
   const propre = logement.trim();
   if (!propre || propre.toLowerCase() === "tous les logements") return "TOUS";
@@ -226,7 +235,7 @@ export function LivretApp({ charge }: { charge: ChargeLivrets }) {
     <div className="space-y-4">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-[clamp(26px,3vw,34px)] font-extrabold leading-tight text-[#151a33]">
+          <h1 className="text-[clamp(26px,3vw,34px)] font-bold leading-tight text-[#151a33]">
             Outils - Livrets d&rsquo;accueil, visuels
           </h1>
           <p className="mt-1 max-w-2xl text-sm text-[#646a8a]">
@@ -235,8 +244,8 @@ export function LivretApp({ charge }: { charge: ChargeLivrets }) {
           </p>
         </div>
 
-        <div className="flex w-full flex-wrap items-center gap-2.5 sm:w-auto">
-          <label className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-[10px] border border-[#e3e6ef] bg-white px-3 sm:w-[280px] sm:flex-initial">
+        <div className="flex w-full flex-col items-start gap-2.5 sm:w-auto sm:flex-row sm:items-center">
+          <label className="flex h-11 w-full min-w-0 items-center gap-2 rounded-[12px] border border-[#e3e6ef] bg-white px-3 sm:w-[280px]">
             <Search className="size-4 shrink-0 text-[#646a8a]" aria-hidden />
             <span className="sr-only">Rechercher un livret d&rsquo;accueil</span>
             <input
@@ -251,7 +260,7 @@ export function LivretApp({ charge }: { charge: ChargeLivrets }) {
           <button
             type="button"
             onClick={ouvrirAjout}
-            className="inline-flex h-10 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-[10px] bg-[#002fa7] px-4 text-sm font-semibold text-white hover:bg-[#002382]"
+            className="inline-flex h-11 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-[10px] bg-[#002fa7] px-4 text-sm font-semibold text-white hover:bg-[#002382]"
           >
             <Plus className="size-4" aria-hidden />
             Ajouter un document
@@ -261,7 +270,7 @@ export function LivretApp({ charge }: { charge: ChargeLivrets }) {
 
       <section
         aria-label="Outils de gestion"
-        className="rounded-2xl border border-[#e3e6ef] bg-white p-4 sm:p-5"
+        className="rounded-[16px] border border-[#e3e6ef] bg-white p-4 sm:p-5"
       >
         <OngletsOutilsNav actif="livrets" />
 
@@ -272,7 +281,7 @@ export function LivretApp({ charge }: { charge: ChargeLivrets }) {
         ) : null}
 
         <div className="mt-4 overflow-x-auto">
-          <table className="w-full min-w-[680px] border-collapse text-left text-sm">
+          <table className="otb-stack w-full min-w-[680px] border-collapse text-left text-sm">
             <thead>
               <tr className="border-b border-[#e3e6ef] text-xs font-bold text-[#151a33]">
                 <th className="py-2.5 pr-3">#</th>
@@ -296,10 +305,13 @@ export function LivretApp({ charge }: { charge: ChargeLivrets }) {
                   const estVisuel = l.famille === "fiche";
                   return (
                     <tr key={l.id} className="hover:bg-[#f7f8fc]">
-                      <td className="whitespace-nowrap py-3 pr-3 font-mono text-xs text-[#646a8a]">
+                      <td
+                        data-l="#"
+                        className="whitespace-nowrap py-3 pr-3 font-mono text-xs text-[#646a8a]"
+                      >
                         {l.reference}
                       </td>
-                      <td className="px-3 py-3">
+                      <td data-l="Référence" className="px-3 py-3">
                         <div className="flex items-center gap-2">
                           <FileText className="size-4 shrink-0 text-[#646a8a]" aria-hidden />
                           <span className="font-bold text-[#151a33]">{l.nom}</span>
@@ -314,7 +326,7 @@ export function LivretApp({ charge }: { charge: ChargeLivrets }) {
                           </span>
                         </div>
                       </td>
-                      <td className="px-3 py-3">
+                      <td data-l="Aperçu" className="px-3 py-3">
                         <button
                           type="button"
                           onClick={() => setApercuId(l.id)}
@@ -323,16 +335,25 @@ export function LivretApp({ charge }: { charge: ChargeLivrets }) {
                           Aperçu
                         </button>
                       </td>
-                      <td className="whitespace-nowrap px-3 py-3 text-xs text-[#646a8a]">
-                        {l.modifieLe}
+                      <td
+                        data-l="Date"
+                        className="whitespace-nowrap px-3 py-3 text-xs text-[#646a8a]"
+                      >
+                        {formaterDateLivret(l.modifieLe)}
                       </td>
-                      <td className="whitespace-nowrap px-3 py-3 text-xs text-[#151a33]">
+                      <td
+                        data-l="Modifié par"
+                        className="whitespace-nowrap px-3 py-3 text-xs text-[#151a33]"
+                      >
                         {l.modifiePar}
                       </td>
-                      <td className="px-3 py-3 text-xs font-semibold text-[#646a8a]">
+                      <td
+                        data-l="Assignation"
+                        className="px-3 py-3 text-xs font-semibold text-[#646a8a]"
+                      >
                         {libelleAssignation(l.logement)}
                       </td>
-                      <td className="py-3 pl-3">
+                      <td data-l="Actions" className="py-3 pl-3">
                         <div className="flex items-center justify-end gap-1">
                           <button
                             type="button"

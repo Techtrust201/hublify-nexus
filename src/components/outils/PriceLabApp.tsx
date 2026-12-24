@@ -15,7 +15,7 @@ export function PriceLabApp() {
     <div className="space-y-4" data-testid="price-lab-page">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-[clamp(26px,3vw,34px)] font-extrabold leading-tight text-[#151a33]">
+          <h1 className="text-[clamp(26px,3vw,34px)] font-bold leading-tight text-[#151a33]">
             Outils - Price Lab
           </h1>
           <p className="mt-1 max-w-2xl text-sm text-[#646a8a]">Tarification de vos logements.</p>
@@ -24,7 +24,7 @@ export function PriceLabApp() {
 
       <section
         aria-label="Outils de gestion"
-        className="rounded-2xl border border-[#e3e6ef] bg-white p-4 sm:p-5"
+        className="rounded-[16px] border border-[#e3e6ef] bg-white p-4 sm:p-5"
       >
         <OngletsOutilsNav actif="price-lab" />
 

@@ -45,7 +45,7 @@ export function TimelineApp() {
     <div className="space-y-4">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-[clamp(26px,3vw,34px)] font-extrabold leading-tight text-[#151a33]">
+          <h1 className="text-[clamp(26px,3vw,34px)] font-bold leading-tight text-[#151a33]">
             Outils - Time Line
           </h1>
           <p className="mt-1 max-w-2xl text-sm text-[#646a8a]">
@@ -53,7 +53,7 @@ export function TimelineApp() {
           </p>
         </div>
 
-        <label className="flex h-10 w-full min-w-0 items-center gap-2 rounded-[10px] border border-[#e3e6ef] bg-white px-3 sm:w-[280px]">
+        <label className="flex h-11 w-full min-w-0 items-center gap-2 rounded-[12px] border border-[#e3e6ef] bg-white px-3 sm:w-[280px]">
           <Search className="size-4 shrink-0 text-[#646a8a]" aria-hidden />
           <span className="sr-only">Rechercher</span>
           <input
@@ -69,7 +69,7 @@ export function TimelineApp() {
 
       <section
         aria-label="Outils de gestion"
-        className="rounded-2xl border border-[#e3e6ef] bg-white p-4 sm:p-5"
+        className="rounded-[16px] border border-[#e3e6ef] bg-white p-4 sm:p-5"
       >
         <OngletsOutilsNav actif="timeline" />
 
@@ -92,10 +92,12 @@ export function TimelineApp() {
                       {visibles.map((ev) => (
                         <div
                           key={ev.id}
-                          className="grid grid-cols-1 items-center gap-2 rounded-[12px] border border-[#e3e6ef] bg-white px-3.5 py-2.5 transition-colors hover:border-[#002fa7] sm:grid-cols-[1fr_auto_24px] sm:gap-4"
+                          className="grid grid-cols-[minmax(0,1fr)_auto_24px] items-center gap-3 rounded-[12px] border border-[#e3e6ef] bg-white px-3.5 py-2.5 transition-colors hover:border-[#002fa7] sm:gap-4"
                         >
                           <div className="min-w-0">
-                            <p className="truncate text-sm font-bold text-[#151a33]">{ev.titre}</p>
+                            <p className="break-words text-sm font-bold text-[#151a33]">
+                              {ev.titre}
+                            </p>
                             <p className="mt-0.5 flex flex-wrap gap-x-6 gap-y-0.5 text-xs text-[#646a8a]">
                               <span>
                                 Par :{" "}
@@ -107,10 +109,7 @@ export function TimelineApp() {
                           <span className="text-xs text-[#646a8a] sm:whitespace-nowrap">
                             {formaterQuand(ev.date)}
                           </span>
-                          <CheckCircle2
-                            className="hidden size-5 text-[#646a8a] sm:block"
-                            aria-hidden
-                          />
+                          <CheckCircle2 className="size-5 text-[#646a8a]" aria-hidden />
                         </div>
                       ))}
                     </div>

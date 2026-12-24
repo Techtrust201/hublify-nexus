@@ -559,7 +559,7 @@ export function AutomatisationApp() {
     <div className="space-y-4">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-[clamp(26px,3vw,34px)] font-extrabold leading-tight text-[#151a33]">
+          <h1 className="text-[clamp(26px,3vw,34px)] font-bold leading-tight text-[#151a33]">
             Outils - Automatisation des messages
           </h1>
           <p className="mt-1 max-w-2xl text-sm text-[#646a8a]">
@@ -567,8 +567,8 @@ export function AutomatisationApp() {
           </p>
         </div>
 
-        <div className="flex w-full flex-wrap items-center gap-2.5 sm:w-auto">
-          <label className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-[10px] border border-[#e3e6ef] bg-white px-3 sm:w-[280px] sm:flex-initial">
+        <div className="flex w-full flex-col items-start gap-2.5 sm:w-auto sm:flex-row sm:items-center">
+          <label className="flex h-11 w-full min-w-0 items-center gap-2 rounded-[12px] border border-[#e3e6ef] bg-white px-3 sm:w-[280px]">
             <Search className="size-4 shrink-0 text-[#646a8a]" aria-hidden />
             <span className="sr-only">Rechercher une automatisation</span>
             <input
@@ -583,7 +583,7 @@ export function AutomatisationApp() {
           <button
             type="button"
             onClick={creerAutomatisation}
-            className="inline-flex h-10 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-[10px] bg-[#002fa7] px-4 text-sm font-semibold text-white hover:bg-[#002382]"
+            className="inline-flex h-11 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-[10px] bg-[#002fa7] px-4 text-sm font-semibold text-white hover:bg-[#002382]"
           >
             <Plus className="size-4" aria-hidden />
             Créer une automatisation
@@ -593,12 +593,12 @@ export function AutomatisationApp() {
 
       <section
         aria-label="Outils de gestion"
-        className="rounded-2xl border border-[#e3e6ef] bg-white p-4 sm:p-5"
+        className="rounded-[16px] border border-[#e3e6ef] bg-white p-4 sm:p-5"
       >
         <OngletsOutilsNav actif="automatisation" />
 
         {/* BLOC 1 : Relances et rappels de paiement (maquette relHTML) */}
-        <div className="mt-4 space-y-3 rounded-2xl border border-[#e3e6ef] bg-[#f7f8fc] p-4">
+        <div className="mt-4 space-y-3 rounded-[16px] border border-[#e3e6ef] bg-[#f7f8fc] p-4">
           <div>
             <h2 className="text-base font-bold text-[#151a33]">Relances et rappels de paiement</h2>
             <p className="mt-0.5 text-xs text-[#646a8a]">
@@ -646,7 +646,7 @@ export function AutomatisationApp() {
                   aria-label="Jours après échéance loyer"
                   className="h-8 w-14 rounded-[8px] border border-[#e3e6ef] bg-white px-2 text-center text-xs font-semibold"
                 />
-                <span>j après l&rsquo;échéance, puis tous les</span>
+                <span>jours après l&rsquo;échéance, puis tous les</span>
                 <input
                   type="number"
                   min={1}
@@ -657,7 +657,7 @@ export function AutomatisationApp() {
                   aria-label="Fréquence relance loyer"
                   className="h-8 w-14 rounded-[8px] border border-[#e3e6ef] bg-white px-2 text-center text-xs font-semibold"
                 />
-                <span>j,</span>
+                <span>jours,</span>
                 <input
                   type="number"
                   min={1}
@@ -668,7 +668,7 @@ export function AutomatisationApp() {
                   aria-label="Maximum relances loyer"
                   className="h-8 w-12 rounded-[8px] border border-[#e3e6ef] bg-white px-2 text-center text-xs font-semibold"
                 />
-                <span>fois max</span>
+                <span>fois maximum</span>
               </>,
             )}
 
@@ -689,7 +689,7 @@ export function AutomatisationApp() {
                   aria-label="Jours après échéance facture"
                   className="h-8 w-14 rounded-[8px] border border-[#e3e6ef] bg-white px-2 text-center text-xs font-semibold"
                 />
-                <span>j après l&rsquo;échéance, puis tous les</span>
+                <span>jours après l&rsquo;échéance, puis tous les</span>
                 <input
                   type="number"
                   min={1}
@@ -700,7 +700,7 @@ export function AutomatisationApp() {
                   aria-label="Fréquence relance facture"
                   className="h-8 w-14 rounded-[8px] border border-[#e3e6ef] bg-white px-2 text-center text-xs font-semibold"
                 />
-                <span>j,</span>
+                <span>jours,</span>
                 <input
                   type="number"
                   min={1}
@@ -711,7 +711,7 @@ export function AutomatisationApp() {
                   aria-label="Maximum relances facture"
                   className="h-8 w-12 rounded-[8px] border border-[#e3e6ef] bg-white px-2 text-center text-xs font-semibold"
                 />
-                <span>fois max</span>
+                <span>fois maximum</span>
               </>,
             )}
           </div>
@@ -726,7 +726,7 @@ export function AutomatisationApp() {
         <h2 className="mb-2 mt-5 text-base font-bold text-[#151a33]">Parcours de messages</h2>
 
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[680px] border-collapse text-left text-sm">
+          <table className="otb-stack w-full min-w-[680px] border-collapse text-left text-sm">
             <thead>
               <tr className="border-b border-[#e3e6ef] text-xs font-bold text-[#151a33]">
                 <th className="py-2.5 pr-3">#</th>
@@ -750,10 +750,13 @@ export function AutomatisationApp() {
                   const sel = parcoursActifId === p.id;
                   return (
                     <tr key={p.id} className={sel ? "bg-[#f0f3fc]" : "hover:bg-[#f7f8fc]"}>
-                      <td className="whitespace-nowrap py-3 pr-3 font-mono text-xs text-[#646a8a]">
+                      <td
+                        data-l="#"
+                        className="whitespace-nowrap py-3 pr-3 font-mono text-xs text-[#646a8a]"
+                      >
                         {p.ref}
                       </td>
-                      <td className="px-3 py-3">
+                      <td data-l="Référence" className="px-3 py-3">
                         <button
                           type="button"
                           onClick={() => {
@@ -769,7 +772,7 @@ export function AutomatisationApp() {
                           {p.steps.length} étape{p.steps.length > 1 ? "s" : ""}
                         </span>
                       </td>
-                      <td className="px-3 py-3">
+                      <td data-l="Aperçu" className="px-3 py-3">
                         <button
                           type="button"
                           onClick={() => setApercuId(p.id)}
@@ -778,14 +781,25 @@ export function AutomatisationApp() {
                           Aperçu
                         </button>
                       </td>
-                      <td className="whitespace-nowrap px-3 py-3 text-xs text-[#646a8a]">
+                      <td
+                        data-l="Date"
+                        className="whitespace-nowrap px-3 py-3 text-xs text-[#646a8a]"
+                      >
                         {p.date}
                       </td>
-                      <td className="whitespace-nowrap px-3 py-3 text-xs text-[#151a33]">{p.by}</td>
-                      <td className="px-3 py-3 text-xs font-semibold text-[#646a8a]">
+                      <td
+                        data-l="Modifié par"
+                        className="whitespace-nowrap px-3 py-3 text-xs text-[#151a33]"
+                      >
+                        {p.by}
+                      </td>
+                      <td
+                        data-l="Assignation"
+                        className="px-3 py-3 text-xs font-semibold text-[#646a8a]"
+                      >
                         {assignationTxt(p.lids)}
                       </td>
-                      <td className="py-3 pl-3">
+                      <td data-l="Actions" className="py-3 pl-3">
                         <div className="flex items-center justify-end gap-1">
                           <button
                             type="button"

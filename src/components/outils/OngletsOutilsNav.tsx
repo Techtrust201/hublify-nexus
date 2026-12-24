@@ -29,7 +29,7 @@ export function OngletsOutilsNav({ actif }: { actif: string }) {
             {...(o.search ? { search: o.search } : {})}
             aria-current={courant ? "page" : undefined}
             className={cn(
-              "inline-flex min-h-11 shrink-0 items-center border-b-2 px-2.5 text-[13px]",
+              "inline-flex min-h-11 shrink-0 items-center border-b-2 px-[14px] py-[10px] text-[15px]",
               courant
                 ? "border-[#002fa7] font-bold text-[#0f172a]"
                 : "border-transparent font-semibold text-[#646a8a] hover:text-[#151a33]",

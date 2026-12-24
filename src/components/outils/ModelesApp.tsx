@@ -7,6 +7,61 @@ import type { ModeleDoc } from "@/data/documents-mo1";
 import { idNouveau, poserCollection, useSession } from "@/data/session";
 import { confirmer, telechargerPdf, toastOk } from "@/lib/feedback";
 
+const MOIS_FR = [
+  "janvier",
+  "février",
+  "mars",
+  "avril",
+  "mai",
+  "juin",
+  "juillet",
+  "août",
+  "septembre",
+  "octobre",
+  "novembre",
+  "décembre",
+];
+const MOIS_INDEX: Record<string, number> = {
+  jan: 0,
+  janv: 0,
+  fev: 1,
+  fév: 1,
+  fevr: 1,
+  févr: 1,
+  mar: 2,
+  mars: 2,
+  avr: 3,
+  mai: 4,
+  juin: 5,
+  juil: 6,
+  jul: 6,
+  aou: 7,
+  août: 7,
+  sep: 8,
+  sept: 8,
+  oct: 9,
+  nov: 10,
+  dec: 11,
+  déc: 11,
+};
+
+/** « 08 Fév 2026 » ou « 08 févr. 2026 » → « 08 février 2026 » (mois français complet, maquette). */
+function formaterDateModele(valeur: string | undefined): string {
+  const v = (valeur ?? "").trim();
+  if (!v) return "—";
+  const fmt = (j: number, mois: number, a: number) =>
+    `${String(j).padStart(2, "0")} ${MOIS_FR[mois]} ${a}`;
+  const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
+  if (iso) return fmt(Number(iso[3]), Number(iso[2]) - 1, Number(iso[1]));
+  const mot = /^(\d{1,2})\s+([^\s\d]+)\s+(\d{4})$/.exec(v);
+  if (mot) {
+    const cle = mot[2]!.toLowerCase().replace(/\.$/, "");
+    const mois = MOIS_INDEX[cle];
+    if (mois != null) return fmt(Number(mot[1]), mois, Number(mot[3]));
+  }
+  return v;
+}
+
 const CATEGORIES = ["Général", "Locataires", "Voyageurs", "Prestataires", "Propriétaires"];
 const TYPES = [
   "Contrat",
@@ -50,7 +105,7 @@ function contenuModele(m: ModeleDoc, utiliseDans: string) {
     `Type : ${m.type}`,
     `Catégorie : ${m.categorie}`,
     `Utilisé dans : ${utiliseDans}`,
-    `Dernière mise à jour : ${m.derniere || "—"}`,
+    `Dernière mise à jour : ${formaterDateModele(m.derniere)}`,
     "",
     "Corps du modèle personnalisable (variables automatiques : [Nom du logement], [Prénom du voyageur], [Date d'arrivée], [Date de départ]).",
   ].join("\n");
@@ -221,7 +276,7 @@ export function ModelesApp() {
     <div className="space-y-4">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-[clamp(26px,3vw,34px)] font-extrabold leading-tight text-[#151a33]">
+          <h1 className="text-[clamp(26px,3vw,34px)] font-bold leading-tight text-[#151a33]">
             Outils - Modèle de documents
           </h1>
           <p className="mt-1 max-w-2xl text-sm text-[#646a8a]">
@@ -230,8 +285,8 @@ export function ModelesApp() {
           </p>
         </div>
 
-        <div className="flex w-full flex-wrap items-center gap-2.5 sm:w-auto">
-          <label className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-[10px] border border-[#e3e6ef] bg-white px-3 sm:w-[280px] sm:flex-initial">
+        <div className="flex w-full flex-col items-start gap-2.5 sm:w-auto sm:flex-row sm:items-center">
+          <label className="flex h-11 w-full min-w-0 items-center gap-2 rounded-[12px] border border-[#e3e6ef] bg-white px-3 sm:w-[280px]">
             <Search className="size-4 shrink-0 text-[#646a8a]" aria-hidden />
             <span className="sr-only">Rechercher un modèle</span>
             <input
@@ -246,7 +301,7 @@ export function ModelesApp() {
           <button
             type="button"
             onClick={() => ouvrirForm(null)}
-            className="inline-flex h-10 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-[10px] bg-[#002fa7] px-4 text-sm font-semibold text-white hover:bg-[#002382]"
+            className="inline-flex h-11 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-[10px] bg-[#002fa7] px-4 text-sm font-semibold text-white hover:bg-[#002382]"
           >
             <Plus className="size-4" aria-hidden />
             Ajouter un document
@@ -256,12 +311,12 @@ export function ModelesApp() {
 
       <section
         aria-label="Outils de gestion"
-        className="rounded-2xl border border-[#e3e6ef] bg-white p-4 sm:p-5"
+        className="rounded-[16px] border border-[#e3e6ef] bg-white p-4 sm:p-5"
       >
         <OngletsOutilsNav actif="modeles" />
 
         <div className="mt-4 overflow-x-auto">
-          <table className="w-full min-w-[780px] border-collapse text-left text-sm">
+          <table className="otb-stack w-full min-w-[780px] border-collapse text-left text-sm">
             <thead>
               <tr className="border-b border-[#e3e6ef] text-xs font-bold text-[#151a33]">
                 <th className="py-2.5 pr-3">Référence</th>
@@ -292,24 +347,30 @@ export function ModelesApp() {
               ) : (
                 visibles.map((m) => (
                   <tr key={m.id} className="hover:bg-[#f7f8fc]">
-                    <td className="whitespace-nowrap py-3 pr-3 font-mono text-xs text-[#646a8a]">
+                    <td
+                      data-l="Référence"
+                      className="whitespace-nowrap py-3 pr-3 font-mono text-xs text-[#646a8a]"
+                    >
                       {m.reference}
                     </td>
-                    <td className="px-3 py-3">
+                    <td data-l="Désignation" className="px-3 py-3">
                       <div className="flex items-center gap-2">
                         <FileText className="size-4 shrink-0 text-[#646a8a]" aria-hidden />
                         <span className="font-bold text-[#151a33]">{m.designation}</span>
                       </div>
                     </td>
-                    <td className="whitespace-nowrap px-3 py-3">
+                    <td data-l="Type" className="whitespace-nowrap px-3 py-3">
                       <span className="inline-flex items-center rounded-full border border-[#e3e6ef] bg-[#f7f8fc] px-2.5 py-0.5 text-xs font-medium text-[#151a33]">
                         {m.type}
                       </span>
                     </td>
-                    <td className="whitespace-nowrap px-3 py-3 text-xs text-[#151a33]">
+                    <td
+                      data-l="Catégorie"
+                      className="whitespace-nowrap px-3 py-3 text-xs text-[#151a33]"
+                    >
                       {m.categorie}
                     </td>
-                    <td className="whitespace-nowrap px-3 py-3">
+                    <td data-l="Aperçu" className="whitespace-nowrap px-3 py-3">
                       <div className="flex items-center gap-1.5">
                         <button
                           type="button"
@@ -336,7 +397,7 @@ export function ModelesApp() {
                         )}
                       </div>
                     </td>
-                    <td className="px-3 py-3 text-xs text-[#646a8a]">
+                    <td data-l="Utilisé dans" className="px-3 py-3 text-xs text-[#646a8a]">
                       {m.type === "Bail" ? (
                         <span>
                           {nbLogements} logement{nbLogements > 1 ? "s" : ""} attribué
@@ -352,10 +413,13 @@ export function ModelesApp() {
                         usageDe(m)
                       )}
                     </td>
-                    <td className="whitespace-nowrap px-3 py-3 text-xs text-[#646a8a]">
-                      {m.derniere || "—"}
+                    <td
+                      data-l="Dernière mise à jour"
+                      className="whitespace-nowrap px-3 py-3 text-xs text-[#646a8a]"
+                    >
+                      {formaterDateModele(m.derniere)}
                     </td>
-                    <td className="py-3 pl-3">
+                    <td data-l="Actions" className="py-3 pl-3">
                       <div className="flex items-center justify-end gap-1">
                         <button
                           type="button"
