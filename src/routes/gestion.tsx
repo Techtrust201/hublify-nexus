@@ -144,12 +144,12 @@ function PageGestion() {
             <h1 className="m-0 text-[clamp(26px,3vw,34px)] font-bold leading-[1.1] tracking-[-0.02em] text-[#0f172a]">
               Gestion
             </h1>
-            <p className="mb-0 mt-1 text-[14px] text-[#667085]">
+            <p className="mb-0 mt-1 text-[15px] text-[#667085]">
               Tous les documents de vos logements, classés par catégorie
             </p>
           </div>
           <div className="flex w-full flex-wrap items-center gap-2.5 sm:w-auto">
-            <label className="flex h-10 w-full min-w-0 items-center gap-2 rounded-[10px] border border-[#e3e7f0] bg-white px-3 sm:w-[240px]">
+            <label className="flex h-11 w-full min-w-0 items-center gap-2 rounded-[12px] border border-[#e3e7f0] bg-white px-3 sm:w-[306px]">
               <Search aria-hidden className="size-4 shrink-0 text-[#667085]" />
               <input
                 type="search"
@@ -157,13 +157,13 @@ function PageGestion() {
                 onChange={(e) => setRecherche(e.target.value)}
                 placeholder="Rechercher un document…"
                 aria-label="Rechercher un document"
-                className="h-full w-full min-w-0 bg-transparent text-[14px] text-[#0f172a] outline-none placeholder:text-[#667085]"
+                className="h-full w-full min-w-0 bg-transparent text-[15px] text-[#0f172a] outline-none placeholder:text-[#667085]"
               />
             </label>
             <button
               type="button"
               onClick={() => ouvrirAjout()}
-              className={`${BOUTON_PRIMAIRE} h-10 px-4 text-[14px]`}
+              className={`${BOUTON_PRIMAIRE} h-11 px-4 text-[15px]`}
             >
               + Ajouter un document
             </button>

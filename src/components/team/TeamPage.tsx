@@ -42,7 +42,7 @@ import { PanneauDroitsEquipe } from "./PanneauDroitsEquipe";
 
 const CARTE = "rounded-2xl border border-[#e3e6ef] bg-white";
 const BOUTON_PRIMAIRE =
-  "inline-flex h-11 items-center justify-center gap-2 rounded-[10px] bg-[#002fa7] px-4 text-sm font-semibold text-white hover:bg-[#002382] md:h-10";
+  "inline-flex h-11 items-center justify-center gap-2 rounded-[10px] bg-[#002fa7] px-4 text-[15px] font-bold text-white hover:bg-[#002382]";
 const BOUTON_SECONDAIRE =
   "inline-flex h-11 items-center gap-1.5 rounded-[10px] border border-[#e3e6ef] bg-white px-3 text-sm font-medium text-[#383e5c] hover:bg-[#f6f7fb] md:h-9";
 
@@ -164,7 +164,7 @@ export function TeamPage({ membres }: { membres: MembreEquipe[] }) {
           <h1 className="text-[clamp(26px,3vw,34px)] font-extrabold text-[#151a33]">
             Équipe · Team mates
           </h1>
-          <p className="mt-1 text-sm text-[#646a8a]">
+          <p className="mt-1 text-[15px] text-[#646a8a]">
             {sousTitreEquipe(membres.length, auth?.orgNom)}
           </p>
         </div>
@@ -266,9 +266,9 @@ export function TeamPage({ membres }: { membres: MembreEquipe[] }) {
             Aucun membre pour l'instant. Utilisez « Inviter un team mate ».
           </p>
         ) : (
-          <div className="relative overflow-x-auto">
+          <div className="relative overflow-x-auto px-5 pb-3">
             <table className="w-full min-w-[880px] text-left text-sm">
-              <thead className="bg-[#f6f7fb] text-xs font-medium text-[#646a8a]">
+              <thead className="bg-transparent text-[12.5px] font-bold text-[#383e5c]">
                 <tr>
                   <th scope="col" className="px-5 py-3">
                     Nom · rôle

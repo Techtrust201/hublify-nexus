@@ -588,12 +588,12 @@ export function PlanningGrid({
     <LoyersEnChargementContexte.Provider value={loyersEnChargement}>
       {maquetteAccueil && !pleinEcran ? (
         <div className="flex flex-wrap items-center justify-end gap-3">
-          <div className="w-full min-w-[220px] sm:w-[460px] sm:max-w-full">
+          <div className="w-full min-w-[220px] sm:w-[616px] sm:max-w-full">
             <ChampRechercheCalendrier
               valeur={rechercheCal}
               onChange={setRechercheCal}
               placeholder="Rechercher par prestataire, voyageur ou appartement…"
-              className="h-11 rounded-[12px] border-[#e3e6ef] md:h-11"
+              className="h-11 !rounded-[12px] border-[#e3e6ef] md:h-11 [&_input]:text-[16px]"
             />
           </div>
           {peutMissions ? (
