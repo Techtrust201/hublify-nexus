@@ -1362,6 +1362,7 @@ function OngletAbonnement() {
   );
   const [periode, setPeriode] = useState<PeriodeOffre>("annuel");
   const [enCours, setEnCours] = useState(false);
+  const [aConfirmer, setAConfirmer] = useState<IdPlanCompte | null>(null);
 
   useEffect(() => {
     let actif = true;
@@ -1383,6 +1384,12 @@ function OngletAbonnement() {
   const planActuelId = versIdPlanCompte(abonnement.offre);
   const planActuel = planActuelId ? planCompteParId(planActuelId) : null;
   const periodeActuelle: PeriodeOffre = abonnement.periode ?? periode;
+
+  // Ouvre la modale de confirmation ; rien n’est écrit en base avant « Confirmer ».
+  function demanderChangement(id: IdPlanCompte) {
+    if (enCours || (id === planActuelId && periode === abonnement.periode)) return;
+    setAConfirmer(id);
+  }
 
   async function choisir(id: IdPlanCompte) {
     if (enCours || (id === planActuelId && periode === abonnement.periode)) return;
@@ -1480,7 +1487,7 @@ function OngletAbonnement() {
                 type="button"
                 aria-pressed={actuelle}
                 disabled={enCours || (etat !== null && !etat.disponible)}
-                onClick={() => void choisir(p.id)}
+                onClick={() => demanderChangement(p.id)}
                 className={cn(
                   "flex flex-col gap-1 rounded-[14px] border-[1.5px] border-[#e3e6ef] bg-white p-4 text-left text-[#151a33] transition hover:border-[#002fa7] disabled:opacity-60",
                   actuelle && "border-[#002fa7] bg-[#f3f6ff]",
@@ -1504,6 +1511,69 @@ function OngletAbonnement() {
           })}
         </div>
       </section>
+      <Dialog
+        open={aConfirmer !== null}
+        onOpenChange={(o) => {
+          if (!o && !enCours) setAConfirmer(null);
+        }}
+      >
+        <DialogContent className="max-w-md rounded-2xl border-[#e3e6ef] bg-white p-6 sm:rounded-2xl">
+          <DialogTitle className="text-lg font-bold text-[#151a33]">
+            Confirmer le changement de formule
+          </DialogTitle>
+          <DialogDescription className="mt-3 text-sm leading-relaxed text-[#383e5c]">
+            {aConfirmer && (
+              <>
+                {planActuel ? (
+                  <>
+                    Votre formule actuelle est{" "}
+                    <b className="text-[#151a33]">
+                      Hücasa {planActuel.nom} ·{" "}
+                      {periodeActuelle === "annuel" ? "annuel" : "mensuel"}
+                    </b>
+                    .{" "}
+                  </>
+                ) : null}
+                Vous allez passer à{" "}
+                <b className="text-[#151a33]">
+                  Hücasa {planCompteParId(aConfirmer).nom} ·{" "}
+                  {periode === "annuel" ? "annuel" : "mensuel"}
+                </b>{" "}
+                (
+                {formaterPrixEntier(
+                  periode === "annuel"
+                    ? planCompteParId(aConfirmer).prixAnnuel
+                    : planCompteParId(aConfirmer).prixMensuel,
+                )}
+                {periode === "annuel" ? " / an" : " / mois"}). La nouvelle formule n’est enregistrée
+                qu’après confirmation. Aucun prélèvement n’est lancé.
+              </>
+            )}
+          </DialogDescription>
+          <div className="mt-5 flex flex-col-reverse gap-2">
+            <button
+              type="button"
+              disabled={enCours}
+              onClick={() => setAConfirmer(null)}
+              className="inline-flex h-10 flex-1 items-center justify-center rounded-[10px] border border-[#e3e6ef] bg-white px-4 text-sm font-medium text-[#383e5c] hover:bg-[#f6f7fb] disabled:opacity-60"
+            >
+              Annuler
+            </button>
+            <button
+              type="button"
+              disabled={enCours}
+              onClick={async () => {
+                if (!aConfirmer) return;
+                await choisir(aConfirmer);
+                setAConfirmer(null);
+              }}
+              className="inline-flex h-10 flex-1 items-center justify-center rounded-[10px] bg-[#002fa7] px-4 text-sm font-bold text-white hover:bg-[#00258a] disabled:opacity-60"
+            >
+              {enCours ? "Enregistrement…" : "Confirmer le changement de formule"}
+            </button>
+          </div>
+        </DialogContent>
+      </Dialog>
       <section className={cn(CARTE, "flex flex-wrap items-center justify-between gap-4")}>
         <div>
           <h2 className={H3}>Parrainage</h2>
@@ -1749,8 +1819,7 @@ function ZoneSensible() {
         <AlertTriangle className="size-[18px]" aria-hidden /> Zone sensible
       </h2>
       <p className="mb-2 mt-1 text-[13px] text-[#646a8a]">
-        Actions sensibles sur votre abonnement ou vos données personnelles, confirmées en deux
-        étapes.
+        Deux actions distinctes, chacune confirmée en deux étapes.
       </p>
       <div className="flex flex-col gap-3 border-t border-[#f3d6d1] py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-5">
         <div>
