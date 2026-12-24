@@ -191,7 +191,8 @@ function PageGestion() {
                   className="pointer-events-none absolute inset-y-0 right-0 w-[48%] overflow-hidden opacity-85 [mask-image:linear-gradient(to_right,transparent,black_42%)] [-webkit-mask-image:linear-gradient(to_right,transparent,black_42%)]"
                 >
                   <div className="h-full w-full" dangerouslySetInnerHTML={{ __html: svgMarkup }} />
-                  <div className="absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-white/95 via-white/55 to-transparent" />
+                  <div className="absolute inset-0 bg-gradient-to-r from-white via-white/75 to-transparent" />
+                  <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-white via-white/85 to-transparent" />
                 </div>
 
                 <article
