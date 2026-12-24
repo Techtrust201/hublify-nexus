@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import { AlertCircle, Calendar, Home, Lock, Users, X } from "lucide-react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { AlertCircle, Calendar, Home, X } from "lucide-react";
 import {
   Dialog,
   DialogClose,
@@ -76,6 +76,121 @@ const CANAUX: { id: PlateformeMo1; label: string; commissionPct: number }[] = [
   { id: "Direct", label: "Direct", commissionPct: 0 },
   { id: "Autre", label: "Expedia / Autre", commissionPct: 18 },
 ];
+
+const eurRecap = (n: number) => `${Math.round(n).toLocaleString("fr-FR")}\u00a0€`;
+
+const MOIS_ABBR_RECAP = [
+  "janv.",
+  "févr.",
+  "mars",
+  "avr.",
+  "mai",
+  "juin",
+  "juil.",
+  "août",
+  "sept.",
+  "oct.",
+  "nov.",
+  "déc.",
+];
+
+function ajouterMoisIso(iso: string, n: number) {
+  const d = new Date(`${iso}T00:00:00Z`);
+  d.setUTCMonth(d.getUTCMonth() + n);
+  return d.toISOString().slice(0, 10);
+}
+
+function joursEntreIso(a: string, b: string) {
+  return Math.round(
+    (new Date(`${b}T00:00:00Z`).getTime() - new Date(`${a}T00:00:00Z`).getTime()) / 864e5,
+  );
+}
+
+/** Durée d'un bail comme la maquette (durTxt) : « 12 mois », « 09 mois 05 nuits »… */
+function dureeBailTexte(s: string, e: string) {
+  if (!s || !e || e <= s) return "";
+  let m = 0;
+  while (ajouterMoisIso(s, m + 1) <= e) m++;
+  const n = joursEntreIso(ajouterMoisIso(s, m), e);
+  const p2 = (x: number) => String(x).padStart(2, "0");
+  return [m ? `${p2(m)} mois` : "", n ? `${p2(n)} nuit${n > 1 ? "s" : ""}` : ""]
+    .filter(Boolean)
+    .join(" ");
+}
+
+function jourCourtTexte(iso: string) {
+  const d = new Date(`${iso}T00:00:00Z`);
+  return `${d.getUTCDate()} ${MOIS_ABBR_RECAP[d.getUTCMonth()]}`;
+}
+
+/** Ligne du récapitulatif, fidèle à `.fr` de la maquette. */
+function LigneRecap({
+  libelle,
+  detail,
+  valeur,
+  variante,
+}: {
+  libelle: string;
+  detail?: string | undefined;
+  valeur: number;
+  variante?: "tot" | "big" | "net" | "cau";
+}) {
+  return (
+    <div
+      className={cn(
+        "flex justify-between gap-3 py-1",
+        variante === "tot" && "mt-1 border-t border-[#e3e6ef] pt-[7px] font-bold",
+        variante === "big" && "mt-1 border-t border-[#e3e6ef] pt-[7px] font-bold",
+        variante === "net" && "font-semibold text-[#1f7a55]",
+        variante === "cau" && "mt-1 border-t border-dashed border-[#e3e6ef] pt-1.5",
+      )}
+    >
+      <span>
+        {libelle}
+        {detail ? <small className="text-[11px] text-[#646a8a]"> {detail}</small> : null}
+      </span>
+      <b
+        className={cn(
+          "font-bold",
+          variante === "big" && "text-[17px] text-[#002fa7]",
+          variante === "cau" && "text-[#8a5a00]",
+        )}
+      >
+        {valeur < 0 ? "− " : ""}
+        {eurRecap(Math.abs(valeur))}
+      </b>
+    </div>
+  );
+}
+
+function BlocBail({
+  numero,
+  titre,
+  propre,
+  children,
+}: {
+  numero: number;
+  titre: string;
+  propre?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <div
+      className={cn(
+        "mt-2.5 rounded-[12px] border border-[#e3e6ef] px-3 py-2.5",
+        propre ? "bg-[#ecf0fa]" : "bg-white",
+      )}
+    >
+      <div className="mb-1.5 flex items-center gap-2 text-[13.5px] font-bold text-[#002fa7]">
+        <span className="grid size-[22px] place-items-center rounded-full bg-[#002fa7] text-[12px] text-white">
+          {numero}
+        </span>
+        {titre}
+      </div>
+      {children}
+    </div>
+  );
+}
 
 export function ModalNouvelleReservation({
   ouvert,
@@ -189,6 +304,34 @@ export function ModalNouvelleReservation({
     const mois = Math.max(1, Math.round(nuits / 30));
     return { hc, ch, cc, depot, mois };
   }, [loyerHc, charges, bailInfo.depotMois, nuits]);
+
+  // Premier paiement du bail au prorata, comme la maquette (finBailHTML).
+  const prorataBail = useMemo(() => {
+    const d = new Date(`${arrivee || "1970-01-01"}T00:00:00Z`);
+    const dim = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
+    const d0 = d.getUTCDate();
+    const nd = dim - d0 + 1;
+    const pr = d0 === 1 ? 1 : nd / dim;
+    return {
+      dim,
+      d0,
+      nd,
+      m1h: Math.round(apercuBail.hc * pr * 100) / 100,
+      m1c: Math.round(apercuBail.ch * pr * 100) / 100,
+    };
+  }, [arrivee, apercuBail.hc, apercuBail.ch]);
+
+  // Récapitulatif « Configuration des tarifs » (maquette : .nbfin). Aucun contrat de gestion
+  // n'existe en base : frais de gestion, commissions gestionnaire, caution saisonnière = 0 €
+  // (on n'applique pas les valeurs par défaut de la maquette : 20 %, 350 €…).
+  const bienEnPropre = useMemo(() => {
+    const nom = (bienActuel?.proprietaire ?? "").trim();
+    return !nom || nom === "—";
+  }, [bienActuel?.proprietaire]);
+  const nomSociete = auth?.orgNom?.trim() ?? "";
+  const configTarifs = bienEnPropre
+    ? `bien en propre${nomSociete ? ` (${nomSociete})` : ""}, sans contrat de gestion`
+    : "contrat de gestion (conditions par défaut)";
 
   const soumettre = (e: React.FormEvent) => {
     e.preventDefault();
@@ -488,7 +631,7 @@ export function ModalNouvelleReservation({
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label
                     htmlFor="nb-adultes"
@@ -524,7 +667,7 @@ export function ModalNouvelleReservation({
               </div>
 
               {mode === "sejour" ? (
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
                     <label
                       htmlFor="nb-canal"
@@ -616,68 +759,176 @@ export function ModalNouvelleReservation({
                 Paiement déjà reçu
               </label>
 
-              {/* Aperçu tarifaire en temps réel (fidèle à .tot / .nbfin de la maquette) */}
-              <div
-                data-testid="apercu-tarifaire-reservation"
-                className="rounded-[12px] border border-[#d6def3] bg-[#f7f9ff] p-3.5 text-[13.5px]"
-              >
-                <p className="font-bold text-[#151a33]">
-                  {mode === "bail"
-                    ? `${bailInfo.titre} · ${apercuBail.cc.toLocaleString("fr-FR")} € / mois CC`
-                    : `${nuits} nuit${nuits > 1 ? "s" : ""} · Total ${apercuSejour.loyer.toLocaleString("fr-FR")} €`}
-                </p>
-                {mode === "sejour" ? (
-                  <div className="mt-2 space-y-1 text-[13px] text-[#383e5c]">
-                    <div className="flex justify-between">
-                      <span>
-                        Hébergement ({nuits} × {apercuSejour.tarif.toLocaleString("fr-FR")} €)
-                      </span>
-                      <span className="font-semibold">
-                        {apercuSejour.loyer.toLocaleString("fr-FR")} €
-                      </span>
+              {/* Récapitulatif tarifaire (fidèle à .tot / .promo-l / .nbfin de la maquette) */}
+              {nuits > 0 ? (
+                <>
+                  <p
+                    className="my-1 text-[15px] font-bold text-[#151a33]"
+                    data-testid="total-reservation"
+                  >
+                    {mode === "bail"
+                      ? `${bailInfo.titre} · ${dureeBailTexte(arrivee, depart)} · ${eurRecap(apercuBail.cc)}/mois charges comprises`
+                      : `${nuits} nuit${nuits > 1 ? "s" : ""} · ${eurRecap(apercuSejour.loyer)}`}
+                  </p>
+                  <div
+                    data-testid="apercu-tarifaire-reservation"
+                    className="mt-2.5 rounded-[12px] border border-[#e3e6ef] bg-[#f3f4f8] px-4 py-3.5 text-[14px] text-[#151a33]"
+                  >
+                    <div className="text-[13px] font-semibold text-[#646a8a]">
+                      Configuration des tarifs · {configTarifs}
                     </div>
-                    <div className="flex justify-between text-[#646a8a]">
-                      <span>
-                        <Users className="mr-1 inline size-3.5" aria-hidden />
-                        Taxe de séjour estimée ({adultes} ad.)
-                      </span>
-                      <span>{apercuSejour.taxeSejour.toLocaleString("fr-FR")} €</span>
-                    </div>
-                    {apercuSejour.commissionPct > 0 ? (
-                      <div className="flex justify-between text-[#646a8a]">
-                        <span>
-                          Commission {canal} ({apercuSejour.commissionPct} %)
-                        </span>
-                        <span>− {apercuSejour.commissionOta.toLocaleString("fr-FR")} €</span>
-                      </div>
-                    ) : null}
-                    <div className="flex justify-between border-t border-[#dfe5f7] pt-1.5 font-bold text-[#002fa7]">
-                      <span>Net estimé hors taxe</span>
-                      <span>{apercuSejour.netEstime.toLocaleString("fr-FR")} €</span>
-                    </div>
+                    {mode === "sejour" ? (
+                      <>
+                        <div className="mt-2.5">
+                          <LigneRecap
+                            libelle={`Paiement de la location (${nuits} nuit${nuits > 1 ? "s" : ""})`}
+                            valeur={apercuSejour.loyer}
+                          />
+                          <LigneRecap libelle="Charges" valeur={0} />
+                          <LigneRecap
+                            libelle={`Commission OTA${
+                              apercuSejour.commissionPct > 0
+                                ? ` · ${canal === "Booking.com" ? "Booking" : canal === "Autre" ? "Expedia" : canal} ${apercuSejour.commissionPct} %`
+                                : ""
+                            }`}
+                            valeur={-apercuSejour.commissionOta}
+                          />
+                          <LigneRecap libelle="Taxe de séjour" valeur={apercuSejour.taxeSejour} />
+                          <LigneRecap libelle="Frais ménage voyageur" valeur={0} />
+                          <LigneRecap
+                            libelle="Total location"
+                            valeur={
+                              apercuSejour.loyer -
+                              apercuSejour.commissionOta +
+                              apercuSejour.taxeSejour
+                            }
+                            variante="tot"
+                          />
+                          <LigneRecap
+                            libelle="Caution"
+                            detail="empreinte bancaire, débitée seulement en cas de dommage · restituée après le départ"
+                            valeur={0}
+                            variante="cau"
+                          />
+                        </div>
+                        <div className="mt-2.5 text-[13px] font-semibold text-[#646a8a]">
+                          Frais de gestion
+                        </div>
+                        <LigneRecap libelle="• Frais fixes" valeur={0} />
+                        <LigneRecap libelle="• Gestion du linge" valeur={0} />
+                        <LigneRecap libelle="• Consommables" valeur={0} />
+                        <LigneRecap libelle="Total frais de gestion" valeur={0} variante="tot" />
+                        <LigneRecap libelle="Upsells" valeur={0} />
+                        <LigneRecap libelle="Total upsells" valeur={0} variante="tot" />
+                        <LigneRecap
+                          libelle="Commission gestionnaire"
+                          detail={
+                            bienEnPropre
+                              ? "Bien en propre · sans commission contractuel"
+                              : "contractuel"
+                          }
+                          valeur={0}
+                          variante="big"
+                        />
+                        <LigneRecap
+                          libelle="Net propriétaire estimé"
+                          detail="loyer − commission OTA − commission − frais"
+                          valeur={apercuSejour.loyer - apercuSejour.commissionOta}
+                          variante="net"
+                        />
+                      </>
+                    ) : (
+                      <>
+                        <BlocBail numero={1} titre="Chaque mois, le locataire paie">
+                          <LigneRecap libelle="Loyer hors charges" valeur={apercuBail.hc} />
+                          <LigneRecap
+                            libelle={
+                              typeLoyer === "Forfaitaire"
+                                ? "Charges forfaitaires"
+                                : "Provision sur charges"
+                            }
+                            detail={
+                              typeLoyer === "Forfaitaire"
+                                ? "montant fixe, sans régularisation"
+                                : "régularisée une fois par an sur les dépenses réelles"
+                            }
+                            valeur={apercuBail.ch}
+                          />
+                          <LigneRecap
+                            libelle="Total mensuel dû par le locataire"
+                            valeur={apercuBail.cc}
+                            variante="big"
+                          />
+                        </BlocBail>
+                        <BlocBail numero={2} titre="Premier paiement, à l’entrée dans les lieux">
+                          <LigneRecap
+                            libelle={
+                              prorataBail.d0 === 1
+                                ? "1er loyer (mois complet)"
+                                : `1er loyer au prorata (${prorataBail.nd} jour${prorataBail.nd > 1 ? "s" : ""} sur ${prorataBail.dim})`
+                            }
+                            detail={
+                              prorataBail.d0 === 1
+                                ? undefined
+                                : `du ${jourCourtTexte(arrivee)} à la fin du mois`
+                            }
+                            valeur={prorataBail.m1h}
+                          />
+                          <LigneRecap
+                            libelle={
+                              typeLoyer === "Forfaitaire"
+                                ? "Charges forfaitaires (prorata)"
+                                : "Provision sur charges (prorata)"
+                            }
+                            valeur={prorataBail.m1c}
+                          />
+                          <LigneRecap
+                            libelle="Frais de dossier"
+                            detail="part locataire, plafonnée par la loi"
+                            valeur={0}
+                          />
+                          <LigneRecap
+                            libelle="Frais d’état des lieux et d’inventaire"
+                            detail="part locataire, 3 €/m² maximum"
+                            valeur={0}
+                          />
+                          <LigneRecap libelle="Upsells" detail="aucun pour l’instant" valeur={0} />
+                          <LigneRecap
+                            libelle="Dépôt de garantie"
+                            detail={
+                              apercuBail.depot
+                                ? "restitué en fin de bail"
+                                : "interdit pour ce type de bail"
+                            }
+                            valeur={apercuBail.depot}
+                          />
+                          <LigneRecap
+                            libelle="Total du premier paiement"
+                            valeur={prorataBail.m1h + prorataBail.m1c + apercuBail.depot}
+                            variante="big"
+                          />
+                        </BlocBail>
+                        <BlocBail numero={3} titre="Frais de gestion, côté propriétaire" propre>
+                          <LigneRecap
+                            libelle="Commission gestionnaire"
+                            detail={`${bienEnPropre ? "Bien en propre · sans honoraires" : ""} · par mois`.replace(
+                              /^ · /,
+                              "",
+                            )}
+                            valeur={0}
+                          />
+                          <LigneRecap
+                            libelle="Net mensuel estimé pour le propriétaire"
+                            detail="loyers charges comprises − commission"
+                            valeur={apercuBail.cc}
+                            variante="net"
+                          />
+                        </BlocBail>
+                      </>
+                    )}
                   </div>
-                ) : (
-                  <div className="mt-2 space-y-1 text-[13px] text-[#383e5c]">
-                    <div className="flex justify-between">
-                      <span>Loyer mensuel hors charges</span>
-                      <span className="font-semibold">
-                        {apercuBail.hc.toLocaleString("fr-FR")} €
-                      </span>
-                    </div>
-                    <div className="flex justify-between text-[#646a8a]">
-                      <span>Charges ({typeLoyer.toLowerCase()})</span>
-                      <span>{apercuBail.ch.toLocaleString("fr-FR")} €</span>
-                    </div>
-                    <div className="flex justify-between border-t border-[#dfe5f7] pt-1.5 font-bold text-[#002fa7]">
-                      <span>
-                        <Lock className="mr-1 inline size-3.5" aria-hidden />
-                        Dépôt de garantie légal
-                      </span>
-                      <span>{apercuBail.depot.toLocaleString("fr-FR")} €</span>
-                    </div>
-                  </div>
-                )}
-              </div>
+                </>
+              ) : null}
 
               {erreur ? (
                 <p role="alert" className="text-[13px] font-semibold text-[#e2412e]">

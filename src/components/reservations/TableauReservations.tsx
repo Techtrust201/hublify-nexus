@@ -233,8 +233,8 @@ export function TableauReservations({
   };
 
   return (
-    <div className="grid min-h-0 grid-cols-1 overflow-hidden rounded-[14px] border border-[#e3e7f0] bg-white md:min-h-[560px] md:grid-cols-[190px_minmax(0,1fr)]">
-      <aside className="hidden border-r border-[#e3e7f0] px-3 py-4 md:block">
+    <div className="grid min-h-0 grid-cols-[minmax(0,150px)_minmax(0,1fr)] overflow-hidden rounded-[14px] border border-[#e3e7f0] bg-white min-[480px]:grid-cols-[190px_minmax(0,1fr)] md:min-h-[560px]">
+      <aside className="border-r border-[#e3e7f0] px-2 py-4 min-[480px]:px-3">
         <p className="mb-2 ml-1.5 text-[11px] font-semibold tracking-[0.02em] text-[#667085]">
           FILTRES
         </p>
@@ -449,49 +449,6 @@ export function TableauReservations({
 
           <span className="flex-1" />
           <p className="m-0 text-[12.5px] text-[#667085]">{legende}</p>
-        </div>
-
-        <div className="mb-2 flex flex-wrap gap-1.5 md:hidden">
-          <FiltreLigne
-            className="w-auto shrink-0"
-            icone={LayoutGrid}
-            label="Toutes"
-            compte={pourCompteurs.length}
-            actif={periode === "tous"}
-            onClick={() => setPeriode("tous")}
-          />
-          <FiltreLigne
-            className="w-auto shrink-0"
-            icone={Clock}
-            label="En cours"
-            compte={comptes.en_cours}
-            actif={periode === "en_cours"}
-            onClick={() => setPeriode("en_cours")}
-          />
-          <FiltreLigne
-            className="w-auto shrink-0"
-            icone={LogIn}
-            label="À venir"
-            compte={comptes.a_venir}
-            actif={periode === "a_venir"}
-            onClick={() => setPeriode("a_venir")}
-          />
-          <FiltreLigne
-            className="w-auto shrink-0"
-            icone={LogOut}
-            label="Départs"
-            compte={comptes.departs}
-            actif={periode === "departs"}
-            onClick={() => setPeriode("departs")}
-          />
-          <FiltreLigne
-            className="w-auto shrink-0"
-            icone={History}
-            label="Passés"
-            compte={comptes.passes}
-            actif={periode === "passes"}
-            onClick={() => setPeriode("passes")}
-          />
         </div>
 
         <div className="divide-y divide-[#eef1f8] @min-[900px]:hidden">

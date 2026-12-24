@@ -22,7 +22,9 @@ import { chargerAccesLieux } from "@/data/session-remote";
 import { idNouveau, poserCollection, useSession } from "@/data/session";
 import { copierTexte, toastOk } from "@/lib/feedback";
 import {
+  BIENS_EN_PROPRE,
   TOUS_PROPRIETAIRES,
+  estBienEnPropre,
   proprietairesDistincts,
   canauxDuLogement,
   caracteristiquesLogement,
@@ -87,6 +89,7 @@ export function PatrimoineApp({
   }, [session.biens, fiches]);
 
   const proprietaires = useMemo(() => proprietairesDistincts(logements), [logements]);
+  const aDesBiensEnPropre = useMemo(() => logements.some(estBienEnPropre), [logements]);
   const couchages = useMemo(
     () => logements.reduce((n, l) => n + (fichesEffectives.get(l.id)?.occupantsMax ?? 0), 0),
     [logements, fichesEffectives],
@@ -230,6 +233,9 @@ export function PatrimoineApp({
             className="h-11 min-w-0 rounded-[10px] border border-[#e3e7f0] bg-white px-3 text-[14px] text-[#151a33]"
           >
             <option value={TOUS_PROPRIETAIRES}>Tous les propriétaires</option>
+            {aDesBiensEnPropre ? (
+              <option value={BIENS_EN_PROPRE}>Mes biens en propre</option>
+            ) : null}
             {proprietaires.map((p) => (
               <option key={p} value={p}>
                 {p}

@@ -143,8 +143,11 @@ test.describe("cloisonnement par rôle", () => {
     await expect(page).toHaveURL(/\/reservations/);
     await page.goto("/tarifs");
     await expect(page).toHaveURL(/\/tarifs/);
+    // /parametrage est une route héritée : elle redirige vers Mon compte (/profil).
     await page.goto("/parametrage");
-    await expect(page).toHaveURL(/\/parametrage/);
+    await expect(page).toHaveURL(/\/profil/);
+    await page.goto("/profil");
+    await expect(page).toHaveURL(/\/profil/);
   });
 });
 

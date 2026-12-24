@@ -17,6 +17,14 @@ export type LogementFiltrable = {
 };
 
 export const TOUS_PROPRIETAIRES = "tous";
+/** Valeur du filtre « Mes biens en propre » (maquette : option `__own`). */
+export const BIENS_EN_PROPRE = "__own";
+
+/** Logement sans propriétaire mandant = bien en propre (même règle que la carte : « Bien en propre »). */
+export function estBienEnPropre(l: { proprietaire: string }) {
+  const nom = l.proprietaire.trim();
+  return !nom || nom === "—";
+}
 
 const MOIS = [
   "janvier",
@@ -98,7 +106,9 @@ export function filtrerLogements<T extends LogementFiltrable>(
 ): T[] {
   const terme = normaliser(recherche.trim());
   return logements.filter((l) => {
-    if (proprietaire !== TOUS_PROPRIETAIRES && l.proprietaire !== proprietaire) return false;
+    if (proprietaire === BIENS_EN_PROPRE) {
+      if (!estBienEnPropre(l)) return false;
+    } else if (proprietaire !== TOUS_PROPRIETAIRES && l.proprietaire !== proprietaire) return false;
     if (!terme) return true;
     return normaliser(`${l.nom} ${l.adresse}`).includes(terme);
   });
