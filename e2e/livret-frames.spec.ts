@@ -26,7 +26,7 @@ test("livret : pages, aperçu, style et enregistrement", async ({ page }) => {
   await page
     .getByRole("row", { name: /Livret d'accueil standard/ })
     .first()
-    .getByRole("button", { name: "Modifier" })
+    .getByRole("button", { name: "Personnaliser" })
     .click();
 
   await expect(page.getByRole("heading", { name: "Livret d'accueil", exact: true })).toBeVisible();
@@ -79,7 +79,7 @@ test("livret : pages, aperçu, style et enregistrement", async ({ page }) => {
   await page
     .getByRole("row", { name: /Fiche d'accès — Appartement Colette/ })
     .first()
-    .getByRole("button", { name: "Modifier" })
+    .getByRole("button", { name: "Personnaliser" })
     .click();
   await page.getByRole("button", { name: /^Accès/ }).click();
   const plan = page.getByTitle("Plan du logement");

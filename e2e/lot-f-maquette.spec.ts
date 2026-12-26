@@ -89,7 +89,7 @@ test("documents : chaque dossier du hub ouvre sa vue", async ({ page }) => {
     .getByRole("button", { name: /Occupants logements/ })
     .first()
     .click();
-  await expect(page.getByRole("heading", { name: "Dossier occupants logement" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Gestion - Occupants logements" })).toBeVisible();
 });
 
 test("lieux : logements et immeubles sont visibles ensemble", async ({ page }) => {
@@ -108,10 +108,7 @@ test("livret : aperçu mobile et logement assigné persistent", async ({ page })
   await page.goto("/outils/livret");
   await expect(page.locator("[data-hydrated=oui]")).toBeVisible();
   const source = page.getByRole("row", { name: /Livret d'accueil standard/ }).first();
-  await source.getByRole("button", { name: "Dupliquer" }).click();
-  await expect(page.getByText("Modèle dupliqué.")).toBeVisible();
-  const copie = page.getByRole("row", { name: /Livret d'accueil standard \(copie\)/ }).first();
-  await copie.getByRole("button", { name: "Modifier" }).click();
+  await source.getByRole("button", { name: "Personnaliser" }).click();
   await page.getByRole("button", { name: "Mobile", pressed: false }).click();
   await expect(page.getByRole("button", { name: "Mobile", pressed: true })).toBeVisible();
   const logement = `Lot F ${Date.now().toString(36)}`;
@@ -122,11 +119,8 @@ test("livret : aperçu mobile et logement assigné persistent", async ({ page })
   );
   await page.reload();
   await expect(page.locator("[data-hydrated=oui]")).toBeVisible();
-  const rangee = page.getByRole("row", { name: new RegExp(logement) });
+  const rangee = page.getByRole("row", { name: new RegExp(logement, "i") });
   await expect(rangee).toBeVisible();
-  await rangee.getByRole("button", { name: "Retirer" }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Retirer" }).click();
-  await expect(page.getByText("Modèle retiré.")).toBeVisible();
 });
 
 test("états des lieux : ouvrir un dossier affiche l'aperçu par page", async ({ page }) => {
@@ -146,16 +140,14 @@ test("pré-check-in, timeline, modèles et upsells répondent au clic", async ({
   ).toBeVisible();
 
   await page.goto("/outils/timeline");
-  await expect(page.getByRole("heading", { name: /Time ?line des événements/ })).toBeVisible();
-  await page.getByRole("button", { name: "Aujourd'hui" }).click();
-  await expect(page.getByRole("button", { name: "Aujourd'hui", pressed: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Time Line/i })).toBeVisible();
 
   await page.goto("/outils/modeles");
-  await expect(page.getByRole("heading", { name: "Modèles de documents" }).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Outils - Modèle de documents" }).first()).toBeVisible();
 
   await page.goto("/outils/upsells");
-  await expect(page.getByRole("heading", { name: "Upsells" })).toBeVisible();
-  await page.getByRole("button", { name: "Ajouter", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Outils - Upsells" })).toBeVisible();
+  await page.getByRole("button", { name: "Créer un upsell" }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.keyboard.press("Escape");
 

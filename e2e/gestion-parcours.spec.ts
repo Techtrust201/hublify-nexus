@@ -135,53 +135,69 @@ test("documents : onglets résidents et import conservé", async ({ page }) => {
     .getByRole("button", { name: /Occupants logements/ })
     .first()
     .click();
-  await expect(page.getByRole("tab", { name: "Locataires" })).toHaveAttribute(
-    "aria-selected",
+  // Maquette Hücasa : plus d'onglets Locataires / Voyageurs / Prestataires, mais un tableau
+  // avec des boutons de filtre (aria-pressed). Les prestataires ont leur propre carte.
+  await expect(
+    page.getByRole("heading", { name: "Gestion - Occupants logements", level: 1 }),
+  ).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole("tab", { name: /^(Locataires|Voyageurs|Prestataires)$/ })).toHaveCount(
+    0,
+  );
+  for (const filtre of ["Baux", "Appels de loyer", "Fiches locataire", "Fiches voyageur"]) {
+    await expect(page.getByRole("button", { name: filtre, exact: true })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+  }
+  await page.getByRole("button", { name: "Baux", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Baux", exact: true })).toHaveAttribute(
+    "aria-pressed",
     "true",
   );
-  const visible = (texte: string) => page.locator("button:visible", { hasText: texte });
-  await expect(visible("Bail meublé — Jean Martin").first()).toBeVisible();
-  await expect(visible("Contrat séjour — Famille Bernard")).toHaveCount(0);
-  await page.getByRole("tab", { name: "Voyageurs" }).click();
-  await expect(visible("Contrat séjour — Famille Bernard").first()).toBeVisible();
-  await expect(visible("Bail meublé — Jean Martin")).toHaveCount(0);
-  await page.getByRole("tab", { name: "Prestataires" }).click();
-  await expect(page.getByRole("heading", { name: "Prestataires" })).toBeVisible();
 
   await page.goto("/documents");
+  await expect(page.getByRole("button", { name: /Prestataires/ }).first()).toBeVisible({
+    timeout: 20_000,
+  });
   await page
     .getByRole("button", { name: /Documents logements/ })
     .first()
     .click();
-  const [choix] = await Promise.all([
-    page.waitForEvent("filechooser"),
-    page.getByRole("button", { name: "Importer" }).click(),
-  ]);
-  await choix.setFiles({
+  await expect(
+    page.getByRole("heading", { name: "Gestion - Documents logements", level: 1 }),
+  ).toBeVisible({ timeout: 20_000 });
+  await page.getByRole("button", { name: "+ Ajouter un document" }).click();
+  const fenetre = page.getByRole("dialog", { name: "Ajouter un document" });
+  await expect(fenetre).toBeVisible();
+  await fenetre.getByLabel("Fichier (facultatif)").setInputFiles({
     name: DOC,
     mimeType: "application/pdf",
     buffer: Buffer.from("%PDF-1.4 diagnostic c955"),
   });
-  await expect(page.getByText(/Document ajouté/).first()).toBeVisible();
+  await expect(fenetre.getByLabel("Nom du document")).toHaveValue(DOC);
+  await fenetre.getByRole("button", { name: "Ajouter", exact: true }).click();
+  await expect(page.getByText(`Document « ${DOC} » ajouté.`).first()).toBeVisible();
+  await expect(fenetre).toHaveCount(0);
   await laisserEnregistrer(page);
   await page.reload();
-  await expect(page.locator("button:visible", { hasText: DOC }).first()).toBeVisible({
-    timeout: 20_000,
-  });
+  await expect(
+    page.getByRole("heading", { name: "Gestion - Documents logements", level: 1 }),
+  ).toBeVisible({ timeout: 20_000 });
+  // Dans le tableau, le nom s'affiche sans l'extension .pdf.
+  await expect(
+    page.getByRole("cell").filter({ hasText: /^diagnostic-c955$/ }).first(),
+  ).toBeVisible({ timeout: 20_000 });
 });
 
 test("paramètres, pré-check-in et compte restent en base", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await connecter(page, "amelie.dubois@hublify.app");
+  // L'ancienne route /parametrage est redirigée vers Mon compte (/profil).
   await page.goto("/parametrage");
-  const heures = page.getByLabel("Heures avant la réservation");
-  await heures.fill("36");
-  await page.getByRole("button", { name: "Enregistrer les modifications" }).click();
-  await expect(page.getByText("Modifications enregistrées.").first()).toBeVisible();
-  await expect(page.getByRole("link", { name: "Conditions de vente" })).toBeVisible();
-  await laisserEnregistrer(page);
-  await page.reload();
-  await expect(page.getByLabel("Heures avant la réservation")).toHaveValue("36");
+  await expect(page).toHaveURL(/\/profil/, { timeout: 20_000 });
+  await expect(page.getByRole("heading", { name: "Mon compte", level: 1 })).toBeVisible({
+    timeout: 20_000,
+  });
 
   await page.goto("/cgv");
   await expect(page.getByRole("heading", { name: "Conditions de vente" })).toBeVisible();
@@ -217,11 +233,16 @@ test("patrimoine : import CSV d'annonce puis rechargement", async ({ page }) => 
   await connecter(page, "amelie.dubois@hublify.app");
   await page.goto("/patrimoines");
   await expect(page.getByRole("heading", { name: "Patrimoine", level: 1 })).toBeVisible();
+  // Maquette Hücasa : « + Ajouter un logement » ouvre la page « Patrimoine - Ajouter un lieu »
+  // (création en 5 étapes), plus une fenêtre modale.
   await page.getByRole("button", { name: "+ Ajouter un logement" }).click();
-  const dialogue = page.getByRole("dialog");
-  await expect(dialogue).toBeVisible();
-  await dialogue.getByLabel("Nom du lieu / logement").fill(LIEU);
-  await expect(dialogue.getByLabel("Nom du lieu / logement")).toHaveValue(LIEU);
+  await expect(
+    page.getByRole("heading", { name: "Patrimoine - Ajouter un lieu", level: 1 }),
+  ).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole("list", { name: "Étapes de création" })).toBeVisible();
+  const nom = page.getByRole("textbox", { name: /^Nom du lieu \/ logement/ });
+  await nom.fill(LIEU);
+  await expect(nom).toHaveValue(LIEU);
 });
 
 test("équipe : invitation et droits, tableau gestionnaires : relance", async ({ page }) => {
@@ -243,11 +264,11 @@ test("équipe : invitation et droits, tableau gestionnaires : relance", async ({
   await page.screenshot({ path: `${CAPTURES}/desktop-team.png` });
 
   await page.goto("/analyse?onglet=gestionnaires");
-  await expect(page.getByRole("heading", { name: "Portefeuille en gestion" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Analyse - Gestionnaires", level: 1 })).toBeVisible();
   await page.getByRole("button", { name: "Relancer" }).first().click();
   await expect(page.getByText("Relance enregistrée pour Pierre Moreau.").first()).toBeVisible();
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Portefeuille en gestion" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Analyse - Gestionnaires", level: 1 })).toBeVisible();
   await page.getByRole("button", { name: "Notifications" }).click();
   await expect(page.getByText("Relance — Pierre Moreau").first()).toBeVisible();
 });

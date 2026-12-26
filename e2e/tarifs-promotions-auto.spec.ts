@@ -100,7 +100,6 @@ async function ouvrirTarifs(page: Page) {
   await page.clock.setFixedTime(paris(2027, 6, 10));
   await page.goto("/tarifs");
   await expect(page.getByTestId("parametrage-annonce")).toBeVisible({ timeout: 30_000 });
-  await page.getByRole("button", { name: "5 jours", exact: true }).click();
   await expect(page.locator(`[data-ligne-tarifs="${A}"]`)).toBeVisible({ timeout: 20_000 });
 }
 
@@ -170,15 +169,16 @@ test("créneau vacant et nuit isolée : la plus forte promotion s'applique, enre
 
   // A, nuit du 11 : seule entre deux séjours → nuit isolée −20 % l'emporte sur créneau vacant −12 %.
   await expect(prix(page, A, "2027-06-11")).toHaveText("80€");
-  await expect(caseTarif(page, A, "2027-06-11").getByTestId("promotion-nuit")).toContainText(
-    "Nuit isolée −20 %",
-  );
+  // Vue mensuelle : pastille compacte, le pourcentage est affiché et le type est dans l'infobulle.
+  const promoA = caseTarif(page, A, "2027-06-11").getByTestId("promotion-nuit");
+  await expect(promoA).toContainText("−20 %");
+  await expect(promoA).toHaveAttribute("title", "Promotion automatique : Nuit isolée");
   // B, trois nuits libres : créneau vacant −12 %.
   for (const jour of ["2027-06-11", "2027-06-12", "2027-06-13"]) {
     await expect(prix(page, B, jour)).toHaveText("88€");
-    await expect(caseTarif(page, B, jour).getByTestId("promotion-nuit")).toContainText(
-      "Créneau vacant −12 %",
-    );
+    const promoB = caseTarif(page, B, jour).getByTestId("promotion-nuit");
+    await expect(promoB).toContainText("−12 %");
+    await expect(promoB).toHaveAttribute("title", "Promotion automatique : Créneau vacant");
   }
   await expect.poll(promotionsEnBase).toEqual([
     {

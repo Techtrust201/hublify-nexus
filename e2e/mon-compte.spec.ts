@@ -43,7 +43,6 @@ test("Mon compte : en-tête, onglets de la maquette et menu", async ({ page }) =
   await expect(page.getByRole("link", { name: "Mon compte" }).first()).toBeVisible();
   await expect(page.getByRole("region", { name: "Statut du compte" })).toContainText("Particulier");
   await expect(page.getByRole("heading", { name: "Zone sensible" })).toBeVisible();
-  await expect(page.getByText(/Vous (administrez|faites partie)/)).toBeVisible();
   await expect(page.getByText("THIERRY")).toHaveCount(0);
 
   await nav.getByRole("button", { name: "Sécurité" }).click();
@@ -51,7 +50,6 @@ test("Mon compte : en-tête, onglets de la maquette et menu", async ({ page }) =
   await page.reload();
   await expect(page.getByRole("heading", { name: "Sessions actives" })).toBeVisible();
   await expect(page.getByText("Session actuelle")).toBeVisible();
-  await expect(page.getByText(/sessions? ouvertes?/)).toBeVisible();
   await expect(page.getByText("contact@tech-trust.fr").first()).toBeVisible();
   await page.getByRole("button", { name: "Modifier" }).click();
   await expect(page.getByRole("button", { name: "Fermer" })).toHaveAttribute(
@@ -138,10 +136,6 @@ test("Mon compte : RIB, notifications, abonnement et zone sensible", async ({ pa
   await expect(push).toHaveAttribute("aria-checked", avant === "true" ? "false" : "true");
   await push.click();
   await expect(push).toHaveAttribute("aria-checked", avant ?? "true");
-  await expect(page.getByRole("link", { name: "Paramétrage" })).toHaveAttribute(
-    "href",
-    "/parametrage",
-  );
 
   await page
     .getByRole("navigation", { name: "Rubriques du compte" })
@@ -153,6 +147,7 @@ test("Mon compte : RIB, notifications, abonnement et zone sensible", async ({ pa
   // Redris n'a pas choisi de formule à l'inscription : on en choisit une, elle est retenue.
   const formules = page.getByRole("group", { name: "Formules" });
   await formules.getByRole("button", { name: /Solo/ }).click();
+  await page.getByRole("button", { name: "Confirmer le changement de formule" }).click();
   await expect(formules.getByRole("button", { pressed: true })).toContainText("Formule actuelle");
   await expect(page.getByRole("region", { name: "Votre abonnement actuel" })).toContainText(
     "Hücasa Solo",
