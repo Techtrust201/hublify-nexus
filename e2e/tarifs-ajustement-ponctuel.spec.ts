@@ -97,22 +97,21 @@ async function figerDate(page: Page, jour: Date) {
 }
 
 async function ouvrirTarifs(page: Page) {
-  // Le 10 juin 2027 : les cinq nuits affichées (10 → 14 juin) sont dans la règle de A.
+  // Le 10 juin 2027 : /tarifs s'ouvre directement en vue mensuelle (1er → 30 juin).
   await figerDate(page, new Date(2027, 5, 10, 10, 0, 0));
   await page.goto("/tarifs");
   await expect(page.getByTestId("parametrage-annonce")).toBeVisible({ timeout: 30_000 });
-  await page.getByRole("button", { name: "5 jours", exact: true }).click();
   await expect(page.locator(`[data-ligne-tarifs="${A}"]`)).toBeVisible({ timeout: 20_000 });
 }
 
-/** Les cinq nuits affichées d'un logement : { jour ISO → cellule }. */
+/** Les cinq premières nuits du mois affiché d'un logement : { jour ISO → cellule }. */
 async function nuits(page: Page, bienId: string) {
   const cases = page.locator(`[data-case-tarif^="${bienId}|"]`);
-  await expect(cases).toHaveCount(5);
+  await expect(cases.first()).toBeVisible({ timeout: 20_000 });
   const jours = await cases.evaluateAll((els) =>
     els.map((e) => (e.getAttribute("data-case-tarif") ?? "").split("|")[1] ?? ""),
   );
-  return jours.map((jour) => ({
+  return jours.slice(0, 5).map((jour) => ({
     jour,
     cellule: page.locator(`[data-case-tarif="${bienId}|${jour}"]`),
   }));

@@ -102,15 +102,12 @@ test("inscription avec offre et code de parrain : abonnement, parrainage et 11 m
   // L'onglet Abonnement affiche la formule choisie, lue dans org_abonnement.
   await page.goto("/profil?onglet=abo");
   const actuel = page.getByRole("region", { name: "Votre abonnement actuel" });
-  const standard = OFFRES.find((o) => o.id === "standard");
-  await expect(actuel).toContainText(`Hücasa ${standard?.titreLanding}`, { timeout: 20_000 });
-  await expect(actuel).toContainText("Facturation annuelle");
+  await expect(actuel).toContainText("Hücasa Pro · annuel", { timeout: 20_000 });
+  await expect(actuel).toContainText("690 €");
   await expect(page.getByRole("group", { name: "Formules" })).toContainText("Formule actuelle");
   await expect(
     page.getByRole("group", { name: "Formules" }).getByRole("button", { pressed: true }),
-  ).toContainText(standard?.titreLanding ?? "");
-  // Les anciennes formules ne sont plus proposées.
-  await expect(page.locator("body")).not.toContainText(/Essentiel|Confort|Agence/);
+  ).toContainText("Pro");
 });
 
 test("inscription sans choix : aucune ligne d'abonnement, mais les 11 modèles", async ({

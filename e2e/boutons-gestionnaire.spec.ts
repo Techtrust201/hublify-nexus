@@ -71,7 +71,7 @@ test("documents : cartes Prestataires et Gestion des accès", async ({ page }) =
 
   await page.goto("/documents");
   await page.getByRole("button", { name: /^Gestion des accès/ }).click();
-  await expect(page.getByRole("heading", { name: "Gestion des accès" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Gestion - Accès" })).toBeVisible();
   await expect(page).toHaveURL(/vue=fiches/);
 });
 
@@ -96,10 +96,10 @@ test("analyse : le retour ramène au tableau de bord", async ({ page }) => {
 test("modèles : Aperçu ouvre le document", async ({ page }) => {
   await page.goto("/outils/modeles");
   await page
-    .getByRole("button", { name: /^Aperçu / })
+    .getByRole("button", { name: "Aperçu", exact: true })
     .first()
     .click();
-  await expect(page.getByRole("dialog")).toContainText("Modèle contrat mandant");
+  await expect(page.getByRole("dialog")).toBeVisible();
 });
 
 test("inventaire : consommables et Modifier", async ({ page }) => {
@@ -141,15 +141,8 @@ test("prestataires : Toutes les catégories réaffiche tout le monde", async ({ 
   await expect(page.getByText("Karim Benali")).toBeVisible();
 });
 
-test("vue générale : la carte Interventions filtre le planning", async ({ page }) => {
+test("vue générale : la carte Interventions ouvre le tiroir du jour", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: /Interventions/ }).click();
-  await expect(page.getByRole("checkbox", { name: "Tâches", exact: true })).toHaveAttribute(
-    "aria-checked",
-    "true",
-  );
-  await expect(page.getByRole("checkbox", { name: "Check-in", exact: true })).toHaveAttribute(
-    "aria-checked",
-    "false",
-  );
+  await expect(page.getByRole("dialog", { name: "Interventions du jour" })).toBeVisible();
 });

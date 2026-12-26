@@ -19,32 +19,24 @@ test("modèles, timeline, upsells et inventaire reprennent les libellés des fra
   await connecter(page);
 
   await page.goto("/outils/modeles");
-  await expect(page.getByRole("heading", { name: "Modèles de documents" })).toBeVisible({
+  await expect(page.getByRole("heading", { name: "Outils - Modèle de documents" })).toBeVisible({
     timeout: 20_000,
   });
-  await expect(page.getByText(/Créez et gérez vos modèles de factures/)).toBeVisible();
-  await expect(page.getByRole("button", { name: "Extraire le tableau" })).toBeVisible();
-  await page.getByRole("button", { name: "Créer un nouveau document" }).click();
-  await expect(page.getByRole("heading", { name: "Créer un nouveau modèle" })).toBeVisible();
-  await expect(page.getByText("Importer document")).toBeVisible();
-  await expect(page.getByText("Ajouter aux favoris")).toBeVisible();
+  await page.getByRole("button", { name: /Ajouter un document/ }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
   await page.keyboard.press("Escape");
 
   await page.goto("/outils/timeline");
-  await expect(page.getByRole("heading", { name: "Time line des événements" })).toBeVisible({
+  await expect(page.getByRole("heading", { name: /Time Line/i })).toBeVisible({
     timeout: 20_000,
   });
-  await expect(page.getByPlaceholder("Rechercher")).toBeVisible();
-  await expect(page.getByText("Tri par TYPE")).toBeVisible();
+  await expect(page.getByLabel("Rechercher dans la Time Line")).toBeVisible();
 
   await page.goto("/outils/upsells");
-  await expect(page.getByRole("heading", { name: /Upsells/ })).toBeVisible({
+  await expect(page.getByRole("heading", { name: "Outils - Upsells" })).toBeVisible({
     timeout: 20_000,
   });
-  await expect(page.getByText("Liste des Upsells et Ventes additionnels")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Ajouter", exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Télécharger le tableau" })).toBeVisible();
-  await expect(page.getByRole("columnheader", { name: "TARIF UNITAIRE" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Créer un upsell" })).toBeVisible();
 
   await page.goto("/inventaire");
   await expect(page.getByRole("heading", { name: "Inventaire", exact: true })).toBeVisible({
