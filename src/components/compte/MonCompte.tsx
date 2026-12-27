@@ -120,7 +120,7 @@ export function MonCompte({
           {onglet === "abo" && <OngletAbonnement />}
           {onglet === "secu" && <OngletSecurite />}
           {onglet === "ia" && <OngletIa />}
-          {onglet !== "paie" && <ZoneSensible />}
+          <ZoneSensible />
         </div>
       </div>
     </div>
@@ -1436,7 +1436,7 @@ function OngletAbonnement() {
               className={cn(
                 "min-h-9 rounded-[8px] px-3 text-[13px] font-semibold transition",
                 periode === p
-                  ? "bg-white text-[#151a33] shadow-sm"
+                  ? "bg-[#002fa7] text-white shadow-sm"
                   : "text-[#646a8a] hover:text-[#151a33]",
               )}
             >

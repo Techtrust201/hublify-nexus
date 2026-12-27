@@ -196,10 +196,13 @@ export function ModalNouvelleReservation({
   ouvert,
   onOpenChange,
   onCree,
+  initial,
 }: {
   ouvert: boolean;
   onOpenChange: (v: boolean) => void;
   onCree?: (reservationId: string) => void;
+  initial?:
+    { bienId?: string | undefined; arrivee: string; depart?: string | undefined } | undefined;
 }) {
   const session = useSession();
   const auth = useAuth();
@@ -233,12 +236,20 @@ export function ModalNouvelleReservation({
     setEmail("");
     setTelephone("");
     setPaiementRecu(false);
-    const premierBien = session.biens[0];
+    const premierBien =
+      (initial?.bienId ? session.biens.find((b) => b.id === initial.bienId) : undefined) ??
+      session.biens[0];
     if (premierBien) {
       setBienId(premierBien.id);
       setPrixNuit(String(premierBien.baseNuit || 120));
     }
-  }, [ouvert, session.biens]);
+    if (initial) {
+      setArrivee(initial.arrivee);
+      setDepart(
+        initial.depart ?? isoJour(ajouterJours(new Date(initial.arrivee + "T12:00:00"), 2)),
+      );
+    }
+  }, [ouvert, session.biens, initial]);
 
   const bienActuel = useMemo(
     () => session.biens.find((b) => b.id === bienId) ?? session.biens[0],

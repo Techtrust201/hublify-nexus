@@ -15,7 +15,7 @@ export const ASTUCES_CADRE: Record<string, readonly string[]> = {
   patrimoine: [
     "La fiche logement affiche les configurations de couchage possibles : l’occupant choisit la sienne au check-in.",
   ],
-  analyse: ["Les chiffres sont recalculés en direct à partir des réservations de la simulation."],
+  analyse: ["Les chiffres sont recalculés en direct à partir des réservations enregistrées."],
   outils: [
     "Les prix des upsells sont ceux proposés à l’occupant lors de son check-in dans l’application.",
   ],

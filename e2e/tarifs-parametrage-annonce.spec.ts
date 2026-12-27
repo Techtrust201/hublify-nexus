@@ -69,7 +69,11 @@ test("régler séjour minimum, tarif standard et week-end : enregistrement autom
   await ouvrirTarifs(page);
 
   const barre = page.getByTestId("parametrage-annonce");
-  // Aucun logement coché : consigne, pas de champs, et aucun bouton « Appliquer ».
+  // Le premier logement est coché par défaut, comme dans la maquette.
+  await expect(page.getByTestId("parametrage-cible")).toContainText("Tout décocher");
+  await expect(page.getByTestId("parametrage-sejour")).toBeVisible();
+  // Tout décocher : consigne et aucun champ.
+  await barre.getByRole("button", { name: "Tout décocher" }).click();
   await expect(barre).toContainText("Cochez un ou plusieurs logements");
   await expect(page.getByTestId("parametrage-sejour")).toHaveCount(0);
 
@@ -111,6 +115,7 @@ test("régler séjour minimum, tarif standard et week-end : enregistrement autom
 
   // Prix des jours : une nuit de week-end sans règle est majorée de 20 % (150 → 180).
   // Vue mensuelle de la maquette : pas de sélecteur « Voir les tarifs de : », on lit la ligne du logement.
+  await barre.getByRole("button", { name: "Tout décocher" }).click();
   await page.getByLabel("Cocher E2E T2 Croisette pour le paramétrage de l'annonce").check();
   const mois = page.locator(`[data-ligne-tarifs="${A}"]`).getByTestId("majoration-jour");
   await expect(mois.first()).toHaveText("+20 %");
@@ -132,6 +137,10 @@ test("plusieurs logements cochés : même réglage pour tous, valeurs différent
     data: { email: "contact@tech-trust.fr", password: MOT_DE_PASSE },
   });
   await ouvrirTarifs(page);
+  await page
+    .getByTestId("parametrage-annonce")
+    .getByRole("button", { name: "Tout décocher" })
+    .click();
   await page.getByLabel("Cocher E2E T2 Croisette pour le paramétrage de l'annonce").check();
   await page.getByLabel("Cocher E2E T2 Forville pour le paramétrage de l'annonce").check();
   await expect(page.getByTestId("parametrage-cible")).toContainText("2 logements cochés");

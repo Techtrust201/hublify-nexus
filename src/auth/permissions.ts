@@ -233,6 +233,7 @@ export function droitRequisPourChemin(pathname: string): DroitId | undefined {
     { prefixe: "/outils/modeles", droit: "voir-documents" },
     { prefixe: "/outils/etats-des-lieux", droit: "voir-documents" },
     { prefixe: "/outils/livret", droit: "voir-documents" },
+    { prefixe: "/outils/visuels", droit: "voir-documents" },
     { prefixe: "/outils/timeline", droit: "voir-documents" },
     { prefixe: "/outils/vue-annuelle", droit: "voir-calendrier" },
     { prefixe: "/missions", droit: "voir-calendrier" },

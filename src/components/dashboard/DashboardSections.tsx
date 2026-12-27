@@ -14,10 +14,12 @@ import { cn, useSessionBool } from "@/lib/utils";
 
 export function KpiCards({
   versImpayes = "/analyse",
+  onPay,
   onCheck,
   onInterventions,
 }: {
   versImpayes?: "/analyse";
+  onPay?: () => void;
   onCheck?: () => void;
   onInterventions?: () => void;
 }) {
@@ -39,7 +41,8 @@ export function KpiCards({
               <span className="text-ink-body">{kpi.impaye.toLocaleString("fr-FR")} €</span>
             </>
           }
-          vers={versImpayes}
+          vers={onPay ? undefined : versImpayes}
+          onClick={onPay}
         />
       )}
       <CarteKpi
@@ -97,7 +100,7 @@ function CarteKpi({
   unite: string;
   detail: ReactNode;
   href?: string;
-  vers?: "/analyse";
+  vers?: "/analyse" | undefined;
   onClick?: (() => void) | undefined;
 }) {
   const corps = (

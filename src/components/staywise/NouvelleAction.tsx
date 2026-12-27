@@ -3,6 +3,8 @@ import { Bell, Home, Lock, Users } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Dialog, DialogClose, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import type { MissionMo1 } from "@/data/planning-mo1";
+import { ModalNouvelleReservation } from "@/components/reservations/ModalNouvelleReservation";
+import { useDroit } from "@/auth/auth-context";
 import { jourCourt, nbJoursPlage } from "@/lib/selection-plage";
 
 const MISSIONS: Array<{
@@ -108,6 +110,12 @@ export function NouvelleAction({
   }) => void;
 }) {
   const navigate = useNavigate();
+  const peutCreerReservation = useDroit("mod-reservations");
+  const [nouvelleReservation, setNouvelleReservation] = useState<{
+    bienId?: string | undefined;
+    arrivee: string;
+    depart?: string | undefined;
+  } | null>(null);
   const premier = biens[0]?.id ?? "";
   const initial = bienInitial && biens.some((b) => b.id === bienInitial) ? bienInitial : premier;
   const finInitiale = dateFin && dateFin >= date ? dateFin : date;
@@ -136,195 +144,205 @@ export function NouvelleAction({
   };
 
   return (
-    <Dialog open={ouvert} onOpenChange={(o) => !o && onFermer()}>
-      <DialogContent
-        masquerFermeture
-        className="max-w-[560px] gap-0 rounded-2xl p-[22px] shadow-[0_20px_60px_rgba(0,0,0,0.3)]"
-      >
-        <DialogClose
-          aria-label="Fermer"
-          className="absolute right-3 top-3 grid size-10 place-items-center rounded-[10px] bg-[#eff1f7] text-[20px] leading-none text-[#151a33]"
+    <>
+      <Dialog open={ouvert} onOpenChange={(o) => !o && onFermer()}>
+        <DialogContent
+          masquerFermeture
+          className="max-w-[560px] gap-0 rounded-2xl p-[22px] shadow-[0_20px_60px_rgba(0,0,0,0.3)]"
         >
-          ×
-        </DialogClose>
-        <DialogTitle className="pr-12 text-[22px] font-bold text-[#151a33]">
-          Nouvelle action
-        </DialogTitle>
-        {biens.length === 0 ? (
-          <div className="mt-4 rounded-[12px] border border-[#e3e6ef] bg-[#f7f8fc] p-5 text-center">
-            <p className="text-[15px] font-bold text-[#151a33]">Ajoutez d'abord un logement</p>
-            <p className="mt-1 text-[13.5px] text-[#646a8a]">
-              Vous devez enregistrer au moins un bien dans votre patrimoine avant d'effectuer cette
-              action.
-            </p>
-            <div className="mt-4 flex justify-center gap-2">
-              <button
-                type="button"
-                onClick={() => onFermer()}
-                className="inline-flex h-10 items-center rounded-[10px] border border-[#e3e6ef] bg-white px-4 text-[13.5px] font-semibold text-[#151a33] hover:bg-[#f6f7fb]"
-              >
-                Fermer
-              </button>
-              <Link
-                to="/patrimoines"
-                onClick={() => onFermer()}
-                className="inline-flex h-10 items-center rounded-[10px] bg-[#002fa7] px-4 text-[13.5px] font-semibold text-white transition-colors hover:bg-[#00268a]"
-              >
-                Aller dans Patrimoine
-              </Link>
-            </div>
-          </div>
-        ) : (
-          <>
-            <div className="mt-3 grid gap-2.5 sm:grid-cols-[1fr_auto_auto] sm:items-end">
-              <label className="flex flex-col gap-1 text-xs font-semibold text-[#646a8a]">
-                Logement
-                <select
-                  value={logement}
-                  onChange={(e) => setBienId(e.target.value)}
-                  className="h-10 w-full rounded-[10px] border border-[#e3e6ef] bg-white px-2.5 text-sm font-normal text-[#151a33]"
-                >
-                  {biens.map((b) => (
-                    <option key={b.id} value={b.id}>
-                      {b.nom}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="flex flex-col gap-1 text-xs font-semibold text-[#646a8a]">
-                Du
-                <input
-                  type="date"
-                  value={du}
-                  onChange={(e) => {
-                    setDu(e.target.value);
-                    if (au && e.target.value && au < e.target.value) setAu(e.target.value);
-                  }}
-                  className="h-10 w-full rounded-[10px] border border-[#e3e6ef] bg-white px-2.5 text-sm font-normal text-[#151a33]"
-                />
-              </label>
-              <label className="flex flex-col gap-1 text-xs font-semibold text-[#646a8a]">
-                Au
-                <input
-                  type="date"
-                  value={au}
-                  min={du || undefined}
-                  onChange={(e) => setAu(e.target.value)}
-                  className="h-10 w-full rounded-[10px] border border-[#e3e6ef] bg-white px-2.5 text-sm font-normal text-[#151a33]"
-                />
-              </label>
-            </div>
-            {plusieurs ? (
-              <p
-                data-testid="nouvelle-action-periode"
-                className="mt-2 inline-flex w-fit rounded-full bg-[#e8ebff] px-2.5 py-1 text-[11px] font-semibold text-[#1d2fa0]"
-              >
-                Période de {nbJours} jours sélectionnée
+          <DialogClose
+            aria-label="Fermer"
+            className="absolute right-3 top-3 grid size-10 place-items-center rounded-[10px] bg-[#eff1f7] text-[20px] leading-none text-[#151a33]"
+          >
+            ×
+          </DialogClose>
+          <DialogTitle className="pr-12 text-[22px] font-bold text-[#151a33]">
+            Nouvelle action
+          </DialogTitle>
+          {biens.length === 0 ? (
+            <div className="mt-4 rounded-[12px] border border-[#e3e6ef] bg-[#f7f8fc] p-5 text-center">
+              <p className="text-[15px] font-bold text-[#151a33]">Ajoutez d'abord un logement</p>
+              <p className="mt-1 text-[13.5px] text-[#646a8a]">
+                Vous devez enregistrer au moins un bien dans votre patrimoine avant d'effectuer
+                cette action.
               </p>
-            ) : null}
-            {droits.reservations ? (
-              <>
-                <Groupe titre="Location" colonnes={2}>
-                  <Carte
-                    pri
-                    icone={<Users className="size-[18px]" strokeWidth={1.8} />}
-                    label="Réservation"
-                    detail={
-                      plusieurs
-                        ? `Séjour du ${jourCourt(debut)} au ${jourCourt(lendemain(fin))} (${nbJours} nuits).`
-                        : `Séjour courte durée, à partir du ${jourCourt(debut)}.`
-                    }
-                    onClick={() => {
-                      onFermer();
-                      void navigate({
-                        to: "/reservations/nouveau",
-                        search: {
-                          ...(logement ? { bien: logement } : {}),
-                          ...(debut ? { arrivee: debut } : {}),
-                        },
-                      });
+              <div className="mt-4 flex justify-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => onFermer()}
+                  className="inline-flex h-10 items-center rounded-[10px] border border-[#e3e6ef] bg-white px-4 text-[13.5px] font-semibold text-[#151a33] hover:bg-[#f6f7fb]"
+                >
+                  Fermer
+                </button>
+                <Link
+                  to="/patrimoines"
+                  onClick={() => onFermer()}
+                  className="inline-flex h-10 items-center rounded-[10px] bg-[#002fa7] px-4 text-[13.5px] font-semibold text-white transition-colors hover:bg-[#00268a]"
+                >
+                  Aller dans Patrimoine
+                </Link>
+              </div>
+            </div>
+          ) : (
+            <>
+              <div className="mt-3 grid gap-2.5 sm:grid-cols-[1fr_auto_auto] sm:items-end">
+                <label className="flex flex-col gap-1 text-xs font-semibold text-[#646a8a]">
+                  Logement
+                  <select
+                    value={logement}
+                    onChange={(e) => setBienId(e.target.value)}
+                    className="h-10 w-full rounded-[10px] border border-[#e3e6ef] bg-white px-2.5 text-sm font-normal text-[#151a33]"
+                  >
+                    {biens.map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {b.nom}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="flex flex-col gap-1 text-xs font-semibold text-[#646a8a]">
+                  Du
+                  <input
+                    type="date"
+                    value={du}
+                    onChange={(e) => {
+                      setDu(e.target.value);
+                      if (au && e.target.value && au < e.target.value) setAu(e.target.value);
                     }}
+                    className="h-10 w-full rounded-[10px] border border-[#e3e6ef] bg-white px-2.5 text-sm font-normal text-[#151a33]"
                   />
-                  <Carte
-                    icone={<Home className="size-[18px]" strokeWidth={1.8} />}
-                    label="Bail"
-                    detail="Location longue durée pour un locataire."
-                    onClick={() => {
-                      onFermer();
-                      void navigate({ to: "/outils/baux" });
-                    }}
+                </label>
+                <label className="flex flex-col gap-1 text-xs font-semibold text-[#646a8a]">
+                  Au
+                  <input
+                    type="date"
+                    value={au}
+                    min={du || undefined}
+                    onChange={(e) => setAu(e.target.value)}
+                    className="h-10 w-full rounded-[10px] border border-[#e3e6ef] bg-white px-2.5 text-sm font-normal text-[#151a33]"
                   />
-                </Groupe>
-                <Groupe titre="Disponibilité" colonnes={1}>
-                  <Carte
-                    enLigne
-                    icone={<Lock className="size-[18px]" strokeWidth={1.8} />}
-                    label={
-                      bloque
-                        ? plusieurs
-                          ? `Débloquer du ${jourCourt(debut)} au ${jourCourt(fin)}`
-                          : `Débloquer le ${jourCourt(debut)}`
-                        : plusieurs
-                          ? `Bloquer du ${jourCourt(debut)} au ${jourCourt(fin)}`
-                          : "Bloquer des dates"
-                    }
-                    detail={
-                      bloque
-                        ? "Les dates redeviennent réservables."
-                        : "Usage du propriétaire, travaux…"
-                    }
-                    onClick={() => {
-                      onFermer();
-                      if (bloque && onBloquer) {
-                        onBloquer({ bienId: logement, debut, fin, debloquer: true });
-                        return;
+                </label>
+              </div>
+              {plusieurs ? (
+                <p
+                  data-testid="nouvelle-action-periode"
+                  className="mt-2 inline-flex w-fit rounded-full bg-[#e8ebff] px-2.5 py-1 text-[11px] font-semibold text-[#1d2fa0]"
+                >
+                  Période de {nbJours} jours sélectionnée
+                </p>
+              ) : null}
+              {droits.reservations ? (
+                <>
+                  <Groupe titre="Location" colonnes={2}>
+                    <Carte
+                      pri
+                      icone={<Users className="size-[18px]" strokeWidth={1.8} />}
+                      label="Réservation"
+                      detail={
+                        plusieurs
+                          ? `Séjour du ${jourCourt(debut)} au ${jourCourt(lendemain(fin))} (${nbJours} nuits).`
+                          : `Séjour courte durée, à partir du ${jourCourt(debut)}.`
                       }
-                      onDemanderBlocage?.({ bienId: logement, debut, fin });
-                    }}
-                  />
-                </Groupe>
-              </>
-            ) : null}
-            {droits.missions ? (
-              <>
-                <Groupe titre="Mission">
-                  {MISSIONS.map((m) => (
-                    <Pastille
-                      key={m.label}
-                      label={m.label}
-                      fond={m.fond}
                       onClick={() => {
-                        if (m.assistant && onAssistantMission) {
-                          onFermer();
-                          onAssistantMission({ bienId: logement, debut, fin, type: m.type });
-                          return;
-                        }
-                        mission(m.type, m.titre ?? "");
+                        onFermer();
+                        if (!peutCreerReservation) return;
+                        setNouvelleReservation({
+                          bienId: logement || undefined,
+                          arrivee: debut,
+                          ...(fin > debut ? { depart: lendemain(fin) } : {}),
+                        });
                       }}
                     />
-                  ))}
-                </Groupe>
-                <Groupe titre="Note et alerte" colonnes={1}>
-                  <Carte
-                    icone={<Bell className="size-[18px]" strokeWidth={1.8} />}
-                    label="Note avec alerte"
-                    detail="Une action à planifier, rappelée à la date choisie et partagée avec un team mate."
-                    onClick={() => {
-                      if (onEvenement) {
+                    <Carte
+                      icone={<Home className="size-[18px]" strokeWidth={1.8} />}
+                      label="Bail"
+                      detail="Location longue durée pour un locataire."
+                      onClick={() => {
                         onFermer();
-                        onEvenement({ bienId: logement, debut, fin });
-                        return;
+                        void navigate({ to: "/outils/baux" });
+                      }}
+                    />
+                  </Groupe>
+                  <Groupe titre="Disponibilité" colonnes={1}>
+                    <Carte
+                      enLigne
+                      icone={<Lock className="size-[18px]" strokeWidth={1.8} />}
+                      label={
+                        bloque
+                          ? plusieurs
+                            ? `Débloquer du ${jourCourt(debut)} au ${jourCourt(fin)}`
+                            : `Débloquer le ${jourCourt(debut)}`
+                          : plusieurs
+                            ? `Bloquer du ${jourCourt(debut)} au ${jourCourt(fin)}`
+                            : "Bloquer des dates"
                       }
-                      mission("Maintenance", "Note");
-                    }}
-                  />
-                </Groupe>
-              </>
-            ) : null}
-          </>
-        )}
-      </DialogContent>
-    </Dialog>
+                      detail={
+                        bloque
+                          ? "Les dates redeviennent réservables."
+                          : "Usage du propriétaire, travaux…"
+                      }
+                      onClick={() => {
+                        onFermer();
+                        if (bloque && onBloquer) {
+                          onBloquer({ bienId: logement, debut, fin, debloquer: true });
+                          return;
+                        }
+                        onDemanderBlocage?.({ bienId: logement, debut, fin });
+                      }}
+                    />
+                  </Groupe>
+                </>
+              ) : null}
+              {droits.missions ? (
+                <>
+                  <Groupe titre="Mission">
+                    {MISSIONS.map((m) => (
+                      <Pastille
+                        key={m.label}
+                        label={m.label}
+                        fond={m.fond}
+                        onClick={() => {
+                          if (m.assistant && onAssistantMission) {
+                            onFermer();
+                            onAssistantMission({ bienId: logement, debut, fin, type: m.type });
+                            return;
+                          }
+                          mission(m.type, m.titre ?? "");
+                        }}
+                      />
+                    ))}
+                  </Groupe>
+                  <Groupe titre="Note et alerte" colonnes={1}>
+                    <Carte
+                      icone={<Bell className="size-[18px]" strokeWidth={1.8} />}
+                      label="Note avec alerte"
+                      detail="Une action à planifier, rappelée à la date choisie et partagée avec un team mate."
+                      onClick={() => {
+                        if (onEvenement) {
+                          onFermer();
+                          onEvenement({ bienId: logement, debut, fin });
+                          return;
+                        }
+                        mission("Maintenance", "Note");
+                      }}
+                    />
+                  </Groupe>
+                </>
+              ) : null}
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
+      {nouvelleReservation && peutCreerReservation && droits.reservations ? (
+        <ModalNouvelleReservation
+          ouvert
+          initial={nouvelleReservation}
+          onOpenChange={(o) => {
+            if (!o) setNouvelleReservation(null);
+          }}
+        />
+      ) : null}
+    </>
   );
 }
 

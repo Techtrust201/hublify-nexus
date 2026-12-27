@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { AppShell } from "@/components/layout/AppShell";
 import { useMissionsRecues } from "@/data/missions-recues-client";
+import { ActionsMissionAcceptee } from "@/components/team/ActionsMissionAcceptee";
 import { useSession } from "@/data/session";
 import {
   compterMissionsArchivables,
@@ -46,6 +47,7 @@ function MissionsRecuesPage() {
     missions,
     charge,
     accepter,
+    agir,
     refuser,
     archiver,
     archiverTerminees,
@@ -560,15 +562,33 @@ function MissionsRecuesPage() {
                       </div>
                     </>
                   ) : (
-                    <div className="mt-1 flex flex-wrap items-center gap-2">
+                    <div
+                      className={cn(
+                        "flex flex-wrap items-center gap-2",
+                        st.code === "acc" && !m.archivee ? "mt-1.5 justify-start" : "mt-1",
+                      )}
+                    >
+                      {st.code === "acc" && !m.archivee ? (
+                        <ActionsMissionAcceptee
+                          mission={m}
+                          occupes={occupes}
+                          agir={agir}
+                          notifier={afficherToast}
+                        />
+                      ) : null}
                       <button
                         type="button"
                         onClick={() => void navigate({ to: "/messagerie" })}
-                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-[8px] border border-[#e3e7f0] bg-white px-3 py-1.5 text-[12.5px] font-semibold text-[#0f172a] hover:bg-[#f6f8fd]"
+                        className={cn(
+                          "inline-flex cursor-pointer items-center gap-1.5 rounded-[8px] border border-[#e3e7f0] bg-white px-3 py-1.5 text-[12.5px] font-semibold text-[#0f172a] hover:bg-[#f6f8fd]",
+                          st.code === "acc" &&
+                            !m.archivee &&
+                            "min-h-[36px] gap-0 whitespace-nowrap rounded-[10px] text-[13px] font-bold leading-[1.5] text-[#151a33]",
+                        )}
                       >
                         <svg
-                          width="13"
-                          height="13"
+                          width={st.code === "acc" && !m.archivee ? 20 : 13}
+                          height={st.code === "acc" && !m.archivee ? 20 : 13}
                           viewBox="0 0 24 24"
                           fill="none"
                           stroke="currentColor"

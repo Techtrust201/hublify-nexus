@@ -30,7 +30,12 @@ export type MissionRecue = {
   statut: StatutMissionRecue;
   heureChoisie: string | null;
   archivee: boolean;
+  commenceeLe?: string;
+  termineeLe?: string;
+  annuleeLe?: string;
 };
+
+export type ActionMissionAcceptee = "commencer" | "terminer" | "horaire" | "annuler";
 
 export type CreneauOccupe = {
   debut: string;
@@ -149,7 +154,9 @@ export function creneauEnConflit(
 }
 
 export function estMissionTerminee(m: MissionRecue, aujourdhui: string): boolean {
-  return m.statut === "acc" && m.dateMission < aujourdhui;
+  return (
+    m.statut === "acc" && (Boolean(m.termineeLe) || (!m.commenceeLe && m.dateMission < aujourdhui))
+  );
 }
 
 export function statutMissionRecue(
@@ -157,9 +164,10 @@ export function statutMissionRecue(
   aujourdhui: string,
 ): { libelle: string; code: "new" | "acc" | "fin" | "ref" } {
   if (m.statut === "new") return { libelle: "☑ Nouvelle demande", code: "new" };
-  if (m.statut === "ref") return { libelle: "✕ Refusée", code: "ref" };
+  if (m.statut === "ref") return { libelle: m.annuleeLe ? "✕ Annulée" : "✕ Refusée", code: "ref" };
   if (m.statut === "quit") return { libelle: "Annulée · équipe quittée", code: "ref" };
   if (estMissionTerminee(m, aujourdhui)) return { libelle: "✓ Terminée", code: "fin" };
+  if (m.commenceeLe) return { libelle: "● En cours", code: "acc" };
   return { libelle: "✓ Acceptée", code: "acc" };
 }
 

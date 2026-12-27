@@ -21,7 +21,13 @@ test("la vue générale reprend la maquette et chaque lien répond", async ({ pa
   await expect(page.getByRole("img", { name: "Hücasa" }).first()).toBeVisible();
   await expect(page.getByRole("link", { name: "Vue générale" })).toBeVisible();
   await expect(page.getByRole("heading", { name: /Bonjour/ })).toBeVisible();
-  await expect(page.getByRole("link", { name: /Paiements en retard/ })).toBeVisible();
+  const paiements = page.getByRole("button", { name: /Paiements en retard/ });
+  await expect(paiements).toBeVisible();
+  await paiements.click();
+  const tiroirPaiements = page.getByRole("dialog", { name: "Paiements en retard" });
+  await expect(tiroirPaiements).toBeVisible();
+  await tiroirPaiements.getByRole("button", { name: "Fermer", exact: true }).click();
+  await expect(tiroirPaiements).toBeHidden();
   await expect(page.getByRole("button", { name: /Check-in \/ Check-out/ })).toBeVisible();
   await expect(page.getByRole("button", { name: /Interventions/ })).toBeVisible();
   await expect(page.getByRole("tab", { name: "Planning" })).toBeVisible();

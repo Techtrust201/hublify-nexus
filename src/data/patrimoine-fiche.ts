@@ -134,6 +134,8 @@ export type FicheLieu = {
   revisionAnnuelle: boolean;
   indiceRevision: string;
   commentaireCharges: string;
+  /** Dernier enregistrement de la fiche, renseigné par le serveur depuis la session. */
+  derniereModification?: { par: string; le: string };
 };
 
 export type GroupeCatalogue = { id: string; label: string; items: readonly string[] };

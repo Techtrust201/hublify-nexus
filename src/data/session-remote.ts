@@ -36,6 +36,7 @@ import {
 import type { SaisieSignalementMaintenance } from "@/lib/maintenance";
 import {
   accepterMissionRecue,
+  agirMissionAcceptee,
   archiverMissionRecue,
   archiverMissionsTerminees,
   lireMissionsRecues,
@@ -457,6 +458,16 @@ export const lireMissionsRecuesDistant = createServerFn({ method: "GET" }).handl
 export const accepterMissionRecueDistant = createServerFn({ method: "POST" })
   .validator((d: { missionId: string; heure: string }) => d)
   .handler(async ({ data }) => accepterMissionRecue(deps, data.missionId, data.heure));
+
+export const agirMissionAccepteeDistant = createServerFn({ method: "POST" })
+  .validator(
+    (d: {
+      missionId: string;
+      action: import("@/lib/missions-recues").ActionMissionAcceptee;
+      heure?: string;
+    }) => d,
+  )
+  .handler(async ({ data }) => agirMissionAcceptee(deps, data.missionId, data.action, data.heure));
 
 export const refuserMissionRecueDistant = createServerFn({ method: "POST" })
   .validator((d: { missionId: string }) => d)

@@ -355,12 +355,15 @@ test("modèle « Vacances scolaires en saisonnier, bail le reste » : 3 étapes,
     ),
   );
 
-  // Pastille « Période N » sous le logement : ouvre l'assistant sur ce logement.
+  // Pastille « Période N » sous le logement : ouvre la liste, puis l'assistant sur ce logement.
   await page.reload();
   const pastille = page.getByRole("button", { name: /\d+ périodes? définies? pour Suzette/ });
   await expect(pastille).toBeVisible({ timeout: 20_000 });
   await expect(pastille).toContainText(/Période\s*\d+/);
   await pastille.click();
+  const listePeriodes = page.getByRole("dialog", { name: /^Périodes de location de .*Suzette/ });
+  await expect(listePeriodes).toBeVisible();
+  await listePeriodes.getByRole("button", { name: "Ajouter ou redéfinir" }).click();
   const f2 = page.getByTestId("assistant-periode");
   await expect(f2).toBeVisible();
   await expect(f2.getByTestId("assistant-compteur")).toContainText(/^1\//);

@@ -34,8 +34,12 @@ test("un téléversement de pièce reste visible après rechargement", async ({ 
   await page.getByRole("button", { name: "Se connecter" }).click();
   await expect(page).toHaveTitle(/Vue générale/, { timeout: 20_000 });
 
-  const carte = page.getByRole("link", { name: /Paiements en retard/ });
-  await expect(carte).toHaveAttribute("href", "/analyse?onglet=revenus#paiements-attente");
+  const carte = page.getByRole("button", { name: /Paiements en retard/ });
+  await carte.click();
+  const tiroir = page.getByRole("dialog", { name: "Paiements en retard" });
+  await expect(tiroir).toBeVisible();
+  await tiroir.getByRole("button", { name: "Fermer", exact: true }).click();
+  await expect(tiroir).toBeHidden();
 
   await page.goto("/reservations?vue=planning");
   const festival = page.locator("li", { hasText: "Festival de Jazz de Paris" });

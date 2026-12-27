@@ -29,6 +29,9 @@ export type CarteLogementDonnees = {
   caracteristiques: string;
   note: number | null;
   photos: number;
+  couverture?: string | undefined;
+  enPropre?: boolean | undefined;
+  modification?: { par: string; le: string } | undefined;
   decor: DecorCarte;
   occupation: { mois: string; pourcent: number };
   canaux: string[];
@@ -170,10 +173,14 @@ export function CarteLogement({
           aria-label={`Voir la fiche de ${l.nom}`}
           className="relative aspect-[26/10] w-full shrink-0 cursor-pointer overflow-hidden border-0 bg-[#eef3f8] p-0 text-left"
         >
-          <Decor decor={l.decor} />
+          {l.couverture ? (
+            <img src={l.couverture} alt="" className="absolute inset-0 size-full object-cover" />
+          ) : (
+            <Decor decor={l.decor} />
+          )}
           <span className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1 rounded-[8px] bg-[#0f172a]/70 px-2.5 py-1 text-[11.5px] font-semibold text-white">
             <Camera aria-hidden className="size-3.5" />
-            {l.photos > 0 ? `${l.photos} photo${l.photos > 1 ? "s" : ""}` : "Photos"}
+            {`${l.photos} photo${l.photos > 1 ? "s" : ""}`}
           </span>
         </button>
 
@@ -254,7 +261,7 @@ export function CarteLogement({
               )}
             </p>
             <p className="m-0">
-              {l.proprietaire === "—" ? (
+              {l.proprietaire === "—" || l.enPropre ? (
                 <span className="inline-flex rounded-full bg-[#eef3ff] px-2.5 py-0.5 text-[11.5px] font-semibold text-[#002fa7]">
                   Bien en propre
                 </span>
@@ -300,6 +307,18 @@ export function CarteLogement({
               Synchroniser
             </button>
           </div>
+
+          {l.modification ? (
+            <p className="m-0 text-[12px] text-[#667085]">
+              Paramétrage modifié par <b className="text-[#0f172a]">{l.modification.par}</b> le{" "}
+              {new Date(l.modification.le).toLocaleDateString("fr-FR", {
+                day: "numeric",
+                month: "short",
+                year: "numeric",
+                timeZone: "Europe/Paris",
+              })}
+            </p>
+          ) : null}
 
           {/* Pied de carte : Fiche logement + Voir au planning → sur la même ligne */}
           <div className="mt-auto flex flex-wrap items-center gap-3 pt-2">

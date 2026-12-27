@@ -34,6 +34,7 @@ import {
   resumeParc,
 } from "@/lib/patrimoine-cartes";
 import { cn } from "@/lib/utils";
+import { donneesCarteFiche } from "@/lib/patrimoine-donnees-carte";
 
 function initialesDe(nom: string) {
   return nom
@@ -91,7 +92,8 @@ export function PatrimoineApp({
   const proprietaires = useMemo(() => proprietairesDistincts(logements), [logements]);
   const aDesBiensEnPropre = useMemo(() => logements.some(estBienEnPropre), [logements]);
   const couchages = useMemo(
-    () => logements.reduce((n, l) => n + (fichesEffectives.get(l.id)?.occupantsMax ?? 0), 0),
+    () =>
+      logements.reduce((n, l) => n + donneesCarteFiche(fichesEffectives.get(l.id)).couchages, 0),
     [logements, fichesEffectives],
   );
   const visibles = filtrerLogements(logements, {
@@ -173,6 +175,7 @@ export function PatrimoineApp({
 
   const renderCarte = (l: LogementPatrimoine) => {
     const fiche = fichesEffectives.get(l.id);
+    const donnees = donneesCarteFiche(fiche);
     const usage = fiche?.usage ?? (l.meuble ? "meublé" : "vide");
     const bien = session.biens.find((b) => b.id === l.id);
     return (
@@ -190,10 +193,13 @@ export function PatrimoineApp({
           caracteristiques: caracteristiquesLogement({
             typologie: libelleCourt(l.typologie),
             surface: l.surface,
-            voyageurs: fiche?.occupantsMax ?? 0,
+            voyageurs: donnees.couchages,
           }),
           note: bien?.note ?? null,
-          photos: fiche?.photos.length ?? 0,
+          photos: donnees.photos,
+          couverture: donnees.couverture,
+          enPropre: donnees.enPropre,
+          modification: donnees.modification,
           decor: decorDuLogement(l.nom),
           occupation: occupationDuMois(session.reservationsDossier, l.id, AUJOURD_HUI_MO1),
           canaux: canauxDuLogement(session.reservationsDossier, l.id),

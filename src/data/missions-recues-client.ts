@@ -90,6 +90,33 @@ export function creerMagasinMissionsRecues(distant: DistantMissionsRecues) {
         return { ok: false, message: "Impossible d'enregistrer l'acceptation. Réessayez." };
       }
     },
+    async agir(
+      missionId: string,
+      action: import("@/lib/missions-recues").ActionMissionAcceptee,
+      heure?: string,
+    ): Promise<RetourMissionRecue> {
+      const pour = compte;
+      try {
+        const r = await (
+          await import("@/data/session-remote")
+        ).agirMissionAccepteeDistant({
+          data: { missionId, action, ...(heure ? { heure } : {}) },
+        });
+        if (pour !== compte) return { ok: false, message: "Le compte a changé." };
+        const lecture = await distant.lire();
+        if (pour === compte && lecture.ok) {
+          publier({
+            equipes: lecture.equipes,
+            missions: lecture.missions,
+            charge: true,
+            enregistrable: lecture.enregistrable,
+          });
+        }
+        return r.ok ? { ok: true } : { ok: false, message: r.message };
+      } catch {
+        return { ok: false, message: "Impossible d'enregistrer cette action. Réessayez." };
+      }
+    },
     async refuser(missionId: string): Promise<RetourMissionRecue> {
       const avant = etat.missions;
       publier({
@@ -228,6 +255,14 @@ export function useMissionsRecues() {
     accepter: (missionId: string, heure: string) =>
       m
         ? m.accepter(missionId, heure)
+        : Promise.resolve({ ok: false as const, message: "Indisponible." }),
+    agir: (
+      missionId: string,
+      action: import("@/lib/missions-recues").ActionMissionAcceptee,
+      heure?: string,
+    ) =>
+      m
+        ? m.agir(missionId, action, heure)
         : Promise.resolve({ ok: false as const, message: "Indisponible." }),
     refuser: (missionId: string) =>
       m ? m.refuser(missionId) : Promise.resolve({ ok: false as const, message: "Indisponible." }),
