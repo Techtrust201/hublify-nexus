@@ -38,6 +38,7 @@ import { BloquerDates } from "@/components/staywise/BloquerDates";
 import { AssistantMission } from "@/components/staywise/AssistantMission";
 import { AssistantPeriode } from "@/components/staywise/AssistantPeriode";
 import { nombrePeriodes } from "@/lib/assistant-periode";
+import { SelecteurPeriodesLogement } from "@/components/dashboard/SelecteurPeriodesLogement";
 import { ConfirmationSombre } from "@/components/staywise/ConfirmationSombre";
 import { ParametrageAnnonceBarre } from "@/components/dashboard/ParametrageAnnonceBarre";
 import { NouvelleAction } from "@/components/staywise/NouvelleAction";
@@ -49,6 +50,8 @@ import {
 import {
   ANCRE_MO1,
   AUJOURD_HUI_MO1,
+  PHOTO_BIEN,
+  positionPhotoBien,
   ajouterJours,
   dateCourtIso,
   isoJour,
@@ -316,7 +319,7 @@ export function PlanningGrid({
   const [ensembleCible, setEnsembleCible] = useState("en1");
   const [filtreBienTarif, setFiltreBienTarif] = useState<string>("tous");
   // Tarifs T2 : logements cochés pour le paramétrage de l'annonce.
-  const [biensCoches, setBiensCoches] = useState<string[]>([]);
+  const [choixBiensCoches, setBiensCoches] = useState<string[] | null>(null);
   const parametrages = useParametragesAnnonce();
   // Tarifs T3 : nuits sélectionnées dans la grille et ajustement −/+ %.
   const ajustements = useAjustementsTarif();
@@ -330,7 +333,11 @@ export function PlanningGrid({
   const [selectionTarifs, setSelectionTarifs] = useState<SelectionTarifs | null>(null);
   const [pourcentageAjustement, setPourcentageAjustement] = useState(POURCENTAGE_AJUSTEMENT_DEFAUT);
   const cocherBien = (id: string) =>
-    setBiensCoches((l) => (l.includes(id) ? l.filter((x) => x !== id) : [...l, id]));
+    setBiensCoches((precedent) => {
+      const premier = session.biens[0]?.id;
+      const l = precedent ?? (premier ? [premier] : []);
+      return l.includes(id) ? l.filter((x) => x !== id) : [...l, id];
+    });
   const [periode, setPeriode] = useState<{ bienId: string; debut: string } | null>(null);
   const [finPeriode, setFinPeriode] = useState("");
   const [evenementsLocaux, setEvenementsLocaux] = useState(true);
@@ -401,6 +408,10 @@ export function PlanningGrid({
     if (!triAZ) return trouves;
     return [...trouves].sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
   }, [biens, rechercheCal, triAZ, maquetteAccueil, missions, session.reservationsDossier]);
+
+  // Par défaut, le premier logement est coché, même si les données arrivent après le montage.
+  const premierBien = session.biens[0]?.id;
+  const biensCoches = choixBiensCoches ?? (premierBien ? [premierBien] : []);
 
   const missionsFiltrees = useMemo(() => {
     if (affichage === "ouverture") return [] as MissionMo1[];
@@ -1381,6 +1392,9 @@ export function PlanningGrid({
             missions={missionsFiltrees}
             sejours={sejoursAffiches}
             datesBloquees={datesBloquees}
+            {...(maquetteAccueil && peutReserver
+              ? { onPeriodes: (bienId: string) => setPeriode({ bienId, debut: AUJOURD_HUI_MO1 }) }
+              : {})}
             onMission={choisirMission}
             selectedMissionId={selectedMissionId}
             selectedResaId={selectedResaId}
@@ -1641,49 +1655,55 @@ function JoursMissions({
   // Écarts lot 3 : « Bloqué · aucune période » seulement si l'organisation utilise les périodes.
   const orgAvecPeriodes = useMemo(() => avecPeriodes(datesBloquees), [datesBloquees]);
   return (
-    <CadreGrilleCalendrier>
-      <div {...grilleJours(jours.length, friseMois)}>
-        <EnteteJoursCalendrier
-          jours={jours}
-          aujourdHui={AUJOURD_HUI_MO1}
-          isoJour={isoJour}
-          friseMois={friseMois}
-          maquetteSemaine={maquetteSemaine}
-          nbLieux={biens.length}
-          joursEvenement={joursAvecEvenement(evenements, jours.map(isoJour))}
-          {...(triEntete ? { tri: triEntete } : {})}
-        />
-        {biens.map((bien) => (
-          <LigneBien
-            key={bien.id}
-            bien={bien}
+    <div className="min-w-0">
+      <CadreGrilleCalendrier>
+        <div {...grilleJours(jours.length, friseMois)}>
+          <EnteteJoursCalendrier
             jours={jours}
-            missions={missions.filter((m) => m.bienId === bien.id)}
-            sejours={sejours.filter((r) => r.bienId === bien.id)}
-            datesBloquees={datesBloquees.filter((d) => d.bienId === bien.id)}
-            sejoursGardes={(sejoursGardes ?? sejours).filter((r) => r.bienId === bien.id)}
-            poignees={poignees && friseMois}
-            loyer={loyers?.[bien.id]}
-            onPeriodes={onPeriodes}
-            organisationAvecPeriodes={orgAvecPeriodes}
-            evenements={evenements}
+            aujourdHui={AUJOURD_HUI_MO1}
+            isoJour={isoJour}
             friseMois={friseMois}
-            onMission={onMission}
-            selectedResaId={selectedResaId}
-            selectedMissionId={selectedMissionId}
-            selectionActive={selectionActive}
-            {...(onReservation ? { onReservation } : {})}
-            {...(onSelectionPlage ? { onSelectionPlage } : {})}
+            maquetteSemaine={maquetteSemaine}
+            nbLieux={biens.length}
+            joursEvenement={joursAvecEvenement(evenements, jours.map(isoJour))}
+            {...(triEntete ? { tri: triEntete } : {})}
           />
-        ))}
-      </div>
-      {maquetteAccueil && biens.length === 0 ? (
-        <p className="border-t border-[#e3e6ef] px-4 py-6 text-center text-sm text-[#646a8a]">
-          Aucun logement pour le moment. Le calendrier se remplira dès qu'un bien sera enregistré.
-        </p>
-      ) : null}
+          {biens.map((bien) => (
+            <LigneBien
+              key={bien.id}
+              bien={bien}
+              jours={jours}
+              missions={missions.filter((m) => m.bienId === bien.id)}
+              sejours={sejours.filter((r) => r.bienId === bien.id)}
+              datesBloquees={datesBloquees.filter((d) => d.bienId === bien.id)}
+              sejoursGardes={(sejoursGardes ?? sejours).filter((r) => r.bienId === bien.id)}
+              poignees={poignees && friseMois}
+              loyer={loyers?.[bien.id]}
+              onPeriodes={onPeriodes}
+              organisationAvecPeriodes={orgAvecPeriodes}
+              evenements={evenements}
+              friseMois={friseMois}
+              maquetteAccueil={maquetteAccueil}
+              onMission={onMission}
+              selectedResaId={selectedResaId}
+              selectedMissionId={selectedMissionId}
+              selectionActive={selectionActive}
+              {...(onReservation ? { onReservation } : {})}
+              {...(onSelectionPlage ? { onSelectionPlage } : {})}
+            />
+          ))}
+        </div>
+        {maquetteAccueil && biens.length === 0 ? (
+          <p className="border-t border-[#e3e6ef] px-4 py-6 text-center text-sm text-[#646a8a]">
+            Aucun logement pour le moment. Le calendrier se remplira dès qu'un bien sera enregistré.
+          </p>
+        ) : null}
+      </CadreGrilleCalendrier>
       {maquetteAccueil ? (
-        <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 border-t border-[#e3e6ef] px-3.5 py-2.5 text-[12px] text-[#646a8a]">
+        <div
+          data-testid="legende-planning"
+          className="flex min-h-10 shrink-0 flex-wrap items-center gap-x-3.5 gap-y-1.5 border-t border-[#e3e6ef] bg-white px-3.5 py-3 text-[12px] leading-5 text-[#646a8a]"
+        >
           <span className="inline-flex items-center gap-1.5">
             <span
               className="inline-grid size-4 shrink-0 place-items-center rounded-[4px] bg-[#ff5a5f] text-white"
@@ -1789,7 +1809,7 @@ function JoursMissions({
           <span>Cliquez une case vide pour créer une réservation</span>
         </div>
       ) : null}
-    </CadreGrilleCalendrier>
+    </div>
   );
 }
 
@@ -1929,6 +1949,7 @@ function LigneBien({
   selectionActive = false,
   evenements = [],
   friseMois = false,
+  maquetteAccueil = false,
   sejoursGardes = [],
   poignees = false,
   loyer,
@@ -1946,6 +1967,7 @@ function LigneBien({
   evenements?: EvenementPlanning[];
   /** Frise du mois (maquette PC) : colonne des logements horizontale, cases sans bouton « + ». */
   friseMois?: boolean;
+  maquetteAccueil?: boolean;
   onMission: (m: MissionMo1) => void;
   onReservation?: (r: ReservationMo1) => void;
   onSelectionPlage?: (bienId: string, debut: string, fin: string) => void;
@@ -2121,6 +2143,17 @@ function LigneBien({
       <ColonneBienCalendrier
         bien={bien}
         friseMois={friseMois}
+        {...(maquetteAccueil
+          ? {
+              selecteurPeriodes: (
+                <SelecteurPeriodesLogement
+                  nom={bien.nom}
+                  nuits={datesBloquees}
+                  onDefinir={onPeriodes ? () => onPeriodes(bien.id) : undefined}
+                />
+              ),
+            }
+          : {})}
         {...(friseMois
           ? {
               periodes: nombrePeriodes(datesBloquees),
@@ -2512,7 +2545,14 @@ function TarifsJours({
           const resume = resumeParametrage(parametrageDuBien(bien.baseNuit, stocke));
           return (
             <div key={bien.id} className="contents" data-ligne-tarifs={bien.id}>
-              <div className="sticky left-0 z-[5] flex items-start gap-2 border-b border-r border-line bg-white px-3 py-3">
+              <div className="sticky left-0 z-[5] flex items-center gap-2 border-b border-r border-line bg-white px-3 py-3">
+                <img
+                  src={PHOTO_BIEN}
+                  alt=""
+                  data-testid="miniature-tarif"
+                  className="size-[38px] shrink-0 rounded-lg border border-[#e3e6ef] object-cover"
+                  style={{ objectPosition: positionPhotoBien(bien.id) }}
+                />
                 <div className="min-w-0 flex-1">
                   <p className="text-xs text-ink-body">{bien.nom}</p>
                   <p className="text-[10px] text-ink-muted">Base : {bien.baseNuit} €/nuit</p>
@@ -2585,7 +2625,10 @@ function TarifsJours({
                       className={cn(
                         "relative border-b border-r border-surface-soft text-center",
                         friseMois
-                          ? cn("min-h-[64px] px-0 py-1", !bail && "overflow-hidden")
+                          ? cn(
+                              "min-h-[64px] min-w-0 px-0 py-1 pt-2.5 align-middle",
+                              !bail && "overflow-hidden",
+                            )
                           : "min-h-[71px] px-1 py-2",
                         choisie && "bg-[#e8ebfb] ring-2 ring-inset ring-[#9aa4e6]",
                       )}
@@ -2625,14 +2668,20 @@ function TarifsJours({
                         </>
                       ) : (
                         <>
-                          <span
-                            className={cn(
-                              "mt-2 block text-[10px] text-ink-muted",
-                              friseMois && "mt-1 text-[8px] leading-tight",
-                            )}
-                          >
-                            {reserve ? "Réservé" : ""}
-                          </span>
+                          {friseMois ? (
+                            reserve ? (
+                              <span
+                                aria-hidden
+                                title="Réservé"
+                                data-testid="nuit-reservee-tarifs"
+                                className="pointer-events-none absolute inset-x-0 top-0 h-2 bg-[#c9d2ea]"
+                              />
+                            ) : null
+                          ) : (
+                            <span className="mt-2 block text-[10px] text-ink-muted">
+                              {reserve ? "Réservé" : ""}
+                            </span>
+                          )}
                           <ContenuPrixNuit nuit={nuit} compact={friseMois} />
                         </>
                       )}

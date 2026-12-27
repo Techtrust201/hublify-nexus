@@ -1,7 +1,7 @@
 // SOURCE: Maquette MO1 — Dashboard/Calendar/Missions/3days
 
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useDroit } from "@/auth/auth-context";
 import { KpiCards } from "@/components/dashboard/DashboardSections";
 import {
@@ -11,6 +11,7 @@ import {
 } from "@/components/dashboard/PlanningGrid";
 import { PanneauEnDetails } from "@/components/dashboard/PanneauEnDetails";
 import { TiroirKpiAccueil, type TypeTiroirKpi } from "@/components/dashboard/TiroirKpiAccueil";
+import { TiroirPaiementsAccueil } from "@/components/dashboard/TiroirPaiementsAccueil";
 import { AppShell } from "@/components/layout/AppShell";
 import { useSession, useSessionChargee } from "@/data/session";
 import type { MissionMo1, OngletPlanning } from "@/data/planning-mo1";
@@ -44,6 +45,8 @@ function VueGenerale() {
   const [filtres, setFiltres] = useState<Set<FiltreMaquette>>(() => filtresStaywise());
   const [clePeriode, setClePeriode] = useState(0);
   const [tiroirKpi, setTiroirKpi] = useState<TypeTiroirKpi | null>(null);
+  const [tiroirPaiements, setTiroirPaiements] = useState(false);
+  const fermerPaiements = useCallback(() => setTiroirPaiements(false), []);
 
   const allerOnglet = (v: OngletPlanning) => {
     if (v === "reservations") navigate({ to: "/reservations" });
@@ -55,7 +58,7 @@ function VueGenerale() {
     <AppShell attendDonnees>
       <div className="relative z-10 mx-[26px] -mt-[100px] mb-6">
         <KpiCards
-          versImpayes="/analyse"
+          onPay={() => setTiroirPaiements(true)}
           onCheck={() => setTiroirKpi("io")}
           onInterventions={() => setTiroirKpi("int")}
         />
@@ -105,6 +108,15 @@ function VueGenerale() {
           mission={mission}
           onFermer={() => {
             setResaId(null);
+            setMission(null);
+          }}
+        />
+      )}
+      {tiroirPaiements && (
+        <TiroirPaiementsAccueil
+          onFermer={fermerPaiements}
+          onOuvrirReservation={(id) => {
+            setResaId(id);
             setMission(null);
           }}
         />

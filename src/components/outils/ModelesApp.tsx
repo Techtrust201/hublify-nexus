@@ -274,7 +274,7 @@ export function ModelesApp() {
 
   return (
     <div className="space-y-4">
-      <header className="flex flex-wrap items-end justify-between gap-3">
+      <header className="flex flex-col items-start gap-3">
         <div>
           <h1 className="text-[clamp(26px,3vw,34px)] font-bold leading-tight text-[#151a33]">
             Outils - Modèle de documents

@@ -238,7 +238,17 @@ export function NavChrome({
           />
         ))}
       </nav>
-      <p className={titreGroupe}>Team mate</p>
+      <p className={titreGroupe}>
+        Team mate
+        {coequipiers ? (
+          <small
+            data-testid="compteur-team-mate"
+            className="ml-1 rounded-lg bg-[#e5ebf8] px-1.5 text-[10px] text-[#4a5170]"
+          >
+            {equipe.length}
+          </small>
+        ) : null}
+      </p>
       <ul
         className={cn(
           "flex-none",
@@ -256,7 +266,12 @@ export function NavChrome({
               `${membre.prenom?.[0] ?? ""}${membre.nom?.[0] ?? ""}`.toUpperCase() || "?";
             return (
               <li key={membre.id}>
-                <Link to="/team" onClick={onNavigate} className={cn(item, mobile && "min-h-11")}>
+                <Link
+                  to="/team"
+                  hash={`membre-${encodeURIComponent(membre.id)}`}
+                  onClick={onNavigate}
+                  className={cn(item, mobile && "min-h-11")}
+                >
                   <span className="grid size-6 shrink-0 place-items-center rounded-full bg-[#ecf0fa] text-[10px] font-bold text-[#151a33]">
                     {lettres}
                   </span>
@@ -375,33 +390,48 @@ export function BarreNavMobile({ pathname }: { pathname: string }) {
       nav.scrollLeft = droite - nav.clientWidth + 20;
   }, [pathname]);
   return (
-    <nav
-      ref={barre}
-      aria-label="Navigation principale"
-      data-testid="barre-nav-mobile"
-      className="sticky top-0 z-sticky flex flex-none flex-row overflow-x-auto border-b border-[#e3e6ef] bg-white px-3 pb-2.5 pt-3.5 [--nh:clamp(22px,calc((100vh-186px)/17),46px)] [scrollbar-width:none] min-[901px]:hidden"
-    >
+    <div className="sticky top-0 z-sticky flex-none border-b border-[#e3e6ef] bg-white min-[901px]:hidden">
       <Link
         to="/vue-generale"
-        data-active={pathname === "/vue-generale" || undefined}
-        className={cn(item, enLigne, pathname === "/vue-generale" && actif)}
+        aria-label="Hücasa — Vue générale"
+        className="flex justify-center px-3 pt-2.5"
       >
-        <Icone nom="accueil" />
-        Vue générale
-      </Link>
-      {NAV.filter(visible).map((entree) => (
-        <Lien
-          key={entree.url}
-          entree={entree}
-          actif={estActif(pathname, entree.url)}
-          mobile={false}
-          enLigne
-          {...(entree.url === "/messagerie" && messagesNonLus > 0
-            ? { compteur: messagesNonLus }
-            : {})}
+        <img
+          src={LOGO_APP_SERRE}
+          alt={NOM_APP}
+          width={190}
+          height={51}
+          className="block h-auto w-[150px]"
         />
-      ))}
-    </nav>
+      </Link>
+      <nav
+        ref={barre}
+        aria-label="Navigation principale"
+        data-testid="barre-nav-mobile"
+        className="relative flex flex-none flex-row overflow-x-auto bg-white px-3 pb-2.5 pt-2 [--nh:clamp(22px,calc((100vh-186px)/17),46px)] [scrollbar-width:none] min-[901px]:hidden"
+      >
+        <Link
+          to="/vue-generale"
+          data-active={pathname === "/vue-generale" || undefined}
+          className={cn(item, enLigne, pathname === "/vue-generale" && actif)}
+        >
+          <Icone nom="accueil" />
+          Vue générale
+        </Link>
+        {NAV.filter(visible).map((entree) => (
+          <Lien
+            key={entree.url}
+            entree={entree}
+            actif={estActif(pathname, entree.url)}
+            mobile={false}
+            enLigne
+            {...(entree.url === "/messagerie" && messagesNonLus > 0
+              ? { compteur: messagesNonLus }
+              : {})}
+          />
+        ))}
+      </nav>
+    </div>
   );
 }
 

@@ -409,7 +409,7 @@ export function EcranRevenus({
         </Carte>
 
         <div className="grid content-start gap-3 sm:grid-cols-2">
-          <Carte className="flex flex-col gap-1 sm:col-span-2">
+          <Carte className="flex flex-col gap-1">
             <span className="mb-1 grid size-10 place-items-center rounded-[10px] bg-[#f6f7fb] text-[#151a33]">
               <Lock className="size-5" aria-hidden />
             </span>
@@ -698,7 +698,9 @@ export function EcranGestionnaires({
   moisProgression,
   onFacture,
   onOuvrir,
+  tableauxProprietaires,
 }: {
+  tableauxProprietaires?: ReactNode;
   vue: AnalyseVue;
   moisAnnee?: MoisAnalyse[];
   moisProgression?: MoisAnalyse[];
@@ -1003,6 +1005,7 @@ export function EcranGestionnaires({
           </ScrollHint>
         )}
       </Carte>
+      {tableauxProprietaires}
     </div>
   );
 }

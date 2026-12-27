@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { AppShell } from "@/components/layout/AppShell";
 import { useMissionsRecues } from "@/data/missions-recues-client";
+import { ActionsMissionAcceptee } from "@/components/team/ActionsMissionAcceptee";
 import { useSession } from "@/data/session";
 import {
   compterMissionsArchivables,
@@ -46,6 +47,7 @@ function MissionsRecuesPage() {
     missions,
     charge,
     accepter,
+    agir,
     refuser,
     archiver,
     archiverTerminees,
@@ -561,6 +563,14 @@ function MissionsRecuesPage() {
                     </>
                   ) : (
                     <div className="mt-1 flex flex-wrap items-center gap-2">
+                      {st.code === "acc" && !m.archivee ? (
+                        <ActionsMissionAcceptee
+                          mission={m}
+                          occupes={occupes}
+                          agir={agir}
+                          notifier={afficherToast}
+                        />
+                      ) : null}
                       <button
                         type="button"
                         onClick={() => void navigate({ to: "/messagerie" })}

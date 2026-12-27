@@ -47,12 +47,15 @@ test("calendrier : Aujourd'hui reste visible même si on y est déjà", async ({
   await expect(retour).toBeVisible();
 });
 
-test("assistance : formulaire vide affiche les erreurs", async ({ page }) => {
+test("assistance : contact direct sans formulaire supplémentaire", async ({ page }) => {
   test.setTimeout(90_000);
   await connecter(page, "amelie.dubois@hublify.app");
   await page.goto("/assistance");
-  await expect(page.locator("form[data-pret='oui']")).toBeVisible();
-  await page.getByRole("button", { name: "Envoyer à l'assistance" }).click();
-  await expect(page.locator("#erreur-sujet")).toHaveText("Indiquez un sujet.");
-  await expect(page.locator("#erreur-message")).toHaveText("Indiquez un message.");
+  await expect(page.getByRole("heading", { name: "Toujours besoin d’aide ?" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "support@hucasa.fr" })).toHaveAttribute(
+    "href",
+    /^mailto:support@hucasa\.fr/,
+  );
+  await expect(page.locator("#formulaire-assistance")).toHaveCount(0);
+  await expect(page.getByText("Écrire directement à l’équipe")).toHaveCount(0);
 });

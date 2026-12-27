@@ -53,7 +53,9 @@ export function ColonneBienCalendrier({
   friseMois = false,
   periodes,
   onPeriodes,
+  selecteurPeriodes,
 }: {
+  selecteurPeriodes?: ReactNode;
   bien: BienCalendrierChrome;
   /** Frise du mois (maquette PC) : petite photo à gauche, puis nom et type à droite. */
   friseMois?: boolean;
@@ -90,16 +92,17 @@ export function ColonneBienCalendrier({
           >
             {bien.typologie || "Appartement"}
           </p>
-          {periodes !== undefined ? (
-            <PastillePeriodes nombre={periodes} nom={bien.nom} onClick={onPeriodes} />
-          ) : null}
+          {selecteurPeriodes ??
+            (periodes !== undefined ? (
+              <PastillePeriodes nombre={periodes} nom={bien.nom} onClick={onPeriodes} />
+            ) : null)}
         </div>
       </div>
     );
   }
   return (
-    <div className="sticky left-0 z-[5] flex min-w-0 items-center gap-2.5 border-b border-r border-line bg-white px-2.5 py-2 text-left sm:px-3">
-      <div className="hidden size-10 shrink-0 overflow-hidden rounded-[10px] bg-surface-soft sm:block">
+    <div className="sticky left-0 z-[5] flex min-w-0 items-center gap-1.5 border-b border-r border-line bg-white px-1.5 py-2 text-left sm:gap-2.5 sm:px-3">
+      <div className="block size-7 shrink-0 overflow-hidden rounded-[8px] bg-surface-soft sm:size-10 sm:rounded-[10px]">
         <img
           src={PHOTO_BIEN}
           alt=""
@@ -122,9 +125,10 @@ export function ColonneBienCalendrier({
           {bien.typologie || "Appartement"}
           {!enLigne ? " · En pause" : ""}
         </p>
-        {periodes !== undefined ? (
-          <PastillePeriodes nombre={periodes} nom={bien.nom} onClick={onPeriodes} />
-        ) : null}
+        {selecteurPeriodes ??
+          (periodes !== undefined ? (
+            <PastillePeriodes nombre={periodes} nom={bien.nom} onClick={onPeriodes} />
+          ) : null)}
       </div>
     </div>
   );

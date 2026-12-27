@@ -195,11 +195,16 @@ export const sauverFicheLieuDistante = createServerFn({ method: "POST" })
     if (!peutEcrireFichesLieu(s.droits)) return interdit();
     const sql = getSql();
     if (!sql) return nonConfigure();
+    const par = [s.prenom, s.nom].filter(Boolean).join(" ").trim() || s.email;
+    const fiche = {
+      ...data.fiche,
+      derniereModification: { par, le: new Date().toISOString() },
+    };
     const res = (await sql.query(
       `update public.biens set fiche = $3::jsonb
         where org_id = $1::uuid and id = $2
         returning id`,
-      [s.orgId, data.bienId, JSON.stringify(data.fiche)],
+      [s.orgId, data.bienId, JSON.stringify(fiche)],
     )) as { id: string }[];
     if (!res[0]) return interdit();
     return { ok: true, data: true };

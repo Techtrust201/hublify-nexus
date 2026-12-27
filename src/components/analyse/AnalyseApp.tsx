@@ -21,6 +21,7 @@ import {
   EcranRevenus,
 } from "@/components/analyse/ecrans";
 import { dateCourte, euroFixe } from "@/components/analyse/presentation";
+import { TableauxProprietaires } from "@/components/analyse/TableauxProprietaires";
 import { BarreOnglets } from "@/components/analyse/widgets";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
@@ -47,6 +48,8 @@ import {
 } from "@/lib/gestionnaire-planning";
 import { jourParisIso } from "@/lib/jour-local";
 import { loyerDuSejour } from "@/lib/relance-loyer";
+import { loyersImpayesIndependants } from "@/lib/loyers-impayes";
+import { echeanceIso } from "@/lib/rattachement-loyers";
 import { formatTaux, totauxFacture } from "@/lib/analyse-finance";
 import {
   anneesProposees,
@@ -201,7 +204,7 @@ export function AnalyseApp({
     () => cautionsBlocDe(analyse.cautions, session.reservationsDossier, { debut, fin }),
     [analyse.cautions, session.reservationsDossier, debut, fin],
   );
-  const impayes = analyse.lignes
+  const impayesSejours = analyse.lignes
     .filter((ligne) => ligne.restant > 0 && ligne.statut !== "Annulé")
     .map((ligne) => ({
       id: ligne.id,
@@ -214,7 +217,64 @@ export function AnalyseApp({
       relance: Boolean(loyerDuSejour(session.loyers, ligne)?.relanceAuto),
     }));
 
+  const loyersIndependants = peutVoirFinances
+    ? loyersImpayesIndependants(session.loyers, analyse.lignes, {
+        debut,
+        fin,
+        bienId: logement,
+        biens: session.biens,
+      })
+    : [];
+  const impayes = [
+    ...impayesSejours,
+    ...loyersIndependants.map((l) => {
+      const date = echeanceIso(l.echeance);
+      return {
+        id: `loyer:${l.id}`,
+        occupant: l.locataire,
+        logement: l.bienNom,
+        du: Math.round(l.montant * 100),
+        encaisse: 0,
+        restant: Math.round(l.montant * 100),
+        situation: date ? situationImpaye(date, 0, aujourdhui) : "À encaisser",
+        relance: Boolean(l.relanceAuto),
+      };
+    }),
+  ];
+
   const relancer = (id: string) => {
+    if (id.startsWith("loyer:")) {
+      const loyer = loyersIndependants.find((l) => `loyer:${l.id}` === id);
+      if (!loyer) return;
+      const href = "/analyse?onglet=revenus#paiements-attente";
+      const texte = messageRelancePaiement({
+        locataire: loyer.locataire,
+        montant: loyer.montant,
+        bienNom: loyer.bienNom,
+        echeance: loyer.echeance,
+        lien: `${window.location.origin}${href}`,
+      });
+      if (peutFinances) definirRelanceLoyer(loyer.id, true);
+      if (peutMessages) {
+        ajouterMessageDash({
+          id: idNouveau("msg"),
+          canal: "occupants",
+          auteur: "Relance",
+          initiales: "RL",
+          bienNom: loyer.bienNom,
+          texte,
+          ilYa: "à l'instant",
+        });
+        ajouterNotif({
+          titre: "Relance de paiement",
+          detail: `${loyer.locataire} · ${loyer.bienNom}`,
+          href,
+        });
+      }
+      toastOk("Relance enregistrée.");
+      void copierTexte(texte, "Message copié pour le mail ou le SMS.");
+      return;
+    }
     const ligne = analyse.lignes.find((item) => item.id === id);
     if (!ligne) return;
     const jour = jourParisIso();
@@ -379,6 +439,10 @@ export function AnalyseApp({
             peutDossier={peutDossier}
             onRelancer={relancer}
             onDossier={(id) => {
+              if (id.startsWith("loyer:")) {
+                void navigate({ to: "/reservations", search: { vue: "liste" } });
+                return;
+              }
               void navigate({ to: "/reservations", search: { vue: "liste", resa: id } });
             }}
             onPayer={(id) => payerPrestation(id)}
@@ -395,6 +459,7 @@ export function AnalyseApp({
             moisProgression={moisProgression}
             onFacture={() => onRecherche({ vue: "facture" })}
             onOuvrir={(cible) => onRecherche({ vue: cible })}
+            tableauxProprietaires={<TableauxProprietaires vue={analyse} />}
           />
         )}
         {vue === "encaissements" && <EcranEncaissements vue={analyse} />}

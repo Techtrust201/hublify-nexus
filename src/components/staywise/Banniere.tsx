@@ -106,11 +106,16 @@ export function EncartAide({ page }: { page: string }) {
         <b className="block text-sm font-semibold text-[#151a33]">
           Aide, tips de fonctionnement et infos divers
         </b>
-        <span className="mt-0.5 block text-sm leading-[21px]">{courant}</span>
+        <span className="mt-0.5 block text-sm leading-[21px]">
+          {courant}
+          {astuces.length > 1 ? (
+            <>
+              {" "}
+              <span className="inline text-[13px] font-bold text-[#1d2fa0]">Astuce suivante →</span>
+            </>
+          ) : null}
+        </span>
       </span>
-      {astuces.length > 1 ? (
-        <span className="shrink-0 text-[13px] font-bold text-[#1d2fa0]">Astuce suivante →</span>
-      ) : null}
     </button>
   );
 }

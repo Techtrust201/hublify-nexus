@@ -1,8 +1,13 @@
 import type { DepsEtat } from "@/data/etat-distant";
 import { peutEcrireCollection } from "@/data/portee-role";
 import {
+  creneauEnConflit,
   dateDuJourMissions,
   estHeureValide,
+  genererCreneauxMission,
+  heureEnMinutes,
+  minutesEnHeure,
+  type ActionMissionAcceptee,
   trierMissionsRecues,
   type EquipeExterne,
   type MissionRecue,
@@ -60,7 +65,14 @@ type LigneMission = {
   statut: string;
   heure_choisie: string | null;
   archivee: boolean;
+  commencee_le?: string | Date | null;
+  terminee_le?: string | Date | null;
+  annulee_le?: string | Date | null;
 };
+
+function iso(v: string | Date): string {
+  return new Date(v).toISOString();
+}
 
 function peutModifierMissionsRecues(
   org: NonNullable<Awaited<ReturnType<DepsEtat["sessionOrg"]>>>,
@@ -89,10 +101,9 @@ export async function lireMissionsRecues(deps: DepsEtat): Promise<LectureMission
       "select id, nom_org, gestionnaire, role_libelle, visibilite, membre_depuis, actif from public.equipes_externes where org_id = $1::uuid and actif = true order by membre_depuis asc",
       [org.orgId],
     ) as Promise<LigneEquipe[]>,
-    sql.query(
-      "select id, equipe_id, org_emetteur, gestionnaire, type_mission, logement, adresse, date_mission, plage_debut, plage_fin, duree_min, note, statut, heure_choisie, archivee from public.missions_recues where org_id = $1::uuid",
-      [org.orgId],
-    ) as Promise<LigneMission[]>,
+    sql.query("select * from public.missions_recues where org_id = $1::uuid", [
+      org.orgId,
+    ]) as Promise<LigneMission[]>,
   ]);
 
   const equipes: EquipeExterne[] = eqRows.map((e) => ({
@@ -122,6 +133,9 @@ export async function lireMissionsRecues(deps: DepsEtat): Promise<LectureMission
       statut: normaliserStatut(m.statut),
       heureChoisie: m.heure_choisie,
       archivee: Boolean(m.archivee),
+      ...(m.commencee_le ? { commenceeLe: iso(m.commencee_le) } : {}),
+      ...(m.terminee_le ? { termineeLe: iso(m.terminee_le) } : {}),
+      ...(m.annulee_le ? { annuleeLe: iso(m.annulee_le) } : {}),
     })),
   );
 
@@ -228,7 +242,7 @@ export async function archiverMissionsTerminees(
   if (!v.ok) return v;
   const auj = dateDuJourMissions(maintenant);
   await v.sql.query(
-    "update public.missions_recues set archivee = true, updated_at = now() where org_id = $1::uuid and archivee = false and (statut in ('ref', 'quit') or (statut = 'acc' and date_mission < $2))",
+    "update public.missions_recues set archivee = true, updated_at = now() where org_id = $1::uuid and archivee = false and (statut in ('ref', 'quit') or (statut = 'acc' and ((to_jsonb(missions_recues)->>'terminee_le') is not null or ((to_jsonb(missions_recues)->>'commencee_le') is null and date_mission < $2))))",
     [v.orgId, auj],
   );
   return { ok: true };
@@ -252,5 +266,91 @@ export async function quitterEquipeExterne(
     "update public.missions_recues set statut = 'quit', heure_choisie = null, updated_at = now() where org_id = $1::uuid and equipe_id = $2 and archivee = false and (statut = 'new' or (statut = 'acc' and date_mission >= $3))",
     [v.orgId, id, auj],
   );
+  return { ok: true };
+}
+
+export async function agirMissionAcceptee(
+  deps: DepsEtat,
+  missionId: string,
+  action: ActionMissionAcceptee,
+  heure?: string,
+): Promise<ResultatMissionRecue> {
+  const v = await verifierEcriture(deps);
+  if (!v.ok) return v;
+  const invalide = (message: string): ResultatMissionRecue => ({
+    ok: false,
+    raison: "invalide",
+    message,
+  });
+  const id = String(missionId ?? "").trim();
+  if (!id || !["commencer", "terminer", "horaire", "annuler"].includes(action))
+    return invalide("Action de mission invalide.");
+
+  const colonnes = (await v.sql.query(
+    "select count(*)::int as n from information_schema.columns where table_schema = 'public' and table_name = 'missions_recues' and column_name in ('commencee_le', 'terminee_le', 'annulee_le')",
+  )) as { n: number | string }[];
+  if (Number(colonnes[0]?.n ?? 0) !== 3) {
+    return {
+      ok: false,
+      raison: "migration_absente",
+      message: "Cette action sera disponible après la mise à jour de la base (migration 041).",
+    };
+  }
+
+  const rows = (await v.sql.query(
+    "select * from public.missions_recues where org_id = $1::uuid and id = $2",
+    [v.orgId, id],
+  )) as LigneMission[];
+  const m = rows[0];
+  if (!m || m.statut !== "acc" || m.archivee || m.terminee_le)
+    return invalide("Cette mission n'est plus une mission acceptée active.");
+
+  let requete: string;
+  const params: unknown[] = [v.orgId, id];
+  const base = "update public.missions_recues set ";
+  const condition =
+    " where org_id = $1::uuid and id = $2 and statut = 'acc' and archivee = false and terminee_le is null";
+  if (action === "commencer") {
+    requete =
+      base + "commencee_le = now(), updated_at = now()" + condition + " and commencee_le is null";
+  } else if (action === "terminer") {
+    requete =
+      base +
+      "terminee_le = now(), updated_at = now()" +
+      condition +
+      " and commencee_le is not null";
+  } else if (action === "annuler") {
+    requete =
+      base +
+      "statut = 'ref', heure_choisie = null, annulee_le = now(), updated_at = now()" +
+      condition;
+  } else {
+    const h = String(heure ?? "");
+    const duree = Number(m.duree_min ?? 60);
+    if (
+      !estHeureValide(h) ||
+      !genererCreneauxMission(m.plage_debut, m.plage_fin, duree).includes(h)
+    )
+      return invalide("Choisissez un horaire dans la plage proposée.");
+    const autres = (await v.sql.query(
+      "select type_mission, logement, heure_choisie, duree_min from public.missions_recues where org_id = $1::uuid and id <> $2 and statut = 'acc' and date_mission = $3 and heure_choisie is not null and terminee_le is null",
+      [v.orgId, id, m.date_mission],
+    )) as Pick<LigneMission, "type_mission" | "logement" | "heure_choisie" | "duree_min">[];
+    const conflit = creneauEnConflit(
+      autres.map((a) => ({
+        debut: a.heure_choisie!,
+        fin: minutesEnHeure(heureEnMinutes(a.heure_choisie!) + Number(a.duree_min ?? 60)),
+        titre: a.type_mission + " · " + a.logement,
+      })),
+      h,
+      duree,
+    );
+    if (conflit) return invalide("Ce créneau chevauche une autre mission : " + conflit.titre + ".");
+    params.push(h);
+    requete =
+      base + "heure_choisie = $3, updated_at = now()" + condition + " and commencee_le is null";
+  }
+  const maj = await v.sql.query(requete + " returning id", params);
+  if (maj.length === 0) return invalide("La mission a changé entre-temps. Rechargez la page.");
   return { ok: true };
 }

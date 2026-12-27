@@ -1,16 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
-import { useAuth } from "@/auth/auth-context";
+import { useState } from "react";
 import { AppShell } from "@/components/layout/AppShell";
-import {
-  FAQ_ASSISTANCE,
-  filtrerFaqAssistance,
-  validerFormulaireAssistance,
-  type ErreursFormulaireAssistance,
-  type IconeFaq,
-} from "@/data/faq-assistance";
-import { ajouterMessageDash, ajouterNotif, idNouveau } from "@/data/session";
-import { toastErreur, toastOk } from "@/lib/feedback";
+import { FAQ_ASSISTANCE, filtrerFaqAssistance, type IconeFaq } from "@/data/faq-assistance";
 
 export const Route = createFileRoute("/assistance")({
   head: () => ({
@@ -76,20 +67,9 @@ function IconeAide({ nom, className }: { nom: NomIconeAide; className?: string }
 }
 
 function PageAssistance() {
-  const auth = useAuth();
   const [requete, setRequete] = useState("");
   const [categorieActive, setCategorieActive] = useState<string | null>(null);
   const [ouvertParCle, setOuvertParCle] = useState<Record<string, boolean>>({});
-
-  const [sujet, setSujet] = useState("");
-  const [message, setMessage] = useState("");
-  const [envoye, setEnvoye] = useState(false);
-  const [erreurs, setErreurs] = useState<ErreursFormulaireAssistance>({});
-  const [pret, setPret] = useState(false);
-
-  useEffect(() => {
-    setPret(true);
-  }, []);
 
   const q = requete.toLowerCase();
   const categoriesFiltrees = filtrerFaqAssistance(requete, categorieActive);
@@ -220,93 +200,6 @@ function PageAssistance() {
           </a>
         </div>
       </div>
-
-      <section id="formulaire-assistance" className="mt-4">
-        <form
-          data-pret={pret ? "oui" : "non"}
-          className="space-y-3 rounded-[16px] border border-[#e3e6ef] bg-white p-5"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const suivant = validerFormulaireAssistance(sujet, message);
-            setErreurs(suivant);
-            if (suivant.sujet || suivant.message) {
-              toastErreur("Indiquez un sujet et un message.");
-              return;
-            }
-            const titre = sujet.trim();
-            const texte = message.trim();
-            const auteur = auth ? `${auth.prenom} ${auth.nom}` : "Gestionnaire";
-            ajouterMessageDash({
-              id: idNouveau("msg"),
-              canal: "team",
-              auteur,
-              initiales: auth?.initiales ?? "??",
-              texte: `${titre} — ${texte}`,
-              ilYa: "à l'instant",
-            });
-            ajouterNotif({
-              titre: "Demande d'assistance",
-              detail: titre,
-              href: "/assistance",
-            });
-            setEnvoye(true);
-            setSujet("");
-            setMessage("");
-            toastOk("Message transmis à l'équipe.");
-          }}
-        >
-          <div>
-            <h3 className="m-0 text-[15px] font-bold text-[#151a33]">
-              Écrire directement à l’équipe
-            </h3>
-            <p className="mb-0 mt-1 text-[13px] text-[#646a8a]">
-              Un message suffit. Il reste dans la messagerie de l’équipe.
-            </p>
-          </div>
-          <label className="block text-sm font-medium text-[#151a33]">
-            Sujet
-            <input
-              value={sujet}
-              onChange={(e) => setSujet(e.target.value)}
-              aria-invalid={Boolean(erreurs.sujet)}
-              aria-describedby={erreurs.sujet ? "erreur-sujet" : undefined}
-              className="mt-1 h-11 w-full rounded-[10px] border border-[#e3e6ef] bg-white px-3.5 text-sm font-normal text-[#151a33] outline-none focus:border-[#002fa7]"
-            />
-            {erreurs.sujet && (
-              <span id="erreur-sujet" role="alert" className="mt-1 block text-sm text-red-700">
-                {erreurs.sujet}
-              </span>
-            )}
-          </label>
-          <label className="block text-sm font-medium text-[#151a33]">
-            Message
-            <textarea
-              value={message}
-              onChange={(e) => setMessage(e.target.value)}
-              aria-invalid={Boolean(erreurs.message)}
-              aria-describedby={erreurs.message ? "erreur-message" : undefined}
-              rows={4}
-              className="mt-1 w-full rounded-[12px] border border-[#e3e6ef] bg-white px-3.5 py-2.5 text-sm font-normal text-[#151a33] outline-none focus:border-[#002fa7]"
-            />
-            {erreurs.message && (
-              <span id="erreur-message" role="alert" className="mt-1 block text-sm text-red-700">
-                {erreurs.message}
-              </span>
-            )}
-          </label>
-          <button
-            type="submit"
-            className="inline-flex min-h-[44px] cursor-pointer items-center rounded-[10px] bg-[#002fa7] px-5 text-sm font-bold text-white transition-opacity hover:opacity-95"
-          >
-            Envoyer à l'assistance
-          </button>
-          {envoye && (
-            <p className="text-sm text-[#646a8a]" role="status">
-              Demande enregistrée. Elle apparaît dans Les Messages, onglet Team mate.
-            </p>
-          )}
-        </form>
-      </section>
     </AppShell>
   );
 }

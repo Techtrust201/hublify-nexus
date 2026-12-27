@@ -1,6 +1,7 @@
 import { CheckCircle2, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import { OngletsOutilsNav } from "@/components/outils/OngletsOutilsNav";
+import { AjouterDocumentTimeline } from "@/components/outils/AjouterDocumentTimeline";
 import { useSession } from "@/data/session";
 import {
   construireTimeline,
@@ -53,18 +54,21 @@ export function TimelineApp() {
           </p>
         </div>
 
-        <label className="flex h-11 w-full min-w-0 items-center gap-2 rounded-[12px] border border-[#e3e6ef] bg-white px-3 sm:w-[280px]">
-          <Search className="size-4 shrink-0 text-[#646a8a]" aria-hidden />
-          <span className="sr-only">Rechercher</span>
-          <input
-            type="search"
-            value={recherche}
-            onChange={(e) => setRecherche(e.target.value)}
-            placeholder="Document, réservation…"
-            aria-label="Rechercher dans la Time Line"
-            className="h-full w-full min-w-0 bg-transparent text-sm text-[#151a33] outline-none placeholder:text-[#646a8a]"
-          />
-        </label>
+        <div className="flex w-full flex-col items-start gap-2.5 sm:w-auto sm:flex-row sm:items-center">
+          <label className="flex h-11 w-full min-w-0 items-center gap-2 rounded-[12px] border border-[#e3e6ef] bg-white px-3 sm:w-[280px]">
+            <Search className="size-4 shrink-0 text-[#646a8a]" aria-hidden />
+            <span className="sr-only">Rechercher</span>
+            <input
+              type="search"
+              value={recherche}
+              onChange={(e) => setRecherche(e.target.value)}
+              placeholder="Document, réservation…"
+              aria-label="Rechercher dans la Time Line"
+              className="h-full w-full min-w-0 bg-transparent text-sm text-[#151a33] outline-none placeholder:text-[#646a8a]"
+            />
+          </label>
+          <AjouterDocumentTimeline />
+        </div>
       </header>
 
       <section
