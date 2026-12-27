@@ -43,10 +43,10 @@ test("un occupant sans nom reste à l'écran avec un message", async ({ page }) 
 
 test("un upsell sans nom n'est pas enregistré en silence", async ({ page }) => {
   await page.goto("/outils/upsells");
-  await expect(page.getByRole("heading", { name: "Upsells" })).toBeVisible();
-  await page.getByRole("button", { name: "Ajouter", exact: true }).click();
-  await page.getByRole("button", { name: "Enregistrer" }).click();
-  await expect(page.getByText("Indiquez le nom de l'upsell.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Outils - Upsells" })).toBeVisible();
+  await page.getByRole("button", { name: "Créer un upsell" }).click();
+  await page.getByRole("button", { name: "Créer l'upsell" }).click();
+  await expect(page.getByText("Indiquez une désignation pour cet upsell.")).toBeVisible();
 });
 
 test("les libellés du gestionnaire sont en français cohérent", async ({ page }) => {
@@ -60,7 +60,8 @@ test("les libellés du gestionnaire sont en français cohérent", async ({ page 
   await expect(page.getByRole("button", { name: /Événements en cours/ })).toBeVisible();
 
   await page.goto("/parametrage");
-  await expect(page.getByText(/Rappel de paiement 24 h avant/)).toBeVisible();
+  await expect(page).toHaveURL(/\/profil/);
+  await expect(page.getByRole("heading", { name: "Mon compte", level: 1 })).toBeVisible();
 
   await page.goto("/outils/debuter");
   await expect(page.getByText("Comment ajouter mon premier logement ?")).toBeVisible();
@@ -81,11 +82,9 @@ test("voir les documents d'un lieu filtre sans ouvrir le dialogue", async ({ pag
   });
   await page.goto("/documents?vue=logements&logement=Appartement%20Colette");
   await expect(page).toHaveURL(/\/documents\?.*logement=Appartement/);
-  await expect(page.getByRole("heading", { name: "Documents Logements" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Gestion - Documents logements" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Filtres" })).toHaveCount(0);
-  await expect(
-    page.getByRole("button", { name: "Appartement Colette", exact: true }),
-  ).toBeVisible();
+  await expect(page.getByRole("searchbox")).toHaveValue("Appartement Colette");
   expect(erreurs).toEqual([]);
 });
 

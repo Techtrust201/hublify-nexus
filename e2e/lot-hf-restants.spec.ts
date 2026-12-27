@@ -73,42 +73,15 @@ test("patrimoine : liste des biens et fiche CONFIG", async ({ page }) => {
   expect(debord).toBe(false);
 
   await page.getByRole("button", { name: "+ Ajouter un logement" }).click();
-  const dialogue = page.getByRole("dialog");
-  await expect(dialogue.getByRole("heading", { name: "Nouveau logement" })).toBeVisible();
-  await expect(dialogue.getByText("Surface totale (m²)")).toBeVisible();
-  await expect(dialogue.getByText("Nombre d'étages")).toBeVisible();
-  await expect(dialogue.getByText("Places de parking")).toBeVisible();
-  await expect(dialogue.getByText("Nombre d'ascenseurs")).toBeVisible();
-  await expect(dialogue.getByText("Type de chauffage")).toBeVisible();
-  await dialogue.getByLabel("Nom du lieu / logement").fill(`Atelier HF ${Date.now()}`);
-  await dialogue.getByRole("button", { name: "Photos & Médias" }).click();
-  await dialogue.getByRole("button", { name: "Ajouter une photo" }).click();
-  await expect(dialogue.getByLabel(/Nom de Photo/)).toBeVisible();
-  await dialogue.getByRole("button", { name: "Charges Immeubles" }).click();
-  await expect(dialogue.getByText("Charges", { exact: true })).toBeVisible();
-  await dialogue.getByRole("button", { name: "Enregistrer" }).click();
-  await expect(page.getByText(/ajouté au parc/)).toBeVisible();
+  await expect(page).toHaveURL(/\/patrimoines\/nouveau/, { timeout: 15_000 });
+  await expect(page.getByRole("heading", { name: "Ajouter un lieu" })).toBeVisible();
 });
 
-test("paramétrage notifications, check-in et documents obligatoires", async ({ page }) => {
+test("paramétrage hérité redirige proprement vers Mon compte", async ({ page }) => {
   await connecter(page, "amelie.dubois@hublify.app");
   await page.goto("/parametrage");
-  await expect(page.getByText("Préférences de notifications")).toBeVisible();
-  await expect(page.getByText("Nouvelles notifications et alertes")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Signature" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Paiements" })).toBeVisible();
-  await page.getByLabel("Relance automatique d'appel de loyer — jours après l'échéance").fill("5");
-  await page.getByRole("button", { name: "Enregistrer les modifications" }).click();
-  await expect(page.getByText("Modifications enregistrées.").first()).toBeVisible();
-
-  await page.getByRole("button", { name: "Formulaires" }).click();
-  await expect(page.getByText("Documents à fournir obligatoires")).toBeVisible();
-  await expect(page.getByText("Exiger le téléchargement du identifiant légal")).toBeVisible();
-  await expect(page.getByText("Paramétrage check-in / check-out")).toBeVisible();
-  await expect(page.getByText("Heure de check-in")).toBeVisible();
-  await page.getByRole("switch", { name: "Signature du voyageur" }).click();
-  await page.getByRole("button", { name: "Enregistrer les modifications" }).click();
-  await expect(page.getByText("Modifications enregistrées.").first()).toBeVisible();
+  await expect(page).toHaveURL(/\/profil/, { timeout: 15_000 });
+  await expect(page.getByRole("heading", { name: "Mon compte", level: 1 })).toBeVisible();
 });
 
 test("profil gestionnaire, je débute et vue missions 3 jours", async ({ page }) => {
@@ -120,7 +93,7 @@ test("profil gestionnaire, je débute et vue missions 3 jours", async ({ page })
   // « Mes autorisations tierces » a été retiré de /profil (Lot D, absent de la maquette Hücasa).
   await expect(page.getByText("Mes autorisations tierces")).toHaveCount(0);
   await page.getByRole("button", { name: "Informations de paiement" }).click();
-  await expect(page.getByRole("heading", { name: "Compte bancaire" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Comptes bancaires (RIB)" })).toBeVisible();
 
   await page.goto("/outils/debuter");
   await page.getByRole("link", { name: "Inventaire du logement" }).click();

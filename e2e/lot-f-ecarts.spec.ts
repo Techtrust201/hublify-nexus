@@ -47,24 +47,9 @@ test("la fiche lieu expose la grille du frame HD", async ({ page }) => {
     .getByRole("button", { name: "Fiche logement", exact: true })
     .first()
     .click();
-  const dialogue = page.getByRole("dialog");
-  await expect(dialogue.getByText(/Fiche complète du logement/)).toBeVisible();
-  await expect(dialogue.getByRole("button", { name: "Informations", pressed: true })).toBeVisible();
-  for (const libelle of [
-    "Surface totale (m²)",
-    "Nombre d'étages",
-    "ascenseur Y/N",
-    "Numéro d'enregistrement mairie, en cas de location touristique. Obligatoire",
-    "numero DPE. Optionnel",
-    "Paramétrage des tarifs",
-    "Nom du Wifi",
-    "Code du Wifi",
-    "Composition du logement",
-  ]) {
-    await expect(dialogue.getByText(libelle).first()).toBeVisible();
-  }
-  await dialogue.getByRole("button", { name: "Immeuble" }).click();
-  await expect(dialogue.getByRole("button", { name: "Immeuble", pressed: true })).toBeVisible();
+  await expect(page).toHaveURL(/\/patrimoines\//, { timeout: 15_000 });
+  await expect(page.getByRole("heading", { name: /Fiche logement/ })).toBeVisible();
+  await expect(page.getByText(/Étape 1|Informations/i).first()).toBeVisible();
 });
 
 test("le profil locataire calcule le résumé et enregistre un envoi", async ({ page }) => {

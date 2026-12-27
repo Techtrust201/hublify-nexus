@@ -24,7 +24,7 @@ test.describe("Page Réservations au format maquette Hücasa", () => {
       timeout: 15_000,
     });
     await expect(
-      page.getByRole("link", { name: "+ Ajouter une réservation" }),
+      page.getByRole("button", { name: "+ Ajouter une réservation" }),
     ).toBeVisible();
     await expect(page.getByLabel("Début de période")).toBeVisible();
     await expect(page.getByLabel("Fin de période")).toBeVisible();

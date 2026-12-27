@@ -62,11 +62,11 @@ async function connecter(page: Page) {
   expect(reponse.ok(), "connexion gestionnaire").toBeTruthy();
 }
 
-async function ouvrirTarifs(page: Page, vue: "5 jours" | "Mois") {
+// /tarifs s'ouvre directement en vue mensuelle (du 1er au dernier jour du mois).
+async function ouvrirTarifs(page: Page) {
   await page.clock.setFixedTime(new Date(2027, 5, 10, 10, 0, 0));
   await page.goto("/tarifs");
   await expect(page.getByTestId("parametrage-annonce")).toBeVisible({ timeout: 30_000 });
-  await page.getByRole("button", { name: vue, exact: true }).click();
   await expect(page.locator(`[data-ligne-tarifs="${B}"]`)).toBeVisible({ timeout: 20_000 });
 }
 
@@ -77,7 +77,7 @@ test("règle de période en euros : +30 € la nuit, enregistrée et affichée",
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   await connecter(page);
-  await ouvrirTarifs(page, "5 jours");
+  await ouvrirTarifs(page);
 
   const n0 = caseTarif(page, B, "2027-06-10");
   const n1 = caseTarif(page, B, "2027-06-11");
@@ -123,7 +123,7 @@ test("« Gérer les règles tarifaires » ouvre la modale PC Vision de gestion d
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   await connecter(page);
-  await ouvrirTarifs(page, "5 jours");
+  await ouvrirTarifs(page);
   await caseTarif(page, A, "2027-06-12").click();
   await page
     .getByTestId("barre-selection-tarifs")
@@ -142,7 +142,7 @@ test("« Bloquer » avec deux logements sélectionnés bloque les deux", async (
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   await connecter(page);
-  await ouvrirTarifs(page, "5 jours");
+  await ouvrirTarifs(page);
 
   await caseTarif(page, A, "2027-06-12").click();
   await caseTarif(page, B, "2027-06-13").click({ modifiers: ["Shift"] });
@@ -176,7 +176,7 @@ test("vue Mois : un mois × tous les logements, ajustement sur deux logements", 
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   await connecter(page);
-  await ouvrirTarifs(page, "Mois");
+  await ouvrirTarifs(page);
 
   // Juin 2027 : 30 nuits pour chaque logement, chacun sur sa ligne.
   await expect(page.locator(`[data-case-tarif^="${A}|"]`)).toHaveCount(30);

@@ -61,11 +61,12 @@ async function connecter(page: Page) {
 
 async function nuits(page: Page, bienId: string) {
   const cases = page.locator(`[data-case-tarif^="${bienId}|"]`);
-  await expect(cases).toHaveCount(5);
+  await expect(cases.first()).toBeVisible({ timeout: 20_000 });
   const jours = await cases.evaluateAll((els) =>
     els.map((e) => (e.getAttribute("data-case-tarif") ?? "").split("|")[1] ?? ""),
   );
-  return jours.map((jour) => ({
+  // Vue mensuelle : on garde les cinq premières nuits du mois.
+  return jours.slice(0, 5).map((jour) => ({
     jour,
     cellule: page.locator(`[data-case-tarif="${bienId}|${jour}"]`),
   }));
@@ -82,7 +83,6 @@ test("depuis la barre de sélection : prix fixe, séjour minimum et couleur, enr
   await page.clock.setFixedTime(new Date(2027, 5, 10, 10, 0, 0));
   await page.goto("/tarifs");
   await expect(page.getByTestId("parametrage-annonce")).toBeVisible({ timeout: 30_000 });
-  await page.getByRole("button", { name: "5 jours", exact: true }).click();
   await expect(page.locator(`[data-ligne-tarifs="${B}"]`)).toBeVisible({ timeout: 20_000 });
 
   const nuitsB = await nuits(page, B);
@@ -158,7 +158,6 @@ test("depuis la barre de sélection : prix fixe, séjour minimum et couleur, enr
 
   // Rechargement : la règle est conservée et le logement A n'est pas touché.
   await page.reload();
-  await page.getByRole("button", { name: "5 jours", exact: true }).click();
   await expect(prix((await nuits(page, B))[0]?.cellule as Locator)).toHaveText("400€");
   await expect(prix((await nuits(page, A))[0]?.cellule as Locator)).toHaveText("200€");
 });

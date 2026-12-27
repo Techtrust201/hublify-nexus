@@ -167,13 +167,14 @@ test("Analyse : onglets, titres et écrans secondaires", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "Analyse - Revenus & paiements", level: 1 }),
   ).toBeVisible();
-  await expect(page.getByText("Loyers attendus")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Paiements reçus des occupants" })).toBeVisible();
+  await expect(page.getByText("Total encaissé").first()).toBeVisible();
 
   await onglets(page).getByRole("tab", { name: "Gestionnaires" }).click();
   await expect(
     page.getByRole("heading", { name: "Analyse - Gestionnaires", level: 1 }),
   ).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Portefeuille en gestion" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Encaissements des commissions" })).toBeVisible();
 
   await page.goto("/analyse?vue=analyse-2");
   await expect(page).toHaveURL(/vue=analyse-2/);
@@ -227,8 +228,8 @@ test("Analyse : les loyers sont au prorata et l'évolution dit sa base", async (
   await page.setViewportSize({ width: 1440, height: 900 });
   await connecter(page);
   await ouvrirAnalyse(page, "/analyse?onglet=revenus");
-  await expect(page.getByText("Loyer des nuits de la période (au prorata)")).toBeVisible();
-  await expect(page.getByText("Montant déjà reçu pour ces nuits")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Paiements reçus des occupants" })).toBeVisible();
+  await expect(page.getByText("Total encaissé").first()).toBeVisible();
   // Jamais de « Restant » négatif : l'écart attendu − encaissé est borné à 0.
   await expect(page.getByText(/^-\d[\d\s\u202f\u00a0,]*\s?€$/)).toHaveCount(0);
 

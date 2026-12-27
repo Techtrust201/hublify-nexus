@@ -135,15 +135,11 @@ async function connecter(page: Page) {
   expect(reponse.ok(), "connexion gestionnaire").toBeTruthy();
 }
 
-async function ouvrirTarifs(
-  page: Page,
-  vue: "5 jours" | "Mois" = "5 jours",
-  date = paris(2027, 6, 10),
-) {
+// /tarifs s'ouvre directement en vue mensuelle (du 1er au dernier jour du mois).
+async function ouvrirTarifs(page: Page, date = paris(2027, 6, 10)) {
   await page.clock.setFixedTime(date);
   await page.goto("/tarifs");
   await expect(page.getByTestId("parametrage-annonce")).toBeVisible({ timeout: 30_000 });
-  await page.getByRole("button", { name: vue, exact: true }).first().click();
   await expect(page.locator(`[data-ligne-tarifs="${ALPHA}"]`)).toBeVisible({ timeout: 20_000 });
 }
 
@@ -451,10 +447,10 @@ test("Price Lab : aucune période ouverte ce mois-ci → texte clair, « donnée
 }) => {
   test.setTimeout(150_000);
   await connecter(page);
-  await page.clock.setFixedTime(paris(2027, 6, 10));
-  // Accès conservé depuis Outils › Price Lab : même fenêtre.
-  await page.goto("/outils/price-lab");
-  await page.getByTestId("price-lab-ouvrir").click({ timeout: 30_000 });
+  // Outils › Price Lab renvoie désormais vers l'onglet Tarifs (« Ouvrir les tarifs ») ;
+  // la fenêtre Price Lab s'ouvre depuis le bouton « $ Tarifs Price Lab ».
+  await ouvrirTarifs(page);
+  await page.getByTestId("ouvrir-price-lab").click({ timeout: 30_000 });
   const fenetre = page.getByRole("dialog", { name: "Tarifs Price Lab" });
   const lab = fenetre.getByTestId("price-lab");
   await expect(lab).toBeVisible();
@@ -481,7 +477,7 @@ test("barre bail : « Bail · X €/mois CC » à la place des prix, message neu
   test.setTimeout(150_000);
   await connecter(page);
   await ouvrirTarifs(page);
-  // Charlie : loyer 650 € + charges 50 € = 700 € CC (montantLoyer), barre du 12 au 14 juin (fenêtre de 5 jours).
+  // Charlie : loyer 650 € + charges 50 € = 700 € CC (montantLoyer), barre du 12 au 16 juin (vue mensuelle).
   const bail = cellule(page, CHARLIE, "2027-06-12");
   await expect(bail.getByTestId("libelle-bail-tarifs")).toHaveText(
     /^Période bail · 700\s€\/mois CC · disponible sur la Market Place$/,
@@ -511,8 +507,7 @@ test("barre bail : « Bail · X €/mois CC » à la place des prix, message neu
     "disponible sur la Market Place",
   );
 
-  // Vue Mois des Tarifs : la barre court du 12 au 16 juin.
-  await page.getByRole("button", { name: "Mois", exact: true }).first().click();
+  // Vue mensuelle des Tarifs : la barre court du 12 au 16 juin.
   await expect(cellule(page, CHARLIE, "2027-06-16")).toHaveAttribute("data-bail", "oui");
   await expect(cellule(page, CHARLIE, "2027-06-17")).not.toHaveAttribute("data-bail", "oui");
   await expect(
@@ -637,11 +632,10 @@ for (const [nom, largeur, hauteur] of [
       await ouvrirTarifs(page);
       await page.getByTestId("ouvrir-price-lab").click();
     } else {
-      // Téléphone : même fenêtre, ouverte depuis Outils › Price Lab.
+      // Téléphone : même fenêtre, ouverte depuis l'onglet Tarifs.
       await page.setViewportSize({ width: largeur, height: hauteur });
-      await page.clock.setFixedTime(paris(2027, 6, 10));
-      await page.goto("/outils/price-lab");
-      await page.getByTestId("price-lab-ouvrir").click();
+      await ouvrirTarifs(page);
+      await page.getByTestId("ouvrir-price-lab").click();
     }
     const fenetre = page.getByRole("dialog", { name: "Tarifs Price Lab" });
     await expect(fenetre).toBeVisible();
@@ -714,36 +708,37 @@ test("légende de l'onglet Tarifs : seulement ce qui est affiché (bail, événe
   await connecter(page);
   const legende = page.getByTestId("legende-tarifs-element");
 
-  // 10 juin : un bail est visible (12 au 14), aucun événement ni vacances.
+  // Juin 2027 en vue mensuelle : un bail est visible (12 au 16) ainsi que trois événements locaux
+  // (Voiles d'Antibes, Cannes Lions, Fête de la Saint-Pierre), aucune vacances scolaires.
   await ouvrirTarifs(page);
   await expect(legende.filter({ hasText: "Bail (loyer mensuel CC)" })).toHaveCount(1);
-  await expect(
-    page.locator('[data-testid="legende-tarifs-element"][data-genre="evenement"]'),
-  ).toHaveCount(0);
+  const evenementsJuin = page.locator(
+    '[data-testid="legende-tarifs-element"][data-genre="evenement"]',
+  );
+  await expect(evenementsJuin).toHaveCount(3);
+  await expect(evenementsJuin.filter({ hasText: "Voiles d'Antibes" })).toHaveCount(1);
+  await expect(evenementsJuin.filter({ hasText: "Cannes Lions" })).toHaveCount(1);
   await expect(
     page.locator('[data-testid="legende-tarifs-element"][data-genre="vacances"]'),
   ).toHaveCount(0);
 
   // 12 mai : le Festival de Cannes (11 → 22 mai) est affiché, plus de bail dans la fenêtre.
-  await ouvrirTarifs(page, "5 jours", paris(2027, 5, 12));
+  await ouvrirTarifs(page, paris(2027, 5, 12));
   await expect(legende.filter({ hasText: /Festival/ })).toHaveCount(1);
   await expect(legende.filter({ hasText: "Bail (loyer mensuel CC)" })).toHaveCount(0);
-  await page.getByRole("button", { name: "Mois", exact: true }).first().click();
   await expect(page.getByTestId("trait-evenement-tarifs").first()).toBeVisible();
   await expect(legende.filter({ hasText: /Festival/ })).toHaveCount(1);
 
-  // Vacances scolaires : rien tant que le bouton est éteint ; allumé, les vacances de la Toussaint 2027.
-  await ouvrirTarifs(page, "5 jours", paris(2027, 10, 26));
-  await expect(
-    page.locator('[data-testid="legende-tarifs-element"][data-genre="vacances"]'),
-  ).toHaveCount(0);
-  await expect(page.getByTestId("jour-vacances")).toHaveCount(0);
-  await page.getByTestId("bascule-vacances-tarifs").click();
+  // Vacances scolaires : activées par défaut sur la maquette. En vue mensuelle d'octobre 2027,
+  // la Toussaint (23/10 → 08/11) couvre 9 jours (23 → 31 octobre) ; éteindre le bouton les masque.
+  await ouvrirTarifs(page, paris(2027, 10, 26));
+  await expect(page.getByTestId("bascule-vacances-tarifs")).toHaveAttribute("aria-pressed", "true");
   await expect(
     page.locator('[data-testid="legende-tarifs-element"][data-genre="vacances"]').first(),
   ).toContainText(/Toussaint/, { timeout: 20_000 });
-  await expect(page.getByTestId("jour-vacances")).toHaveCount(5);
+  await expect(page.getByTestId("jour-vacances")).toHaveCount(9);
   await page.getByTestId("bascule-vacances-tarifs").click();
+  await expect(page.getByTestId("jour-vacances")).toHaveCount(0);
   await expect(
     page.locator('[data-testid="legende-tarifs-element"][data-genre="vacances"]'),
   ).toHaveCount(0);

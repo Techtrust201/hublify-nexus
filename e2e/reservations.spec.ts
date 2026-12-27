@@ -32,7 +32,7 @@ test("la vue par défaut de /reservations est le tableau de la maquette", async 
   await expect(page.getByText("Toutes les réservations de vos logements, classées par catégorie")).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Fil d'Ariane" })).toHaveCount(0);
   await expect(page.getByPlaceholder("Appartement, locataire ou prestataire")).toBeVisible();
-  await expect(page.getByRole("link", { name: "+ Ajouter une réservation" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "+ Ajouter une réservation" })).toBeVisible();
   await expect(page.getByText("Période du")).toBeVisible();
 
   const tableau = page.getByRole("table");

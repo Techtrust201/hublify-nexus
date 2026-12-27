@@ -48,6 +48,8 @@ export function LivretApp({ charge }: { charge: ChargeLivrets }) {
   const initiaux = charge.ok ? charge.livrets : LIVRETS_INITIAUX.map(clonerLivret);
   const [livrets, setLivrets] = useState<LivretAccueil[]>(initiaux);
   const [synchro, setSynchro] = useState<"ok" | "cours" | "erreur">(charge.ok ? "ok" : "erreur");
+  const [revision, setRevision] = useState(0);
+  const [hydrate, setHydrate] = useState(false);
   const [recherche, setRecherche] = useState("");
   const [ouvert, setOuvert] = useState<string | null>(null);
   const [pageId, setPageId] = useState<string | null>(null);
@@ -62,6 +64,9 @@ export function LivretApp({ charge }: { charge: ChargeLivrets }) {
   const [nouveauQuartier, setNouveauQuartier] = useState("");
   const [erreurAjout, setErreurAjout] = useState("");
 
+  useEffect(() => {
+    setHydrate(true);
+  }, []);
   const dernier = useRef(JSON.stringify(initiaux));
   const migre = useRef(false);
   const livretsRef = useRef(livrets);
@@ -98,6 +103,7 @@ export function LivretApp({ charge }: { charge: ChargeLivrets }) {
             dernier.current = json;
             purgerLivretsLocaux();
             setSynchro("ok");
+            setRevision((r) => r + 1);
             return;
           }
           setSynchro("erreur");
@@ -207,7 +213,15 @@ export function LivretApp({ charge }: { charge: ChargeLivrets }) {
         texte: "",
       };
     return (
-      <div className="space-y-4">
+      <div className="space-y-4" data-hydrated={hydrate ? "oui" : "non"}>
+        <span
+          role="status"
+          aria-label="Synchronisation des livrets"
+          className="sr-only"
+          data-revision={revision}
+        >
+          {synchro === "ok" ? "Enregistré" : synchro === "cours" ? "Enregistrement…" : "Erreur"}
+        </span>
         <EditeurLivret
           livret={courant}
           pageActive={pageActive}
@@ -232,7 +246,15 @@ export function LivretApp({ charge }: { charge: ChargeLivrets }) {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4" data-hydrated={hydrate ? "oui" : "non"}>
+      <span
+        role="status"
+        aria-label="Synchronisation des livrets"
+        className="sr-only"
+        data-revision={revision}
+      >
+        {synchro === "ok" ? "Enregistré" : synchro === "cours" ? "Enregistrement…" : "Erreur"}
+      </span>
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-[clamp(26px,3vw,34px)] font-bold leading-tight text-[#151a33]">

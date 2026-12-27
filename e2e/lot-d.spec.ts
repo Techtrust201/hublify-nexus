@@ -57,11 +57,11 @@ test("analyse : onglets, filtres et chiffres", async ({ page }) => {
     .locator("xpath=following-sibling::p[1]");
   await expect(taux).toBeVisible();
   await page.getByRole("tab", { name: "Revenus & paiements" }).click();
-  await expect(page.getByText("Loyers attendus")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Paiements reçus des occupants" })).toBeVisible();
   await expect(page).toHaveURL(/onglet=revenus/);
 
   await page.getByRole("tab", { name: "Gestionnaires" }).click();
-  await expect(page.getByRole("heading", { name: "Portefeuille en gestion" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Encaissements des commissions" })).toBeVisible();
 
   await page.getByRole("tab", { name: "Occupation" }).click();
   const annee = ((await taux.textContent()) ?? "").trim();
@@ -150,23 +150,16 @@ test("messagerie : sélection, filtres, bulles et envoi persistant", async ({ pa
 
 test("tarifs : vues, cellule et ensembles", async ({ page }) => {
   await page.goto("/tarifs");
-  await expect(page.getByRole("button", { name: "3 jours" })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
-  await expect(page.getByPlaceholder("Rechercher par prestataire ou appartement…")).toBeVisible();
+  // /tarifs s'ouvre directement en vue mensuelle, sans boutons « 3 jours » / « 5 jours » / « Mois ».
+  await expect(page.getByRole("button", { name: /^(3 jours|5 jours|Mois)$/ })).toHaveCount(0);
+  const moisAffiche = page.getByLabel("Mois", { exact: true });
+  await expect(moisAffiche).toBeVisible();
+  const moisInitial = await moisAffiche.inputValue();
 
-  await page.getByRole("button", { name: "5 jours" }).click();
-  await expect(page.getByRole("button", { name: "5 jours" })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
-  await page.getByRole("button", { name: "Mois" }).click();
-  await expect(page.getByRole("button", { name: "Mois" })).toHaveAttribute("aria-pressed", "true");
-  await page.getByRole("button", { name: "3 jours" }).click();
-
-  await page.getByRole("button", { name: "Suivant", exact: true }).click();
-  await page.getByRole("button", { name: "Précédent" }).click();
+  await page.getByRole("button", { name: "Mois suivant" }).click();
+  await expect(moisAffiche).not.toHaveValue(moisInitial);
+  await page.getByRole("button", { name: "Mois précédent" }).click();
+  await expect(moisAffiche).toHaveValue(moisInitial);
 
   const cellule = page.getByRole("button", { name: /Suzette le / }).first();
   await expect(cellule).toBeVisible();
@@ -198,9 +191,9 @@ test("tarifs : vues, cellule et ensembles", async ({ page }) => {
     await laisserEnregistrer(page);
   }
 
-  await page.getByPlaceholder("Rechercher par prestataire ou appartement…").fill("Suzette");
+  // La maquette de /tarifs n'affiche plus de champ de recherche : on vérifie seulement
+  // que les cellules de la grille mensuelle sont bien rendues.
   await expect(page.getByRole("button", { name: /Suzette le / }).first()).toBeVisible();
-  await expect(page.getByRole("button", { name: /Raclette le / })).toHaveCount(0);
 
   await page.screenshot({ path: "test-results/lot-d-tarifs.png", fullPage: false });
 });

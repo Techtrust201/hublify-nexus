@@ -54,7 +54,6 @@ const ligneBase = (id: string) =>
 async function ouvrirTarifs(page: Page) {
   await page.goto("/tarifs");
   await expect(page.getByTestId("parametrage-annonce")).toBeVisible({ timeout: 30_000 });
-  await page.getByRole("button", { name: "5 jours", exact: true }).click();
   await page.getByLabel("Cocher E2E T2 Croisette pour le paramétrage de l'annonce").waitFor();
 }
 
@@ -77,7 +76,8 @@ test("régler séjour minimum, tarif standard et week-end : enregistrement autom
   await page.getByLabel("Cocher E2E T2 Croisette pour le paramétrage de l'annonce").check();
   await expect(page.getByTestId("parametrage-cible")).toContainText("E2E T2 Croisette");
   await expect(page.getByTestId("parametrage-tarif")).toHaveValue("100");
-  await expect(barre.getByRole("button", { name: "Appliquer" })).toHaveCount(0);
+  // Maquette Hücasa : un bouton « Appliquer » à côté de « Séjour minimum » et de « Tarif standard ».
+  await expect(barre.getByRole("button", { name: "Appliquer" })).toHaveCount(2);
 
   // Séjour minimum : enregistré seul, avec la confirmation de la maquette.
   await page.getByTestId("parametrage-sejour").fill("4");
@@ -110,10 +110,9 @@ test("régler séjour minimum, tarif standard et week-end : enregistrement autom
   await expect(ligne).toContainText("Base : 150 €/nuit");
 
   // Prix des jours : une nuit de week-end sans règle est majorée de 20 % (150 → 180).
-  await page.getByRole("button", { name: "Mois", exact: true }).click();
-  await page.getByLabel("Voir les tarifs de :").selectOption(A);
+  // Vue mensuelle de la maquette : pas de sélecteur « Voir les tarifs de : », on lit la ligne du logement.
   await page.getByLabel("Cocher E2E T2 Croisette pour le paramétrage de l'annonce").check();
-  const mois = page.getByTestId("majoration-jour");
+  const mois = page.locator(`[data-ligne-tarifs="${A}"]`).getByTestId("majoration-jour");
   await expect(mois.first()).toHaveText("+20 %");
   await expect(
     mois.first().locator("xpath=preceding-sibling::p[contains(., '€')]").first(),

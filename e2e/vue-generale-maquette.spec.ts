@@ -81,10 +81,9 @@ test("la vue générale reprend la maquette et chaque lien répond", async ({ pa
   await page.keyboard.press("Escape");
 
   await page.getByRole("button", { name: /Check-in \/ Check-out/ }).click();
-  await expect(page.getByRole("checkbox", { name: "Check-in", exact: true })).toHaveAttribute(
-    "aria-checked",
-    "true",
-  );
+  await expect(page.getByRole("dialog", { name: "Check-in / Check-out" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog", { name: "Check-in / Check-out" })).toBeHidden();
 
   await page.getByRole("button", { name: "+ Nouvelle action" }).click();
   const dialogue = page.getByRole("dialog", { name: "Nouvelle action" });
