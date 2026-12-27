@@ -128,6 +128,7 @@ import {
 } from "@/lib/legende-tarifs";
 import { libelleBarreBailAvecLoyer, type LoyerBien } from "@/lib/loyer-bail";
 import type { VacancesPlage } from "@/lib/vacances-scolaires";
+import { construireReperesPlanning } from "@/lib/reperes-planning";
 import { FenetrePriceLab } from "@/components/tarifs/FenetrePriceLab";
 import { ReglePromotionDialog } from "@/components/tarifs/ReglePromotionDialog";
 import {
@@ -357,8 +358,10 @@ export function PlanningGrid({
   );
   const [vacancesScolaires, setVacancesScolaires] = useState(maquetteAccueil);
   const [joursFeries, setJoursFeries] = useState(maquetteAccueil);
-  // Écarts lot 4 : vacances scolaires affichées dans l'onglet Tarifs (et listées dans sa légende).
-  const vacancesAffichees = useVacancesAffichees(vacancesScolaires && onglet === "tarifs");
+  // Vacances scolaires affichées dans les en-têtes du planning et des tarifs.
+  const vacancesAffichees = useVacancesAffichees(
+    vacancesScolaires && (onglet === "tarifs" || maquetteAccueil),
+  );
 
   useEffect(() => {
     if (!clePeriode) return;
@@ -672,7 +675,7 @@ export function PlanningGrid({
           onglet === "tarifs" ? (
             <div data-barre-outils="tarifs" className="border-b border-[#e3e6ef]">
               {/* Ligne 1 (.tz1) : Planning | Tarifs | Ajuster les prix | Règle auto | Tarifs Price Lab | Plein écran / Retour */}
-              <div className="flex flex-wrap items-center gap-1.5 border-b border-[#e3e6ef] px-3.5 pb-1.5 pt-2">
+              <div className="flex flex-wrap items-center gap-1.5 border-b border-[#e3e6ef] px-4 pb-1.5 pt-2">
                 <div role="tablist" aria-label="Planning" className="flex items-end gap-1">
                   {(
                     [
@@ -737,7 +740,7 @@ export function PlanningGrid({
                     to="/planning"
                     className="inline-flex min-h-[36px] items-center whitespace-nowrap px-1.5 text-[13px] font-bold text-[#002fa7] hover:underline"
                   >
-                    Calendrier Plein écran →
+                    Calendrier Plein écran ⟶
                   </Link>
                 ) : (
                   <Link
@@ -876,7 +879,7 @@ export function PlanningGrid({
           ) : (
             <>
               {/* Onglet Planning : onglets + Définir période location + Calendrier plein écran / ← Retour (SANS Bloquer / débloquer) */}
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-[#e3e6ef] px-3.5 pb-1 pt-1.5">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-[#e3e6ef] px-4 pb-1 pt-1">
                 <div role="tablist" aria-label="Planning" className="flex items-end gap-1">
                   {(
                     [
@@ -1359,6 +1362,9 @@ export function PlanningGrid({
             maquetteAccueil={maquetteAccueil}
             triEntete={{ actif: triAZ, basculer: () => setTriAZ((v) => !v) }}
             evenements={evenementsActifs}
+            reperesFiltres={
+              maquetteAccueil ? { vacances: vacancesAffichees, feries: joursFeries } : undefined
+            }
             biens={biensFiltres}
             missions={missionsFiltrees}
             sejours={sejoursAffiches}
@@ -1388,6 +1394,9 @@ export function PlanningGrid({
               maquetteAccueil ? { actif: triAZ, basculer: () => setTriAZ((v) => !v) } : undefined
             }
             evenements={evenementsActifs}
+            reperesFiltres={
+              maquetteAccueil ? { vacances: vacancesAffichees, feries: joursFeries } : undefined
+            }
             biens={biensFiltres}
             missions={missionsFiltrees}
             sejours={sejoursAffiches}
@@ -1613,6 +1622,7 @@ function JoursMissions({
   selectedMissionId,
   selectionActive,
   evenements = [],
+  reperesFiltres,
   friseMois = false,
   maquetteAccueil = false,
   maquetteSemaine = false,
@@ -1638,6 +1648,7 @@ function JoursMissions({
   poignees?: boolean;
   datesBloquees: DateBloqueeMo1[];
   evenements?: EvenementPlanning[];
+  reperesFiltres?: { vacances: readonly VacancesPlage[] | null; feries: boolean } | undefined;
   /** Frise du mois complet de la maquette PC (colonnes de 40 px, en-têtes « L 01 »). */
   friseMois?: boolean;
   maquetteAccueil?: boolean | undefined;
@@ -1666,6 +1677,17 @@ function JoursMissions({
             maquetteSemaine={maquetteSemaine}
             nbLieux={biens.length}
             joursEvenement={joursAvecEvenement(evenements, jours.map(isoJour))}
+            reperes={
+              reperesFiltres
+                ? construireReperesPlanning({
+                    jours: jours.map(isoJour),
+                    bienIds: biens.map((b) => b.id),
+                    vacances: reperesFiltres.vacances,
+                    feries: reperesFiltres.feries,
+                    evenements,
+                  })
+                : undefined
+            }
             {...(triEntete ? { tri: triEntete } : {})}
           />
           {biens.map((bien) => (

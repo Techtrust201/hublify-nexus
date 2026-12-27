@@ -15,6 +15,10 @@ const principal =
 const secondaire =
   "cursor-pointer rounded-[8px] border border-[#e3e7f0] bg-white px-3 py-1.5 text-[12.5px] font-semibold text-[#0f172a] hover:bg-[#f6f8fd] disabled:opacity-50";
 
+const carte =
+  "min-h-[36px] whitespace-nowrap rounded-[10px] text-[13px] font-bold leading-[1.5] text-[#151a33]";
+const cartePrincipal = "!text-white";
+
 export function ActionsMissionAcceptee({
   mission: m,
   occupes,
@@ -72,7 +76,7 @@ export function ActionsMissionAcceptee({
       <button
         type="button"
         disabled={envoi}
-        className={principal}
+        className={cn(principal, carte, cartePrincipal)}
         onClick={() => void executer(m.commenceeLe ? "terminer" : "commencer")}
       >
         {m.commenceeLe ? "Terminer la mission" : "Commencer la mission"}
@@ -81,7 +85,7 @@ export function ActionsMissionAcceptee({
         <button
           type="button"
           disabled={envoi}
-          className={secondaire}
+          className={cn(secondaire, carte)}
           onClick={() => {
             setHeure(m.heureChoisie ?? "");
             setErreur("");
@@ -94,7 +98,7 @@ export function ActionsMissionAcceptee({
       <button
         type="button"
         disabled={envoi}
-        className={secondaire}
+        className={cn(secondaire, carte)}
         onClick={() => {
           setErreur("");
           setDialogue("annuler");

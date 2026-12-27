@@ -12,6 +12,7 @@ import {
 } from "@/data/planning-mo1";
 import { MissionsPlusPopover } from "@/components/dashboard/DashboardDialogs";
 import { cn } from "@/lib/utils";
+import type { RepereJour } from "@/lib/reperes-planning";
 
 export type BienCalendrierChrome = {
   id: string;
@@ -468,11 +469,14 @@ export function EnteteJoursCalendrier({
   nbLieux,
   tri,
   joursEvenement,
+  reperes,
 }: {
   jours: Date[];
   aujourdHui: string;
   /** Jours (AAAA-MM-JJ) couverts par un événement spécial actif : soulignés en rouge. */
   joursEvenement?: ReadonlySet<string> | undefined;
+  /** Vacances scolaires, jours fériés et événements locaux affichés dans l'en-tête. */
+  reperes?: ReadonlyMap<string, readonly RepereJour[]> | undefined;
   isoJour: (d: Date) => string;
   /** Frise du mois (maquette PC) : initiale du jour et numéro sur deux chiffres côte à côte (« S 01 »). */
   friseMois?: boolean;
@@ -509,18 +513,56 @@ export function EnteteJoursCalendrier({
       {jours.map((d) => {
         const key = isoJour(d);
         const auj = key === aujourdHui;
+        const reperesJour = reperes?.get(key) ?? [];
+        const vacances = reperesJour.filter((r) => r.type === "vac");
+        const feries = reperesJour.filter((r) => r.type === "fer");
+        const locaux = reperesJour.filter((r) => r.type === "loc");
         const nomJourLong = d.toLocaleDateString("fr-FR", { weekday: "long" });
         const jourCap = nomJourLong.charAt(0).toUpperCase() + nomJourLong.slice(1);
         return (
           <div
             key={key}
+            title={reperesJour.length ? reperesJour.map((r) => r.libelle).join(", ") : undefined}
             className={cn(
               "sticky top-0 z-[10] snap-start border-b border-r border-[#e3e6ef] bg-white py-2.5 text-center",
               friseMois && "@container min-w-0 py-1.5",
               auj && (maquetteSemaine ? "bg-[#e8eeff]" : "bg-[#f8f8f8]"),
             )}
           >
-            {joursEvenement?.has(key) ? (
+            {reperes ? (
+              <>
+                {vacances.length ? (
+                  <span
+                    aria-hidden
+                    data-testid="repere-vacances"
+                    className="absolute bottom-[3px] h-[3px] rounded-[2px] bg-[#3aa54a]"
+                    style={{
+                      left: vacances.some((r) => r.debut < key) ? 0 : 6,
+                      right: vacances.some((r) => r.fin > key) ? 0 : 6,
+                    }}
+                  />
+                ) : null}
+                {feries.length ? (
+                  <span
+                    aria-hidden
+                    data-testid="repere-ferie"
+                    className="absolute inset-x-1.5 bottom-[7px] h-[3px] rounded-[2px] bg-[#f0a92b]"
+                  />
+                ) : null}
+                {locaux.length ? (
+                  <span
+                    aria-hidden
+                    data-testid="entete-evenement"
+                    className="absolute h-[3px] rounded-[2px] bg-[#a0522d]"
+                    style={{
+                      left: locaux.some((r) => r.debut < key) ? 0 : 6,
+                      right: locaux.some((r) => r.fin > key) ? 0 : 6,
+                      bottom: feries.length ? 11 : 7,
+                    }}
+                  />
+                ) : null}
+              </>
+            ) : joursEvenement?.has(key) ? (
               <span
                 aria-hidden
                 data-testid="entete-evenement"
@@ -560,6 +602,14 @@ export function EnteteJoursCalendrier({
                 </p>
               </>
             )}
+            {!friseMois && reperesJour.length ? (
+              <small
+                data-testid="repere-jour"
+                className="block overflow-hidden text-ellipsis whitespace-nowrap px-1 text-[10px] font-semibold leading-[15px] text-[#a0522d]"
+              >
+                {reperesJour[0]!.libelle}
+              </small>
+            ) : null}
           </div>
         );
       })}

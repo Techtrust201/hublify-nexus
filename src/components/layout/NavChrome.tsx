@@ -359,9 +359,8 @@ export function NavChrome({
 }
 
 /**
- * Menu en largeur étroite (≤ 900 px) : bandeau blanc collé en haut, les entrées principales
- * (Vue générale jusqu'à Outils) qui défilent à l'horizontale, visibles dès l'ouverture sans
- * le bloc logo de 436 px (décision de Hugo du 24/12/2026 : onglets en haut sur mobile).
+ * Menu en largeur étroite (≤ 900 px) : une seule bande blanche collée en haut, comme la maquette.
+ * Le logo est centré à l'ouverture ; glisser la bande vers la gauche donne accès aux entrées.
  * Chaque onglet n'est affiché que si l'utilisateur a le droit requis par la route
  * (droitRequisPourChemin), comme la garde de navigation de __root.
  * Les groupes Formations, Team mate et Assistance sont masqués (.xtra), comme sur la maquette (décision de Hugo du 18/12/2026).
@@ -378,38 +377,30 @@ export function BarreNavMobile({ pathname }: { pathname: string }) {
   const messagesNonLus = session.conversations.filter((c) => !c.archivee && c.nonLu).length;
   const enLigne = "w-auto flex-none";
   const barre = useRef<HTMLElement>(null);
-  // Garde l'onglet de la page courante visible dans la bande qui défile (ex. Patrimoine à 360/390 px).
   useEffect(() => {
-    const nav = barre.current;
-    const courant = nav?.querySelector<HTMLElement>("[data-active]");
-    if (!nav || !courant) return;
-    const gauche = courant.offsetLeft - nav.offsetLeft;
-    const droite = gauche + courant.offsetWidth;
-    if (gauche < nav.scrollLeft) nav.scrollLeft = Math.max(0, gauche - 12);
-    else if (droite > nav.scrollLeft + nav.clientWidth)
-      nav.scrollLeft = droite - nav.clientWidth + 20;
+    if (barre.current) barre.current.scrollLeft = 0;
   }, [pathname]);
   return (
     <div className="sticky top-0 z-sticky flex-none border-b border-[#e3e6ef] bg-white min-[901px]:hidden">
-      <Link
-        to="/vue-generale"
-        aria-label="Hücasa — Vue générale"
-        className="flex justify-center px-3 pt-2.5"
-      >
-        <img
-          src={LOGO_APP_SERRE}
-          alt={NOM_APP}
-          width={190}
-          height={51}
-          className="block h-auto w-[150px]"
-        />
-      </Link>
       <nav
         ref={barre}
         aria-label="Navigation principale"
         data-testid="barre-nav-mobile"
-        className="relative flex flex-none flex-row overflow-x-auto bg-white px-3 pb-2.5 pt-2 [--nh:clamp(22px,calc((100vh-186px)/17),46px)] [scrollbar-width:none] min-[901px]:hidden"
+        className="relative flex flex-none flex-row items-center overflow-x-auto overflow-y-hidden bg-white px-3 pb-2.5 pt-3.5 [--nh:clamp(22px,calc((100vh-186px)/17),46px)] [scrollbar-width:none] min-[901px]:hidden"
       >
+        <Link
+          to="/vue-generale"
+          aria-label="Hücasa — Vue générale"
+          className="ml-1 mr-2 flex w-[436px] flex-none justify-center"
+        >
+          <img
+            src={LOGO_APP_SERRE}
+            alt={NOM_APP}
+            width={190}
+            height={51}
+            className="mt-0.5 block h-auto w-[190px]"
+          />
+        </Link>
         <Link
           to="/vue-generale"
           data-active={pathname === "/vue-generale" || undefined}
