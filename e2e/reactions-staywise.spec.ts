@@ -72,7 +72,7 @@ test("le planning reprend les filtres Staywise, y compris en 390 px", async ({ p
     await expect(mois.locator("option", { hasText: "Décembre" })).toHaveCount(1);
     const canal = page.getByLabel("Canal");
     await expect(canal.locator("option", { hasText: "Airbnb" })).toHaveCount(1);
-    await expect(canal.locator("option", { hasText: "Site direct" })).toHaveCount(1);
+    await expect(canal.locator("option", { hasText: "Direct" })).toHaveCount(1);
     await page.getByRole("button", { name: "A–Z" }).click();
     const debordement = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,

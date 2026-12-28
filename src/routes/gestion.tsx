@@ -149,7 +149,7 @@ function PageGestion() {
             </p>
           </div>
           <div className="flex w-full flex-wrap items-center gap-2.5 sm:w-auto">
-            <label className="flex h-11 w-full min-w-0 items-center gap-2 rounded-[12px] border border-[#e3e7f0] bg-white px-3 sm:w-[306px]">
+            <label className="flex h-11 w-full min-w-0 items-center gap-2 rounded-[12px] border border-[#e3e7f0] bg-white px-3 sm:w-[293px]">
               <Search aria-hidden className="size-4 shrink-0 text-[#667085]" />
               <input
                 type="search"

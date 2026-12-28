@@ -9,6 +9,7 @@ import { Carte } from "@/components/analyse/widgets";
 import { cn } from "@/lib/utils";
 import type { FacturePrestaVue } from "@/components/analyse/ecrans";
 import type { ReservationMo1 } from "@/data/reservations-mo1";
+import { normaliserPaiementsDossier } from "@/lib/paiements-dossier";
 
 export type PaiementOccupantVue = {
   id: string;
@@ -450,7 +451,7 @@ export function paiementsOccupantsDe(
     if (r.statut === "Annulé") continue;
     if (filtre.bienId !== "tous" && r.bienId !== filtre.bienId) continue;
     const bail = estBail(r);
-    const liste = r.paiements ?? [];
+    const liste = normaliserPaiementsDossier(r.paiements);
     if (liste.length > 0) {
       for (const p of liste) {
         if (p.montant > 0 && dansPeriode(p.date, filtre.debut, filtre.fin)) {

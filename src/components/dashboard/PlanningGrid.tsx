@@ -1102,7 +1102,7 @@ export function PlanningGrid({
                     <option value="airbnb">Canal · Airbnb</option>
                     <option value="booking">Canal · Booking</option>
                     <option value="expedia">Canal · Expedia</option>
-                    <option value="direct">Canal · Site direct</option>
+                    <option value="direct">Canal · Direct</option>
                   </select>
                 </div>
               </div>
@@ -1721,116 +1721,6 @@ function JoursMissions({
           </p>
         ) : null}
       </CadreGrilleCalendrier>
-      {maquetteAccueil ? (
-        <div
-          data-testid="legende-planning"
-          className="flex min-h-10 shrink-0 flex-wrap items-center gap-x-3.5 gap-y-1.5 border-t border-[#e3e6ef] bg-white px-3.5 py-3 text-[12px] leading-5 text-[#646a8a]"
-        >
-          <span className="inline-flex items-center gap-1.5">
-            <span
-              className="inline-grid size-4 shrink-0 place-items-center rounded-[4px] bg-[#ff5a5f] text-white"
-              title="Airbnb"
-              aria-hidden="true"
-            >
-              <svg
-                viewBox="0 0 24 24"
-                className="size-[11px]"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />
-              </svg>
-            </span>
-            Airbnb
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span
-              className="inline-grid size-4 shrink-0 place-items-center rounded-[4px] bg-[#003580] text-white"
-              title="Booking"
-              aria-hidden="true"
-            >
-              <svg
-                viewBox="0 0 24 24"
-                className="size-[11px]"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M3 18V8M3 14h18v4M21 14v-3a3 3 0 0 0-3-3h-7v6" />
-                <circle cx="7" cy="11" r="2" />
-              </svg>
-            </span>
-            Booking
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span
-              className="inline-grid size-4 shrink-0 place-items-center rounded-[4px] bg-[#ffc72c] text-[#1a2b49]"
-              title="Expedia"
-              aria-hidden="true"
-            >
-              <svg
-                viewBox="0 0 24 24"
-                className="size-[11px]"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M10 20l2-6-7-2 1-2 8 1 4-6 2 1-2 7 4 4-1 1-5-2-3 5z" />
-              </svg>
-            </span>
-            Expedia
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span
-              className="inline-grid size-4 shrink-0 place-items-center rounded-[4px] bg-[#002fa7] text-white"
-              title="Direct"
-              aria-hidden="true"
-            >
-              <svg
-                viewBox="0 0 24 24"
-                className="size-[11px]"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <circle cx="8" cy="14" r="4" />
-                <path d="M11 11l9-9M16 6l3 3M14 8l2 2" />
-              </svg>
-            </span>
-            Direct
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="inline-block h-3 w-3 rounded-[3px] border border-[#1d46c4] bg-[#e3ebff]" />
-            Bail
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="inline-block h-3 w-3 rounded-[3px] border border-[#e3e6ef] bg-[#fde0da]" />
-            Paiement en retard
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="inline-block h-3 w-3 rounded-[3px] border border-[#e3e6ef] bg-[#e9e5fb]" />
-            Ménage
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="inline-block h-3 w-3 rounded-[3px] border border-[#e3e6ef] bg-[#fdedcc]" />
-            Maintenance
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="inline-block h-3 w-3 rounded-[3px] border border-[#e3e6ef] bg-[#fde0da]" />
-            À attribuer
-          </span>
-          <span>Cliquez une case vide pour créer une réservation</span>
-        </div>
-      ) : null}
     </div>
   );
 }
@@ -2275,7 +2165,7 @@ function LigneBien({
                   selectionActive={selectionActive}
                   clicZone={false}
                   libelleAjout="Nouvelle action"
-                  masquerBoutonAjout={friseMois}
+                  masquerBoutonAjout={friseMois || maquetteAccueil}
                   {...(onSelectionPlage
                     ? { onAjouter: (date: string) => onSelectionPlage(bien.id, date, date) }
                     : {})}

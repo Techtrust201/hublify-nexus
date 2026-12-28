@@ -2,7 +2,7 @@ import { Building2, Camera, Pencil, RefreshCw, Share2, Star } from "lucide-react
 import { useId, useState, type ReactNode } from "react";
 import type { UsageLieu } from "@/data/patrimoine-fiche";
 import type { DecorCarte } from "@/lib/patrimoine-cartes";
-import { toastOk } from "@/lib/feedback";
+import { toastInfo, toastOk } from "@/lib/feedback";
 import { cn } from "@/lib/utils";
 
 export const CARTE_PATRIMOINE =
@@ -300,7 +300,11 @@ export function CarteLogement({
             <span className="flex-1" />
             <button
               type="button"
-              onClick={() => toastOk(`Calendriers synchronisés pour ${l.nom}.`)}
+              onClick={() =>
+                toastInfo(
+                  `Synchronisation des calendriers (${l.nom}) bientôt disponible — connexion iCal/plateformes non encore branchée.`,
+                )
+              }
               className="inline-flex cursor-pointer items-center gap-1 whitespace-nowrap border-0 bg-transparent p-0 text-[12.5px] font-semibold text-[#002fa7] hover:underline"
             >
               <RefreshCw className="size-3" aria-hidden />

@@ -73,8 +73,8 @@ test("la vue générale reprend la maquette et chaque lien répond", async ({ pa
   await page.keyboard.press("Escape");
 
   await expect(async () => {
-    await page.getByRole("button", { name: "Notifications" }).click();
-    await expect(page.getByText("Notifications").first()).toBeVisible({ timeout: 2_000 });
+    await page.getByRole("button", { name: "Voir les alertes" }).click();
+    await expect(page.getByRole("dialog", { name: "Alertes" })).toBeVisible({ timeout: 2_000 });
   }).toPass({ timeout: 15_000 });
   await page.keyboard.press("Escape");
 

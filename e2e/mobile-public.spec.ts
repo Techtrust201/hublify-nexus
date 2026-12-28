@@ -268,8 +268,8 @@ test.describe("gestionnaire mobile", () => {
 
       // Le bandeau s'hydrate après la redirection vers /vue-generale : on réessaie l'ouverture.
       await expect(async () => {
-        await page.getByRole("button", { name: "Notifications" }).click();
-        await expect(page.getByText("Notifications").first()).toBeVisible({ timeout: 2_000 });
+        await page.getByRole("button", { name: "Voir les alertes" }).click();
+        await expect(page.getByRole("dialog", { name: "Alertes" })).toBeVisible({ timeout: 2_000 });
       }).toPass({ timeout: 20_000 });
       await page.keyboard.press("Escape");
 

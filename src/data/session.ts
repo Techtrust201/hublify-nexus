@@ -1,3 +1,4 @@
+import { normaliserPaiementsDossier } from "@/lib/paiements-dossier";
 import { useSyncExternalStore } from "react";
 import {
   etatVide,
@@ -611,7 +612,7 @@ export function enregistrerEncaissement(
   modifierReservation(id, {
     paye: total,
     paiements: [
-      ...(actuel.paiements ?? []),
+      ...normaliserPaiementsDossier(actuel.paiements),
       {
         id: idNouveau("pay"),
         date: new Date().toISOString().slice(0, 10),
