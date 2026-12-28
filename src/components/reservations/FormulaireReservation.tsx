@@ -1,3 +1,4 @@
+import { normaliserPaiementsDossier } from "@/lib/paiements-dossier";
 import { useAuth, useDroit } from "@/auth/auth-context";
 import { emettreAvoir } from "@/data/avoirs";
 import { useQuery } from "@tanstack/react-query";
@@ -412,7 +413,12 @@ export function FormulaireReservation({
       const ecart = paye - (actuel?.paye ?? 0);
       modifierReservation(reservationId, {
         ...(ecart !== 0
-          ? { paiements: [...(actuel?.paiements ?? []), ligneEncaissement(ecart)] }
+          ? {
+              paiements: [
+                ...normaliserPaiementsDossier(actuel?.paiements),
+                ligneEncaissement(ecart),
+              ],
+            }
           : {}),
         bienId: logement,
         occupant,

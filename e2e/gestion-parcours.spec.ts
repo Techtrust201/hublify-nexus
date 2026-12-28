@@ -140,9 +140,9 @@ test("documents : onglets résidents et import conservé", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "Gestion - Occupants logements", level: 1 }),
   ).toBeVisible({ timeout: 20_000 });
-  await expect(page.getByRole("tab", { name: /^(Locataires|Voyageurs|Prestataires)$/ })).toHaveCount(
-    0,
-  );
+  await expect(
+    page.getByRole("tab", { name: /^(Locataires|Voyageurs|Prestataires)$/ }),
+  ).toHaveCount(0);
   for (const filtre of ["Baux", "Appels de loyer", "Fiches locataire", "Fiches voyageur"]) {
     await expect(page.getByRole("button", { name: filtre, exact: true })).toHaveAttribute(
       "aria-pressed",
@@ -185,7 +185,10 @@ test("documents : onglets résidents et import conservé", async ({ page }) => {
   ).toBeVisible({ timeout: 20_000 });
   // Dans le tableau, le nom s'affiche sans l'extension .pdf.
   await expect(
-    page.getByRole("cell").filter({ hasText: /^diagnostic-c955$/ }).first(),
+    page
+      .getByRole("cell")
+      .filter({ hasText: /^diagnostic-c955$/ })
+      .first(),
   ).toBeVisible({ timeout: 20_000 });
 });
 
@@ -264,11 +267,15 @@ test("équipe : invitation et droits, tableau gestionnaires : relance", async ({
   await page.screenshot({ path: `${CAPTURES}/desktop-team.png` });
 
   await page.goto("/analyse?onglet=gestionnaires");
-  await expect(page.getByRole("heading", { name: "Analyse - Gestionnaires", level: 1 })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Analyse - Gestionnaires", level: 1 }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Relancer" }).first().click();
   await expect(page.getByText("Relance enregistrée pour Pierre Moreau.").first()).toBeVisible();
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Analyse - Gestionnaires", level: 1 })).toBeVisible();
-  await page.getByRole("button", { name: "Notifications" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Analyse - Gestionnaires", level: 1 }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Voir les alertes" }).click();
   await expect(page.getByText("Relance — Pierre Moreau").first()).toBeVisible();
 });

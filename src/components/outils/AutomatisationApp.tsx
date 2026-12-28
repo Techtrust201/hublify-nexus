@@ -17,6 +17,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { Switch } from "@/components/ui/switch";
 import { useSession } from "@/data/session";
 import { confirmer, toastOk } from "@/lib/feedback";
+import { normaliserPaiementsDossier } from "@/lib/paiements-dossier";
 
 type CanalRelance = "app" | "mail" | "app+mail";
 
@@ -325,7 +326,8 @@ export function AutomatisationApp() {
       session.reservationsDossier.filter(
         (r) =>
           r.statut !== "Annulé" &&
-          (r.paiements ?? []).reduce((acc, p) => acc + p.montant, 0) < r.montant,
+          normaliserPaiementsDossier(r.paiements).reduce((acc, p) => acc + p.montant, 0) <
+            r.montant,
       ).length,
     [session.reservationsDossier],
   );
@@ -335,7 +337,8 @@ export function AutomatisationApp() {
         (r) =>
           r.statut !== "Annulé" &&
           (r.plateforme ?? "").toLowerCase().includes("bail") &&
-          (r.paiements ?? []).reduce((acc, p) => acc + p.montant, 0) < r.montant,
+          normaliserPaiementsDossier(r.paiements).reduce((acc, p) => acc + p.montant, 0) <
+            r.montant,
       ).length,
     [session.reservationsDossier],
   );

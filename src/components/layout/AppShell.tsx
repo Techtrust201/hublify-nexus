@@ -1,19 +1,20 @@
 // SOURCE: Maquette MO1 — sidebar gestionnaire + en-tête (frame Dashboard/Calendar/Missions/3days)
 
 import { Link, useNavigate, useRouter, useRouterState } from "@tanstack/react-router";
-import { Bell } from "lucide-react";
 import {
   estPagePlanningHorsAccueil,
   RetourVueGenerale,
 } from "@/components/layout/RetourVueGenerale";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useAuth, useDroit } from "@/auth/auth-context";
 import { authClient } from "@/lib/auth-client";
 import { signalerDeconnexion } from "@/lib/fin-session";
 import { BandeauSync } from "@/components/layout/BandeauSync";
 import { BarreNavMobile, NavChrome } from "@/components/layout/NavChrome";
 import { Banniere, EncartAide } from "@/components/staywise/Banniere";
+import { BoutonAlertes, TiroirAlertes } from "@/components/staywise/TiroirAlertes";
 import { BoutonMaintenance, TiroirMaintenance } from "@/components/staywise/TiroirMaintenance";
+import { documentsObligatoiresManquants } from "@/lib/documents-obligatoires";
 import { useMaintenance } from "@/data/maintenance-client";
 import { compterMaintenanceOuverts } from "@/lib/maintenance";
 import { GuideOverlay } from "@/components/prise-en-main/GuideOverlay";
@@ -27,9 +28,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { CorpsEnAttente } from "@/components/layout/CorpsEnAttente";
-import type { NotifMo1 } from "@/data/etat-session";
 import {
-  marquerNotifsLues,
   oublierEtatsLocaux,
   reessayerSync,
   useLectureEchouee,
@@ -70,6 +69,7 @@ export function AppShell({
   const session = useSession();
   const { items: itemsMaintenance } = useMaintenance();
   const [maintenanceOuverte, setMaintenanceOuverte] = useState(false);
+  const [alertesOuvertes, setAlertesOuvertes] = useState(false);
   const maintenanceOuverts = compterMaintenanceOuverts(itemsMaintenance);
   const chargee = useSessionChargee();
   const lectureEchouee = useLectureEchouee();
@@ -83,6 +83,11 @@ export function AppShell({
   const voirDocs = useDroit("voir-documents");
   const peutParametrer = useDroit("mod-biens");
   const notifsNonLues = session.notifications.filter((n) => !n.lu).length;
+  const nbDocsManquants = useMemo(
+    () => documentsObligatoiresManquants(session.biens, session.documents).length,
+    [session.biens, session.documents],
+  );
+  const nbAlertes = notifsNonLues + nbDocsManquants;
 
   return (
     <div className="staywise flex min-h-dvh w-full overflow-x-clip bg-background font-sans text-foreground">
@@ -143,9 +148,9 @@ export function AppShell({
                   />
                 }
                 cloche={
-                  <Cloche
-                    notifications={session.notifications}
-                    nonLues={notifsNonLues}
+                  <BoutonAlertes
+                    nombre={nbAlertes}
+                    onClick={() => setAlertesOuvertes(true)}
                     surBandeau
                   />
                 }
@@ -205,6 +210,7 @@ export function AppShell({
         ouvert={maintenanceOuverte}
         onFermer={() => setMaintenanceOuverte(false)}
       />
+      <TiroirAlertes ouvert={alertesOuvertes} onFermer={() => setAlertesOuvertes(false)} />
     </div>
   );
 }
@@ -289,60 +295,6 @@ function MenuCompte({
           <DropdownMenuItem asChild>
             <Link to="/outils/etats-des-lieux">États des lieux</Link>
           </DropdownMenuItem>
-        )}
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-}
-
-function Cloche({
-  notifications,
-  nonLues,
-  surBandeau = false,
-}: {
-  notifications: NotifMo1[];
-  nonLues: number;
-  surBandeau?: boolean;
-}) {
-  return (
-    <DropdownMenu
-      modal={false}
-      onOpenChange={(ouvert) => {
-        if (!ouvert && nonLues > 0) marquerNotifsLues();
-      }}
-    >
-      <DropdownMenuTrigger
-        className={
-          surBandeau
-            ? "relative inline-flex size-10 items-center justify-center rounded-full bg-[rgba(14,28,92,0.5)] text-white outline-none backdrop-blur-[2px] [filter:drop-shadow(0_1px_4px_rgba(8,18,70,0.7))]"
-            : "relative inline-flex size-9 shrink-0 items-center justify-center rounded-full text-ink outline-none hover:bg-white/60"
-        }
-        aria-label="Notifications"
-      >
-        <Bell className={surBandeau ? "size-5" : "size-4"} />
-        {nonLues > 0 ? <span className="sr-only">{nonLues} non lues</span> : null}
-      </DropdownMenuTrigger>
-      <DropdownMenuContent
-        align="end"
-        className="w-[min(20rem,calc(100vw-1.5rem))] p-0"
-        onCloseAutoFocus={(e) => e.preventDefault()}
-      >
-        <p className="border-b border-surface-soft px-3 py-2 text-xs font-medium text-ink">
-          Notifications
-        </p>
-        {notifications.length === 0 ? (
-          <p className="px-3 py-4 text-xs text-ink-subtle">Aucune notification.</p>
-        ) : (
-          notifications.slice(0, 8).map((n) => (
-            <DropdownMenuItem key={n.id} asChild className="cursor-pointer items-start gap-2 py-2">
-              <a href={n.href}>
-                <span>
-                  <span className="block text-xs text-ink">{n.titre}</span>
-                  <span className="block text-[11px] text-ink-muted">{n.detail}</span>
-                </span>
-              </a>
-            </DropdownMenuItem>
-          ))
         )}
       </DropdownMenuContent>
     </DropdownMenu>

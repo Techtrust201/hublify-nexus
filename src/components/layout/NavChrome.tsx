@@ -378,7 +378,18 @@ export function BarreNavMobile({ pathname }: { pathname: string }) {
   const enLigne = "w-auto flex-none";
   const barre = useRef<HTMLElement>(null);
   useEffect(() => {
-    if (barre.current) barre.current.scrollLeft = 0;
+    const nav = barre.current;
+    if (!nav) return;
+    const courant = nav.querySelector<HTMLElement>('[data-active="true"]');
+    if (!courant) {
+      nav.scrollLeft = 0;
+      return;
+    }
+    const gauche = courant.offsetLeft - nav.offsetLeft;
+    const droite = gauche + courant.offsetWidth;
+    if (gauche < nav.scrollLeft) nav.scrollLeft = Math.max(0, gauche - 12);
+    else if (droite > nav.scrollLeft + nav.clientWidth)
+      nav.scrollLeft = droite - nav.clientWidth + 20;
   }, [pathname]);
   return (
     <div className="sticky top-0 z-sticky flex-none border-b border-[#e3e6ef] bg-white min-[901px]:hidden">
@@ -386,19 +397,19 @@ export function BarreNavMobile({ pathname }: { pathname: string }) {
         ref={barre}
         aria-label="Navigation principale"
         data-testid="barre-nav-mobile"
-        className="relative flex flex-none flex-row items-center overflow-x-auto overflow-y-hidden bg-white px-3 pb-2.5 pt-3.5 [--nh:clamp(22px,calc((100vh-186px)/17),46px)] [scrollbar-width:none] min-[901px]:hidden"
+        className="relative flex flex-none flex-row items-center gap-1 overflow-x-auto overflow-y-hidden bg-white px-2 py-2 [--nh:clamp(22px,calc((100vh-186px)/17),46px)] [scrollbar-width:none] min-[901px]:hidden"
       >
         <Link
           to="/vue-generale"
           aria-label="Hücasa — Vue générale"
-          className="ml-1 mr-2 flex w-[436px] flex-none justify-center"
+          className="ml-1 mr-2 flex flex-none items-center"
         >
           <img
             src={LOGO_APP_SERRE}
             alt={NOM_APP}
-            width={190}
-            height={51}
-            className="mt-0.5 block h-auto w-[190px]"
+            width={104}
+            height={28}
+            className="block h-7 w-auto"
           />
         </Link>
         <Link

@@ -38,7 +38,7 @@ import { modifierSession, useSession } from "@/data/session";
 import type { ParametrageSession } from "@/data/parametrage-mo1";
 import { authClient } from "@/lib/auth-client";
 import { deposerFichier, listerFichiers } from "@/lib/documents.functions";
-import { confirmer, toastErreur, toastOk } from "@/lib/feedback";
+import { confirmer, toastErreur, toastInfo, toastOk } from "@/lib/feedback";
 import { preparerFichier } from "@/lib/fichiers-client";
 import {
   carteProFormatValide,
@@ -893,7 +893,6 @@ type MetaPaiementLocale = {
 };
 
 const CLE_META_PAIE = "hucasa.compte.paiement.v1";
-const CLE_TWOFA = "hucasa.compte.twofa.v1";
 
 function lireMetaPaiement(): MetaPaiementLocale {
   const defaut: MetaPaiementLocale = {
@@ -1151,54 +1150,38 @@ function OngletPaiement() {
           </p>
         </div>
         <div className="flex flex-col gap-2.5">
-          {SERVICES_PAIEMENT.map((srv) => {
-            const conn = meta.services[srv.id];
-            return (
-              <div
-                key={srv.id}
-                className={cn(
-                  "flex flex-wrap items-center gap-3 rounded-xl border border-[#e3e6ef] bg-white px-3.5 py-3",
-                  conn && "border-[#bfe6cf] bg-[#f7fcf9]",
-                )}
+          {SERVICES_PAIEMENT.map((srv) => (
+            <div
+              key={srv.id}
+              className="flex flex-wrap items-center gap-3 rounded-xl border border-[#e3e6ef] bg-white px-3.5 py-3"
+            >
+              <span
+                aria-hidden
+                className="grid size-10 flex-none place-items-center rounded-[10px] text-base font-extrabold text-white"
+                style={{ backgroundColor: srv.couleur }}
               >
-                <span
-                  aria-hidden
-                  className="grid size-10 flex-none place-items-center rounded-[10px] text-base font-extrabold text-white"
-                  style={{ backgroundColor: srv.couleur }}
-                >
-                  {srv.nom[0]}
-                </span>
-                <div className="min-w-[200px] flex-1">
-                  <b className="text-[15px] font-semibold text-[#151a33]">{srv.nom}</b>
-                  <small className="mt-0.5 block text-[12.5px] text-[#646a8a]">{srv.detail}</small>
-                  {conn && (
-                    <small className="mt-0.5 block text-xs font-semibold text-[#1f7a55]">
-                      ✓ Connecté le {conn.date}
-                    </small>
-                  )}
-                </div>
-                <button
-                  type="button"
-                  className={cn(conn ? BTN_GHOST : BTN, BTN_SM)}
-                  onClick={() => {
-                    const nextServices = { ...meta.services };
-                    if (conn) {
-                      delete nextServices[srv.id];
-                      mettreAJourMeta({ ...meta, services: nextServices });
-                      toastOk(`${srv.nom} déconnecté.`);
-                    } else {
-                      const auj = new Date().toLocaleDateString("fr-FR");
-                      nextServices[srv.id] = { date: auj };
-                      mettreAJourMeta({ ...meta, services: nextServices });
-                      toastOk(`${srv.nom} connecté.`);
-                    }
-                  }}
-                >
-                  {conn ? "Déconnecter" : "Connecter"}
-                </button>
+                {srv.nom[0]}
+              </span>
+              <div className="min-w-[200px] flex-1">
+                <b className="text-[15px] font-semibold text-[#151a33]">{srv.nom}</b>
+                <small className="mt-0.5 block text-[12.5px] text-[#646a8a]">{srv.detail}</small>
+                <small className="mt-0.5 block text-xs text-[#646a8a]">
+                  Bientôt disponible — intégration fournisseur non encore branchée
+                </small>
               </div>
-            );
-          })}
+              <button
+                type="button"
+                className={cn(BTN_GHOST, BTN_SM)}
+                onClick={() => {
+                  toastInfo(
+                    `Connexion ${srv.nom} indisponible : l’intégration fournisseur n’est pas encore branchée.`,
+                  );
+                }}
+              >
+                Connecter
+              </button>
+            </div>
+          ))}
         </div>
       </section>
 
@@ -1214,42 +1197,21 @@ function OngletPaiement() {
           </p>
         </div>
         <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-          {BANQUES_EN_LIGNE.map((banque) => {
-            const conn = meta.banques[banque];
-            return (
-              <button
-                key={banque}
-                type="button"
-                onClick={() => {
-                  const nextBanques = { ...meta.banques };
-                  if (conn) {
-                    delete nextBanques[banque];
-                    mettreAJourMeta({ ...meta, banques: nextBanques });
-                    toastOk(`${banque} déconnectée.`);
-                  } else {
-                    const auj = new Date().toLocaleDateString("fr-FR");
-                    nextBanques[banque] = { date: auj };
-                    mettreAJourMeta({ ...meta, banques: nextBanques });
-                    toastOk(`${banque} synchronisée.`);
-                  }
-                }}
-                className={cn(
-                  "flex flex-col items-start gap-0.5 rounded-xl border border-[#e3e6ef] bg-white px-3.5 py-3 text-left transition hover:border-[#002fa7]",
-                  conn && "border-[#bfe6cf] bg-[#f7fcf9]",
-                )}
-              >
-                <b className="text-sm font-semibold text-[#151a33]">{banque}</b>
-                <small
-                  className={cn(
-                    "text-xs",
-                    conn ? "font-semibold text-[#1f7a55]" : "text-[#646a8a]",
-                  )}
-                >
-                  {conn ? "✓ Synchronisé" : "Connecter"}
-                </small>
-              </button>
-            );
-          })}
+          {BANQUES_EN_LIGNE.map((banque) => (
+            <button
+              key={banque}
+              type="button"
+              onClick={() => {
+                toastInfo(
+                  `Synchronisation bancaire DSP2 (${banque}) indisponible : intégration non encore branchée.`,
+                );
+              }}
+              className="flex flex-col items-start gap-0.5 rounded-xl border border-[#e3e6ef] bg-white px-3.5 py-3 text-left transition hover:border-[#002fa7]"
+            >
+              <b className="text-sm font-semibold text-[#151a33]">{banque}</b>
+              <small className="text-xs text-[#646a8a]">Bientôt disponible</small>
+            </button>
+          ))}
         </div>
         <p className={NOTE}>
           La connexion s’ouvre sur la page sécurisée du prestataire ou de votre banque. Hücasa ne
@@ -1565,20 +1527,10 @@ type SessionActive = {
   createdAt: string | Date;
 };
 
-function lireTwofa(): boolean {
-  if (typeof localStorage === "undefined") return false;
-  try {
-    return localStorage.getItem(CLE_TWOFA) === "1";
-  } catch {
-    return false;
-  }
-}
-
 function OngletSecurite() {
   const auth = useAuth();
   const { compte } = useCompteEntreprise();
   const [mdpOuvert, setMdpOuvert] = useState(false);
-  const [twofa, setTwofa] = useState<boolean>(() => lireTwofa());
   const [sessions, setSessions] = useState<SessionActive[] | null>(null);
   const [actuelle, setActuelle] = useState<string | null>(null);
 
@@ -1595,16 +1547,10 @@ function OngletSecurite() {
     void charger();
   }, []);
 
-  const basculerTwofa = (actif: boolean) => {
-    setTwofa(actif);
-    if (typeof localStorage !== "undefined") {
-      try {
-        localStorage.setItem(CLE_TWOFA, actif ? "1" : "0");
-      } catch {
-        /* ignore */
-      }
-    }
-    toastOk(actif ? "Double authentification activée." : "Double authentification désactivée.");
+  const basculerTwofa = () => {
+    toastInfo(
+      "Double authentification par SMS bientôt disponible — non encore activée côté serveur.",
+    );
   };
 
   return (
@@ -1642,10 +1588,10 @@ function OngletSecurite() {
           libelle="Double authentification"
           detail={
             compte.telephoneSociete
-              ? `Un code envoyé par SMS au ${compte.telephoneSociete} est demandé à chaque nouvelle connexion`
-              : "Un code envoyé par SMS est demandé à chaque nouvelle connexion"
+              ? `Un code envoyé par SMS au ${compte.telephoneSociete} sera demandé à chaque nouvelle connexion (bientôt disponible — non encore activée côté serveur)`
+              : "Un code envoyé par SMS sera demandé à chaque nouvelle connexion (bientôt disponible — non encore activée côté serveur)"
           }
-          actif={twofa}
+          actif={false}
           onChange={basculerTwofa}
         />
       </section>

@@ -98,7 +98,7 @@ test("le pilotage enregistre prestation, blocage, relance et facture prestataire
     timeout: 20_000,
   });
   await expect(async () => {
-    await page.getByRole("button", { name: "Notifications" }).click();
+    await page.getByRole("button", { name: "Voir les alertes" }).click();
     await expect(page.getByText("Relance de paiement").first()).toBeVisible({ timeout: 2_000 });
   }).toPass({ timeout: 20_000 });
   await page.keyboard.press("Escape");

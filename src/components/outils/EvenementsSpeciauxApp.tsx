@@ -137,7 +137,7 @@ export function EvenementsSpeciauxApp() {
           </p>
         </div>
         <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-          <label className="flex h-11 w-full min-w-0 items-center gap-2 rounded-[12px] border border-[#e3e6ef] bg-white px-3 sm:w-[260px]">
+          <label className="flex h-11 w-full min-w-0 items-center gap-2 rounded-[12px] border border-[#e3e6ef] bg-white px-3 sm:w-[350px]">
             <Search aria-hidden className="size-4 shrink-0 text-[#646a8a]" />
             <input
               type="search"

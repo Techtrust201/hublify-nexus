@@ -1,5 +1,7 @@
 # SOURCE_MAPPING — traçabilité écran par écran
 
+> **Mise à jour (décembre 2026)** : la source de référence active de l’espace gestionnaire est la **maquette PC Hücasa** (version du 23/12/2026, décrite dans `docs/maquette-claude/cadre.md`). Le tableau ci-dessous conserve l’historique initial issu de l’ancien Figma « V2 Redris ».
+
 Règle : aucun écran n'est construit sans une ligne dans ce tableau. Aucun mélange silencieux entre les deux maquettes.
 
 ## Niveaux de source

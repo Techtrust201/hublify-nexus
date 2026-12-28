@@ -930,7 +930,7 @@ export function EcranGestionnaires({
               <thead className="border-b border-[#eef0f5] text-[#151a33]">
                 <tr>
                   {[
-                    "Gestionnaire / Propriétaire",
+                    "Gestionnaire",
                     "Portefeuille",
                     "Occupation",
                     "Loyers encaissés",
