@@ -2119,7 +2119,7 @@ function LigneBien({
                 data-jour={key}
                 // Frise du mois : la case est focusable et Entrée ouvre « Nouvelle action »
                 // pour ce jour, à la place du bouton « + » retiré.
-                {...(friseMois && onSelectionPlage
+                {...(onSelectionPlage
                   ? {
                       tabIndex: 0,
                       "aria-label": `Nouvelle action — ${bien.nom} — ${dateLabel}`,
