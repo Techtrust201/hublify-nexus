@@ -149,7 +149,7 @@ function Coque({ children }: { children: ReactNode }) {
         className="portail min-h-dvh bg-[var(--portail-fond-bas)]"
         data-portail-pret={pretUi ? "1" : "0"}
       >
-        <div className="relative mx-auto flex h-dvh w-full max-w-[375px] flex-col overflow-hidden bg-[var(--portail-fond)]">
+        <div className="relative mx-auto flex h-dvh w-full max-w-[430px] flex-col overflow-hidden bg-[var(--portail-fond)]">
           <div className="relative z-10">
             <BandeauSync />
           </div>
@@ -236,7 +236,7 @@ function Coque({ children }: { children: ReactNode }) {
 
           {!navCachee && (
             <nav
-              className="absolute inset-x-0 bottom-0 z-30 flex items-end justify-between rounded-t-[28px] bg-[var(--portail-nav)]/95 px-5 pb-3 pt-2 shadow-[0_-6px_16px_rgba(0,0,0,0.06)] backdrop-blur"
+              className="absolute inset-x-0 bottom-0 z-30 flex items-end justify-around border-t border-[#e8ebf2] bg-white px-2 pb-2.5 pt-2 shadow-[0_-4px_14px_rgba(16,24,40,0.05)]"
               aria-label="Navigation portail"
             >
               {tabs.map((t) => {
@@ -246,15 +246,18 @@ function Coque({ children }: { children: ReactNode }) {
                       key={t.id}
                       type="button"
                       onClick={() => setPlus((v) => !v)}
-                      className="-mt-6 flex size-11 items-center justify-center rounded-full bg-[var(--portail-plus)] text-[var(--portail-encre)] shadow-[var(--portail-ombre)]"
+                      className="-mt-7 flex size-12 items-center justify-center rounded-full bg-[#002fa7] text-white shadow-[0_6px_16px_rgba(0,47,167,0.35)] ring-4 ring-[#f4f5f9]"
                       aria-label="Ajouter"
                       aria-expanded={plus}
                     >
-                      <Plus className="size-6" />
+                      <Plus className="size-6" strokeWidth={2.4} />
                     </button>
                   );
                 }
                 const current = actif(t.url, t.exact);
+                const nbNonLus =
+                  t.id === "messages" ? session.conversations.filter((c) => c.nonLu).length : 0;
+                const libelleVisible = t.id === "agenda" ? "Calendrier" : t.titre;
                 return (
                   <Link
                     key={t.id}
@@ -262,15 +265,19 @@ function Coque({ children }: { children: ReactNode }) {
                     {...(t.exact ? { activeOptions: { exact: true } } : {})}
                     aria-label={t.titre}
                     className={cn(
-                      "flex size-11 items-center justify-center",
-                      current ? "text-[var(--portail-sarcelle)]" : "text-[#98a2b3]",
+                      "relative flex min-w-[60px] flex-col items-center justify-center gap-0.5 py-0.5 text-[11px] font-medium",
+                      current ? "font-semibold text-[#002fa7]" : "text-[#667085]",
                     )}
                   >
-                    <t.icone
-                      className="size-6"
-                      strokeWidth={current ? 1.6 : 1.8}
-                      {...(current ? { fill: "currentColor" } : {})}
-                    />
+                    <span className="relative">
+                      <t.icone className="size-5" strokeWidth={current ? 2.2 : 1.8} />
+                      {nbNonLus > 0 && (
+                        <span className="absolute -right-2.5 -top-1.5 grid min-w-[16px] h-4 place-items-center rounded-full bg-[#dc2626] px-1 text-[10px] font-bold text-white">
+                          {nbNonLus}
+                        </span>
+                      )}
+                    </span>
+                    <span>{libelleVisible}</span>
                   </Link>
                 );
               })}

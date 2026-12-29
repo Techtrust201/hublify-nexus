@@ -1,6 +1,23 @@
 import { useNavigate } from "@tanstack/react-router";
-import { Briefcase, Clock, FileText, Home, UserRound } from "lucide-react";
-import { useState } from "react";
+import {
+  Briefcase,
+  Calendar,
+  ChevronRight,
+  Clock,
+  Copy,
+  FileText,
+  KeyRound,
+  Lock,
+  MapPin,
+  MessageSquare,
+  Plus,
+  UserRound,
+  Wifi,
+  Wrench,
+  X,
+} from "lucide-react";
+import { useEffect, useState } from "react";
+import { chargerAccesLieux } from "@/data/session-remote";
 import { useAuth } from "@/auth/auth-context";
 import { EcranFrame, EtapesSejour } from "@/components/portail/EcransHd";
 import { AutourDeMoi, OffreDetail, RechercheBail } from "@/components/portail/RecherchePortail";
@@ -272,84 +289,598 @@ function Journee({
   }
 
   return (
-    <Ecran className="gap-3">
+    <AccueilResident
+      prenom={prenom}
+      initiales={initiales}
+      taches={taches}
+      total={total}
+      ouvrir={ouvrir}
+    />
+  );
+}
+
+function formatDateCourteFr(iso?: string) {
+  if (!iso) return "—";
+  const d = new Date(`${iso.slice(0, 10)}T12:00:00`);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
+}
+
+function nbNuits(arrivee?: string, depart?: string) {
+  if (!arrivee || !depart) return 0;
+  const a = new Date(`${arrivee.slice(0, 10)}T12:00:00`);
+  const b = new Date(`${depart.slice(0, 10)}T12:00:00`);
+  if (Number.isNaN(a.getTime()) || Number.isNaN(b.getTime())) return 0;
+  return Math.max(0, Math.round((b.getTime() - a.getTime()) / 86_400_000));
+}
+
+function statutSejour(
+  arrivee?: string,
+  depart?: string,
+): {
+  label: string;
+  badgeCls: string;
+  compteRebours: string;
+} {
+  if (!arrivee || !depart) {
+    return {
+      label: "Aucun séjour",
+      badgeCls: "bg-[#f2f4f7] text-[#475467]",
+      compteRebours: "Aucun séjour actif enregistré",
+    };
+  }
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12).getTime();
+  const a = new Date(`${arrivee.slice(0, 10)}T12:00:00`).getTime();
+  const b = new Date(`${depart.slice(0, 10)}T12:00:00`).getTime();
+  const total = Math.max(1, Math.round((b - a) / 86_400_000));
+  if (today < a) {
+    const j = Math.round((a - today) / 86_400_000);
+    return {
+      label: "À venir",
+      badgeCls: "bg-[#fef3c7] text-[#92400e]",
+      compteRebours: j === 1 ? "Arrivée demain" : `Arrivée dans ${j} jours`,
+    };
+  }
+  if (today <= b) {
+    const nuit = Math.min(total, Math.max(1, Math.round((today - a) / 86_400_000) + 1));
+    const reste = Math.max(0, Math.round((b - today) / 86_400_000));
+    return {
+      label: "En cours",
+      badgeCls: "bg-[#dcfce7] text-[#166534]",
+      compteRebours:
+        reste === 0
+          ? `Nuit ${nuit}/${total} · départ aujourd'hui`
+          : `Nuit ${nuit}/${total} · départ dans ${reste} jour${reste > 1 ? "s" : ""}`,
+    };
+  }
+  return {
+    label: "Terminé",
+    badgeCls: "bg-[#f2f4f7] text-[#475467]",
+    compteRebours: "Séjour terminé",
+  };
+}
+
+function AccueilResident({
+  prenom,
+  initiales,
+  taches,
+  total,
+  ouvrir,
+}: {
+  prenom: string;
+  initiales: string;
+  taches: TachePortail[];
+  total: number;
+  ouvrir: (t: TachePortail) => void;
+}) {
+  const navigate = useNavigate();
+  const auth = useAuth();
+  const session = useSession();
+
+  const sejours = session.reservationsDossier.filter((r) => r.statut !== "Annulé");
+  const [stayId, setStayId] = useState<string>(() => sejours[0]?.id ?? "");
+  const [modale, setModale] = useState<"wifi" | "code" | "upsells" | null>(null);
+  const [acces, setAcces] = useState<{
+    wifi: string;
+    wifiMdp: string;
+    codeCles: string;
+    consignes: string;
+  } | null>(null);
+
+  const sejourActif = sejours.find((r) => r.id === stayId) ?? sejours[0] ?? null;
+  const bienActif =
+    (sejourActif ? session.biens.find((b) => b.id === sejourActif.bienId) : undefined) ??
+    session.biens[0] ??
+    null;
+
+  useEffect(() => {
+    let vivant = true;
+    const bienId = bienActif?.id;
+    if (!bienId) {
+      setAcces(null);
+      return;
+    }
+    void chargerAccesLieux()
+      .then((res) => {
+        if (!vivant) return;
+        if (res.ok && res.acces.length > 0) {
+          const item = res.acces.find((a) => a.bienId === bienId) ?? res.acces[0];
+          setAcces({
+            wifi: item?.wifi ?? "",
+            wifiMdp: item?.wifiMdp ?? "",
+            codeCles: item?.codeCles ?? "",
+            consignes: item?.consignes ?? "",
+          });
+        } else {
+          setAcces(null);
+        }
+      })
+      .catch(() => {
+        if (vivant) setAcces(null);
+      });
+    return () => {
+      vivant = false;
+    };
+  }, [bienActif?.id]);
+
+  const dateDuJour = new Intl.DateTimeFormat("fr-FR", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(new Date());
+
+  const roleLabel =
+    auth?.roleId === "proprietaire"
+      ? "Mode Propriétaire"
+      : auth?.roleId === "voyageur"
+        ? "Mode Voyageur"
+        : "Mode Résident";
+
+  const statut = statutSejour(sejourActif?.arrivee, sejourActif?.depart);
+  const nuits = nbNuits(sejourActif?.arrivee, sejourActif?.depart);
+  const nomLogement = bienActif?.nom ?? "Aucun logement rattaché";
+  const adresse = bienActif?.adresse?.trim() || "";
+  const mapsUrl = adresse
+    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(adresse)}`
+    : undefined;
+  const wifiNom = acces?.wifi?.trim() || "";
+  const wifiMdp = acces?.wifiMdp?.trim() || "";
+  const codeAcces = acces?.codeCles?.trim() || "";
+  const COULEURS_PUCE = ["#002fa7", "#1b7a3d", "#c04b24", "#7c3aed"];
+
+  const copier = (texte: string, label: string) => {
+    if (!texte) return;
+    void navigator.clipboard?.writeText(texte);
+    toastOk(`${label} copié`);
+  };
+
+  return (
+    <Ecran className="gap-3.5">
+      {/* Bandeau terracotta maquette */}
+      <div className="-mx-4 rounded-b-[28px] bg-[var(--portail-bandeau)] px-4 pb-10 pt-3 text-white shadow-sm">
+        <div className="flex items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-3 py-1 text-xs font-medium text-white">
+            {roleLabel}
+          </span>
+          <div className="flex items-center gap-1">
+            <Cloche clair />
+            <button
+              type="button"
+              aria-label="Mon profil"
+              onClick={() => void navigate({ to: "/espace/dossier" })}
+              className="grid size-9 place-items-center rounded-full bg-white/20 text-xs font-semibold text-white hover:bg-white/30"
+            >
+              {initiales}
+            </button>
+          </div>
+        </div>
+        <h1 className="mt-3 font-display text-[26px] font-bold leading-tight text-white">
+          Bonjour {prenom},
+        </h1>
+        <p className="mt-0.5 text-sm text-white/85">{dateDuJour}</p>
+      </div>
+
+      {/* Cartes de séjour horizontales */}
+      <div
+        role="region"
+        aria-label="Mes séjours"
+        className="-mt-8 flex gap-2.5 overflow-x-auto pb-1"
+      >
+        {sejours.length > 0 ? (
+          sejours.map((r, i) => {
+            const b = session.biens.find((x) => x.id === r.bienId);
+            const on = r.id === (sejourActif?.id ?? "");
+            const st = statutSejour(r.arrivee, r.depart);
+            return (
+              <button
+                key={r.id}
+                type="button"
+                onClick={() => setStayId(r.id)}
+                className={`flex shrink-0 items-center gap-2.5 rounded-2xl border bg-white px-3.5 py-2.5 text-left shadow-sm transition ${
+                  on ? "border-[#002fa7] ring-1 ring-[#002fa7]" : "border-[#e8ebf2]"
+                }`}
+              >
+                <span
+                  className="size-2.5 shrink-0 rounded-full"
+                  style={{ backgroundColor: COULEURS_PUCE[i % COULEURS_PUCE.length] }}
+                  aria-hidden
+                />
+                <span className="min-w-0">
+                  <span className="block max-w-[160px] truncate text-[13px] font-semibold text-[#101828]">
+                    {b?.nom ?? r.occupant}
+                  </span>
+                  <span className="block text-[11px] text-[#667085]">
+                    {st.label} · {formatDateCourteFr(r.arrivee)} → {formatDateCourteFr(r.depart)}
+                  </span>
+                </span>
+              </button>
+            );
+          })
+        ) : (
+          <div className="flex shrink-0 items-center gap-2.5 rounded-2xl border border-[#e8ebf2] bg-white px-3.5 py-2.5 shadow-sm">
+            <span className="size-2.5 rounded-full bg-[#98a2b3]" aria-hidden />
+            <div>
+              <p className="text-[13px] font-semibold text-[#101828]">{nomLogement}</p>
+              <p className="text-[11px] text-[#667085]">Aucun séjour actif enregistré</p>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Carte séjour principal */}
+      <Carte className="space-y-3">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <h2 className="truncate text-[18px] font-bold text-[#101828]">{nomLogement}</h2>
+            <p className="text-xs text-[#667085]">
+              {bienActif?.adresse ? bienActif.adresse : "Espace locataire Hücasa"}
+            </p>
+          </div>
+          <span
+            className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${statut.badgeCls}`}
+          >
+            {statut.label}
+          </span>
+        </div>
+
+        <div className="flex items-center justify-center gap-2 rounded-xl bg-[#e8eefb] px-3 py-2 text-xs font-semibold text-[#002fa7]">
+          <Calendar className="size-4 shrink-0" />
+          <span>{statut.compteRebours}</span>
+        </div>
+
+        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 border-t border-[#f2f4f7] pt-3">
+          <div>
+            <p className="text-[11px] text-[#667085]">Arrivée</p>
+            <p className="text-[16px] font-bold text-[#101828]">
+              {formatDateCourteFr(sejourActif?.arrivee)}
+            </p>
+            <p className="text-xs text-[#667085]">{sejourActif?.heureArrivee || "—"}</p>
+          </div>
+          <div className="text-center text-xs text-[#667085]">
+            <ChevronRight className="mx-auto size-4 text-[#002fa7]" />
+            <span>{nuits > 0 ? `${nuits} nuit${nuits > 1 ? "s" : ""}` : "—"}</span>
+          </div>
+          <div className="text-right">
+            <p className="text-[11px] text-[#667085]">Départ</p>
+            <p className="text-[16px] font-bold text-[#101828]">
+              {formatDateCourteFr(sejourActif?.depart)}
+            </p>
+            <p className="text-xs text-[#667085]">{sejourActif?.heureDepart || "—"}</p>
+          </div>
+        </div>
+      </Carte>
+
+      {/* Carte adresse, Wi-Fi, code d'accès, livret */}
+      <Carte className="space-y-3">
+        {mapsUrl ? (
+          <a
+            href={mapsUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center gap-3 rounded-xl text-left transition hover:bg-[#f8f9fc]"
+          >
+            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[#e8eefb] text-[#002fa7]">
+              <MapPin className="size-4" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[11px] text-[#667085]">
+                Adresse · itinéraire Google Maps
+              </span>
+              <span className="block text-[13px] font-semibold text-[#101828]">{adresse}</span>
+            </span>
+          </a>
+        ) : (
+          <div className="flex items-center gap-3">
+            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[#f2f4f7] text-[#667085]">
+              <MapPin className="size-4" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-[11px] text-[#667085]">Adresse du logement</p>
+              <p className="text-[13px] font-semibold text-[#667085]">Adresse non renseignée</p>
+            </div>
+          </div>
+        )}
+
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            aria-label="Afficher le Wi-Fi en grand"
+            onClick={() => setModale("wifi")}
+            className="flex items-center gap-2 rounded-xl bg-[#eef3fc] p-2.5 text-left transition hover:bg-[#e3ecfa]"
+          >
+            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-white text-[#002fa7] shadow-xs">
+              <Wifi className="size-4" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[10px] font-medium text-[#667085]">
+                {wifiNom ? `Wi-Fi · ${wifiNom}` : "Wi-Fi"}
+              </span>
+              <span className="block truncate text-[13px] font-bold text-[#002fa7]">
+                {wifiMdp || "Non renseigné"}
+              </span>
+            </span>
+          </button>
+
+          <button
+            type="button"
+            aria-label="Afficher le code d'accès"
+            onClick={() => setModale("code")}
+            className="flex items-center gap-2 rounded-xl bg-[#eef3fc] p-2.5 text-left transition hover:bg-[#e3ecfa]"
+          >
+            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-white text-[#002fa7] shadow-xs">
+              <Lock className="size-4" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[10px] font-medium uppercase text-[#667085]">
+                Code d&apos;accès
+              </span>
+              <span className="block truncate text-[13px] font-bold text-[#002fa7]">
+                {codeAcces || "Non renseigné"}
+              </span>
+            </span>
+          </button>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={() => void navigate({ to: "/espace/logement" })}
+            className="flex items-center justify-between gap-2 rounded-xl border border-[#e8ebf2] bg-white px-3 py-2.5 text-left text-xs font-semibold text-[#101828] hover:bg-[#f8f9fc]"
+          >
+            <span className="flex items-center gap-2">
+              <KeyRound className="size-4 shrink-0 text-[#002fa7]" />
+              <span>Instructions d&apos;accès</span>
+            </span>
+            <ChevronRight className="size-3.5 shrink-0 text-[#98a2b3]" />
+          </button>
+          <button
+            type="button"
+            onClick={() => void navigate({ to: "/espace/documents" })}
+            className="flex items-center justify-between gap-2 rounded-xl border border-[#e8ebf2] bg-white px-3 py-2.5 text-left text-xs font-semibold text-[#101828] hover:bg-[#f8f9fc]"
+          >
+            <span className="flex items-center gap-2">
+              <FileText className="size-4 shrink-0 text-[#002fa7]" />
+              <span>Livret d&apos;accueil</span>
+            </span>
+            <ChevronRight className="size-3.5 shrink-0 text-[#98a2b3]" />
+          </button>
+        </div>
+      </Carte>
+
+      {/* Barre verte Upsells + messagerie */}
       <div className="flex items-center gap-2">
         <button
           type="button"
-          aria-label="Mon logement"
-          onClick={() => void navigate({ to: "/espace/logement" })}
-          className="grid size-11 place-items-center text-[var(--portail-encre)]"
+          onClick={() => setModale("upsells")}
+          className="flex h-12 flex-1 items-center justify-center gap-2 rounded-2xl bg-[#1b7a3d] px-4 text-sm font-semibold text-white shadow-xs transition hover:bg-[#156330]"
         >
-          <Home className="size-6" fill="currentColor" strokeWidth={1.5} />
+          <Plus className="size-4" strokeWidth={2.5} />
+          <span>Upsells</span>
         </button>
         <button
           type="button"
-          aria-label="Mon profil"
-          onClick={() => void navigate({ to: "/espace/dossier" })}
-          className="flex min-w-0 flex-1 items-center gap-3 text-left"
+          aria-label="Ouvrir la messagerie"
+          onClick={() => void navigate({ to: "/espace/messages" })}
+          className="grid size-12 shrink-0 place-items-center rounded-2xl border border-[#e8ebf2] bg-white text-[#101828] shadow-xs hover:bg-[#f8f9fc]"
         >
-          <span className="grid size-12 shrink-0 place-items-center rounded-full bg-[var(--portail-sarcelle)] text-sm font-semibold text-white">
-            {initiales}
-          </span>
-          <h1 className="min-w-0 font-display leading-tight text-black">
-            <span className="block text-[14px] font-normal">Bonjour !</span>
-            <span className="block truncate text-[20px] font-semibold">{prenom}</span>
-          </h1>
+          <MessageSquare className="size-5" />
         </button>
-        <Cloche />
       </div>
-      {taches.length === 0 && (
-        <Carte>
-          <p className="text-sm text-[var(--portail-encre-douce)]">
-            Rien de prévu pour le moment. Les appels de loyer, le check-in et les états des lieux
-            s'affichent ici dès qu'ils vous concernent.
-          </p>
-        </Carte>
-      )}
-      <ul className="mt-[200px] space-y-2.5">
-        {taches.map((t) => {
-          const Icone = t.categorie === "Finance" ? Briefcase : UserRound;
-          return (
-            <li key={t.id}>
+
+      {/* Actions rapides */}
+      <Carte className="divide-y divide-[#f2f4f7] p-0">
+        <button
+          type="button"
+          onClick={() => void navigate({ to: "/espace/logement", hash: "faq" })}
+          className="flex w-full items-center gap-3 px-4 py-3.5 text-left"
+        >
+          <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[#e8eefb] text-[#002fa7]">
+            <Wrench className="size-4" />
+          </span>
+          <span className="min-w-0 flex-1 text-sm font-semibold text-[#101828]">
+            Un problème dans le logement ?
+          </span>
+          <ChevronRight className="size-4 text-[#98a2b3]" />
+        </button>
+        <button
+          type="button"
+          onClick={() => void navigate({ to: "/espace", hash: "etapes" })}
+          className="flex w-full items-center gap-3 px-4 py-3.5 text-left"
+        >
+          <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[#e8eefb] text-[#002fa7]">
+            <Calendar className="size-4" />
+          </span>
+          <span className="min-w-0 flex-1 text-sm font-semibold text-[#101828]">
+            Étapes du séjour
+          </span>
+          <ChevronRight className="size-4 text-[#98a2b3]" />
+        </button>
+      </Carte>
+
+      {/* Tâches en cours (vraies données) */}
+      <div className="space-y-2.5">
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-bold text-[#101828]">À faire</h2>
+          <span className="text-xs text-[#667085]">{total} en cours</span>
+        </div>
+        {taches.length === 0 ? (
+          <Carte>
+            <p className="text-sm text-[#667085]">
+              Rien de prévu pour le moment. Les appels de loyer, le check-in et les états des lieux
+              s&apos;affichent ici dès qu&apos;ils vous concernent.
+            </p>
+          </Carte>
+        ) : (
+          <ul className="space-y-2">
+            {taches.map((t) => {
+              const Icone = t.categorie === "Finance" ? Briefcase : UserRound;
+              return (
+                <li key={t.id}>
+                  <button
+                    type="button"
+                    onClick={() => ouvrir(t)}
+                    className="flex min-h-[68px] w-full items-center gap-3 rounded-2xl border border-[#e8ebf2] bg-white px-4 py-3 text-left shadow-[var(--portail-ombre)]"
+                  >
+                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#e8eefb] text-[#002fa7]">
+                      <Icone className="size-5" strokeWidth={1.8} />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[11px] font-medium text-[#667085]">
+                        {t.categorie === "Finance" ? "Finance" : "Action"}
+                      </span>
+                      <span className="block truncate text-[14px] font-semibold text-[#101828]">
+                        {t.titre}
+                      </span>
+                      <span className="mt-0.5 flex items-center gap-1.5 text-[11px] font-medium text-[#c04b24]">
+                        <Clock className="size-3" />
+                        {heureDouze(t.quand, t.heureLabel)} ·{" "}
+                        {t.quand.slice(0, 10).split("-").reverse().join("/")}
+                      </span>
+                    </span>
+                    <ChevronRight className="size-4 shrink-0 text-[#98a2b3]" />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        <Bouton onClick={() => void navigate({ to: "/espace", hash: "taches" })}>
+          Tâches en cours
+          <span className="ml-2 grid size-6 place-items-center rounded-full bg-white/25 text-xs">
+            {total}
+          </span>
+        </Bouton>
+      </div>
+
+      {/* Modales Wi-Fi / Code d'accès / Upsells */}
+      {modale && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4"
+        >
+          <div className="w-full max-w-[390px] rounded-3xl bg-white p-5 shadow-2xl">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-base font-bold text-[#101828]">
+                {modale === "wifi"
+                  ? "Connexion Wi-Fi"
+                  : modale === "code"
+                    ? "Code d'accès du logement"
+                    : "Services additionnels (Upsells)"}
+              </h3>
               <button
                 type="button"
-                onClick={() => ouvrir(t)}
-                className="flex min-h-[75px] w-full items-center gap-3 rounded-[16px] bg-white px-4 py-3 text-left shadow-[var(--portail-ombre)]"
+                aria-label="Fermer la fenêtre"
+                onClick={() => setModale(null)}
+                className="grid size-9 place-items-center rounded-full bg-[#f4f5f9] text-[#101828]"
               >
-                <span className="min-w-0 flex-1">
-                  <span className="block text-xs text-[var(--portail-encre-douce)]">
-                    {t.categorie === "Finance" ? "Finance" : "Action"}
-                  </span>
-                  <span className="block truncate text-[15px] font-semibold text-[var(--portail-encre)]">
-                    {t.titre}
-                  </span>
-                  <span className="mt-1 flex items-center gap-2 text-[11px] font-medium text-[var(--portail-corail)]">
-                    <Clock className="size-3.5" fill="currentColor" />
-                    {heureDouze(t.quand, t.heureLabel)}
-                    <span>{t.quand.slice(0, 10).split("-").reverse().join("/")}</span>
-                  </span>
-                </span>
-                <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-[#f6f1df] text-[var(--portail-encre)]">
-                  <Icone className="size-5" fill="currentColor" strokeWidth={1.5} />
-                </span>
+                <X className="size-4" />
               </button>
-            </li>
-          );
-        })}
-      </ul>
-      <button
-        type="button"
-        className="text-[14px] font-semibold text-black"
-        onClick={() => void navigate({ to: "/espace", hash: "etapes" })}
-      >
-        Étapes du séjour
-      </button>
-      <Bouton onClick={() => void navigate({ to: "/espace", hash: "taches" })}>
-        Tâches en cours
-        <span className="ml-2 grid size-6 place-items-center rounded-full bg-white/25 text-xs">
-          {total}
-        </span>
-      </Bouton>
+            </div>
+            {modale === "wifi" && (
+              <div className="mt-4 space-y-3">
+                {wifiNom || wifiMdp ? (
+                  <>
+                    <div className="rounded-2xl bg-[#f4f5f9] p-3.5">
+                      <p className="text-xs text-[#667085]">Réseau Wi-Fi</p>
+                      <p className="text-base font-bold text-[#101828]">
+                        {wifiNom || "Non renseigné"}
+                      </p>
+                    </div>
+                    <div className="flex items-center justify-between rounded-2xl bg-[#eef3fc] p-3.5">
+                      <div>
+                        <p className="text-xs text-[#667085]">Mot de passe</p>
+                        <p className="text-lg font-bold text-[#002fa7]">
+                          {wifiMdp || "Non renseigné"}
+                        </p>
+                      </div>
+                      {wifiMdp && (
+                        <button
+                          type="button"
+                          onClick={() => copier(wifiMdp, "Mot de passe Wi-Fi")}
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-[#002fa7] px-3 py-2 text-xs font-semibold text-white"
+                        >
+                          <Copy className="size-3.5" />
+                          Copier
+                        </button>
+                      )}
+                    </div>
+                  </>
+                ) : (
+                  <p className="rounded-2xl bg-[#f4f5f9] p-4 text-sm text-[#667085]">
+                    Aucun identifiant Wi-Fi n&apos;est encore renseigné pour ce logement. Contactez
+                    votre gestionnaire si besoin.
+                  </p>
+                )}
+              </div>
+            )}
+            {modale === "code" && (
+              <div className="mt-4 space-y-3">
+                {codeAcces ? (
+                  <div className="flex items-center justify-between rounded-2xl bg-[#eef3fc] p-4">
+                    <div>
+                      <p className="text-xs text-[#667085]">Code d&apos;accès</p>
+                      <p className="text-2xl font-bold tracking-wider text-[#002fa7]">
+                        {codeAcces}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => copier(codeAcces, "Code d'accès")}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#002fa7] px-3 py-2 text-xs font-semibold text-white"
+                    >
+                      <Copy className="size-3.5" />
+                      Copier
+                    </button>
+                  </div>
+                ) : (
+                  <p className="rounded-2xl bg-[#f4f5f9] p-4 text-sm text-[#667085]">
+                    Aucun code d&apos;accès n&apos;est renseigné en base pour ce logement.
+                  </p>
+                )}
+              </div>
+            )}
+            {modale === "upsells" && (
+              <div className="mt-4 space-y-3">
+                <p className="rounded-2xl bg-[#f4f5f9] p-4 text-sm text-[#667085]">
+                  Aucun service additionnel n&apos;est proposé pour ce séjour pour le moment. Vous
+                  pouvez écrire à votre gestionnaire pour toute demande particulière.
+                </p>
+                <Bouton
+                  onClick={() => {
+                    setModale(null);
+                    void navigate({ to: "/espace/messages" });
+                  }}
+                >
+                  Écrire au gestionnaire
+                </Bouton>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </Ecran>
   );
 }

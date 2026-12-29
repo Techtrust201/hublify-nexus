@@ -48,6 +48,14 @@ function filPersonnel(
   });
 }
 
+function statutConversation(c: { nonLu?: boolean; archivee?: boolean; badge?: string }) {
+  if (c.archivee) return { label: "Terminé", cls: "bg-[#dcfce7] text-[#166534]" };
+  if (c.nonLu) return { label: "En cours", cls: "bg-[#e8eefb] text-[#002fa7]" };
+  return { label: "À venir", cls: "bg-[#fee2e2] text-[#b91c1c]" };
+}
+
+const COULEURS_AVATAR = ["#3b66f5", "#e11d48", "#1b7a3d", "#d97706", "#7c3aed"];
+
 function Liste() {
   const navigate = useNavigate();
   const session = useSession();
@@ -62,6 +70,9 @@ function Liste() {
       : auth?.roleId === "voyageur"
         ? "voyageur"
         : "locataire");
+  const bienPrincipal = session.biens[0];
+  const groupePrincipal = bienPrincipal ? bienPrincipal.nom : "Mon logement";
+
   const lignes = [
     {
       id: personnel?.id ?? "creer-gestionnaire",
@@ -69,15 +80,26 @@ function Liste() {
       initiales: "YR",
       extrait:
         personnel?.extrait || `${GESTIONNAIRE_PORTAIL.societe} · ${GESTIONNAIRE_PORTAIL.telephone}`,
-      ilYa: personnel?.ilYa ?? "",
+      ilYa: personnel?.ilYa ?? "Aujourd'hui",
       nonLu: personnel?.nonLu ?? false,
+      archivee: personnel?.archivee ?? false,
       section: typeFil === "prestataire" ? ("prestataires" as const) : ("inbox" as const),
       type: typeFil,
       badge: "Gestionnaire",
+      groupe: groupePrincipal,
       creer: !personnel,
     },
-    ...conversations,
+    ...conversations.map((c) => {
+      const bienTrouve = session.biens.find(
+        (b) =>
+          c.nom.toLowerCase().includes(b.nom.toLowerCase()) ||
+          c.extrait.toLowerCase().includes(b.nom.toLowerCase()),
+      );
+      const groupe = bienTrouve ? bienTrouve.nom : groupePrincipal;
+      return { ...c, groupe };
+    }),
   ];
+
   const visibles = lignes.filter((c) => {
     if (filtre === "tous") return true;
     if (filtre === "prospects") return c.section === "prospections" || c.badge === "Prospect";
@@ -85,24 +107,34 @@ function Liste() {
     if (filtre === "team") return c.section === "team" || c.type === "team";
     return c.type === "locataire" || c.type === "voyageur" || c.section === "inbox";
   });
+
+  const groupes = Array.from(
+    visibles.reduce((acc, item) => {
+      const list = acc.get(item.groupe) ?? [];
+      list.push(item);
+      acc.set(item.groupe, list);
+      return acc;
+    }, new Map<string, typeof visibles>()),
+  );
+
   return (
-    <Ecran className="gap-3 px-0">
-      <div className="px-4">
-        <div className="grid grid-cols-[2.75rem_1fr_2.75rem] items-center">
-          <span />
-          <h1 className="text-center font-display text-[20px] font-semibold">Messagerie</h1>
+    <Ecran className="gap-3">
+      <Entete
+        titre="Messagerie"
+        actionDroite={
           <button
             type="button"
             aria-label="Nouveau contact"
             onClick={() => void navigate({ to: "/espace/messages", hash: "nouveau" })}
-            className="grid size-11 place-items-center justify-self-end text-[#3b82f6]"
+            className="grid size-10 place-items-center rounded-full text-white hover:bg-white/15"
           >
             <SquarePen className="size-5" />
           </button>
-        </div>
-      </div>
+        }
+      />
+
       <div
-        className="flex w-full min-w-0 gap-2 overflow-x-auto px-4 pb-1"
+        className="flex w-full min-w-0 gap-2 overflow-x-auto pb-1"
         role="tablist"
         aria-label="Filtres"
       >
@@ -115,8 +147,10 @@ function Liste() {
               role="tab"
               aria-selected={on}
               onClick={() => setFiltre(f.id)}
-              className={`inline-flex h-11 shrink-0 items-center rounded-full px-3 text-xs font-semibold ${
-                on ? "bg-[#3b82f6] text-white" : "bg-white text-[#3b82f6]"
+              className={`inline-flex h-9 shrink-0 items-center rounded-full px-3.5 text-xs font-semibold transition ${
+                on
+                  ? "bg-[#002fa7] text-white shadow-xs"
+                  : "border border-[#e8ebf2] bg-white text-[#475467]"
               }`}
             >
               {f.label}
@@ -124,81 +158,124 @@ function Liste() {
           );
         })}
       </div>
-      <ul className="bg-white">
-        {visibles.map((c) => (
-          <li key={c.id} className="border-b border-[#f2f4f7]">
-            <button
-              type="button"
-              className="flex w-full items-center gap-3 px-4 py-3 text-left"
-              onClick={() => {
-                if ("creer" in c && c.creer) {
-                  const nom = nomComplet(auth);
-                  const email = auth?.email?.trim().toLowerCase() ?? "";
-                  if (!nom || !email) return;
-                  const type =
-                    auth?.roleId === "prestataire"
-                      ? "prestataire"
-                      : auth?.roleId === "voyageur"
-                        ? "voyageur"
-                        : "locataire";
-                  const id = idNouveau("c");
-                  const initiales = nom
-                    .split(/\s+/)
-                    .slice(0, 2)
-                    .map((p) => p[0]?.toUpperCase() ?? "")
-                    .join("");
-                  void enregistrerConversation({
-                    id,
-                    section: type === "prestataire" ? "prestataires" : "inbox",
-                    nom,
-                    initiales: initiales || "??",
-                    type,
-                    badge:
-                      type === "prestataire"
-                        ? "Prestataire"
-                        : auth?.roleId === "proprietaire"
-                          ? "Propriétaire"
-                          : type === "voyageur"
-                            ? "Voyageur"
-                            : "Locataire",
-                    extrait: "Message au gestionnaire",
-                    ilYa: "À l'instant",
-                    nonLu: false,
-                    archivee: false,
-                    assigne: email,
-                  }).then((ok) => {
-                    if (!ok) {
-                      toastErreur("Le fil n'a pas pu être ouvert.");
-                      return;
-                    }
-                    void navigate({ to: "/espace/messages", hash: `fil-${id}` });
-                  });
-                  return;
-                }
-                void navigate({ to: "/espace/messages", hash: `fil-${c.id}` });
-              }}
-            >
-              <span className="grid size-12 shrink-0 place-items-center rounded-full bg-[#e7eef2] text-sm font-semibold text-[var(--portail-encre)]">
-                {c.initiales}
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="flex items-baseline justify-between gap-2">
-                  <span className="truncate text-[15px] font-semibold text-[var(--portail-encre)]">
-                    {c.nom}
-                  </span>
-                  <span className="shrink-0 text-[11px] text-[#98a2b3]">{c.ilYa}</span>
+
+      {groupes.length === 0 ? (
+        <Carte>
+          <p className="text-sm text-[#667085]">Aucune conversation dans ce filtre.</p>
+        </Carte>
+      ) : (
+        <div className="space-y-4">
+          {groupes.map(([nomGroupe, items]) => (
+            <section key={nomGroupe} className="space-y-2">
+              <div className="flex items-center justify-between gap-2 px-1">
+                <h2 className="truncate text-sm font-bold text-[#101828]">{nomGroupe}</h2>
+                <span className="shrink-0 text-[11px] text-[#667085]">
+                  {items.length} fil{items.length > 1 ? "s" : ""}
                 </span>
-                <span className="block truncate text-xs text-[#667085]">{c.extrait}</span>
-              </span>
-              {c.nonLu && <span className="size-2 rounded-full bg-[#3b82f6]" aria-label="Non lu" />}
-              <ChevronRight className="size-4 shrink-0 text-[#c5c8ce]" />
-            </button>
-          </li>
-        ))}
-        {visibles.length === 0 && (
-          <li className="px-4 py-6 text-sm text-[#667085]">Aucune conversation dans ce filtre.</li>
-        )}
-      </ul>
+              </div>
+              <ul className="space-y-2.5">
+                {items.map((c, idx) => {
+                  const st = statutConversation(c);
+                  return (
+                    <li key={c.id}>
+                      <button
+                        type="button"
+                        className="flex w-full items-start gap-3 rounded-2xl border border-[#e8ebf2] bg-white p-3.5 text-left shadow-[var(--portail-ombre)] transition hover:border-[#002fa7]/40"
+                        onClick={() => {
+                          if ("creer" in c && c.creer) {
+                            const nom = nomComplet(auth);
+                            const email = auth?.email?.trim().toLowerCase() ?? "";
+                            if (!nom || !email) return;
+                            const type =
+                              auth?.roleId === "prestataire"
+                                ? "prestataire"
+                                : auth?.roleId === "voyageur"
+                                  ? "voyageur"
+                                  : "locataire";
+                            const id = idNouveau("c");
+                            const initiales = nom
+                              .split(/\s+/)
+                              .slice(0, 2)
+                              .map((p) => p[0]?.toUpperCase() ?? "")
+                              .join("");
+                            void enregistrerConversation({
+                              id,
+                              section: type === "prestataire" ? "prestataires" : "inbox",
+                              nom,
+                              initiales: initiales || "??",
+                              type,
+                              badge:
+                                type === "prestataire"
+                                  ? "Prestataire"
+                                  : auth?.roleId === "proprietaire"
+                                    ? "Propriétaire"
+                                    : type === "voyageur"
+                                      ? "Voyageur"
+                                      : "Locataire",
+                              extrait: "Message au gestionnaire",
+                              ilYa: "À l'instant",
+                              nonLu: false,
+                              archivee: false,
+                              assigne: email,
+                            }).then((ok) => {
+                              if (!ok) {
+                                toastErreur("Le fil n'a pas pu être ouvert.");
+                                return;
+                              }
+                              void navigate({ to: "/espace/messages", hash: `fil-${id}` });
+                            });
+                            return;
+                          }
+                          void navigate({ to: "/espace/messages", hash: `fil-${c.id}` });
+                        }}
+                      >
+                        <span
+                          className="grid size-11 shrink-0 place-items-center rounded-full text-xs font-bold text-white"
+                          style={{
+                            backgroundColor: COULEURS_AVATAR[idx % COULEURS_AVATAR.length],
+                          }}
+                        >
+                          {c.initiales}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="flex items-baseline justify-between gap-2">
+                            <span className="truncate text-[14px] font-bold text-[#101828]">
+                              {c.nom}
+                            </span>
+                            <span className="shrink-0 text-[11px] text-[#98a2b3]">{c.ilYa}</span>
+                          </span>
+                          <span className="block truncate text-[11px] text-[#667085]">
+                            {c.badge || "Contact"}
+                          </span>
+                          <span className="mt-0.5 block truncate text-xs text-[#344054]">
+                            {c.extrait}
+                          </span>
+                          <span className="mt-2 flex items-center gap-2">
+                            <span
+                              className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold ${st.cls}`}
+                            >
+                              {st.label}
+                            </span>
+                            {c.nonLu && (
+                              <span
+                                className="grid size-4 place-items-center rounded-full bg-[#dc2626] text-[10px] font-bold text-white"
+                                aria-label="Non lu"
+                              >
+                                1
+                              </span>
+                            )}
+                          </span>
+                        </span>
+                        <ChevronRight className="mt-1 size-4 shrink-0 text-[#98a2b3]" />
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ))}
+        </div>
+      )}
     </Ecran>
   );
 }

@@ -515,19 +515,20 @@
  */
 .portail {
   --font-portail: "Lexend Deca", ui-sans-serif, system-ui, sans-serif;
-  --portail-fond: #eae7de;
-  --portail-fond-haut: #eae7de;
-  --portail-fond-bas: #eae7de;
-  --portail-encre: #000000;
-  --portail-encre-douce: #000000;
+  --portail-fond: #f4f5f9;
+  --portail-fond-haut: #f4f5f9;
+  --portail-fond-bas: #f4f5f9;
+  --portail-bandeau: #c04b24;
+  --portail-encre: #101828;
+  --portail-encre-douce: #667085;
   --portail-sarcelle: #002fa7;
-  --portail-corail: #e11d48;
-  --portail-lilas: #7c6bb5;
-  --portail-nav: #d7eef2;
-  --portail-plus: #f6f1df;
+  --portail-corail: #dc2626;
+  --portail-lilas: #002fa7;
+  --portail-nav: #ffffff;
+  --portail-plus: #002fa7;
   --portail-carte: #ffffff;
-  --portail-ombre: 0 4px 12px rgba(0, 0, 0, 0.15);
-  --portail-rayon: 16px;
+  --portail-ombre: 0 2px 10px rgba(16, 24, 40, 0.06);
+  --portail-rayon: 18px;
   font-family: var(--font-portail);
   color: var(--portail-encre);
   background-color: var(--portail-fond);

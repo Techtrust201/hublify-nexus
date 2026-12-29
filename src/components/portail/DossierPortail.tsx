@@ -871,6 +871,32 @@ export function ContactsPortail() {
           </a>
         </Carte>
       ))}
+      <section className="space-y-2.5">
+        <div>
+          <h2 className="text-base font-bold text-[#101828]">Solutions rapides</h2>
+          <p className="text-xs text-[#667085]">
+            Choisissez un sujet : beaucoup de problèmes se règlent en quelques minutes.
+          </p>
+        </div>
+        <div className="grid grid-cols-2 gap-2.5">
+          {["Wi-Fi", "Clés et accès", "Plomberie", "Chauffage", "Appareils", "Autre"].map(
+            (sujet) => (
+              <button
+                key={sujet}
+                type="button"
+                onClick={() => void navigate({ to: "/espace/logement", hash: "faq" })}
+                className="flex items-center gap-2.5 rounded-2xl border border-[#e8ebf2] bg-white px-3 py-3 text-left text-xs font-semibold text-[#101828] shadow-[var(--portail-ombre)] hover:border-[#002fa7]/40"
+              >
+                <span className="size-2 shrink-0 rounded-full bg-[#002fa7]" aria-hidden />
+                <span className="truncate">{sujet}</span>
+              </button>
+            ),
+          )}
+        </div>
+        <Bouton onClick={() => void navigate({ to: "/espace/logement", hash: "faq" })}>
+          Pas de solution ? Signaler un problème
+        </Bouton>
+      </section>
       <Bouton
         variante="ligne"
         onClick={() => void navigate({ to: "/espace/dossier", hash: "pieces" })}

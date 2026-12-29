@@ -209,71 +209,169 @@ export function DocumentsPortail() {
 
 function Hub({ docs }: { docs: DocVue[] }) {
   const navigate = useNavigate();
+  const session = useSession();
+
+  const aFaire: Array<{
+    id: string;
+    titre: string;
+    detail: string;
+    cta: string;
+    accent: string;
+    action: () => void;
+  }> = [
+    ...session.loyers
+      .filter((l) => !l.valide)
+      .map((l) => ({
+        id: `loyer-${l.id}`,
+        titre: `Appel de loyer — ${l.bienNom}`,
+        detail: `${l.montant.toLocaleString("fr-FR")} € · échéance ${l.echeance}`,
+        cta: "Payer — Appel de loyer",
+        accent: "#dc2626",
+        action: () => void navigate({ to: "/espace/documents", hash: "paiement" }),
+      })),
+    ...session.reservationsDossier
+      .filter((r) => r.statut !== "Annulé" && r.precheckinStatut !== "fait")
+      .map((r) => ({
+        id: `checkin-${r.id}`,
+        titre: `Formulaire de check-in — ${r.occupant}`,
+        detail: `Séjour du ${r.arrivee} au ${r.depart}`,
+        cta: "Compléter — Check-in",
+        accent: "#002fa7",
+        action: () => void navigate({ to: "/espace/precheckin" }),
+      })),
+  ];
+
   const tuiles: Array<{
     hash: string;
     titre: string;
     detail: string;
     icone: typeof Home;
-    decalage: string;
   }> = [
     {
       hash: "location",
       titre: "Ma location",
-      detail: "informations\nBail/facture voyageur",
+      detail: "Logement · Bail · Règlement",
       icone: Home,
-      decalage: "",
     },
     {
       hash: "quittances",
-      titre: "Quittances",
-      detail: "Appels de loyer\nQuittances\nhistorique paiement",
-      icone: Home,
-      decalage: "mt-3",
+      titre: "Quittances & Paiements",
+      detail: "Appels de loyer · Quittances · Caution",
+      icone: FileText,
     },
     {
       hash: "edl",
       titre: "État des lieux",
-      detail: "Inventaire",
+      detail: "Entrée · Sortie · Inventaire",
       icone: ScrollText,
-      decalage: "mt-8",
     },
     {
       hash: "reglement",
-      titre: "Documents",
-      detail: "Règlement intérieur\nFiche d'accès",
+      titre: "Mes Documents",
+      detail: "Fiche d'accès · Livret · Demandes",
       icone: FileText,
-      decalage: "mt-2",
     },
   ];
+
+  const couleursBiens = ["#002fa7", "#1b7a3d", "#dc2626", "#667085"];
+
   return (
-    <Ecran>
-      <Entete titre="Vos Documents" sousTitre="Vos tâches en attente" />
-      <div className="mx-auto grid w-full max-w-[291px] grid-cols-2 gap-x-[47px] gap-y-5">
-        {tuiles.map((t, index) => (
-          <button
-            key={t.hash}
-            type="button"
-            onClick={() => void navigate({ to: "/espace/documents", hash: t.hash })}
-            className={`flex flex-col items-center justify-center gap-1 rounded-[16px] bg-white px-2 text-center text-black shadow-[var(--portail-ombre)] ${
-              index < 2 ? "h-[116px]" : "h-[105px]"
-            } ${t.decalage}`}
-          >
-            <t.icone className="size-7" fill="currentColor" strokeWidth={1.5} />
-            <span className="text-[14px] font-semibold leading-tight">{t.titre}</span>
-            <span className="whitespace-pre-line text-[11px] font-normal leading-snug text-black">
-              {t.detail}
+    <Ecran className="gap-4">
+      <Entete titre="Vos Documents" />
+
+      {/* Légende logements (données réelles) */}
+      {session.biens.length > 0 && (
+        <div className="flex flex-wrap items-center justify-center gap-3 text-[11px] text-[#667085]">
+          {session.biens.slice(0, 4).map((b, i) => (
+            <span key={b.id} className="inline-flex items-center gap-1.5">
+              <span
+                className="size-2.5 rounded-xs"
+                style={{ backgroundColor: couleursBiens[i % couleursBiens.length] }}
+                aria-hidden
+              />
+              <span>{b.nom}</span>
             </span>
-          </button>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
+
+      {/* Section À faire */}
+      <section className="space-y-2.5">
+        <div>
+          <h2 className="text-[22px] font-bold leading-tight text-[#101828]">À faire</h2>
+          <p className="text-xs text-[#667085]">
+            {aFaire.length > 0
+              ? `${aFaire.length} action${aFaire.length > 1 ? "s" : ""} en attente`
+              : "Aucune action en attente"}
+          </p>
+        </div>
+        {aFaire.length > 0 ? (
+          <div className="space-y-2.5">
+            {aFaire.map((item) => (
+              <div
+                key={item.id}
+                className="rounded-2xl border border-[#e8ebf2] bg-white p-3.5 shadow-[var(--portail-ombre)]"
+                style={{ borderLeftWidth: 4, borderLeftColor: item.accent }}
+              >
+                <div className="flex items-start gap-3">
+                  <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[#fee2e2] text-[#dc2626]">
+                    <FileText className="size-4" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-bold text-[#101828]">{item.titre}</p>
+                    <p className="mt-0.5 text-xs text-[#667085]">{item.detail}</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={item.action}
+                  className="mt-3 flex h-10 w-full items-center justify-center rounded-full bg-[#002fa7] px-4 text-xs font-semibold text-white hover:bg-[#002585]"
+                >
+                  {item.cta}
+                </button>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="rounded-2xl border border-[#e8ebf2] bg-white p-4 text-sm text-[#667085] shadow-[var(--portail-ombre)]">
+            Aucune action en attente pour le moment. Vos baux à signer, appels de loyer et check-ins
+            apparaîtront ici.
+          </div>
+        )}
+      </section>
+
+      {/* Section Mes dossiers (4 dossiers maquette) */}
+      <section className="space-y-2.5">
+        <div>
+          <h2 className="text-[22px] font-bold leading-tight text-[#101828]">Mes dossiers</h2>
+          <p className="text-xs text-[#667085]">Tout votre logement, classé</p>
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          {tuiles.map((t) => (
+            <button
+              key={t.hash}
+              type="button"
+              onClick={() => void navigate({ to: "/espace/documents", hash: t.hash })}
+              className="flex min-h-[126px] flex-col items-start justify-start gap-2 rounded-2xl border border-[#e8ebf2] bg-white p-3.5 text-left shadow-[var(--portail-ombre)] transition hover:border-[#002fa7]/40"
+            >
+              <span className="grid size-10 place-items-center rounded-xl bg-[#e8eefb] text-[#002fa7]">
+                <t.icone className="size-5" strokeWidth={1.8} />
+              </span>
+              <span className="text-[14px] font-bold leading-tight text-[#101828]">{t.titre}</span>
+              <span className="text-[11px] leading-snug text-[#667085]">{t.detail}</span>
+            </button>
+          ))}
+        </div>
+      </section>
+
       <button
         type="button"
         onClick={() => void navigate({ to: "/espace/contacts" })}
-        className="mx-auto flex h-[66px] w-full max-w-[331px] items-center justify-center rounded-[16px] bg-white px-4 text-center text-[14px] font-semibold text-black shadow-[var(--portail-ombre)]"
+        className="flex min-h-[54px] w-full items-center justify-center rounded-2xl border border-[#e8ebf2] bg-white px-4 text-center text-[13px] font-semibold text-[#101828] shadow-[var(--portail-ombre)]"
       >
         Information à propos du propriétaire
       </button>
-      <p className="text-center text-[11px] text-[var(--portail-encre-douce)]">
+      <p className="text-center text-[11px] text-[#667085]">
         {docs.length} documents suivis. Les archives de plus de deux ans ne conservent que la ligne.
       </p>
     </Ecran>
