@@ -17,6 +17,7 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { chargerAccesLieux } from "@/data/session-remote";
 import { useAuth } from "@/auth/auth-context";
 import { EcranFrame, EtapesSejour } from "@/components/portail/EcransHd";
@@ -31,6 +32,13 @@ import {
 import { usePortailDonnees } from "@/components/portail/etat-portail";
 import { useAncre } from "@/components/portail/use-ancre";
 import { useSession } from "@/data/session";
+import {
+  afficherAnneeSejour,
+  dateSejour,
+  dureeSejour,
+  estLongSejour,
+  villeAdresse,
+} from "@/lib/duree-sejour";
 import {
   appliquerDecisionDemande,
   joursAutour,
@@ -299,21 +307,6 @@ function Journee({
   );
 }
 
-function formatDateCourteFr(iso?: string) {
-  if (!iso) return "—";
-  const d = new Date(`${iso.slice(0, 10)}T12:00:00`);
-  if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
-}
-
-function nbNuits(arrivee?: string, depart?: string) {
-  if (!arrivee || !depart) return 0;
-  const a = new Date(`${arrivee.slice(0, 10)}T12:00:00`);
-  const b = new Date(`${depart.slice(0, 10)}T12:00:00`);
-  if (Number.isNaN(a.getTime()) || Number.isNaN(b.getTime())) return 0;
-  return Math.max(0, Math.round((b.getTime() - a.getTime()) / 86_400_000));
-}
-
 function statutSejour(
   arrivee?: string,
   depart?: string,
@@ -378,9 +371,22 @@ function AccueilResident({
   const auth = useAuth();
   const session = useSession();
 
-  const sejours = session.reservationsDossier.filter((r) => r.statut !== "Annulé");
+  const rang = (r: { arrivee: string; depart: string }) => {
+    const label = statutSejour(r.arrivee, r.depart).label;
+    return label === "En cours" ? 0 : label === "À venir" ? 1 : 2;
+  };
+  const sejours = session.reservationsDossier
+    .filter((r) => r.statut !== "Annulé")
+    .slice()
+    .sort((x, y) => {
+      const rx = rang(x),
+        ry = rang(y);
+      if (rx !== ry) return rx - ry;
+      if (rx === 2) return y.depart.localeCompare(x.depart);
+      return x.arrivee.localeCompare(y.arrivee);
+    });
   const [stayId, setStayId] = useState<string>(() => sejours[0]?.id ?? "");
-  const [modale, setModale] = useState<"wifi" | "code" | "upsells" | null>(null);
+  const [modale, setModale] = useState<"wifi" | "code" | "upsells" | "sejours" | null>(null);
   const [acces, setAcces] = useState<{
     wifi: string;
     wifiMdp: string;
@@ -389,14 +395,14 @@ function AccueilResident({
   } | null>(null);
 
   const sejourActif = sejours.find((r) => r.id === stayId) ?? sejours[0] ?? null;
-  const bienActif =
-    (sejourActif ? session.biens.find((b) => b.id === sejourActif.bienId) : undefined) ??
-    session.biens[0] ??
-    null;
+  const bienActif = sejourActif
+    ? (session.biens.find((b) => b.id === sejourActif.bienId) ?? null)
+    : (session.biens[0] ?? null);
 
   useEffect(() => {
     let vivant = true;
     const bienId = bienActif?.id;
+    setAcces(null);
     if (!bienId) {
       setAcces(null);
       return;
@@ -405,7 +411,7 @@ function AccueilResident({
       .then((res) => {
         if (!vivant) return;
         if (res.ok && res.acces.length > 0) {
-          const item = res.acces.find((a) => a.bienId === bienId) ?? res.acces[0];
+          const item = res.acces.find((a) => a.bienId === bienId);
           setAcces({
             wifi: item?.wifi ?? "",
             wifiMdp: item?.wifiMdp ?? "",
@@ -439,7 +445,8 @@ function AccueilResident({
         : "Mode Résident";
 
   const statut = statutSejour(sejourActif?.arrivee, sejourActif?.depart);
-  const nuits = nbNuits(sejourActif?.arrivee, sejourActif?.depart);
+  const avecAnnee = afficherAnneeSejour(sejourActif?.arrivee, sejourActif?.depart);
+  const ville = villeAdresse(bienActif?.adresse);
   const nomLogement = bienActif?.nom ?? "Aucun logement rattaché";
   const adresse = bienActif?.adresse?.trim() || "";
   const mapsUrl = adresse
@@ -448,7 +455,7 @@ function AccueilResident({
   const wifiNom = acces?.wifi?.trim() || "";
   const wifiMdp = acces?.wifiMdp?.trim() || "";
   const codeAcces = acces?.codeCles?.trim() || "";
-  const COULEURS_PUCE = ["#002fa7", "#1b7a3d", "#c04b24", "#7c3aed"];
+  const COULEURS_PUCE = ["#4a75e3", "#2f9e63", "#e2412e", "#7c3aed"];
 
   const copier = (texte: string, label: string) => {
     if (!texte) return;
@@ -459,7 +466,7 @@ function AccueilResident({
   return (
     <Ecran className="gap-3.5">
       {/* Bandeau terracotta maquette */}
-      <div className="-mx-4 rounded-b-[28px] bg-[var(--portail-bandeau)] px-4 pb-10 pt-3 text-white shadow-sm">
+      <div className="-mx-4 rounded-b-[26px] bg-[var(--portail-bandeau)] px-4 pb-8 pt-2.5 text-white">
         <div className="flex items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-3 py-1 text-xs font-medium text-white">
             {roleLabel}
@@ -476,17 +483,18 @@ function AccueilResident({
             </button>
           </div>
         </div>
-        <h1 className="mt-3 font-display text-[26px] font-bold leading-tight text-white">
+        <h1 className="mt-2 font-display text-[21px] font-bold leading-tight text-white">
           Bonjour {prenom},
         </h1>
-        <p className="mt-0.5 text-sm text-white/85">{dateDuJour}</p>
+        <p className="mt-0.5 text-xs text-white/90">{dateDuJour}</p>
       </div>
 
       {/* Cartes de séjour horizontales */}
       <div
         role="region"
         aria-label="Mes séjours"
-        className="-mt-8 flex gap-2.5 overflow-x-auto pb-1"
+        tabIndex={0}
+        className="-mx-4 -mt-9 flex w-[calc(100%+2rem)] min-w-0 snap-x snap-mandatory scroll-px-4 gap-2 overflow-x-auto overscroll-x-contain px-4 pb-3 pt-2"
       >
         {sejours.length > 0 ? (
           sejours.map((r, i) => {
@@ -498,8 +506,9 @@ function AccueilResident({
                 key={r.id}
                 type="button"
                 onClick={() => setStayId(r.id)}
-                className={`flex shrink-0 items-center gap-2.5 rounded-2xl border bg-white px-3.5 py-2.5 text-left shadow-sm transition ${
-                  on ? "border-[#002fa7] ring-1 ring-[#002fa7]" : "border-[#e8ebf2]"
+                aria-pressed={on}
+                className={`flex shrink-0 snap-start items-center gap-2 rounded-2xl border-[1.5px] bg-white px-3 py-2 text-left shadow-[0_4px_14px_#002fa722] transition ${
+                  on ? "border-[#002fa7]" : "border-transparent"
                 }`}
               >
                 <span
@@ -508,11 +517,15 @@ function AccueilResident({
                   aria-hidden
                 />
                 <span className="min-w-0">
-                  <span className="block max-w-[160px] truncate text-[13px] font-semibold text-[#101828]">
-                    {b?.nom ?? r.occupant}
+                  <span className="block whitespace-nowrap text-[12.5px] font-semibold text-[#101828]">
+                    {b ? b.nom.replace(/^Appartement /, "Appt ") : "Logement non renseigné"}
                   </span>
-                  <span className="block text-[11px] text-[#667085]">
-                    {st.label} · {formatDateCourteFr(r.arrivee)} → {formatDateCourteFr(r.depart)}
+                  <span className="block whitespace-nowrap text-[10.5px] text-[#646a8a]">
+                    {st.label} · {dateSejour(r.arrivee, afficherAnneeSejour(r.arrivee, r.depart))} →{" "}
+                    {dateSejour(r.depart, afficherAnneeSejour(r.arrivee, r.depart))}
+                    {estLongSejour(r.arrivee, r.depart)
+                      ? " · " + dureeSejour(r.arrivee, r.depart)
+                      : ""}
                   </span>
                 </span>
               </button>
@@ -527,6 +540,14 @@ function AccueilResident({
             </div>
           </div>
         )}
+        <button
+          type="button"
+          onClick={() => setModale("sejours")}
+          className="flex shrink-0 snap-start items-center gap-2 whitespace-nowrap rounded-2xl border-[1.5px] border-[#e3e6ef] bg-white px-3 py-2 text-left text-[12.5px] font-semibold text-[#151a33] shadow-[0_4px_14px_#002fa722]"
+        >
+          <Calendar className="size-[18px] text-[#151a33]" />
+          <span>Tous mes séjours</span>
+        </button>
       </div>
 
       {/* Carte séjour principal */}
@@ -535,7 +556,10 @@ function AccueilResident({
           <div className="min-w-0">
             <h2 className="truncate text-[18px] font-bold text-[#101828]">{nomLogement}</h2>
             <p className="text-xs text-[#667085]">
-              {bienActif?.adresse ? bienActif.adresse : "Espace locataire Hücasa"}
+              {[ville, sejourActif?.type].filter(Boolean).join(" · ") ||
+                (bienActif
+                  ? bienActif.adresse || "Adresse non renseignée"
+                  : "Espace locataire Hücasa")}
             </p>
           </div>
           <span
@@ -545,7 +569,10 @@ function AccueilResident({
           </span>
         </div>
 
-        <div className="flex items-center justify-center gap-2 rounded-xl bg-[#e8eefb] px-3 py-2 text-xs font-semibold text-[#002fa7]">
+        <div
+          data-testid="statut-sejour"
+          className="flex items-center justify-center gap-2 rounded-xl bg-[#e6edff] px-2.5 py-1.5 text-[13px] font-semibold text-[#002fa7]"
+        >
           <Calendar className="size-4 shrink-0" />
           <span>{statut.compteRebours}</span>
         </div>
@@ -553,19 +580,33 @@ function AccueilResident({
         <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 border-t border-[#f2f4f7] pt-3">
           <div>
             <p className="text-[11px] text-[#667085]">Arrivée</p>
-            <p className="text-[16px] font-bold text-[#101828]">
-              {formatDateCourteFr(sejourActif?.arrivee)}
+            <p
+              className={
+                avecAnnee
+                  ? "text-[15px] font-bold text-[#101828] min-[380px]:text-[17px]"
+                  : "text-[18px] font-bold text-[#101828]"
+              }
+            >
+              {dateSejour(sejourActif?.arrivee, avecAnnee)}
             </p>
             <p className="text-xs text-[#667085]">{sejourActif?.heureArrivee || "—"}</p>
           </div>
           <div className="text-center text-xs text-[#667085]">
             <ChevronRight className="mx-auto size-4 text-[#002fa7]" />
-            <span>{nuits > 0 ? `${nuits} nuit${nuits > 1 ? "s" : ""}` : "—"}</span>
+            <span className="font-bold text-[#002fa7]">
+              {dureeSejour(sejourActif?.arrivee, sejourActif?.depart)}
+            </span>
           </div>
           <div className="text-right">
             <p className="text-[11px] text-[#667085]">Départ</p>
-            <p className="text-[16px] font-bold text-[#101828]">
-              {formatDateCourteFr(sejourActif?.depart)}
+            <p
+              className={
+                avecAnnee
+                  ? "text-[15px] font-bold text-[#101828] min-[380px]:text-[17px]"
+                  : "text-[18px] font-bold text-[#101828]"
+              }
+            >
+              {dateSejour(sejourActif?.depart, avecAnnee)}
             </p>
             <p className="text-xs text-[#667085]">{sejourActif?.heureDepart || "—"}</p>
           </div>
@@ -590,6 +631,23 @@ function AccueilResident({
               </span>
               <span className="block text-[13px] font-semibold text-[#101828]">{adresse}</span>
             </span>
+            <svg
+              viewBox="0 0 44 44"
+              className="size-11 shrink-0 rounded-[10px] border border-[#e3e6ef]"
+              aria-hidden="true"
+              data-testid="mini-carte-adresse"
+            >
+              <rect width="44" height="44" fill="#e9efe3" />
+              <path d="M0 30c8-4 14 2 22-2s14 0 22-3v19H0z" fill="#bfe0f2" />
+              <path
+                d="M8 0l10 44M0 16l44-6M30 0l6 44"
+                stroke="#fff"
+                strokeWidth="2.5"
+                fill="none"
+              />
+              <path d="M22 10c-4 0-7 3-7 7 0 5 7 12 7 12s7-7 7-12c0-4-3-7-7-7z" fill="#e2412e" />
+              <circle cx="22" cy="17" r="2.6" fill="#fff" />
+            </svg>
           </a>
         ) : (
           <div className="flex items-center gap-3">
@@ -775,112 +833,148 @@ function AccueilResident({
       </div>
 
       {/* Modales Wi-Fi / Code d'accès / Upsells */}
-      {modale && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4"
-        >
-          <div className="w-full max-w-[390px] rounded-3xl bg-white p-5 shadow-2xl">
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="text-base font-bold text-[#101828]">
-                {modale === "wifi"
-                  ? "Connexion Wi-Fi"
-                  : modale === "code"
-                    ? "Code d'accès du logement"
-                    : "Services additionnels (Upsells)"}
-              </h3>
-              <button
-                type="button"
-                aria-label="Fermer la fenêtre"
-                onClick={() => setModale(null)}
-                className="grid size-9 place-items-center rounded-full bg-[#f4f5f9] text-[#101828]"
-              >
-                <X className="size-4" />
-              </button>
-            </div>
-            {modale === "wifi" && (
-              <div className="mt-4 space-y-3">
-                {wifiNom || wifiMdp ? (
-                  <>
-                    <div className="rounded-2xl bg-[#f4f5f9] p-3.5">
-                      <p className="text-xs text-[#667085]">Réseau Wi-Fi</p>
-                      <p className="text-base font-bold text-[#101828]">
-                        {wifiNom || "Non renseigné"}
-                      </p>
-                    </div>
-                    <div className="flex items-center justify-between rounded-2xl bg-[#eef3fc] p-3.5">
-                      <div>
-                        <p className="text-xs text-[#667085]">Mot de passe</p>
-                        <p className="text-lg font-bold text-[#002fa7]">
-                          {wifiMdp || "Non renseigné"}
-                        </p>
-                      </div>
-                      {wifiMdp && (
+      {modale &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            className="fixed inset-0 z-[100] flex items-end justify-center bg-black/40 p-4"
+          >
+            <div className="w-full max-w-[390px] rounded-3xl bg-white p-5 shadow-2xl">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-base font-bold text-[#101828]">
+                  {modale === "sejours"
+                    ? "Tous mes séjours"
+                    : modale === "wifi"
+                      ? "Connexion Wi-Fi"
+                      : modale === "code"
+                        ? "Code d'accès du logement"
+                        : "Services additionnels (Upsells)"}
+                </h3>
+                <button
+                  type="button"
+                  aria-label="Fermer la fenêtre"
+                  onClick={() => setModale(null)}
+                  className="grid size-9 place-items-center rounded-full bg-[#f4f5f9] text-[#101828]"
+                >
+                  <X className="size-4" />
+                </button>
+              </div>
+              {modale === "sejours" && (
+                <ul className="mt-4 max-h-[60dvh] space-y-2 overflow-y-auto">
+                  {sejours.length === 0 && (
+                    <li className="text-sm text-[#646a8a]">Aucun séjour enregistré.</li>
+                  )}
+                  {sejours.map((r) => {
+                    const b = session.biens.find((x) => x.id === r.bienId);
+                    const annee = afficherAnneeSejour(r.arrivee, r.depart);
+                    return (
+                      <li key={r.id}>
                         <button
                           type="button"
-                          onClick={() => copier(wifiMdp, "Mot de passe Wi-Fi")}
-                          className="inline-flex items-center gap-1.5 rounded-xl bg-[#002fa7] px-3 py-2 text-xs font-semibold text-white"
+                          className="w-full rounded-xl border border-[#e3e6ef] p-3 text-left"
+                          onClick={() => {
+                            setStayId(r.id);
+                            setModale(null);
+                          }}
                         >
-                          <Copy className="size-3.5" />
-                          Copier
+                          <span className="block text-sm font-semibold text-[#151a33]">
+                            {b?.nom ?? "Logement non renseigné"}
+                          </span>
+                          <span className="block text-xs text-[#646a8a]">
+                            {statutSejour(r.arrivee, r.depart).label} ·{" "}
+                            {dateSejour(r.arrivee, annee)} → {dateSejour(r.depart, annee)} ·{" "}
+                            {dureeSejour(r.arrivee, r.depart)}
+                          </span>
                         </button>
-                      )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+              {modale === "wifi" && (
+                <div className="mt-4 space-y-3">
+                  {wifiNom || wifiMdp ? (
+                    <>
+                      <div className="rounded-2xl bg-[#f4f5f9] p-3.5">
+                        <p className="text-xs text-[#667085]">Réseau Wi-Fi</p>
+                        <p className="text-base font-bold text-[#101828]">
+                          {wifiNom || "Non renseigné"}
+                        </p>
+                      </div>
+                      <div className="flex items-center justify-between rounded-2xl bg-[#eef3fc] p-3.5">
+                        <div>
+                          <p className="text-xs text-[#667085]">Mot de passe</p>
+                          <p className="text-lg font-bold text-[#002fa7]">
+                            {wifiMdp || "Non renseigné"}
+                          </p>
+                        </div>
+                        {wifiMdp && (
+                          <button
+                            type="button"
+                            onClick={() => copier(wifiMdp, "Mot de passe Wi-Fi")}
+                            className="inline-flex items-center gap-1.5 rounded-xl bg-[#002fa7] px-3 py-2 text-xs font-semibold text-white"
+                          >
+                            <Copy className="size-3.5" />
+                            Copier
+                          </button>
+                        )}
+                      </div>
+                    </>
+                  ) : (
+                    <p className="rounded-2xl bg-[#f4f5f9] p-4 text-sm text-[#667085]">
+                      Aucun identifiant Wi-Fi n&apos;est encore renseigné pour ce logement.
+                      Contactez votre gestionnaire si besoin.
+                    </p>
+                  )}
+                </div>
+              )}
+              {modale === "code" && (
+                <div className="mt-4 space-y-3">
+                  {codeAcces ? (
+                    <div className="flex items-center justify-between rounded-2xl bg-[#eef3fc] p-4">
+                      <div>
+                        <p className="text-xs text-[#667085]">Code d&apos;accès</p>
+                        <p className="text-2xl font-bold tracking-wider text-[#002fa7]">
+                          {codeAcces}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => copier(codeAcces, "Code d'accès")}
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-[#002fa7] px-3 py-2 text-xs font-semibold text-white"
+                      >
+                        <Copy className="size-3.5" />
+                        Copier
+                      </button>
                     </div>
-                  </>
-                ) : (
+                  ) : (
+                    <p className="rounded-2xl bg-[#f4f5f9] p-4 text-sm text-[#667085]">
+                      Aucun code d&apos;accès n&apos;est renseigné en base pour ce logement.
+                    </p>
+                  )}
+                </div>
+              )}
+              {modale === "upsells" && (
+                <div className="mt-4 space-y-3">
                   <p className="rounded-2xl bg-[#f4f5f9] p-4 text-sm text-[#667085]">
-                    Aucun identifiant Wi-Fi n&apos;est encore renseigné pour ce logement. Contactez
-                    votre gestionnaire si besoin.
+                    Aucun service additionnel n&apos;est proposé pour ce séjour pour le moment. Vous
+                    pouvez écrire à votre gestionnaire pour toute demande particulière.
                   </p>
-                )}
-              </div>
-            )}
-            {modale === "code" && (
-              <div className="mt-4 space-y-3">
-                {codeAcces ? (
-                  <div className="flex items-center justify-between rounded-2xl bg-[#eef3fc] p-4">
-                    <div>
-                      <p className="text-xs text-[#667085]">Code d&apos;accès</p>
-                      <p className="text-2xl font-bold tracking-wider text-[#002fa7]">
-                        {codeAcces}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => copier(codeAcces, "Code d'accès")}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#002fa7] px-3 py-2 text-xs font-semibold text-white"
-                    >
-                      <Copy className="size-3.5" />
-                      Copier
-                    </button>
-                  </div>
-                ) : (
-                  <p className="rounded-2xl bg-[#f4f5f9] p-4 text-sm text-[#667085]">
-                    Aucun code d&apos;accès n&apos;est renseigné en base pour ce logement.
-                  </p>
-                )}
-              </div>
-            )}
-            {modale === "upsells" && (
-              <div className="mt-4 space-y-3">
-                <p className="rounded-2xl bg-[#f4f5f9] p-4 text-sm text-[#667085]">
-                  Aucun service additionnel n&apos;est proposé pour ce séjour pour le moment. Vous
-                  pouvez écrire à votre gestionnaire pour toute demande particulière.
-                </p>
-                <Bouton
-                  onClick={() => {
-                    setModale(null);
-                    void navigate({ to: "/espace/messages" });
-                  }}
-                >
-                  Écrire au gestionnaire
-                </Bouton>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
+                  <Bouton
+                    onClick={() => {
+                      setModale(null);
+                      void navigate({ to: "/espace/messages" });
+                    }}
+                  >
+                    Écrire au gestionnaire
+                  </Bouton>
+                </div>
+              )}
+            </div>
+          </div>,
+          document.querySelector(".portail > div") ?? document.body,
+        )}
     </Ecran>
   );
 }

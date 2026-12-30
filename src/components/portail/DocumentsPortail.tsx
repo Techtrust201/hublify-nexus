@@ -1,5 +1,6 @@
 import { useNavigate } from "@tanstack/react-router";
-import { FileText, Home, ScrollText } from "lucide-react";
+import { Check, FileText, Home, KeyRound } from "lucide-react";
+import { dateNumerique, dateSejour, nomCourtLogement } from "@/lib/duree-sejour";
 import { useMemo, useState } from "react";
 import { BandeauSimulation, Bouton, Carte, Ecran, Entete } from "@/components/portail/chrome";
 import { usePortailDonnees } from "@/components/portail/etat-portail";
@@ -210,171 +211,174 @@ export function DocumentsPortail() {
 function Hub({ docs }: { docs: DocVue[] }) {
   const navigate = useNavigate();
   const session = useSession();
+  const couleursBiens = ["#4a75e3", "#2f9e63", "#e2412e", "#7c3aed"];
+  const couleur = (nom?: string, id?: string) => {
+    const i = session.biens.findIndex((b) => (id ? b.id === id : b.nom === nom));
+    return i < 0 ? "#6b7280" : (couleursBiens[i % couleursBiens.length] ?? "#6b7280");
+  };
 
-  const aFaire: Array<{
-    id: string;
-    titre: string;
-    detail: string;
-    cta: string;
-    accent: string;
-    action: () => void;
-  }> = [
+  const aFaire = [
     ...session.loyers
       .filter((l) => !l.valide)
       .map((l) => ({
-        id: `loyer-${l.id}`,
-        titre: `Appel de loyer — ${l.bienNom}`,
-        detail: `${l.montant.toLocaleString("fr-FR")} € · échéance ${l.echeance}`,
+        id: "loyer-" + l.id,
+        titre: "Appel de loyer — " + l.bienNom,
+        detail:
+          l.montant.toLocaleString("fr-FR", { style: "currency", currency: "EUR" }) +
+          " · échéance " +
+          dateNumerique(l.echeance),
         cta: "Payer — Appel de loyer",
-        accent: "#dc2626",
+        accent: couleur(l.bienNom),
         action: () => void navigate({ to: "/espace/documents", hash: "paiement" }),
       })),
     ...session.reservationsDossier
       .filter((r) => r.statut !== "Annulé" && r.precheckinStatut !== "fait")
       .map((r) => ({
-        id: `checkin-${r.id}`,
-        titre: `Formulaire de check-in — ${r.occupant}`,
-        detail: `Séjour du ${r.arrivee} au ${r.depart}`,
+        id: "checkin-" + r.id,
+        titre: "Formulaire de check-in — " + r.occupant,
+        detail: dateNumerique(r.arrivee) + " → " + dateNumerique(r.depart),
         cta: "Compléter — Check-in",
-        accent: "#002fa7",
+        accent: couleur(undefined, r.bienId),
         action: () => void navigate({ to: "/espace/precheckin" }),
       })),
   ];
 
-  const tuiles: Array<{
-    hash: string;
-    titre: string;
-    detail: string;
-    icone: typeof Home;
-  }> = [
-    {
-      hash: "location",
-      titre: "Ma location",
-      detail: "Logement · Bail · Règlement",
-      icone: Home,
-    },
+  const maintenant = new Date();
+  const aujourdhui = Date.UTC(
+    maintenant.getFullYear(),
+    maintenant.getMonth(),
+    maintenant.getDate(),
+  );
+  const aVenir = session.reservationsDossier
+    .filter((r) => r.statut !== "Annulé")
+    .map((r) => {
+      const fin = Date.parse(r.depart.slice(0, 10) + "T00:00:00Z");
+      return { r, jours: Math.round((fin - aujourdhui) / 86_400_000) };
+    })
+    .filter(({ jours }) => jours > 0 && jours <= 30)
+    .sort((a, b) => a.jours - b.jours);
+
+  const tuiles = [
+    { hash: "location", titre: "Ma location", detail: "Logement · Bail · Règlement", icone: Home },
     {
       hash: "quittances",
-      titre: "Quittances & Paiements",
-      detail: "Appels de loyer · Quittances · Caution",
+      titre: "Paiements",
+      detail: "Appels de loyer · Factures · Caution",
       icone: FileText,
     },
     {
       hash: "edl",
-      titre: "État des lieux",
+      titre: "États des lieux",
       detail: "Entrée · Sortie · Inventaire",
-      icone: ScrollText,
+      icone: Check,
     },
     {
       hash: "reglement",
       titre: "Mes Documents",
-      detail: "Fiche d'accès · Livret · Demandes",
-      icone: FileText,
+      detail: "Fiche d’accès · Livret · Demandes",
+      icone: KeyRound,
     },
   ];
 
-  const couleursBiens = ["#002fa7", "#1b7a3d", "#dc2626", "#667085"];
-
+  const total = aFaire.length + aVenir.length;
   return (
-    <Ecran className="gap-4">
-      <Entete titre="Vos Documents" />
-
-      {/* Légende logements (données réelles) */}
-      {session.biens.length > 0 && (
-        <div className="flex flex-wrap items-center justify-center gap-3 text-[11px] text-[#667085]">
-          {session.biens.slice(0, 4).map((b, i) => (
-            <span key={b.id} className="inline-flex items-center gap-1.5">
-              <span
-                className="size-2.5 rounded-xs"
-                style={{ backgroundColor: couleursBiens[i % couleursBiens.length] }}
-                aria-hidden
-              />
-              <span>{b.nom}</span>
+    <div className="pm pm-docs">
+      <Entete titre="Vos documents" />
+      <div className="pm-body">
+        <div className="pm-legende">
+          {session.biens.map((b, i) => (
+            <span key={b.id}>
+              <i style={{ background: couleursBiens[i % couleursBiens.length] }} aria-hidden />
+              {nomCourtLogement(b.nom)}
             </span>
           ))}
+          <span>
+            <i style={{ background: "#6b7280" }} aria-hidden />
+            Autres
+          </span>
         </div>
-      )}
-
-      {/* Section À faire */}
-      <section className="space-y-2.5">
-        <div>
-          <h2 className="text-[22px] font-bold leading-tight text-[#101828]">À faire</h2>
-          <p className="text-xs text-[#667085]">
-            {aFaire.length > 0
-              ? `${aFaire.length} action${aFaire.length > 1 ? "s" : ""} en attente`
-              : "Aucune action en attente"}
-          </p>
+        <div className="pm-section">
+          <div>
+            <h2>
+              <b>À faire</b>
+            </h2>
+            <small>
+              {aFaire.length} action{aFaire.length > 1 ? "s" : ""} en attente · puis à venir ce
+              mois-ci{total > 3 ? " · faites défiler" : ""}
+            </small>
+          </div>
         </div>
-        {aFaire.length > 0 ? (
-          <div className="space-y-2.5">
-            {aFaire.map((item) => (
-              <div
-                key={item.id}
-                className="rounded-2xl border border-[#e8ebf2] bg-white p-3.5 shadow-[var(--portail-ombre)]"
-                style={{ borderLeftWidth: 4, borderLeftColor: item.accent }}
+        <div className="pm-todo" tabIndex={0} role="region" aria-label="Actions à faire">
+          {aFaire.map((item) => (
+            <div key={item.id} className="pm-dr" style={{ borderLeft: "4px solid " + item.accent }}>
+              <span
+                className="pm-ico"
+                style={{ background: item.accent + "22", color: item.accent }}
               >
-                <div className="flex items-start gap-3">
-                  <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[#fee2e2] text-[#dc2626]">
-                    <FileText className="size-4" />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-bold text-[#101828]">{item.titre}</p>
-                    <p className="mt-0.5 text-xs text-[#667085]">{item.detail}</p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={item.action}
-                  className="mt-3 flex h-10 w-full items-center justify-center rounded-full bg-[#002fa7] px-4 text-xs font-semibold text-white hover:bg-[#002585]"
-                >
-                  {item.cta}
-                </button>
+                <FileText />
+              </span>
+              <div className="pm-l">
+                <b className="text-[13px]">{item.titre}</b>
+                <br />
+                <small>{item.detail}</small>
               </div>
-            ))}
-          </div>
-        ) : (
-          <div className="rounded-2xl border border-[#e8ebf2] bg-white p-4 text-sm text-[#667085] shadow-[var(--portail-ombre)]">
-            Aucune action en attente pour le moment. Vos baux à signer, appels de loyer et check-ins
-            apparaîtront ici.
-          </div>
-        )}
-      </section>
-
-      {/* Section Mes dossiers (4 dossiers maquette) */}
-      <section className="space-y-2.5">
-        <div>
-          <h2 className="text-[22px] font-bold leading-tight text-[#101828]">Mes dossiers</h2>
-          <p className="text-xs text-[#667085]">Tout votre logement, classé</p>
+              <button type="button" onClick={item.action} className="pm-chip pm-on pm-action">
+                {item.cta}
+              </button>
+            </div>
+          ))}
+          {aVenir.map(({ r, jours }) => {
+            const b = session.biens.find((x) => x.id === r.bienId);
+            return (
+              <button
+                type="button"
+                key={"depart-" + r.id}
+                className="pm-dr w-[calc(100%-32px)] text-left opacity-85"
+                style={{
+                  borderLeft: "4px solid " + couleur(undefined, r.bienId),
+                  padding: "8px 10px",
+                }}
+                onClick={() => void navigate({ to: "/espace/logement", hash: "depart" })}
+              >
+                <span className="pm-l">
+                  <b className="text-[12px]">
+                    Instructions de départ{b ? " – " + nomCourtLogement(b.nom) : ""}
+                  </b>
+                  <br />
+                  <small>Départ le {dateSejour(r.depart)}</small>
+                </span>
+                <span className="pm-st">dans {jours} j</span>
+              </button>
+            );
+          })}
+          {total === 0 && <div className="pm-empty">Rien à faire pour le moment.</div>}
         </div>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="pm-section pm-folders-title">
+          <div>
+            <h2>
+              <b>Mes dossiers</b>
+            </h2>
+            <small>Tout votre logement, classé</small>
+          </div>
+        </div>
+        <div className="pm-grid">
           {tuiles.map((t) => (
             <button
               key={t.hash}
               type="button"
               onClick={() => void navigate({ to: "/espace/documents", hash: t.hash })}
-              className="flex min-h-[126px] flex-col items-start justify-start gap-2 rounded-2xl border border-[#e8ebf2] bg-white p-3.5 text-left shadow-[var(--portail-ombre)] transition hover:border-[#002fa7]/40"
+              className="pm-tile"
             >
-              <span className="grid size-10 place-items-center rounded-xl bg-[#e8eefb] text-[#002fa7]">
-                <t.icone className="size-5" strokeWidth={1.8} />
+              <span className="pm-ico">
+                <t.icone />
               </span>
-              <span className="text-[14px] font-bold leading-tight text-[#101828]">{t.titre}</span>
-              <span className="text-[11px] leading-snug text-[#667085]">{t.detail}</span>
+              <b>{t.titre}</b>
+              <small>{t.detail}</small>
             </button>
           ))}
         </div>
-      </section>
-
-      <button
-        type="button"
-        onClick={() => void navigate({ to: "/espace/contacts" })}
-        className="flex min-h-[54px] w-full items-center justify-center rounded-2xl border border-[#e8ebf2] bg-white px-4 text-center text-[13px] font-semibold text-[#101828] shadow-[var(--portail-ombre)]"
-      >
-        Information à propos du propriétaire
-      </button>
-      <p className="text-center text-[11px] text-[#667085]">
-        {docs.length} documents suivis. Les archives de plus de deux ans ne conservent que la ligne.
-      </p>
-    </Ecran>
+      </div>
+    </div>
   );
 }
 
@@ -419,6 +423,17 @@ function Liste({ classe, docs }: { classe: string; docs: DocVue[] }) {
           <li className="text-sm text-[#667085]">Aucun document dans cette catégorie.</li>
         )}
       </ul>
+      {classe === "location" && (
+        <>
+          <Bouton variante="ligne" onClick={() => void navigate({ to: "/espace/contacts" })}>
+            Information à propos du propriétaire
+          </Bouton>
+          <p className="text-center text-[11px] text-[#646a8a]">
+            {docs.length} documents suivis. Les archives de plus de deux ans ne conservent que la
+            ligne.
+          </p>
+        </>
+      )}
       {classe === "location" && (
         <Bouton
           variante="ligne"

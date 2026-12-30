@@ -6,6 +6,7 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import "@/components/portail/lexend-deca";
 import { CalendarDays, FileText, Home, Mail, Plus, X } from "lucide-react";
+import "@/components/portail/maquette-mobile.css";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useAuth } from "@/auth/auth-context";
 import { PortailUiProvider } from "@/components/portail/chrome";
@@ -147,6 +148,7 @@ function Coque({ children }: { children: ReactNode }) {
     <PortailUiProvider valeur={ui}>
       <div
         className="portail min-h-dvh bg-[var(--portail-fond-bas)]"
+        data-portail-resident={prestataire ? "0" : "1"}
         data-portail-pret={pretUi ? "1" : "0"}
       >
         <div className="relative mx-auto flex h-dvh w-full max-w-[430px] flex-col overflow-hidden bg-[var(--portail-fond)]">

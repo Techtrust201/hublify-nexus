@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, Bell, Home } from "lucide-react";
+import { ArrowLeft, Bell } from "lucide-react";
 import { createContext, useContext, type ReactNode } from "react";
 import { useAuth } from "@/auth/auth-context";
 import type { ModePortail } from "@/lib/portail-mobile";
@@ -89,7 +89,7 @@ export function Entete({
   const auth = useAuth();
   const initiales = initialesUtilisateur(auth);
   return (
-    <header className="-mx-4 rounded-b-[24px] bg-[var(--portail-bandeau)] px-4 pb-4 pt-3 text-white shadow-sm">
+    <header className="-mx-4 rounded-b-[20px] bg-[var(--portail-bandeau)] px-4 py-[14px] text-white">
       <div className="flex items-center justify-between gap-2">
         {surRetour ? (
           <button
@@ -106,12 +106,12 @@ export function Entete({
             aria-label="Accueil"
             className="grid size-10 shrink-0 place-items-center rounded-full text-white hover:bg-white/15"
           >
-            <Home className="size-5" strokeWidth={2} />
+            <ArrowLeft className="size-5" strokeWidth={2} />
           </Link>
         )}
         <div className="min-w-0 flex-1 text-center">
           {titre && (
-            <h1 className="truncate font-display text-[18px] font-semibold leading-tight text-white">
+            <h1 className="truncate font-display text-[16px] font-bold leading-tight text-white">
               {titre}
             </h1>
           )}
@@ -123,7 +123,7 @@ export function Entete({
           <Link
             to="/espace/dossier"
             aria-label="Mon profil"
-            className="grid size-9 place-items-center rounded-full bg-white/20 text-xs font-semibold text-white hover:bg-white/30"
+            className="grid size-[30px] place-items-center rounded-full bg-white/20 text-[11px] font-bold text-white hover:bg-white/30"
           >
             {initiales}
           </Link>

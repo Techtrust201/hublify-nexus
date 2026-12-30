@@ -490,6 +490,20 @@ export function enregistrerConversation(ligne: Conversation) {
   return promesse;
 }
 
+/** Met à jour un fil sans le supprimer si le serveur refuse la modification. */
+export async function modifierConversationPortail(
+  id: string,
+  patch: Pick<Partial<Conversation>, "archivee" | "nonLu">,
+): Promise<boolean> {
+  const ok = await pousserPatch("conversations", id, { ...patch });
+  if (!ok) return false;
+  appliquerLocal((e) => ({
+    ...e,
+    conversations: e.conversations.map((c) => (c.id === id ? { ...c, ...patch } : c)),
+  }));
+  return true;
+}
+
 const ecrituresMessage = new Map<string, Promise<boolean>>();
 
 export function ajouterMessageFil(message: EtatSession["messagesFil"][number]): Promise<boolean> {

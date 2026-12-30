@@ -84,22 +84,26 @@ test.describe("portail maquette", () => {
       await page.getByRole("button", { name: "Mois précédent" }).click();
 
       await page.getByRole("link", { name: "Documents" }).click();
-      await expect(page.getByRole("heading", { name: "Vos Documents" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Vos documents" })).toBeVisible();
       await page.screenshot({ path: `${CAPTURES}/apres-documents-${viewport.nom}.png` });
       await page.getByRole("button", { name: /Ma location/ }).click();
       await expect(page.getByRole("heading", { name: "Mon logement" })).toBeVisible();
       await page.getByRole("button", { name: "Retour" }).click();
-      await page.getByRole("button", { name: /Quittances/ }).click();
+      await page.getByRole("button", { name: /Paiements/ }).click();
       await page.getByRole("button", { name: "Retour" }).click();
-      await page.getByRole("button", { name: /État des lieux/ }).click();
+      await page.getByRole("button", { name: /États des lieux/ }).click();
       await page.getByRole("button", { name: "Retour" }).click();
+      await page.getByRole("button", { name: /Ma location/ }).click();
       await page.getByRole("button", { name: "Information à propos du propriétaire" }).click();
-      await expect(page.getByRole("heading", { name: "Contacts" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Un problème ?" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Contacts", exact: true })).toBeVisible();
 
       await page.goto("/espace/messages");
       await expect(page.getByRole("heading", { name: "Messagerie" })).toBeVisible();
-      await page.getByRole("tab", { name: "Prospects" }).click();
-      await page.getByRole("tab", { name: "Tous" }).click();
+      await page.getByRole("button", { name: /^Archives/ }).click();
+      await expect(page.getByRole("heading", { name: "Conversations archivées" })).toBeVisible();
+      await page.getByRole("button", { name: "Retour aux conversations" }).click();
+      await expect(page.getByRole("heading", { name: "Messagerie" })).toBeVisible();
       await page.screenshot({ path: `${CAPTURES}/apres-messages-${viewport.nom}.png` });
       await page.getByRole("button", { name: "Nouveau contact" }).click();
       await expect(page.getByRole("heading", { name: "Nouveau contact" })).toBeVisible();

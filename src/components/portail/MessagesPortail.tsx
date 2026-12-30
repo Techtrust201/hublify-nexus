@@ -1,16 +1,18 @@
 import { useMemo, useState } from "react";
-import { ChevronRight, SquarePen } from "lucide-react";
+import { Archive, EllipsisVertical } from "lucide-react";
 import { useAuth } from "@/auth/auth-context";
 import { Bouton, Carte, Ecran, Entete, champClasse } from "@/components/portail/chrome";
 import { useAncre } from "@/components/portail/use-ancre";
 import {
   ajouterMessageFil,
   enregistrerConversation,
+  modifierConversationPortail,
   idNouveau,
   ouvrirConversationProspect,
   useSession,
 } from "@/data/session";
 import type { Conversation } from "@/data/messagerie-mo1";
+import { nomCourtLogement, villeAdresse } from "@/lib/duree-sejour";
 import { GESTIONNAIRE_PORTAIL } from "@/lib/portail-mobile";
 import { toastErreur, toastOk } from "@/lib/feedback";
 import { useNavigate } from "@tanstack/react-router";
@@ -21,14 +23,6 @@ export function MessagesPortail() {
   if (ancre.startsWith("fil-")) return <Fil id={ancre.slice(4)} />;
   return <Liste />;
 }
-
-const FILTRES = [
-  { id: "tous", label: "Tous" },
-  { id: "locataires", label: "Locataires" },
-  { id: "prestataires", label: "Prestataires" },
-  { id: "prospects", label: "Prospects" },
-  { id: "team", label: "Équipe" },
-] as const;
 
 function nomComplet(auth: { prenom?: string; nom?: string } | null) {
   return `${auth?.prenom ?? ""} ${auth?.nom ?? ""}`.trim();
@@ -48,235 +42,323 @@ function filPersonnel(
   });
 }
 
-function statutConversation(c: { nonLu?: boolean; archivee?: boolean; badge?: string }) {
-  if (c.archivee) return { label: "Terminé", cls: "bg-[#dcfce7] text-[#166534]" };
-  if (c.nonLu) return { label: "En cours", cls: "bg-[#e8eefb] text-[#002fa7]" };
-  return { label: "À venir", cls: "bg-[#fee2e2] text-[#b91c1c]" };
-}
-
-const COULEURS_AVATAR = ["#3b66f5", "#e11d48", "#1b7a3d", "#d97706", "#7c3aed"];
+const COULEURS_AVATAR = ["#4a75e3", "#e0457b", "#2f9e63", "#e39a3b", "#7c3aed"];
 
 function Liste() {
   const navigate = useNavigate();
   const session = useSession();
   const auth = useAuth();
-  const [filtre, setFiltre] = useState<(typeof FILTRES)[number]["id"]>("tous");
+  const [archives, setArchives] = useState(false);
+  const [menu, setMenu] = useState<string | null>(null);
+  const [enCours, setEnCours] = useState(false);
   const personnel = filPersonnel(session.conversations, auth);
-  const conversations = session.conversations.filter((c) => c.id !== personnel?.id);
-  const typeFil =
-    personnel?.type ??
-    (auth?.roleId === "prestataire"
-      ? "prestataire"
-      : auth?.roleId === "voyageur"
-        ? "voyageur"
-        : "locataire");
-  const bienPrincipal = session.biens[0];
-  const groupePrincipal = bienPrincipal ? bienPrincipal.nom : "Mon logement";
 
-  const lignes = [
-    {
-      id: personnel?.id ?? "creer-gestionnaire",
-      nom: GESTIONNAIRE_PORTAIL.nom,
-      initiales: "YR",
-      extrait:
-        personnel?.extrait || `${GESTIONNAIRE_PORTAIL.societe} · ${GESTIONNAIRE_PORTAIL.telephone}`,
-      ilYa: personnel?.ilYa ?? "Aujourd'hui",
-      nonLu: personnel?.nonLu ?? false,
-      archivee: personnel?.archivee ?? false,
-      section: typeFil === "prestataire" ? ("prestataires" as const) : ("inbox" as const),
-      type: typeFil,
-      badge: "Gestionnaire",
-      groupe: groupePrincipal,
-      creer: !personnel,
-    },
-    ...conversations.map((c) => {
-      const bienTrouve = session.biens.find(
-        (b) =>
-          c.nom.toLowerCase().includes(b.nom.toLowerCase()) ||
-          c.extrait.toLowerCase().includes(b.nom.toLowerCase()),
-      );
-      const groupe = bienTrouve ? bienTrouve.nom : groupePrincipal;
-      return { ...c, groupe };
-    }),
-  ];
+  const peutModifier = (c: Conversation) => {
+    if (!auth || auth.roleId === "lecteur") return false;
+    if (!["locataire", "voyageur", "prestataire", "proprietaire"].includes(auth.roleId))
+      return true;
+    if (c.type === "team" && auth.roleId !== "prestataire") return false;
+    const email = auth.email?.trim().toLowerCase() ?? "";
+    const assigne = c.assigne?.trim().toLowerCase() ?? "";
+    if (auth.roleId === "prestataire") return c.type === "prestataire" && email === assigne;
+    if (email && assigne === email) return true;
+    const normaliser = (v: string) => v.trim().replace(/s+/g, " ").toLowerCase();
+    const nom = nomComplet(auth);
+    return Boolean(nom) && !assigne && normaliser(c.nom) === normaliser(nom);
+  };
 
-  const visibles = lignes.filter((c) => {
-    if (filtre === "tous") return true;
-    if (filtre === "prospects") return c.section === "prospections" || c.badge === "Prospect";
-    if (filtre === "prestataires") return c.section === "prestataires" || c.type === "prestataire";
-    if (filtre === "team") return c.section === "team" || c.type === "team";
-    return c.type === "locataire" || c.type === "voyageur" || c.section === "inbox";
-  });
+  const modifier = async (
+    liste: Conversation[],
+    patch: Pick<Partial<Conversation>, "archivee" | "nonLu">,
+  ) => {
+    if (enCours) return;
+    setEnCours(true);
+    let echec = false;
+    for (const c of liste) {
+      if (!peutModifier(c)) {
+        echec = true;
+        continue;
+      }
+      if (!(await modifierConversationPortail(c.id, patch))) echec = true;
+    }
+    setEnCours(false);
+    setMenu(null);
+    if (echec) toastErreur("La conversation n'a pas pu être modifiée.");
+  };
 
-  const groupes = Array.from(
-    visibles.reduce((acc, item) => {
-      const list = acc.get(item.groupe) ?? [];
-      list.push(item);
-      acc.set(item.groupe, list);
-      return acc;
-    }, new Map<string, typeof visibles>()),
+  const creerFil = () => {
+    const nom = nomComplet(auth);
+    const email = auth?.email?.trim().toLowerCase() ?? "";
+    if (!nom || !email) return;
+    const type =
+      auth?.roleId === "prestataire"
+        ? "prestataire"
+        : auth?.roleId === "voyageur"
+          ? "voyageur"
+          : "locataire";
+    const id = idNouveau("c");
+    const initiales = nom
+      .split(/s+/)
+      .slice(0, 2)
+      .map((p) => p[0]?.toUpperCase() ?? "")
+      .join("");
+    const bien = session.biens.length === 1 ? session.biens[0] : undefined;
+    void enregistrerConversation({
+      id,
+      section: type === "prestataire" ? "prestataires" : "inbox",
+      nom,
+      initiales: initiales || "??",
+      type,
+      badge:
+        type === "prestataire"
+          ? "Prestataire"
+          : auth?.roleId === "proprietaire"
+            ? "Propriétaire"
+            : type === "voyageur"
+              ? "Voyageur"
+              : "Locataire",
+      ...(bien ? { bienNom: bien.nom } : {}),
+      extrait: "Message au gestionnaire",
+      ilYa: "À l'instant",
+      nonLu: false,
+      archivee: false,
+      assigne: email,
+    }).then((ok) => {
+      if (!ok) {
+        toastErreur("Le fil n'a pas pu être ouvert.");
+        return;
+      }
+      void navigate({ to: "/espace/messages", hash: "fil-" + id });
+    });
+  };
+
+  const visibles = session.conversations.filter((c) => Boolean(c.archivee) === archives);
+  const groupes = new Map<string, { titre: string; bien: boolean; items: Conversation[] }>();
+  for (const c of visibles) {
+    const nom = c.bienNom?.trim();
+    const bien = nom ? session.biens.find((b) => b.nom === nom) : undefined;
+    const ville = villeAdresse(bien?.adresse);
+    const cle = nom || "";
+    const titre = nom ? nomCourtLogement(nom) + (ville ? " · " + ville : "") : "Aide et assistance";
+    const g = groupes.get(cle) ?? { titre, bien: Boolean(nom), items: [] };
+    g.items.push(c);
+    groupes.set(cle, g);
+  }
+  const listeGroupes = Array.from(groupes.entries()).sort(
+    ([a], [b]) => Number(a === "") - Number(b === ""),
   );
+  const nbArchives = session.conversations.filter((c) => c.archivee).length;
 
   return (
-    <Ecran className="gap-3">
+    <div className="pm">
       <Entete
-        titre="Messagerie"
-        actionDroite={
-          <button
-            type="button"
-            aria-label="Nouveau contact"
-            onClick={() => void navigate({ to: "/espace/messages", hash: "nouveau" })}
-            className="grid size-10 place-items-center rounded-full text-white hover:bg-white/15"
-          >
-            <SquarePen className="size-5" />
-          </button>
-        }
+        titre={archives ? "Conversations archivées" : "Messagerie"}
+        {...(archives
+          ? {
+              surRetour: () => {
+                setArchives(false);
+                setMenu(null);
+              },
+            }
+          : {})}
       />
-
-      <div
-        className="flex w-full min-w-0 gap-2 overflow-x-auto pb-1"
-        role="tablist"
-        aria-label="Filtres"
-      >
-        {FILTRES.map((f) => {
-          const on = filtre === f.id;
+      <div className="pm-body">
+        <div style={{ height: 4 }} />
+        {listeGroupes.map(([cle, g]) => {
+          const autorise = g.items.every(peutModifier);
           return (
-            <button
-              key={f.id}
-              type="button"
-              role="tab"
-              aria-selected={on}
-              onClick={() => setFiltre(f.id)}
-              className={`inline-flex h-9 shrink-0 items-center rounded-full px-3.5 text-xs font-semibold transition ${
-                on
-                  ? "bg-[#002fa7] text-white shadow-xs"
-                  : "border border-[#e8ebf2] bg-white text-[#475467]"
-              }`}
-            >
-              {f.label}
-            </button>
-          );
-        })}
-      </div>
-
-      {groupes.length === 0 ? (
-        <Carte>
-          <p className="text-sm text-[#667085]">Aucune conversation dans ce filtre.</p>
-        </Carte>
-      ) : (
-        <div className="space-y-4">
-          {groupes.map(([nomGroupe, items]) => (
-            <section key={nomGroupe} className="space-y-2">
-              <div className="flex items-center justify-between gap-2 px-1">
-                <h2 className="truncate text-sm font-bold text-[#101828]">{nomGroupe}</h2>
-                <span className="shrink-0 text-[11px] text-[#667085]">
-                  {items.length} fil{items.length > 1 ? "s" : ""}
-                </span>
+            <section key={cle}>
+              <div className="pm-gh">
+                <h2>{g.titre}</h2>
+                {g.bien && (
+                  <button
+                    type="button"
+                    className="pm-chip"
+                    disabled={!autorise || enCours}
+                    title={
+                      autorise
+                        ? undefined
+                        : "Vous n'avez pas l'autorisation d'archiver ces conversations."
+                    }
+                    onClick={() => void modifier(g.items, { archivee: !archives })}
+                  >
+                    <Archive />
+                    {archives ? "Désarchiver cette conversation" : "Archiver cette conversation"}
+                  </button>
+                )}
               </div>
-              <ul className="space-y-2.5">
-                {items.map((c, idx) => {
-                  const st = statutConversation(c);
+              <ul>
+                {g.items.map((c, idx) => {
+                  const estPersonnel = c.id === personnel?.id;
+                  const fil = session.messagesFil.filter((m) => m.conversationId === c.id);
+                  const dernier = fil[fil.length - 1];
+                  const extrait = dernier
+                    ? (dernier.kind === "envoye" ? "Vous : " : "") + dernier.texte
+                    : c.extrait;
                   return (
-                    <li key={c.id}>
+                    <li key={c.id} className="pm-dr pm-conv">
                       <button
                         type="button"
-                        className="flex w-full items-start gap-3 rounded-2xl border border-[#e8ebf2] bg-white p-3.5 text-left shadow-[var(--portail-ombre)] transition hover:border-[#002fa7]/40"
-                        onClick={() => {
-                          if ("creer" in c && c.creer) {
-                            const nom = nomComplet(auth);
-                            const email = auth?.email?.trim().toLowerCase() ?? "";
-                            if (!nom || !email) return;
-                            const type =
-                              auth?.roleId === "prestataire"
-                                ? "prestataire"
-                                : auth?.roleId === "voyageur"
-                                  ? "voyageur"
-                                  : "locataire";
-                            const id = idNouveau("c");
-                            const initiales = nom
-                              .split(/\s+/)
-                              .slice(0, 2)
-                              .map((p) => p[0]?.toUpperCase() ?? "")
-                              .join("");
-                            void enregistrerConversation({
-                              id,
-                              section: type === "prestataire" ? "prestataires" : "inbox",
-                              nom,
-                              initiales: initiales || "??",
-                              type,
-                              badge:
-                                type === "prestataire"
-                                  ? "Prestataire"
-                                  : auth?.roleId === "proprietaire"
-                                    ? "Propriétaire"
-                                    : type === "voyageur"
-                                      ? "Voyageur"
-                                      : "Locataire",
-                              extrait: "Message au gestionnaire",
-                              ilYa: "À l'instant",
-                              nonLu: false,
-                              archivee: false,
-                              assigne: email,
-                            }).then((ok) => {
-                              if (!ok) {
-                                toastErreur("Le fil n'a pas pu être ouvert.");
-                                return;
-                              }
-                              void navigate({ to: "/espace/messages", hash: `fil-${id}` });
-                            });
-                            return;
-                          }
-                          void navigate({ to: "/espace/messages", hash: `fil-${c.id}` });
-                        }}
+                        className="pm-conv-open"
+                        onClick={() =>
+                          void navigate({ to: "/espace/messages", hash: "fil-" + c.id })
+                        }
                       >
                         <span
-                          className="grid size-11 shrink-0 place-items-center rounded-full text-xs font-bold text-white"
+                          className="pm-avatar"
                           style={{
                             backgroundColor: COULEURS_AVATAR[idx % COULEURS_AVATAR.length],
                           }}
                         >
-                          {c.initiales}
+                          {estPersonnel ? "YR" : c.initiales}
                         </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="flex items-baseline justify-between gap-2">
-                            <span className="truncate text-[14px] font-bold text-[#101828]">
-                              {c.nom}
-                            </span>
-                            <span className="shrink-0 text-[11px] text-[#98a2b3]">{c.ilYa}</span>
+                        <span className="pm-l">
+                          <span className="pm-conv-head">
+                            <b>{estPersonnel ? GESTIONNAIRE_PORTAIL.nom : c.nom}</b>
+                            <small>{c.ilYa}</small>
                           </span>
-                          <span className="block truncate text-[11px] text-[#667085]">
-                            {c.badge || "Contact"}
+                          <small>
+                            {(estPersonnel ? "Gestionnaire" : c.badge || "Contact") +
+                              " – " +
+                              (estPersonnel ? GESTIONNAIRE_PORTAIL.nom : c.nom)}
+                          </small>
+                          <span className={"pm-excerpt block " + (c.nonLu ? "pm-unread" : "")}>
+                            {extrait}
                           </span>
-                          <span className="mt-0.5 block truncate text-xs text-[#344054]">
-                            {c.extrait}
-                          </span>
-                          <span className="mt-2 flex items-center gap-2">
-                            <span
-                              className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold ${st.cls}`}
-                            >
-                              {st.label}
-                            </span>
+                          <span className="pm-status">
+                            {(() => {
+                              const sejours = session.reservationsDossier.filter((r) => {
+                                if (r.statut === "Annulé" || !c.bienNom) return false;
+                                return (
+                                  session.biens.find((b) => b.id === r.bienId)?.nom === c.bienNom
+                                );
+                              });
+                              if (sejours.length !== 1) return null;
+                              const r = sejours[0];
+                              if (!r) return null;
+                              const d = new Date();
+                              const jour =
+                                d.getFullYear() +
+                                "-" +
+                                String(d.getMonth() + 1).padStart(2, "0") +
+                                "-" +
+                                String(d.getDate()).padStart(2, "0");
+                              const label =
+                                jour < r.arrivee.slice(0, 10)
+                                  ? "À venir"
+                                  : jour <= r.depart.slice(0, 10)
+                                    ? "En cours"
+                                    : "Terminé";
+                              return (
+                                <span
+                                  className={
+                                    "pm-st " +
+                                    (label === "Terminé"
+                                      ? "pm-ok"
+                                      : label === "À venir"
+                                        ? "pm-w"
+                                        : "")
+                                  }
+                                  title="Statut du séjour associé"
+                                >
+                                  {label}
+                                </span>
+                              );
+                            })()}
                             {c.nonLu && (
-                              <span
-                                className="grid size-4 place-items-center rounded-full bg-[#dc2626] text-[10px] font-bold text-white"
-                                aria-label="Non lu"
-                              >
+                              <span className="pm-badge" aria-label="Non lu">
                                 1
                               </span>
                             )}
                           </span>
                         </span>
-                        <ChevronRight className="mt-1 size-4 shrink-0 text-[#98a2b3]" />
                       </button>
+                      <button
+                        type="button"
+                        className="pm-more"
+                        aria-label="Options de la conversation"
+                        aria-expanded={menu === c.id}
+                        onClick={() => setMenu(menu === c.id ? null : c.id)}
+                      >
+                        <EllipsisVertical />
+                      </button>
+                      {menu === c.id && (
+                        <div className="pm-menu">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              void navigate({ to: "/espace/messages", hash: "fil-" + c.id })
+                            }
+                          >
+                            Ouvrir la conversation
+                          </button>
+                          {peutModifier(c) ? (
+                            <>
+                              {c.nonLu && (
+                                <button
+                                  type="button"
+                                  disabled={enCours}
+                                  onClick={() => void modifier([c], { nonLu: false })}
+                                >
+                                  Marquer comme lu
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                disabled={enCours}
+                                onClick={() => void modifier([c], { archivee: !c.archivee })}
+                              >
+                                {c.archivee ? "Désarchiver" : "Archiver"}
+                              </button>
+                            </>
+                          ) : (
+                            <small>Modification non autorisée pour cette conversation.</small>
+                          )}
+                        </div>
+                      )}
                     </li>
                   );
                 })}
               </ul>
             </section>
-          ))}
-        </div>
-      )}
-    </Ecran>
+          );
+        })}
+        {visibles.length === 0 && (
+          <div className="pm-empty">
+            {archives ? "Aucune conversation archivée." : "Aucune conversation."}
+          </div>
+        )}
+        <button
+          type="button"
+          className="pm-link"
+          onClick={() => {
+            setArchives(!archives);
+            setMenu(null);
+          }}
+        >
+          <Archive />
+          {archives
+            ? "Retour aux conversations"
+            : "Archives" + (nbArchives ? " (" + nbArchives + ")" : "")}
+        </button>
+        {!archives && (
+          <>
+            {!personnel && (
+              <button type="button" className="pm-link" onClick={creerFil}>
+                Contacter le gestionnaire
+              </button>
+            )}
+            <button
+              type="button"
+              className="pm-link"
+              onClick={() => void navigate({ to: "/espace/messages", hash: "nouveau" })}
+            >
+              Nouveau contact
+            </button>
+          </>
+        )}
+      </div>
+    </div>
   );
 }
 
