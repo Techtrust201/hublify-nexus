@@ -134,9 +134,13 @@ test("le pilotage enregistre prestation, blocage, relance et facture prestataire
   // depuis P2b, la carte « Bloquer des dates » ouvre la fenêtre « Bloquer des dates »
   // (motif pré-rempli) ; on valide avec son bouton « Bloquer », puis la confirmation
   // sombre « Dates bloquées : … » s'affiche.
-  const ajout = page.getByRole("button", { name: /Nouvelle action — Studio Raclette/ }).first();
+  const ouvrirCelluleStudio = async () => {
+    const cellule = page.locator('[aria-label^="Nouvelle action — Studio Raclette"]').first();
+    await cellule.focus();
+    await cellule.press("Enter");
+  };
   const fenetre = page.getByRole("dialog", { name: "Nouvelle action" });
-  await ajout.click();
+  await ouvrirCelluleStudio();
   await expect(fenetre).toBeVisible();
   const bloquer = fenetre.getByRole("button", { name: /^Bloquer des dates/ });
   if (await bloquer.isVisible()) {
@@ -144,10 +148,7 @@ test("le pilotage enregistre prestation, blocage, relance et facture prestataire
   } else {
     await fenetre.getByRole("button", { name: /^Débloquer le/ }).click();
     await expect(page.getByText("Date rouverte.")).toBeVisible({ timeout: 15_000 });
-    await page
-      .getByRole("button", { name: /Nouvelle action — Studio Raclette/ })
-      .first()
-      .click();
+    await ouvrirCelluleStudio();
     await fenetre.getByRole("button", { name: /^Bloquer des dates/ }).click();
   }
   const blocage = page.getByTestId("bloquer-dates");
@@ -159,10 +160,7 @@ test("le pilotage enregistre prestation, blocage, relance et facture prestataire
   await page.waitForTimeout(900);
   await page.reload();
   await expect(page.getByText("Bloqué", { exact: true }).first()).toBeVisible({ timeout: 20_000 });
-  await page
-    .getByRole("button", { name: /Nouvelle action — Studio Raclette/ })
-    .first()
-    .click();
+  await ouvrirCelluleStudio();
   await fenetre.getByRole("button", { name: /^Débloquer le/ }).click();
   await expect(page.getByText("Date rouverte.")).toBeVisible({ timeout: 15_000 });
   await page.waitForTimeout(900);

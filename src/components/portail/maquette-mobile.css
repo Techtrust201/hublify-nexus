@@ -1,0 +1,483 @@
+/* Reprise des règles de mobile-frame-2.html, limitée à l'espace locataire. */
+.portail[data-portail-resident="1"] {
+  --portail-fond: #f3f4f8;
+  --portail-fond-haut: #f3f4f8;
+  --portail-fond-bas: #f3f4f8;
+  --portail-bandeau: #c4552e;
+  --portail-encre: #151a33;
+  --portail-encre-douce: #646a8a;
+  --font-portail: Inter, system-ui, sans-serif;
+}
+.portail[data-portail-resident="1"] > div > main:not(.pm-nav-cachee) {
+  padding-bottom: 0;
+}
+.portail[data-portail-resident="1"] nav[aria-label="Navigation portail"] {
+  position: relative;
+  inset: auto;
+  flex: none;
+  align-items: center;
+  background: #fff;
+  border-top: 1px solid #e3e6ef;
+  padding: 6px 8px;
+  box-shadow: none;
+  font-family: Inter, system-ui, sans-serif;
+}
+.portail[data-portail-resident="1"] nav[aria-label="Navigation portail"] > a {
+  flex: 1;
+  min-width: 0;
+  padding: 6px;
+  font-size: 11px;
+}
+.portail[data-portail-resident="1"] nav[aria-label="Navigation portail"] > button {
+  width: 52px;
+  height: 52px;
+  margin: -26px 6px 0;
+  border: 4px solid #fff;
+  --tw-ring-shadow: 0 0 #0000;
+}
+
+.portail .pm {
+  --blue: #002fa7;
+  --bg: #f3f4f8;
+  --card: #fff;
+  --tx: #151a33;
+  --mu: #646a8a;
+  --ln: #e3e6ef;
+  --pale: #e8efff;
+  --ac: #e2412e;
+  --ok: #1e7b3a;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+  font:
+    14px/1.4 Inter,
+    system-ui,
+    sans-serif;
+  color: var(--tx);
+}
+.portail .pm *,
+.portail .pm *::before,
+.portail .pm *::after {
+  box-sizing: border-box;
+  margin: 0;
+}
+.portail .pm svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.portail .pm button {
+  font: inherit;
+  cursor: pointer;
+}
+.portail .pm button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+.portail .pm h1,
+.portail .pm h2 {
+  font-family: Inter, system-ui, sans-serif;
+}
+.portail .pm > header {
+  position: relative;
+  flex: none;
+  margin: 0;
+  background: var(--portail-bandeau);
+  color: #fff;
+  padding: 14px 16px;
+  border-radius: 0 0 20px 20px;
+  min-height: 53px;
+  box-shadow: none;
+}
+.portail .pm > header > div {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+}
+.portail .pm > header > div > :first-child {
+  justify-self: start;
+  width: 28px;
+  height: 25px;
+}
+.portail .pm > header h1 {
+  font-size: 16px;
+  line-height: 1.4;
+  font-weight: 700;
+  padding: 2px;
+}
+.portail .pm > header > div > :last-child {
+  justify-self: end;
+  gap: 10px;
+}
+.portail .pm > header > div > :last-child > :first-child {
+  width: 28px;
+  height: 28px;
+}
+.portail .pm .pm-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-bottom: 16px;
+}
+.portail .pm-docs .pm-body {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding-bottom: 0;
+}
+.portail .pm .pm-legende {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  font-size: 11px;
+  color: var(--mu);
+  margin: 2px 16px 8px;
+  flex-wrap: wrap;
+}
+.portail .pm .pm-legende span {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+}
+.portail .pm .pm-legende i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.portail .pm .pm-section {
+  display: flex;
+  justify-content: flex-start;
+  padding-bottom: 4px;
+  padding-top: 2px;
+  text-align: left;
+}
+.portail .pm .pm-section.pm-folders-title {
+  padding-bottom: 0;
+}
+.portail .pm .pm-section b {
+  display: block;
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.portail .pm .pm-section small {
+  display: block;
+  color: var(--mu);
+  font-size: 13px;
+  font-weight: 400;
+  margin-top: 4px;
+}
+.portail .pm .pm-todo {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-bottom: 2px;
+}
+.portail .pm .pm-dr {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  background: var(--card);
+  border-radius: 12px;
+  padding: 12px;
+  margin: 0 16px 8px;
+}
+.portail .pm .pm-l {
+  flex: 1;
+  min-width: 0;
+}
+.portail .pm .pm-dr small {
+  color: var(--mu);
+  font-size: 11px;
+}
+.portail .pm .pm-ico {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--pale);
+  color: var(--blue);
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.portail .pm .pm-chip {
+  padding: 6px 14px;
+  border-radius: 99px;
+  background: var(--card);
+  border: 1px solid var(--ln);
+  font-size: 12px;
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  white-space: nowrap;
+  color: var(--tx);
+}
+.portail .pm .pm-chip svg {
+  width: 13px;
+  height: 13px;
+}
+.portail .pm .pm-chip.pm-on {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: #fff;
+}
+.portail .pm .pm-action {
+  width: 100%;
+  justify-content: center;
+  margin-top: 2px;
+  font-size: 12px;
+}
+.portail .pm .pm-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 8px 16px 4px;
+  margin-top: auto;
+  flex: none;
+}
+.portail .pm .pm-tile {
+  background: var(--card);
+  border-radius: 14px;
+  padding: 10px;
+  text-align: left;
+  box-shadow: 0 2px 8px #0000000f;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  line-height: normal;
+}
+.portail .pm .pm-tile b {
+  font-weight: 700;
+}
+.portail .pm .pm-tile small {
+  color: var(--mu);
+  font-size: 11px;
+  line-height: 1.3;
+}
+.portail .pm .pm-gh {
+  justify-content: space-between;
+  padding: 10px 16px 6px;
+  font-size: 12px;
+  color: var(--mu);
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.portail .pm .pm-gh h2 {
+  color: var(--tx);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.portail .pm .pm-gh .pm-chip {
+  white-space: nowrap;
+  font-size: 11px;
+  padding: 4px 10px;
+  flex: none;
+}
+.portail .pm .pm-conv {
+  list-style: none;
+  padding: 0;
+  align-items: stretch;
+  gap: 0;
+  position: relative;
+}
+.portail .pm .pm-conv-open {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 10px;
+  padding: 12px;
+  text-align: left;
+  align-items: flex-start;
+}
+.portail .pm .pm-conv-open small {
+  display: inline;
+}
+.portail .pm .pm-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-weight: 700;
+  flex: none;
+}
+.portail .pm .pm-conv-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+}
+.portail .pm .pm-conv-head b {
+  font-size: 13px;
+}
+.portail .pm .pm-excerpt {
+  font-size: 12px;
+  margin-top: 3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--mu);
+}
+.portail .pm .pm-excerpt.pm-unread {
+  font-weight: 600;
+  color: var(--tx);
+}
+.portail .pm .pm-status {
+  display: flex;
+  gap: 6px;
+  margin-top: 4px;
+}
+.portail .pm .pm-status:empty {
+  display: none;
+}
+.portail .pm .pm-st {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: var(--pale);
+  color: var(--blue);
+  white-space: nowrap;
+}
+.portail .pm .pm-st.pm-ok {
+  background: #2f9e6322;
+  color: var(--ok);
+}
+.portail .pm .pm-st.pm-w {
+  background: #e2412e22;
+  color: var(--ac);
+}
+.portail .pm .pm-badge {
+  background: var(--ac);
+  color: #fff;
+  border-radius: 99px;
+  font-size: 10px;
+  min-width: 16px;
+  height: 16px;
+  display: inline-grid;
+  place-items: center;
+  padding: 0 4px;
+}
+.portail .pm .pm-more {
+  padding: 0 12px;
+  color: var(--mu);
+}
+.portail .pm .pm-menu {
+  width: 100%;
+  border-top: 1px solid var(--ln);
+  padding: 8px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.portail .pm .pm-menu button {
+  text-align: left;
+  font-size: 13px;
+  padding: 6px 0;
+  color: var(--tx);
+}
+.portail .pm .pm-link {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin: 10px auto 0;
+  color: var(--blue);
+  font-size: 13px;
+  text-decoration: underline;
+}
+.portail .pm .pm-empty {
+  text-align: center;
+  color: var(--mu);
+  padding: 24px;
+}
+.portail .pm .pm-help {
+  padding: 12px 16px 0;
+}
+.portail .pm .pm-help-title {
+  font-size: 15px;
+  font-weight: 600;
+  margin: 4px 0 8px;
+  text-align: left;
+}
+.portail .pm .pm-help-sub {
+  color: var(--mu);
+  font-size: 12px;
+  text-align: left;
+  margin-bottom: 8px;
+}
+.portail .pm .pm-cats {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.portail .pm .pm-cat {
+  flex: 1 1 calc(50% - 4px);
+  min-width: calc(50% - 4px);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--card);
+  border: 1.5px solid var(--ln);
+  border-radius: 12px;
+  padding: 10px;
+  text-align: left;
+  font-weight: 600;
+  font-size: 13px;
+}
+.portail .pm .pm-cat[aria-expanded="true"] {
+  border-color: var(--blue);
+  background: var(--pale);
+}
+.portail .pm .pm-faq {
+  background: var(--card);
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin: 8px 0;
+  border: 1px solid var(--ln);
+  font-size: 13px;
+}
+.portail .pm .pm-faq p {
+  color: var(--mu);
+  font-size: 13px;
+  margin: 6px 0;
+}
+.portail .pm .pm-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 12px;
+  border-radius: 10px;
+  font-weight: 600;
+  background: var(--blue);
+  color: #fff;
+  margin-top: 14px;
+}
+.portail .pm .pm-contact {
+  background: var(--card);
+  border-radius: 14px;
+  padding: 12px;
+  margin-bottom: 8px;
+  font-size: 13px;
+}
+@media (max-height: 690px) {
+  .portail .pm-docs .pm-body {
+    overflow-y: auto;
+  }
+  .portail .pm-docs .pm-todo {
+    flex: none;
+    min-height: 120px;
+    max-height: 198px;
+  }
+}

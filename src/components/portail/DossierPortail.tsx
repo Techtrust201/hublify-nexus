@@ -1,5 +1,6 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Bell, FileText, Flame, KeyRound, MessageSquare, Wifi, Wrench, Zap } from "lucide-react";
 import { deposerFichier } from "@/lib/documents.functions";
 import { preparerFichier } from "@/lib/fichiers-client";
 import { useAuth, useDroit } from "@/auth/auth-context";
@@ -24,7 +25,12 @@ import {
   type GarantDossier,
   type PieceDossier,
 } from "@/data/v1-metier";
-import { GESTIONNAIRE_PORTAIL, JUSTIFICATIFS_REVENUS, resumeFamille } from "@/lib/portail-mobile";
+import {
+  FAQ_LOGEMENT,
+  GESTIONNAIRE_PORTAIL,
+  JUSTIFICATIFS_REVENUS,
+  resumeFamille,
+} from "@/lib/portail-mobile";
 import { oublierEtatMetierLocal } from "@/components/portail/etat-local";
 import { authClient } from "@/lib/auth-client";
 import { signalerDeconnexion } from "@/lib/fin-session";
@@ -835,48 +841,124 @@ export function CandidaturePortail() {
 export function ContactsPortail() {
   const navigate = useNavigate();
   const session = useSession();
+  const [sujet, setSujet] = useState<string | null>(null);
+  const categories = [
+    { id: "wifi", label: "Wi-Fi", icone: Wifi, faq: "wifi" },
+    { id: "elec", label: "Électricité", icone: Zap, faq: "elec" },
+    { id: "plomb", label: "Plomberie", icone: Wrench, faq: "plomb" },
+    { id: "chauff", label: "Chauffage", icone: Flame, faq: "chauffe" },
+    { id: "cles", label: "Clés et accès", icone: KeyRound, faq: "" },
+    { id: "app", label: "Appareils", icone: FileText, faq: "" },
+    { id: "bruit", label: "Bruit", icone: Bell, faq: "" },
+    { id: "autre", label: "Autre", icone: MessageSquare, faq: "" },
+  ];
+  const choisi = categories.find((c) => c.id === sujet);
+  const reponses = choisi ? FAQ_LOGEMENT.filter((f) => f.id === choisi.faq) : [];
   return (
-    <Ecran>
-      <Entete titre="Contacts" surRetour={() => void navigate({ to: "/espace/dossier" })} />
-      <ul className="overflow-hidden rounded-[22px] bg-white shadow-[var(--portail-ombre)]">
-        <li>
-          <button
-            type="button"
-            className="flex w-full items-center gap-3 px-4 py-3 text-left"
-            onClick={() => void navigate({ to: "/espace/messages" })}
-          >
-            <span className="grid size-12 place-items-center rounded-full bg-[#e7eef2] text-sm font-semibold">
-              YR
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-[15px] font-semibold">
-                {GESTIONNAIRE_PORTAIL.nom}
-              </span>
-              <span className="block truncate text-xs text-[#667085]">
-                {GESTIONNAIRE_PORTAIL.societe} · {GESTIONNAIRE_PORTAIL.telephone}
-              </span>
-            </span>
-            <span className="text-xs font-semibold text-[#3b82f6]">Écrire</span>
-          </button>
-        </li>
-      </ul>
-      {session.prestataires.map((p) => (
-        <Carte key={p.id}>
-          <p className="text-sm font-medium">{p.nom}</p>
-          <p className="text-xs text-[#667085]">
-            {p.categorie} · {p.telephone}
-          </p>
-          <a href={`mailto:${p.email}`} className="text-xs text-[#5090A8]">
-            {p.email}
-          </a>
-        </Carte>
-      ))}
-      <Bouton
-        variante="ligne"
-        onClick={() => void navigate({ to: "/espace/dossier", hash: "pieces" })}
-      >
-        Ajouter un garant
-      </Bouton>
-    </Ecran>
+    <div className="pm">
+      <Entete titre="Un problème ?" surRetour={() => void navigate({ to: "/espace" })} />
+      <div className="pm-body">
+        <div className="pm-help">
+          <section>
+            <h2 className="pm-help-title">Solutions rapides</h2>
+            <p className="pm-help-sub">
+              Choisissez le sujet : beaucoup de problèmes se règlent en quelques minutes.
+            </p>
+            <div className="pm-cats">
+              {categories.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  className="pm-cat"
+                  aria-expanded={sujet === c.id}
+                  onClick={() => setSujet(sujet === c.id ? null : c.id)}
+                >
+                  <span className="pm-ico">
+                    <c.icone />
+                  </span>
+                  {c.label}
+                </button>
+              ))}
+            </div>
+            {choisi && (
+              <div>
+                <h3 className="pm-help-title" style={{ margin: "18px 0 8px" }}>
+                  {choisi.label}
+                </h3>
+                {reponses.length > 0 ? (
+                  reponses.map((f) => (
+                    <details key={f.id} className="pm-faq" open>
+                      <summary>{f.question}</summary>
+                      <p>{f.reponse}</p>
+                    </details>
+                  ))
+                ) : (
+                  <div className="pm-faq">
+                    <p>Aucune solution rapide enregistrée pour ce sujet.</p>
+                  </div>
+                )}
+                {choisi.id === "cles" && (
+                  <button
+                    type="button"
+                    className="pm-link"
+                    onClick={() => void navigate({ to: "/espace", hash: "acces" })}
+                  >
+                    Voir la fiche d’accès
+                  </button>
+                )}
+              </div>
+            )}
+            <button
+              type="button"
+              className="pm-btn"
+              onClick={() => void navigate({ to: "/espace/logement", hash: "faq" })}
+            >
+              <Bell />
+              Pas de solution ? Signaler un problème
+            </button>
+          </section>
+
+          <section style={{ marginTop: 24 }}>
+            <h2 className="pm-help-title" style={{ marginBottom: 8 }}>
+              Contacts
+            </h2>
+            <div className="pm-contact">
+              <button
+                type="button"
+                className="flex w-full items-center gap-3 text-left"
+                onClick={() => void navigate({ to: "/espace/messages" })}
+              >
+                <span className="pm-avatar bg-[#4a75e3]">YR</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-semibold">{GESTIONNAIRE_PORTAIL.nom}</span>
+                  <span className="block truncate text-xs text-[#646a8a]">
+                    {GESTIONNAIRE_PORTAIL.societe} · {GESTIONNAIRE_PORTAIL.telephone}
+                  </span>
+                </span>
+                <span className="text-xs font-semibold text-[#002fa7]">Écrire</span>
+              </button>
+            </div>
+            {session.prestataires.map((prestataire) => (
+              <div key={prestataire.id} className="pm-contact">
+                <p className="font-medium">{prestataire.nom}</p>
+                <p className="text-xs text-[#646a8a]">
+                  {prestataire.categorie} · {prestataire.telephone}
+                </p>
+                <a href={"mailto:" + prestataire.email} className="text-xs text-[#002fa7]">
+                  {prestataire.email}
+                </a>
+              </div>
+            ))}
+            <button
+              type="button"
+              className="pm-link"
+              onClick={() => void navigate({ to: "/espace/dossier", hash: "pieces" })}
+            >
+              Ajouter un garant
+            </button>
+          </section>
+        </div>
+      </div>
+    </div>
   );
 }

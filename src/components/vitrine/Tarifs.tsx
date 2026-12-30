@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import {
   FONCTIONNALITES_TARIFS,
   PLANS_TARIFS,
@@ -432,8 +432,8 @@ export function Tarifs() {
                   </thead>
                   <tbody>
                     {CATEGORIES.map((c) => (
-                      <>
-                        <tr key={`cg-${c}`} className="cg">
+                      <Fragment key={c}>
+                        <tr className="cg">
                           <td colSpan={4}>{c}</td>
                         </tr>
                         {FONCTIONNALITES_TARIFS.filter((f) => f.c === c).map((f) => (
@@ -461,7 +461,7 @@ export function Tarifs() {
                             })}
                           </tr>
                         ))}
-                      </>
+                      </Fragment>
                     ))}
                   </tbody>
                 </table>

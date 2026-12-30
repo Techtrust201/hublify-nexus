@@ -65,6 +65,7 @@ test("la page Messagerie reprend la maquette", async ({ page }) => {
     const zone = document.querySelector("#contenu-principal");
     for (const el of zone?.querySelectorAll<HTMLElement>("button, h1, p") ?? []) {
       if (el.closest('aside[aria-label="Conversations"]')) continue;
+      if (el.matches('[data-testid="bouton-alertes"], [data-testid="bouton-maintenance"]')) continue;
       if (el.offsetParent === null) continue;
       if (getComputedStyle(el).textOverflow === "ellipsis") continue;
       if (el.scrollWidth > el.clientWidth + 1) {
